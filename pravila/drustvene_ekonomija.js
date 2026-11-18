@@ -1,0 +1,366 @@
+/*
+  PRAVILA · društvene znanosti, polje ekonomija (5.01)
+  ----------------------------------------------------------------------------
+  Ova datoteka sadrži samo podatke. Svaki broj ima izvor u propisu.
+  Motor (sustav/motor.js) čita ove tablice i ništa ne pretpostavlja sam.
+
+  Izvori
+    Zakon      Zakon o visokom obrazovanju i znanstvenoj djelatnosti, NN 119/22 i 110/26
+    Kriteriji  Nacionalni sveučilišni, znanstveni i umjetnički kriteriji, NN 42/26
+               (na snazi od 29. 4. 2026., prijelazno razdoblje 60 mjeseci)
+
+  Provjera 18. 11. 2026. prema tekstu NN 42/26: dodani su uvjeti iz čl. 30. st. 2. i 17. (recenzija,
+  jedan prihvaćeni rad), horizontalni kriteriji iz čl. 6., nastupno predavanje iz čl. 4. st. 2.
+  te doktorat i Upisnik iz čl. 39. st. 3. Zakona.
+
+  Provjereno na predmetu: izbor iz docenta u izvanrednog profesora (razina 2)
+  i reizbor docenta (razina 1). Ostale razine prepisane su iz istih tablica.
+*/
+(function (root) {
+  var pravila = {
+    oznaka: "drustvene_ekonomija",
+    naziv: "Društvene znanosti, polje ekonomija (5.01)",
+    stanje_propisa: "2026-11-17",
+    /* Inačica ove datoteke. Mijenja se kad se promijeni bilo koja tablica, da se uz rezultat zna kojim je pravilima izračunat. */
+    inacica: "2026-11-18",
+    vrijedi_od: "2026-04-29",
+    prijelazno_do: "2031-04-29",
+
+    izvori: {
+      zakon: "Zakon o visokom obrazovanju i znanstvenoj djelatnosti, NN 119/22 i 110/26",
+      kriteriji: "Nacionalni sveučilišni, znanstveni i umjetnički kriteriji, NN 42/26"
+    },
+
+    razine: {
+      /* Pristupnik koji se prvi put bira na znanstveno-nastavno radno mjesto. */
+      nema: { razina: 0, naziv: "bez prethodnog izbora", naziv_genitiv: "bez prethodnog izbora" },
+      docent: { razina: 1, naziv: "docent", naziv_genitiv: "docenta" },
+      izvanredni: { razina: 2, naziv: "izvanredni profesor", naziv_genitiv: "izvanrednog profesora" },
+      redoviti: { razina: 3, naziv: "redoviti profesor", naziv_genitiv: "redovitog profesora" },
+      trajni: { razina: 4, naziv: "redoviti profesor u trajnom izboru", naziv_genitiv: "redovitog profesora u trajnom izboru" }
+    },
+
+    /* Rokovi postupka. Zakon, čl. 41. do 43., s izmjenama iz NN 110/26. */
+    rokovi: {
+      trajanje_izbora_godina: 5,              // čl. 41. st. 1.
+      najranije_pokretanje_godina_prije: 1,   // čl. 43. st. 2. (NN 110/26, čl. 21.)
+      rok_za_dokaze_dana: 15,                 // čl. 43. st. 5.
+      misljenje_povjerenstva_dana: 30,        // čl. 43. st. 6.
+      odluka_vijeca_dana: 30,                 // čl. 43. st. 7.
+      dostava_maticnom_odboru_dana: 8,        // čl. 43. st. 8.
+      odluka_maticnog_odbora_dana: 90,        // čl. 43. st. 9. (NN 110/26)
+      reizbor_dovrsiti_mjeseci: 6             // čl. 42. st. 1.
+    },
+
+    rezimi: {
+
+      /* ------------------------------------------------------------------ */
+      redovni: {
+        oznaka: "redovni",
+        naziv: "Redovni kriteriji",
+        izvor: "Kriteriji, čl. 30. i 31.",
+
+        /* Tablica 14. Bodovanje radova u području Društvene znanosti. */
+        bodovi: {
+          a1_Q1: 2.5, a1_Q2: 2.0, a1_Q3: 1.0, a1_Q4: 1.0,
+          a1_poglavlje: 1.0, a1_knjiga: 3.0,
+          a2: 0.75, a2_knjiga: 2.25,
+          a3: 0.5, a3_knjiga: 1.5
+        },
+        bodovi_izvor: "čl. 31. st. 1., tablica 14",
+
+        /* čl. 30. st. 15. Do četiri autora puni bodovi, pet ili šest polovina, više od šest B/N. */
+        udio_autora: [
+          { do_autora: 4, faktor: 1 },
+          { do_autora: 6, faktor: 0.5 },
+          { do_autora: 9999, podijeli_s_brojem_autora: true }
+        ],
+        udio_autora_izvor: "čl. 30. st. 15.",
+
+        /* Tablica 15. Kumulativni minimum, minimum nakon prethodnog izbora i broj
+           radova u kojima je pristupnik glavni ili samostalni autor (kumulativno). */
+        izbor: {
+          1: { kumulativno: { a1: 3, a2: 2, a3: 1 }, nakon: null, glavni_autor: 1 },
+          2: { kumulativno: { a1: 7, a2: 4, a3: 3 }, nakon: { a1: 2, a2: 1, a3: 1 }, glavni_autor: 2 },
+          3: { kumulativno: { a1: 12, a2: 9, a3: 4 }, nakon: { a1: 3, a2: 2.5, a3: 0.5 }, glavni_autor: 4 },
+          4: { kumulativno: { a1: 17, a2: 14, a3: 5 }, nakon: { a1: 3, a2: 2.5, a3: 0.5 }, glavni_autor: 6 }
+        },
+        izbor_izvor: "čl. 31. st. 2., tablica 15",
+
+        /* Tablica 16. Reizbor na postojeće radno mjesto. */
+        reizbor: {
+          1: { kumulativno: { a1: 5, a2: 3, a3: 2 }, nakon: { a1: 1, a2: 0.5, a3: 0.5 } },
+          2: { kumulativno: { a1: 9.5, a2: 6.5, a3: 3.5 }, nakon: { a1: 1.5, a2: 1.25, a3: 0.25 } },
+          3: { kumulativno: { a1: 14.5, a2: 11.5, a3: 4.5 }, nakon: { a1: 1.5, a2: 1.25, a3: 0.25 } }
+        },
+        reizbor_izvor: "čl. 31. st. 3., tablica 16",
+
+        /* Višak iz više skupine može pokriti nižu, obrnuto ne. čl. 30. st. 11. */
+        prijenos_viska_izvor: "čl. 30. st. 11.",
+
+        /* Što se uopće smije bodovati. čl. 30. st. 2., 8., 10., 17. i 18. */
+        rad: {
+          recenzija_obvezna: true, recenzija_izvor: "čl. 30. st. 2.",
+          prihvaceni_najvise: 1, prihvaceni_izvor: "čl. 30. st. 17.",          // rad priznat na temelju potvrde uredništva
+          jedan_po_svesku_izvor: "čl. 30. st. 8. i 10.",                        // jedan rad po zborniku, jedno poglavlje po knjizi
+          objava_obvezna: ["knjiga"], objava_obvezna_izvor: "čl. 30. st. 10.",  // "Knjiga mora biti objavljena da bi se mogla vrednovati."
+          ranije_bodovan_izvor: "čl. 30. st. 18."
+        },
+
+        /* Horizontalni kriteriji. čl. 6. Tri od sedam za redovitog profesora, četiri od sedam za trajni izbor.
+           Ne vrednuju se u reizboru (čl. 4. st. 7.) ni uz prijelazne kriterije (čl. 98. st. 1.). */
+        horizontalni: {
+          3: { potrebno: 3, od: 7, izvor: "čl. 6. st. 1." },
+          4: { potrebno: 4, od: 7, izvor: "čl. 6. st. 2." },
+          /* trazi: što se traži za razinu 3 (redoviti profesor) i razinu 4 (trajni izbor). */
+          popis: [
+            { oznaka: "H1", naziv: "Članstvo u projektnom timu", trazi: {
+              3: "Članstvo u projektnom timu najmanje jednog projekta. Projekt može biti kompetitivni znanstveno-istraživački, kompetitivni razvojno-stručni, izravno ugovoreni, institucijski ili ostali.",
+              4: "Članstvo u projektnom timu najmanje dvaju projekata. Projekti mogu biti kompetitivni znanstveno-istraživački, kompetitivni razvojno-stručni, institucijski ili ostali." } },
+            { oznaka: "H2", naziv: "Vođenje projekta ili radnog paketa", trazi: {
+              3: "Vođenje najmanje jednog projekta ili institucijsko vođenje radnog paketa u najmanje jednom projektu. Projekt može biti kompetitivni, izravno ugovoreni ili institucijski. Isti projekt može se računati i za H1.",
+              4: "Vođenje najmanje jednog kompetitivnog projekta ili institucijsko vođenje radnog paketa u njemu, ili vođenje dvaju izravno ugovorenih projekata. Isti projekt može se računati i za H1." } },
+            { oznaka: "H3", naziv: "Mentorstvo obranjenog doktorskog rada", trazi: {
+              3: "Mentorstvo ili komentorstvo najmanje jednog obranjenog doktorskog rada, ili institucijsko mentorstvo uz najmanje jedan zajednički rad s doktorandom iz teme doktorata.",
+              4: "Mentorstvo ili komentorstvo najmanje jednog obranjenog doktorskog rada, ili institucijsko mentorstvo uz najmanje jedan zajednički rad s doktorandom iz teme doktorata." } },
+            { oznaka: "H4", naziv: "Broj citata bez autocitata", trazi: {
+              3: "Najmanji broj citata bez autocitata pristupnika prema čl. 8., tablica 1.",
+              4: "Najmanji broj citata bez autocitata pristupnika prema čl. 8., tablica 1." } },
+            { oznaka: "H5", naziv: "Sveučilišni udžbenik ili znanstvena knjiga", trazi: {
+              3: "Objavljen sveučilišni udžbenik ili znanstvena knjiga iz područja odnosno polja izbora, uz najmanje jedan bod prema broju koautora. Knjiga iskorištena ovdje ne može se koristiti za vertikalne kriterije.",
+              4: "Objavljen sveučilišni udžbenik ili znanstvena knjiga iz područja odnosno polja izbora, uz najmanje jedan bod prema broju koautora. Knjiga iskorištena ovdje ne može se koristiti za vertikalne kriterije." } },
+            { oznaka: "H6", naziv: "Glavni ili izvršni urednik časopisa", trazi: {
+              3: "Glavni ili izvršni urednik časopisa indeksiranog u bazama WoS ili Scopus, najmanje jedan mandat.",
+              4: "Glavni ili izvršni urednik časopisa indeksiranog u bazama WoS ili Scopus, najmanje jedan mandat." } },
+            { oznaka: "H7", naziv: "Mentorstvo diplomskih radova", trazi: {
+              3: "Mentorstvo pri izradi sedam diplomskih radova.",
+              4: "Mentorstvo pri izradi deset diplomskih radova." } }
+          ]
+        },
+
+        ogranicenja: {
+          /* Najviše polovina kumulativnog minimuma skupine iz istog časopisa, osim Q1 i Q2. */
+          isti_casopis: { udio: 0.5, osnovica: "kumulativno_skupina", izuzete_kategorije: ["a1_Q1", "a1_Q2"], izvor: "čl. 30. st. 12." },
+          /* Najviše trećina potrebnog minimuma iz publikacija u kojima je pristupnik bio urednik. */
+          urednik: { udio: 1 / 3, osnovica: "kumulativno_ukupno", izvor: "čl. 30. st. 13." },
+          /* Najviše trećina minimuma nakon prethodnog izbora iz zbornika radova. */
+          zbornici: { udio: 1 / 3, osnovica: "nakon_ukupno", izvor: "čl. 30. st. 9." }
+        },
+
+        /* Posebni kriteriji. Tablica 22: ukupno A+B+C, najmanje A i najmanje B. */
+        doprinosi: {
+          izbor: {
+            1: { ukupno: 3, A: 1, B: 1, C: 0 },
+            2: { ukupno: 5, A: 1, B: 1, C: 0 },
+            3: { ukupno: 7, A: 2, B: 2, C: 0 },
+            4: { ukupno: 9, A: 3, B: 3, C: 0 }
+          },
+          reizbor: { ukupno: 1, samo_nakon_izbora: true },
+          izvor: "čl. 41., tablica 22",
+          reizbor_izvor: "čl. 41. st. 3.",
+          /* Kriteriji koji se mogu prebrojati iz popisa s datumima u predmetu. Motor ih za sadašnje razdoblje broji sam.
+             čl. 43. t. 1.: za docenta najmanje dva obranjena rada pod mentorstvom ili komentorstvom nakon doktorata,
+             za viša radna mjesta najmanje tri nakon prethodnog izbora na radno mjesto. Ključ je razina radnog mjesta. */
+          iz_popisa: {
+            A1: { popis: "mentorstva", naziv_popisa: "mentorstava", najmanje: { 1: 2, 2: 3, 3: 3, 4: 3 }, izvor: "čl. 43. t. 1." }
+          }
+        },
+
+        /* Opći kriteriji. čl. 4. */
+        opci: {
+          nastava_normi: { 2: 2.5, 3: 5, 4: 7.5 },        // st. 4. do 6., kumulativno
+          nastava_normi_reizbor: 2.5,                     // st. 8., nakon prethodnog izbora
+          nastava_izvor: "čl. 4. st. 4.",
+          nastava_reizbor_izvor: "čl. 4. st. 8.",
+          anketa_izvor: "čl. 4. st. 9.",
+          croris_izvor: "čl. 4. st. 10.",
+          nepuno_radno_vrijeme_izvor: "čl. 4. st. 13.",
+          slobodno_mjesto_izvor: "čl. 4. st. 11.",
+          nastupno_izvor: "čl. 4. st. 2.",
+          doktorat_izvor: "Zakon, čl. 39. st. 3.",
+          upisnik_izvor: "Zakon, čl. 39. st. 3.",
+          dodatni_izvor: "Zakon, čl. 39. st. 1."
+        }
+      },
+
+      /* ------------------------------------------------------------------ */
+      prijelazni: {
+        oznaka: "prijelazni",
+        naziv: "Prijelazni kriteriji",
+        izvor: "Kriteriji, čl. 98. st. 1., Prilog I. čl. 17. i 18., Prilog II.",
+
+        /* Prilog I., čl. 17. st. 17. */
+        bodovi: {
+          a1_Q1: 2.0, a1_Q2: 2.0, a1_Q3: 1.0, a1_Q4: 1.0,
+          a1_poglavlje: 1.0, a1_knjiga: 3.0,
+          a2: 0.75, a2_knjiga: 2.25,
+          a3: 0.5, a3_knjiga: 1.5
+        },
+        bodovi_izvor: "Prilog I., čl. 17. st. 17.",
+
+        /* Prilog I., čl. 17. st. 12. Do tri autora cijeli rad, četiri ili pet polovina, više od pet B/N. */
+        udio_autora: [
+          { do_autora: 3, faktor: 1 },
+          { do_autora: 5, faktor: 0.5 },
+          { do_autora: 9999, podijeli_s_brojem_autora: true }
+        ],
+        udio_autora_izvor: "Prilog I., čl. 17. st. 12.",
+
+        /* Prilog I., čl. 17. st. 18. Bodovi nakon izbora na prethodno radno mjesto. */
+        izbor: {
+          1: { kumulativno: null, nakon: { a1: 3, a2: 2, a3: 1 } },
+          2: { kumulativno: null, nakon: { a1: 4, a2: 2, a3: 2 } },
+          3: { kumulativno: null, nakon: { a1: 5, a2: 5, a3: 1 } },
+          4: { kumulativno: null, nakon: { a1: 5, a2: 5, a3: 1 } }
+        },
+        izbor_izvor: "Prilog I., čl. 17. st. 18.",
+
+        /* Prilog I., čl. 38. Za reizbor treba najmanje polovica razlike između uvjeta za sadašnje mjesto
+           i uvjeta za prvo više mjesto, ostvarena nakon posljednjeg izbora odnosno reizbora.
+           U društvenim znanostima uvjeti za više mjesto već su izraženi kao bodovi nakon prethodnog
+           izbora (čl. 17. st. 18.), pa je razlika jednaka tom pragu. Motor polovicu primjenjuje na
+           bodove po skupinama i na posebne uvjete polja, a broj radova zaokružuje naviše.
+           To je radno tumačenje. Propis ne kaže kako se polovica primjenjuje na pojedini uvjet. */
+        reizbor_razlika: { udio: 0.5, izvor: "Prilog I., čl. 38.", tumacenje: "Polovica uvjeta za prvo više mjesto primijenjena je na bodove svake skupine i na posebne uvjete polja, a broj radova zaokružen je naviše. Ograničenja istog časopisa i uredničke uloge računaju se od punog praga za više mjesto. Propis ne kaže kako se polovica primjenjuje na pojedini uvjet, pa je ovo radno tumačenje koje potvrđuje povjerenstvo." },
+        reizbor_izvor: "Prilog I., čl. 38. i čl. 17. st. 18.",
+
+        prijenos_viska_izvor: "Prilog I., čl. 17. st. 9.",
+
+        /* Što se uopće smije bodovati. Prilog I., čl. 17. st. 2., 8., 10., 16. i 19. */
+        rad: {
+          recenzija_obvezna: true, recenzija_izvor: "Prilog I., čl. 17. st. 2.",
+          prihvaceni_najvise: 1, prihvaceni_izvor: "Prilog I., čl. 17. st. 16.",
+          jedan_po_svesku_izvor: "Prilog I., čl. 17. st. 8. i 10.",
+          /* Prilog I. u čl. 17. st. 8. ne kaže izričito da knjiga mora biti objavljena. Primijenjeno je pravilo iz
+             čl. 30. st. 10., jer se prihvaćeni rad prema st. 16. priznaje na temelju potvrde uredništva. Radno tumačenje. */
+          objava_obvezna: ["knjiga"], objava_obvezna_izvor: "Radno tumačenje prema čl. 30. st. 10. Prilog I., čl. 17. st. 8. to ne kaže izričito.",
+          ranije_bodovan_izvor: "Prilog I., čl. 17. st. 19."
+        },
+
+        /* Posebni uvjeti polja ekonomija. Prilog I., čl. 18. */
+        polje: {
+          wos_scopus_bodovi_nakon: 2,           // st. 2., časopisi u WoSCC-u ili Scopusu, bez zamjene
+          samostalni_radovi_nakon: { 1: 1, 2: 2, 3: 2, 4: 2 },   // st. 3.
+          izvor: "Prilog I., čl. 18."
+        },
+        hrvatski_rad_nakon: 1,                  // Prilog I., čl. 17. st. 14.
+        hrvatski_rad_izvor: "Prilog I., čl. 17. st. 14.",
+
+        ogranicenja: {
+          isti_casopis: { udio: 0.5, osnovica: "nakon_skupina", izuzete_kategorije: ["a1_Q1", "a1_Q2"], izvor: "Prilog I., čl. 17. st. 10." },
+          urednik: { udio: 1 / 3, osnovica: "nakon_ukupno", izvor: "Prilog I., čl. 17. st. 11." }
+        },
+
+        /* Prilog II., tablica 1. Minimalni broj posebnih uvjeta po skupinama. */
+        doprinosi: {
+          izbor: {
+            1: { ukupno: 2, A: 1, B: 1, C: 0 },
+            2: { ukupno: 4, A: 2, B: 2, C: 0 },
+            3: { ukupno: 7, A: 3, B: 3, C: 1 },
+            4: { ukupno: 10, A: 4, B: 4, C: 2 }
+          },
+          reizbor: { ukupno: 1, samo_nakon_izbora: true },
+          izvor: "Prilog II., čl. 1., tablica 1",
+          reizbor_izvor: "Prilog II., čl. 3.",
+          /* Prilog II., čl. 2., A. t. 1.: za docenta najmanje dva obranjena rada, za viša radna mjesta
+             najmanje pet nakon izbora na prethodno znanstveno-nastavno radno mjesto. */
+          iz_popisa: {
+            A1: { popis: "mentorstva", naziv_popisa: "mentorstava", najmanje: { 1: 2, 2: 5, 3: 5, 4: 5 }, izvor: "Prilog II., čl. 2., A. t. 1." }
+          }
+        },
+
+        /* Opći kriteriji iz čl. 4. vrijede i ovdje. Prilozi zamjenjuju samo glave II. do IV. */
+        opci: {
+          nastava_normi: { 2: 2.5, 3: 5, 4: 7.5 },
+          nastava_normi_reizbor: 2.5,
+          nastava_izvor: "čl. 4. st. 4.",
+          nastava_reizbor_izvor: "čl. 4. st. 8.",
+          anketa_izvor: "čl. 4. st. 9.",
+          croris_izvor: "čl. 4. st. 10.",
+          nepuno_radno_vrijeme_izvor: "čl. 4. st. 13.",
+          slobodno_mjesto_izvor: "čl. 4. st. 11.",
+          nastupno_izvor: "čl. 4. st. 2.",
+          doktorat_izvor: "Zakon, čl. 39. st. 3.",
+          upisnik_izvor: "Zakon, čl. 39. st. 3.",
+          dodatni_izvor: "Zakon, čl. 39. st. 1."
+        }
+      }
+    },
+
+    /* Putovi koje Zakon otvara. Motor iz odgovora na pet pitanja bira koji vrijede. */
+    putovi: {
+      visi_redovni: {
+        oznaka: "visi_redovni", redni: "01", rezim: "redovni", vrsta: "izbor",
+        naziv: "Izbor na više radno mjesto, redovni kriteriji",
+        izvor: "Zakon, čl. 43. · Kriteriji, čl. 4., 30.–31. i 41."
+      },
+      visi_prijelazni: {
+        oznaka: "visi_prijelazni", redni: "02", rezim: "prijelazni", vrsta: "izbor",
+        naziv: "Izbor na više radno mjesto, prijelazni kriteriji",
+        izvor: "Kriteriji, čl. 98. st. 1. · Prilog I., čl. 17.–18. · Prilog II."
+      },
+      reizbor: {
+        oznaka: "reizbor", redni: "03", rezim: "redovni", vrsta: "reizbor",
+        naziv: "Reizbor na postojeće radno mjesto",
+        izvor: "Zakon, čl. 42. · Kriteriji, čl. 31. st. 3. i čl. 41. st. 3."
+      },
+      /* čl. 98. st. 1. dopušta prijelazne kriterije i u reizboru docenta, izvanrednog i redovitog profesora. */
+      reizbor_prijelazni: {
+        oznaka: "reizbor_prijelazni", redni: "04", rezim: "prijelazni", vrsta: "reizbor",
+        naziv: "Reizbor na postojeće radno mjesto, prijelazni kriteriji",
+        izvor: "Zakon, čl. 42. · Kriteriji, čl. 98. st. 1. · Prilog I., čl. 38. · Prilog II., čl. 3."
+      },
+      natjecaj: {
+        oznaka: "natjecaj", redni: "05", rezim: "redovni", vrsta: "natjecaj",
+        naziv: "Natječaj za slobodno radno mjesto",
+        izvor: "Zakon, čl. 40. · Kriteriji, čl. 4. st. 11."
+      },
+      /* čl. 98. st. 1. prijelazne kriterije na slobodnom mjestu dopušta samo za docenta. */
+      natjecaj_prijelazni: {
+        oznaka: "natjecaj_prijelazni", redni: "06", rezim: "prijelazni", vrsta: "natjecaj", samo_ciljno: ["docent"],
+        naziv: "Natječaj za slobodno radno mjesto docenta, prijelazni kriteriji",
+        izvor: "Zakon, čl. 40. · Kriteriji, čl. 98. st. 1. · Prilog I., čl. 17.–18. · Prilog II."
+      }
+    },
+
+    /* Što je provjereno na stvarnom predmetu. Sve ostalo prepisano je iz istih tablica i nosi oznaku neprovjereno. */
+    provjereno: [
+      { put: "visi_redovni", sadasnje: "docent", ciljno: "izvanredni" },
+      { put: "visi_prijelazni", sadasnje: "docent", ciljno: "izvanredni" },
+      { put: "reizbor", sadasnje: "docent" }
+    ],
+    /* Postupci koje propis poznaje, a aplikacija ih ne računa. Prikazuju se uz pronađene putove. */
+    nije_uneseno: [],
+
+    /* Popis područja za pronalazak puta. Samo je jedno područje uneseno kao pravila. */
+    katalog_podrucja: [
+      { sifra: "1", naziv: "Prirodne znanosti", mjera: "Broj radova po poljima, matematika u bodovima A i B", izvor: "Tablice 2 i 6", uneseno: false },
+      { sifra: "2", naziv: "Tehničke znanosti", mjera: "Radovi, projekti i patenti jednake vrijednosti u skupinama A, B i C", izvor: "Tablica 7", uneseno: false },
+      { sifra: "3", naziv: "Biomedicina i zdravstvo", mjera: "Broj radova", izvor: "Tablica 3", uneseno: false },
+      { sifra: "4", naziv: "Biotehničke znanosti", mjera: "Bodovi a1, a2 i a3 uz dodatak za glavnog autora", izvor: "Tablice 9 do 12", uneseno: false },
+      { sifra: "5", naziv: "Društvene znanosti", mjera: "Bodovi a1, a2 i a3, uz radove glavnog ili samostalnog autora", izvor: "Tablice 14 i 15", uneseno: true,
+        polja: [
+          { sifra: "5.01", naziv: "Ekonomija", uneseno: true },
+          { sifra: "5.02", naziv: "Pravo", uneseno: false },
+          { sifra: "5.03", naziv: "Politologija", uneseno: false },
+          { sifra: "5.04", naziv: "Informacijske znanosti", uneseno: false },
+          { sifra: "5.05", naziv: "Komunikacijske znanosti", uneseno: false },
+          { sifra: "5.06", naziv: "Sociologija", uneseno: false },
+          { sifra: "5.07", naziv: "Psihologija", uneseno: false },
+          { sifra: "5.08", naziv: "Pedagogija", uneseno: false },
+          { sifra: "5.09", naziv: "Edukacijsko-rehabilitacijske znanosti", uneseno: false },
+          { sifra: "5.10", naziv: "Logopedija", uneseno: false },
+          { sifra: "5.11", naziv: "Kineziologija", uneseno: false },
+          { sifra: "5.12", naziv: "Demografija", uneseno: false },
+          { sifra: "5.13", naziv: "Socijalne djelatnosti", uneseno: false },
+          { sifra: "5.14", naziv: "Interdisciplinarne društvene znanosti", uneseno: false }
+        ] },
+      { sifra: "6", naziv: "Humanističke znanosti", mjera: "Broj radova korigiran brojem autora i skupinom rada", izvor: "Tablica 17", uneseno: false },
+      { sifra: "U", naziv: "Umjetničko područje", mjera: "Umjetnički kriteriji po vrsti radnog mjesta", izvor: "Dio treći", uneseno: false },
+      { sifra: "I", naziv: "Interdisciplinarno područje", mjera: "Kombinacija dvaju ili triju polja", izvor: "Dio drugi, poglavlje VI.", uneseno: false }
+    ]
+  };
+
+  if (typeof module !== "undefined" && module.exports) { module.exports = pravila; }
+  else { root.ZVANJE = root.ZVANJE || {}; root.ZVANJE.pravila = pravila; }
+})(typeof window !== "undefined" ? window : globalThis);

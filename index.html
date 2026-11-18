@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zvanje · probna inačica</title>
+<meta name="description" content="Provjera kriterija za izbor na znanstveno-nastavno radno mjesto i nacrt izvješća stručnog povjerenstva. Probna inačica s izmišljenim predmetom.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="sustav/stil.css">
+</head>
+<body>
+<div id="app">
+  <p style="padding: 40px; font-family: Georgia, serif; font-size: 18px; max-width: 640px">
+    Aplikacija se učitava. Ako ova poruka ostane, preglednik nije učitao skripte. Datoteku index.html otvorite iz mape
+    u kojoj su i mape pravila, predmet i sustav.
+  </p>
+</div>
+<!-- Probna inačica aplikacije Zvanje. Učitava izmišljeni predmet (predmet/primjer.js), bez osobnih podataka.
+     Pisma i knjižnica za Word priloženi su u mapi sustav, pa stranica ništa ne učitava s drugih poslužitelja. -->
+<!-- Redoslijed je važan: pravila i predmet su podaci, motor računa, pohrana čuva izmjene, izvješće slaže Word, sučelje crta. -->
+<script src="pravila/drustvene_ekonomija.js"></script>
+<script src="predmet/primjer.js"></script>
+<script src="sustav/motor.js"></script>
+<script src="sustav/pohrana.js"></script>
+<script src="sustav/docx.min.js"></script>
+<script src="sustav/izvjesce.js"></script>
+<script src="sustav/sucelje.js"></script>
+</body>
+</html>

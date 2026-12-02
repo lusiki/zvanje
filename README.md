@@ -22,7 +22,18 @@ What to try
 6. **Izvješće** builds the Word draft of the committee report for the selected route.
 7. **Kako radi** explains the app in Croatian.
 
-To follow your own score, open **Izvješće**, find **Podaci o pristupniku** and choose **Isprazni predmet za vlastiti unos**. Enter your name and institution there, answer the five questions on **Putovi**, then add your papers on **Radovi**. The invented case comes back with **Vrati izvorni predmet**.
+## Your own case
+
+The app opens on **Početak**. Choose **Započni svoj predmet** and follow the six steps.
+
+1. Enter your name and institution.
+2. Answer the five questions on **Putovi** and enter the date of your last election.
+3. Add your papers on **Radovi**. Each paper takes its title, journal, abstract, a link and the uploaded paper. Pick the group and quartile and the points appear at once.
+4. Tick your special criteria on **Doprinosi**, from the full list of the regulation. Describe each one and upload the confirmation as a PDF or a photo.
+5. Enter teaching, general conditions and supervised theses on **Nastava i opći uvjeti**, with their documents.
+6. Build the Word draft on **Izvješće**.
+
+Everything you type and upload stays in your browser. **Preuzmi cijeli predmet s prilozima** saves one zip archive with the case and every upload. **Učitaj predmet iz arhive** opens it on another computer. The invented case comes back with **Vrati izvorni predmet**.
 
 ## How it works
 
@@ -53,7 +64,9 @@ Choose **Code** and then **Download ZIP** on this page, unpack the folder and do
 * Two routes are verified on a real case, promotion from docent to izvanredni profesor and reappointment of a docent. Other levels are copied from the same tables and are labelled neprovjereno on screen and in the report.
 * Where the regulation leaves room, the app applies a working interpretation and prints it next to the rule.
 * The result is a draft that helps prepare the procedure. The expert committee and the competent bodies decide.
-* An emptied case takes your personal data, answers, papers and earlier points. Special criteria, mentorships and the list of missing documents still need a case file.
+* Uploaded files live in the browser where they were added. Clearing the browser data removes them, so keep the archive file. There are no accounts and no server.
+* The names and requirements in the list of special criteria are short summaries. The text of the regulation decides.
+* Horizontal criteria and the list of missing documents have no upload yet.
 * The app lists the legal options it does not compute, each with its article, next to the routes it found.
 
 ## Checks
@@ -72,10 +85,11 @@ node testovi/pokreni.js
 | `04_svojstva.js` | Tests the promises in the engine header on random cases, such as paper order never mattering. |
 | `05_pohrana.js` | Tests the merge of two tabs, damaged records and backups. |
 | `06_izvjesce.js` | Builds the Word report for every route of seven cases and reads it back. |
+| `07_datoteke.js` | Tests the case archive and the rules for uploaded files. |
 
-`node testovi/pokreni.js --sve` adds two more. `neovisno/bodovanje.py` is a second scorer written from the regulation text and compared with the engine on random cases (Python with numpy and scipy). `preglednik/vlastiti_predmet.py` walks through the app in a real browser at desktop and phone width (Python with playwright). The workflow in `.github/workflows` runs all of it on every push.
+`node testovi/pokreni.js --sve` adds two more. `neovisno/bodovanje.py` is a second scorer written from the regulation text and compared with the engine on random cases (Python with numpy and scipy). `preglednik/novi_pristupnik.py` walks the whole path of a new candidate in a real browser at desktop and phone width, with real uploads, the archive and its import into a fresh browser (Python with playwright). The workflow in `.github/workflows` runs all of it on every push.
 
-The findings of the check of 2 December 2026 are in [PROVJERA.md](PROVJERA.md).
+The findings of the check of 2 December 2026 and the notes on build 2.4 are in [PROVJERA.md](PROVJERA.md).
 
 ## Feedback
 
@@ -87,7 +101,7 @@ Zvanje je aplikacija u pregledniku koja predmet izbora na znanstveno-nastavno ra
 
 ## Author and rights
 
-Luka Šikić. Build 2.3 of 2 December 2026.
+Luka Šikić. Build 2.4 of 2 December 2026.
 
 All rights reserved. The code is published for testing and no licence for reuse is granted at this stage.
 

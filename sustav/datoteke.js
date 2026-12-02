@@ -1,0 +1,191 @@
+/*
+  DATOTEKE · učitani prilozi i arhiva predmeta
+  ----------------------------------------------------------------------------
+  Pristupnik uz rad, kriterij ili opći uvjet učitava rad, potvrdu ili fotografiju isprave.
+  Datoteka ostaje u pregledniku na ovom računalu (IndexedDB) i nikamo se ne šalje.
+  U predmetu se uz dokaz čuva samo njezin identifikator, naziv, vrsta i veličina.
+
+  Arhiva predmeta je jedna zip datoteka: predmet.json i mapa prilozi sa svim učitanim datotekama.
+  Njome se predmet seli na drugo računalo ili predaje povjerenstvu. Zip se slaže bez sažimanja,
+  jer su PDF i fotografije već sažeti, a tako ne treba nikakva dodatna biblioteka.
+
+  Ovdje nema crtanja ni pravila. Zip i imena datoteka čiste su funkcije i provjeravaju se u Nodeu.
+*/
+(function (root) {
+  "use strict";
+  var D = {};
+
+  D.NAJVECA_DATOTEKA = 25 * 1024 * 1024;
+  D.NAJVECA_ARHIVA = 400 * 1024 * 1024;
+  D.BAZA = "zvanje-prilozi";
+  D.SPREMISTE = "datoteke";
+  D.PRIHVACA = "application/pdf,image/*";
+  var VRSTE = /^(application\/pdf|image\/(jpeg|png|webp|gif|heic|heif|tiff|bmp))$/i;
+  var PO_NASTAVKU = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", heic: "image/heic", heif: "image/heif", tif: "image/tiff", tiff: "image/tiff", bmp: "image/bmp" };
+
+  /* Vrsta datoteke: ono što javi preglednik, a ako ne javi ništa, prema nastavku imena. */
+  D.vrsta = function (naziv, javljena) {
+    if (javljena && VRSTE.test(javljena)) return String(javljena).toLowerCase();
+    var m = /\.([a-z0-9]+)$/i.exec(String(naziv || ""));
+    return (m && PO_NASTAVKU[m[1].toLowerCase()]) || "";
+  };
+  D.provjeri = function (naziv, javljenaVrsta, velicina) {
+    if (!D.vrsta(naziv, javljenaVrsta)) return { ok: false, poruka: "Datoteka " + naziv + " nije PDF ni fotografija. Učitati se mogu PDF, JPG, PNG, WEBP, HEIC i TIFF." };
+    if (!(velicina > 0)) return { ok: false, poruka: "Datoteka " + naziv + " je prazna." };
+    if (velicina > D.NAJVECA_DATOTEKA) return { ok: false, poruka: "Datoteka " + naziv + " veća je od " + Math.round(D.NAJVECA_DATOTEKA / 1048576) + " MB. Smanjite je ili učitajte poveznicu." };
+    return { ok: true, poruka: "" };
+  };
+  D.velicinaTekst = function (b) {
+    if (!(b >= 0)) return "";
+    if (b < 1024) return b + " B";
+    if (b < 1048576) return Math.round(b / 1024) + " kB";
+    return (Math.round(b / 104857.6) / 10).toString().replace(".", ",") + " MB";
+  };
+  /* Ime datoteke u arhivi: bez kosih crta, upravljačkih znakova i točaka na početku, da se arhiva sigurno raspakira. */
+  D.sigurnoIme = function (naziv) {
+    var s = String(naziv == null ? "" : naziv).replace(/[\u0000-\u001f\u007f<>:"\/\\|?*]+/g, "_").replace(/^[.\s]+/, "").replace(/\s+/g, " ").trim();
+    if (s.length > 120) { var m = /(\.[a-z0-9]{1,6})$/i.exec(s); s = s.slice(0, 120 - (m ? m[1].length : 0)) + (m ? m[1] : ""); }
+    return s || "datoteka";
+  };
+
+  /* ---------- Zip bez sažimanja ---------- */
+  var TABLICA = null;
+  D.crc32 = function (u8) {
+    if (!TABLICA) { TABLICA = new Uint32Array(256); for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; TABLICA[n] = c >>> 0; } }
+    var crc = 0xFFFFFFFF;
+    for (var i = 0; i < u8.length; i++) crc = TABLICA[(crc ^ u8[i]) & 0xFF] ^ (crc >>> 8);
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  };
+  function utf8(s) { return new TextEncoder().encode(s); }
+  function izUtf8(u8) { return new TextDecoder("utf-8").decode(u8); }
+  D.utf8 = utf8; D.izUtf8 = izUtf8;
+
+  /* stavke: [{ ime, podaci: Uint8Array }]. Vraća Uint8Array cijele arhive. Imena se ne smiju ponavljati. */
+  D.sloziZip = function (stavke, sada) {
+    var d = sada || new Date();
+    var vrijeme = ((d.getHours() & 31) << 11) | ((d.getMinutes() & 63) << 5) | ((d.getSeconds() >> 1) & 31);
+    var datum = (((d.getFullYear() - 1980) & 127) << 9) | (((d.getMonth() + 1) & 15) << 5) | (d.getDate() & 31);
+    var imena = {}, dijelovi = [], sredisnji = [], pomak = 0;
+    stavke.forEach(function (s) {
+      if (imena[s.ime]) throw new Error("Dvije datoteke u arhivi imaju isto ime: " + s.ime);
+      imena[s.ime] = true;
+      var ime = utf8(s.ime), pod = s.podaci, crc = D.crc32(pod);
+      var lok = new DataView(new ArrayBuffer(30));
+      lok.setUint32(0, 0x04034b50, true); lok.setUint16(4, 20, true); lok.setUint16(6, 0x0800, true); lok.setUint16(8, 0, true);
+      lok.setUint16(10, vrijeme, true); lok.setUint16(12, datum, true); lok.setUint32(14, crc, true); lok.setUint32(18, pod.length, true); lok.setUint32(22, pod.length, true);
+      lok.setUint16(26, ime.length, true); lok.setUint16(28, 0, true);
+      var sr = new DataView(new ArrayBuffer(46));
+      sr.setUint32(0, 0x02014b50, true); sr.setUint16(4, 20, true); sr.setUint16(6, 20, true); sr.setUint16(8, 0x0800, true); sr.setUint16(10, 0, true);
+      sr.setUint16(12, vrijeme, true); sr.setUint16(14, datum, true); sr.setUint32(16, crc, true); sr.setUint32(20, pod.length, true); sr.setUint32(24, pod.length, true);
+      sr.setUint16(28, ime.length, true); sr.setUint32(42, pomak, true);
+      dijelovi.push(new Uint8Array(lok.buffer), ime, pod);
+      sredisnji.push(new Uint8Array(sr.buffer), ime);
+      pomak += 30 + ime.length + pod.length;
+    });
+    var velicinaSredisnjeg = sredisnji.reduce(function (z, x) { return z + x.length; }, 0);
+    var kraj = new DataView(new ArrayBuffer(22));
+    kraj.setUint32(0, 0x06054b50, true); kraj.setUint16(8, stavke.length, true); kraj.setUint16(10, stavke.length, true); kraj.setUint32(12, velicinaSredisnjeg, true); kraj.setUint32(16, pomak, true);
+    var sve = dijelovi.concat(sredisnji, [new Uint8Array(kraj.buffer)]);
+    var out = new Uint8Array(sve.reduce(function (z, x) { return z + x.length; }, 0)), p = 0;
+    sve.forEach(function (x) { out.set(x, p); p += x.length; });
+    return out;
+  };
+
+  /* Čita popis datoteka iz arhive. Za nesažetu datoteku vraća podatke, za sažetu sirove bajtove i metodu 8. */
+  D.procitajZip = function (u8) {
+    var dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), kraj = u8.length - 22;
+    while (kraj >= 0 && dv.getUint32(kraj, true) !== 0x06054b50) kraj -= 1;
+    if (kraj < 0) throw new Error("Datoteka nije zip arhiva.");
+    var broj = dv.getUint16(kraj + 10, true), pos = dv.getUint32(kraj + 16, true), out = [];
+    for (var i = 0; i < broj; i++) {
+      if (pos + 46 > u8.length || dv.getUint32(pos, true) !== 0x02014b50) throw new Error("Arhiva je oštećena.");
+      var metoda = dv.getUint16(pos + 10, true), crc = dv.getUint32(pos + 16, true), stisnuto = dv.getUint32(pos + 20, true), velicina = dv.getUint32(pos + 24, true);
+      var dIme = dv.getUint16(pos + 28, true), dDod = dv.getUint16(pos + 30, true), dKom = dv.getUint16(pos + 32, true), lok = dv.getUint32(pos + 42, true);
+      var ime = izUtf8(u8.subarray(pos + 46, pos + 46 + dIme));
+      if (lok + 30 > u8.length || dv.getUint32(lok, true) !== 0x04034b50) throw new Error("Arhiva je oštećena.");
+      var pocetak = lok + 30 + dv.getUint16(lok + 26, true) + dv.getUint16(lok + 28, true);
+      if (pocetak + stisnuto > u8.length) throw new Error("Arhiva je oštećena.");
+      var sirovo = u8.subarray(pocetak, pocetak + stisnuto);
+      if (metoda !== 0 && metoda !== 8) throw new Error("Arhiva je sažeta načinom koji aplikacija ne čita.");
+      if (!/\/$/.test(ime)) out.push({ ime: ime, metoda: metoda, crc: crc, velicina: velicina, podaci: metoda === 0 ? sirovo : null, sirovo: sirovo });
+      pos += 46 + dIme + dDod + dKom;
+    }
+    return out;
+  };
+  /* Kao procitajZip, uz raspakiravanje sažetih datoteka i provjeru zbroja. Vraća obećanje. */
+  D.raspakiraj = function (u8) {
+    var stavke;
+    try { stavke = D.procitajZip(u8); } catch (e) { return Promise.reject(e); }
+    return Promise.all(stavke.map(function (s) {
+      if (s.metoda === 0) return s;
+      if (typeof DecompressionStream === "undefined" || typeof Response === "undefined") return Promise.reject(new Error("Arhiva je sažeta, a ovaj preglednik je ne može raspakirati. Koristite arhivu koju je izradila aplikacija."));
+      return new Response(new Blob([s.sirovo]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer().then(function (b) { s.podaci = new Uint8Array(b); return s; });
+    })).then(function (lista) {
+      lista.forEach(function (s) { if (D.crc32(s.podaci) !== s.crc) throw new Error("Datoteka " + s.ime + " u arhivi je oštećena."); });
+      return lista.map(function (s) { return { ime: s.ime, podaci: s.podaci }; });
+    });
+  };
+
+  /* ---------- Spremište u pregledniku ---------- */
+  D.dostupno = function () { try { return typeof indexedDB !== "undefined" && !!indexedDB; } catch (e) { return false; } };
+  var veza = null;
+  function otvori() {
+    if (veza) return veza;
+    veza = new Promise(function (ok, ne) {
+      if (!D.dostupno()) { ne(new Error("Preglednik ne dopušta spremanje datoteka.")); return; }
+      var z;
+      try { z = indexedDB.open(D.BAZA, 1); } catch (e) { ne(e); return; }
+      z.onupgradeneeded = function () { var db = z.result; if (!db.objectStoreNames.contains(D.SPREMISTE)) db.createObjectStore(D.SPREMISTE, { keyPath: "id" }); };
+      z.onsuccess = function () { ok(z.result); };
+      z.onerror = function () { ne(z.error || new Error("Spremište datoteka nije dostupno.")); };
+      z.onblocked = function () { ne(new Error("Spremište datoteka zauzela je druga kartica.")); };
+    });
+    veza.catch(function () { veza = null; });
+    return veza;
+  }
+  function posao(nacin, radnja) {
+    return otvori().then(function (db) {
+      return new Promise(function (ok, ne) {
+        var t = db.transaction(D.SPREMISTE, nacin), rezultat;
+        t.oncomplete = function () { ok(rezultat); };
+        t.onerror = t.onabort = function () { ne(t.error || new Error("Datoteka se nije mogla spremiti. Pohrana preglednika možda je puna.")); };
+        var z = radnja(t.objectStore(D.SPREMISTE));
+        if (z) z.onsuccess = function () { rezultat = z.result; };
+      });
+    });
+  }
+  function noviId() { try { if (root.crypto && root.crypto.randomUUID) return root.crypto.randomUUID(); } catch (e) { /* dalje */ } return "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
+
+  /* Sprema bajtove datoteke. Vraća opis bez podataka: { id, naziv, vrsta, velicina }. */
+  D.spremi = function (predmetId, naziv, vrsta, bajtovi, id) {
+    var zapis = { id: id || noviId(), predmet: predmetId, naziv: String(naziv), vrsta: vrsta, velicina: bajtovi.byteLength, dodano: new Date().toISOString(), podaci: bajtovi };
+    return posao("readwrite", function (s) { return s.put(zapis); }).then(function () { return { id: zapis.id, naziv: zapis.naziv, vrsta: zapis.vrsta, velicina: zapis.velicina }; });
+  };
+  D.dohvati = function (id) { return posao("readonly", function (s) { return s.get(id); }).then(function (z) { return z || null; }); };
+  D.obrisi = function (id) { return posao("readwrite", function (s) { return s.delete(id); }); };
+  D.popis = function (predmetId) {
+    return posao("readonly", function (s) { return s.getAll(); }).then(function (svi) { return (svi || []).filter(function (z) { return !predmetId || z.predmet === predmetId; }).map(function (z) { return { id: z.id, naziv: z.naziv, vrsta: z.vrsta, velicina: z.velicina }; }); });
+  };
+  /* Čita odabranu datoteku u bajtove. */
+  D.procitajDatoteku = function (datoteka) {
+    if (datoteka.arrayBuffer) return datoteka.arrayBuffer();
+    return new Promise(function (ok, ne) { var c = new FileReader(); c.onload = function () { ok(c.result); }; c.onerror = function () { ne(c.error || new Error("Datoteka se nije mogla pročitati.")); }; c.readAsArrayBuffer(datoteka); });
+  };
+
+  /* Svi dokazi u predmetu koji pokazuju na učitanu datoteku, s opisom tvrdnje kojoj pripadaju. */
+  D.priloziPredmeta = function (predmet) {
+    var out = [];
+    function dodaj(lista, opis) { (lista || []).forEach(function (d) { if (d && d.prilog) out.push({ id: d.prilog, naziv: d.naziv, vrsta: d.vrsta, velicina: d.velicina, uz: opis }); }); }
+    (predmet.radovi || []).forEach(function (r) { dodaj(r.dokazi, "rad " + r.oznaka); });
+    (predmet.doprinosi || []).forEach(function (x) { dodaj(x.dokazi, "kriterij " + x.oznaka + (x.rezim === "prijelazni" ? ", prijelazni" : "")); });
+    Object.keys(predmet.opci_uvjeti || {}).forEach(function (k) { dodaj((predmet.opci_uvjeti[k] || {}).dokazi, "opći uvjet " + k); });
+    (predmet.horizontalni || []).forEach(function (h) { dodaj(h.dokazi, "horizontalni kriterij " + h.oznaka); });
+    (predmet.mentorstva || []).forEach(function (m) { dodaj(m.dokazi, "mentorstvo " + (m.student || "")); });
+    dodaj((predmet.raniji_bodovi || {}).dokazi, "raniji bodovi");
+    return out;
+  };
+
+  root.ZVANJE = root.ZVANJE || {};
+  root.ZVANJE.datoteke = D;
+  if (typeof module !== "undefined" && module.exports) module.exports = D;
+})(typeof window !== "undefined" ? window : globalThis);

@@ -59,6 +59,8 @@ module.exports = {
     doprinosi_reizbor: 1,                       // Prilog II., čl. 3.
     mentorstva: { 1: 2, 2: 5, 3: 5, 4: 5 }      // Prilog II., čl. 2., A. t. 1.
   },
+  /* Broj posebnih kriterija u popisu: čl. 43., 44. i 45. te Prilog II., čl. 2., skupine A, B i C */
+  popis_kriterija: { redovni: [15, 13, 13], prijelazni: [10, 11, 10] },
   /* Zakon, čl. 41. do 43. */
   rokovi: { trajanje_izbora_godina: 5, najranije_pokretanje_godina_prije: 1, rok_za_dokaze_dana: 15, misljenje_povjerenstva_dana: 30, odluka_vijeca_dana: 30, dostava_maticnom_odboru_dana: 8, odluka_maticnog_odbora_dana: 90, reizbor_dovrsiti_mjeseci: 6 },
   /* Kriteriji, čl. 100. i čl. 98. st. 1.: na snazi od 29. 4. 2026., prijelazno razdoblje 60 mjeseci */

@@ -168,6 +168,58 @@
           },
           /* Tablica propisuje najmanji broj kriterija. Isti kriterij ostvaren u dvama razdobljima broji se jednom. */
           tumacenje: "Broje se različiti kriteriji. Kriterij ostvaren i prije i nakon prethodnog izbora broji se jednom. To je radno tumačenje koje potvrđuje povjerenstvo.",
+          /* Popis posebnih kriterija za odabir u aplikaciji. Nazivi i uvjeti su sažeti vlastitim riječima, prijepis 2. 12. 2026.
+             Mjerodavan je tekst propisa: čl. 43. (A), čl. 44. (B) i čl. 45. (C). Jedan rad ili postignuće vrijedi samo za jedan kriterij. */
+          popis_napomena: "Nazivi i uvjeti u popisu su sažeti. Mjerodavan je tekst propisa, a ispunjenje utvrđuje povjerenstvo. Isti rad ili postignuće vrijedi samo za jedan kriterij.",
+          popis: {
+            A: [
+              { oznaka: "A1", naziv: "Mentorstvo završnih i diplomskih radova", trazi: "Docent najmanje 2 obranjena rada nakon doktorata. Viša mjesta najmanje 3 nakon prethodnog izbora.", izvor: "čl. 43. t. 1." },
+              { oznaka: "A2", naziv: "Mentorstvo doktorskih radova", trazi: "Najmanje 1 bod. Mentor 1 bod, komentor 1 bod uz najviše dva komentora, inače 1/N.", izvor: "čl. 43. t. 2." },
+              { oznaka: "A3", naziv: "Rad u koautorstvu sa studentom", trazi: "Najmanje 1 objavljen ili prihvaćen rad sa studentom iz teme njegova rada. Viša mjesta nakon prethodnog izbora.", izvor: "čl. 43. t. 3." },
+              { oznaka: "A4", naziv: "Rad u koautorstvu s doktorandom", trazi: "Najmanje 1 rad s doktorandom kojem ste mentor ili komentor, ili 2 rada s doktorandom s kolegija.", izvor: "čl. 43. t. 4." },
+              { oznaka: "A5", naziv: "Usavršavanje u struci ili nastavi", trazi: "Docent najmanje 3 mjeseca nakon diplome. U inozemstvu: izvanredni 6, redoviti 9, trajni izbor 12 mjeseci.", izvor: "čl. 43. t. 5." },
+              { oznaka: "A6", naziv: "Sveučilišni udžbenik ili priručnik", trazi: "Najmanje 1 bod. Do 5 koautora 1 bod, 6 ili 7 koautora 0,5, više od toga 1/N.", izvor: "čl. 43. t. 6." },
+              { oznaka: "A7", naziv: "Inoviranje nastavnog sadržaja", trazi: "Novi studijski program, novi kolegij, recenzirani e-materijali ili novi postav, uz odobrenje nadležnog tijela.", izvor: "čl. 43. t. 7." },
+              { oznaka: "A8", naziv: "Otvoreni nastavni resursi", trazi: "Najmanje 1 recenziran i prihvaćen e-kolegij s otvorenim sadržajem i interakcijom sa studentima.", izvor: "čl. 43. t. 8." },
+              { oznaka: "A9", naziv: "Recenziranje studijskog programa", trazi: "Recenzent ili izvjestitelj najmanje 1 programa u akreditaciji, ili član akreditacijskog povjerenstva.", izvor: "čl. 43. t. 9." },
+              { oznaka: "A10", naziv: "Recenziranje udžbenika ili knjige", trazi: "Recenzent najmanje 1 udžbenika, priručnika ili znanstvene knjige koja se koristi u nastavi.", izvor: "čl. 43. t. 10." },
+              { oznaka: "A11", naziv: "Koordiniranje suradnje s nastavnim bazama", trazi: "Institucionalna koordinacija suradnje s nastavnim bazama najmanje jednu akademsku godinu.", izvor: "čl. 43. t. 11." },
+              { oznaka: "A12", naziv: "Nastava u inozemstvu na stranom jeziku", trazi: "Gostujući nastavnik na inozemnom učilištu, najmanje 25 kontaktnih sati na stranom jeziku.", izvor: "čl. 43. t. 12." },
+              { oznaka: "A13", naziv: "Nastava na stranom jeziku u Hrvatskoj", trazi: "Najmanje 25 kontaktnih sati nastave na stranom jeziku na domaćem visokom učilištu.", izvor: "čl. 43. t. 13." },
+              { oznaka: "A14", naziv: "Program cjeloživotnog obrazovanja", trazi: "Sudjelovanje u izvedbi prihvaćenog programa cjeloživotnog obrazovanja.", izvor: "čl. 43. t. 14." },
+              { oznaka: "A15", naziv: "Održani sati nastave", trazi: "Samo za docenta: najmanje polovina standardne godišnje norme nastave.", izvor: "čl. 43. t. 15." }
+            ],
+            B: [
+              { oznaka: "B1", naziv: "Izlaganja na znanstvenim skupovima", trazi: "Docent najmanje 4 izlaganja, od toga 2 međunarodna na stranom jeziku. Viša mjesta najmanje 5 nakon izbora, od toga 4 međunarodna.", izvor: "čl. 44. t. 1." },
+              { oznaka: "B2", naziv: "Otvorena znanost", trazi: "Nakon prethodnog izbora najmanje 50 % radova za izbor u otvorenom pristupu ili javnom repozitoriju, uz načela FAIR.", izvor: "čl. 44. t. 2." },
+              { oznaka: "B3", naziv: "Pozvana predavanja na međunarodnim skupovima", trazi: "Najmanje 3 pozvana ili plenarna predavanja na međunarodnim skupovima na stranom jeziku.", izvor: "čl. 44. t. 3." },
+              { oznaka: "B4", naziv: "Uređivanje časopisa", trazi: "Urednik ili član uredništva znanstvenog časopisa najmanje godinu dana, ili gost urednik jednog broja.", izvor: "čl. 44. t. 4." },
+              { oznaka: "B5", naziv: "Uređivanje zbornika ili zbirne knjige", trazi: "Urednik zbornika, zbirne knjige ili monografije, ili član uredništva najmanje dvaju takvih izdanja.", izvor: "čl. 44. t. 5." },
+              { oznaka: "B6", naziv: "Recenziranje projekata", trazi: "Najmanje 1 recenzija kompetitivnog projekta, kao recenzent, izvjestitelj ili član panela.", izvor: "čl. 44. t. 6." },
+              { oznaka: "B7", naziv: "Odbor međunarodnog skupa", trazi: "Član organizacijskog ili programskog odbora najmanje 3 međunarodna znanstvena skupa.", izvor: "čl. 44. t. 7." },
+              { oznaka: "B8", naziv: "Popularizacija znanosti", trazi: "Najmanje 2 aktivnosti nakon prethodnog izbora koje je ovjerila ustanova.", izvor: "čl. 44. t. 8." },
+              { oznaka: "B9", naziv: "Nagrada za znanstveni, nastavni ili stručni rad", trazi: "Inozemna nagrada ili istaknuta domaća nagrada.", izvor: "čl. 44. t. 9." },
+              { oznaka: "B10", naziv: "Rad s gostujućim inozemnim doktorandima", trazi: "Domaćin inozemnom doktorandu ili poslijedoktorandu koji boravi najmanje mjesec dana.", izvor: "čl. 44. t. 10." },
+              { oznaka: "B11", naziv: "Prijave kompetitivnih projekata", trazi: "Kao voditelj projekta ili radnog paketa 2 pozitivno ocijenjene prijave.", izvor: "čl. 44. t. 11." },
+              { oznaka: "B12", naziv: "Nastava na poslijediplomskom studiju", trazi: "Nastava na najmanje jednom kolegiju poslijediplomskog studija.", izvor: "čl. 44. t. 12." },
+              { oznaka: "B13", naziv: "Recenziranje znanstvenih radova", trazi: "Najmanje 5 recenziranih znanstvenih radova od prethodnog izbora.", izvor: "čl. 44. t. 13." }
+            ],
+            C: [
+              { oznaka: "C1", naziv: "Čelna dužnost", trazi: "Najmanje polovina mandata na čelnoj dužnosti u visokom obrazovanju ili znanosti.", izvor: "čl. 45. t. 1." },
+              { oznaka: "C2", naziv: "Sveučilišna tijela", trazi: "Imenovanje od najmanje godinu dana: pomoćnik ili savjetnik rektora, član Rektorskog zbora ili sveučilišnog tijela.", izvor: "čl. 45. t. 2." },
+              { oznaka: "C3", naziv: "Vođenje tijela na sastavnici", trazi: "Najmanje jedan mandat: pomoćnik dekana, predsjednik odbora ili povjerenstva, predstavnik u senatu ili vijeću.", izvor: "čl. 45. t. 3." },
+              { oznaka: "C4", naziv: "Vođenje tijela na institutu", trazi: "Mandat predsjednika ili potpredsjednika znanstvenog vijeća, ili godinu dana predsjednik odbora instituta.", izvor: "čl. 45. t. 4." },
+              { oznaka: "C5", naziv: "Voditelj studija ili koordinator", trazi: "Najmanje jedan mandat od najmanje dvije godine, primjerice voditelj studija, ECTS ili Erasmus koordinator.", izvor: "čl. 45. t. 5." },
+              { oznaka: "C6", naziv: "Članstvo u tijelima sastavnice", trazi: "Član dvaju odbora ili povjerenstava najmanje godinu dana, ili jednoga u dva mandata.", izvor: "čl. 45. t. 6." },
+              { oznaka: "C7", naziv: "Članstvo u tijelima instituta", trazi: "Član dvaju odbora ili povjerenstava u najmanje jednom mandatu, ili jednoga u dva mandata.", izvor: "čl. 45. t. 7." },
+              { oznaka: "C8", naziv: "Tijela za znanost i visoko obrazovanje", trazi: "Član međunarodnog, europskog ili nacionalnog tijela za znanost i visoko obrazovanje.", izvor: "čl. 45. t. 8." },
+              { oznaka: "C9", naziv: "Savjetodavna tijela javne vlasti", trazi: "Imenovani ili izabrani član savjetodavnog ili radnog tijela javne vlasti.", izvor: "čl. 45. t. 9." },
+              { oznaka: "C10", naziv: "Upravljačko tijelo udruženja", trazi: "Član upravljačkog tijela međunarodnog ili nacionalnog stručnog ili znanstvenog udruženja.", izvor: "čl. 45. t. 10." },
+              { oznaka: "C11", naziv: "Nagrada akademske institucije", trazi: "Nagrada ili priznanje sveučilišta, sastavnice, instituta ili strukovne udruge.", izvor: "čl. 45. t. 11." },
+              { oznaka: "C12", naziv: "Akreditacijska povjerenstva", trazi: "Član povjerenstva za akreditaciju ili vrednovanje visokog učilišta ili instituta.", izvor: "čl. 45. t. 12." },
+              { oznaka: "C13", naziv: "Doprinos gospodarstvu i javnom sektoru", trazi: "Javno dostupni obrazovni resursi, tečajevi, rad na infrastrukturi ili osnivanje tvrtke.", izvor: "čl. 45. t. 13." }
+            ]
+          },
           reizbor: { ukupno: 1, samo_nakon_izbora: true },
           izvor: "čl. 41., tablica 22",
           reizbor_izvor: "čl. 41. st. 3.",
@@ -270,6 +322,48 @@
         /* Prilog II., tablica 1. Minimalni broj posebnih uvjeta po skupinama. */
         doprinosi: {
           tumacenje: "Broje se različiti uvjeti. Uvjet ostvaren i prije i nakon prethodnog izbora broji se jednom. To je radno tumačenje koje potvrđuje povjerenstvo.",
+          /* Popis posebnih uvjeta Rektorskog zbora za odabir u aplikaciji. Nazivi i uvjeti su sažeti vlastitim riječima, prijepis 2. 12. 2026.
+             Mjerodavan je tekst propisa: Prilog II., čl. 2. */
+          popis_napomena: "Nazivi i uvjeti u popisu su sažeti. Mjerodavan je tekst propisa, a ispunjenje utvrđuje povjerenstvo.",
+          popis: {
+            A: [
+              { oznaka: "A1", naziv: "Mentorstvo završnih i diplomskih radova", trazi: "Docent najmanje 2 obranjena rada. Viša mjesta najmanje 5 nakon prethodnog izbora.", izvor: "Prilog II., čl. 2., A. t. 1." },
+              { oznaka: "A2", naziv: "Rad u koautorstvu sa studentom", trazi: "Najmanje 1 rad sa studentom iz teme njegova rada. Viša mjesta nakon prethodnog izbora.", izvor: "Prilog II., čl. 2., A. t. 2." },
+              { oznaka: "A3", naziv: "Usavršavanje u struci ili nastavi", trazi: "Docent najmanje 3 mjeseca. U inozemstvu: izvanredni 6, redoviti 9 mjeseci, trajni izbor godinu dana.", izvor: "Prilog II., čl. 2., A. t. 3." },
+              { oznaka: "A4", naziv: "Knjiga, udžbenik ili priručnik", trazi: "Autor ili koautor znanstvene knjige, udžbenika ili priručnika. Viša mjesta nakon prethodnog izbora.", izvor: "Prilog II., čl. 2., A. t. 4." },
+              { oznaka: "A5", naziv: "Inoviranje nastavnog sadržaja", trazi: "Novi program, novi kolegij, recenzirani e-materijali ili nove metode, uz odobrenje.", izvor: "Prilog II., čl. 2., A. t. 5." },
+              { oznaka: "A6", naziv: "Mentorstvo doktorskih radova", trazi: "Samo viša mjesta: najmanje 1 obranjen doktorat nakon prethodnog izbora.", izvor: "Prilog II., čl. 2., A. t. 6." },
+              { oznaka: "A7", naziv: "Rad u koautorstvu s doktorandom", trazi: "Samo viša mjesta: najmanje 1 rad s doktorandom iz teme doktorata nakon prethodnog izbora.", izvor: "Prilog II., čl. 2., A. t. 7." },
+              { oznaka: "A8", naziv: "Recenziranje studijskog programa", trazi: "Najmanje 1 program kao recenzent ili član povjerenstva za reakreditaciju.", izvor: "Prilog II., čl. 2., A. t. 8." },
+              { oznaka: "A9", naziv: "Recenziranje knjige ili udžbenika", trazi: "Najmanje 1 recenzija znanstvene knjige, udžbenika ili priručnika. Viša mjesta nakon prethodnog izbora.", izvor: "Prilog II., čl. 2., A. t. 9." },
+              { oznaka: "A10", naziv: "Koordiniranje suradnje s nastavnim bazama", trazi: "Institucionalna koordinacija suradnje s nastavnim bazama ili mrežama.", izvor: "Prilog II., čl. 2., A. t. 10." }
+            ],
+            B: [
+              { oznaka: "B1", naziv: "Izlaganja na znanstvenim skupovima", trazi: "Docent najmanje 3 izlaganja. Viša mjesta najmanje 5 nakon prethodnog izbora, od toga 2 međunarodna.", izvor: "Prilog II., čl. 2., B. t. 1." },
+              { oznaka: "B2", naziv: "Pozvano predavanje na međunarodnom skupu", trazi: "Najmanje 1 pozvano predavanje. Viša mjesta nakon prethodnog izbora.", izvor: "Prilog II., čl. 2., B. t. 2." },
+              { oznaka: "B3", naziv: "Sudjelovanje u znanstvenim projektima", trazi: "Docent novak ili istraživač na financiranom projektu. Viša mjesta voditelj takvog projekta.", izvor: "Prilog II., čl. 2., B. t. 3." },
+              { oznaka: "B4", naziv: "Centri izvrsnosti i kompetitivni projekti", trazi: "Voditelj ili suradnik u centru izvrsnosti, europskom ili međunarodnom projektu ili projektu HRZZ-a.", izvor: "Prilog II., čl. 2., B. t. 4." },
+              { oznaka: "B5", naziv: "Uređivanje zbornika", trazi: "Najmanje 1 zbornik sa skupa, zbirna knjiga ili posebni broj časopisa kao gost urednik.", izvor: "Prilog II., čl. 2., B. t. 5." },
+              { oznaka: "B6", naziv: "Recenziranje članaka", trazi: "Docent najmanje 3 članka. Viša mjesta najmanje 5 nakon prethodnog izbora.", izvor: "Prilog II., čl. 2., B. t. 6." },
+              { oznaka: "B7", naziv: "Recenziranje projekata", trazi: "Najmanje 1 kompetitivni projekt kao recenzent ili izvjestitelj.", izvor: "Prilog II., čl. 2., B. t. 7." },
+              { oznaka: "B8", naziv: "Odbor znanstvenog skupa", trazi: "Član odbora međunarodnog skupa s članovima iz triju država, ili predsjednik odbora domaćeg skupa.", izvor: "Prilog II., čl. 2., B. t. 8." },
+              { oznaka: "B9", naziv: "Stručni radovi", trazi: "Najmanje 3 stručna rada. Viša mjesta nakon prethodnog izbora.", izvor: "Prilog II., čl. 2., B. t. 9." },
+              { oznaka: "B10", naziv: "Nagrada ili priznanje za rad", trazi: "Najmanje 1 međunarodna ili istaknuta domaća nagrada.", izvor: "Prilog II., čl. 2., B. t. 10." },
+              { oznaka: "B11", naziv: "Popularizacija znanosti", trazi: "Sudjelovanje u aktivnosti popularizacije znanosti.", izvor: "Prilog II., čl. 2., B. t. 11." }
+            ],
+            C: [
+              { oznaka: "C1", naziv: "Čelna dužnost", trazi: "Čelna dužnost na visokom učilištu ili u strukovnoj ili znanstvenoj udruzi.", izvor: "Prilog II., čl. 2., C. t. 1." },
+              { oznaka: "C2", naziv: "Voditelj ustrojbene jedinice", trazi: "Voditelj odsjeka, odjela, centra, zavoda ili katedre.", izvor: "Prilog II., čl. 2., C. t. 2." },
+              { oznaka: "C3", naziv: "Sveučilišna tijela", trazi: "Najmanje jedan mandat u sveučilišnom tijelu ili kao voditelj tijela na sastavnici.", izvor: "Prilog II., čl. 2., C. t. 3." },
+              { oznaka: "C4", naziv: "Sveučilišni razvojni projekti", trazi: "Voditelj ili suradnik na razvojnom ili stručnom projektu za prijenos znanja.", izvor: "Prilog II., čl. 2., C. t. 4." },
+              { oznaka: "C5", naziv: "Alumni udruge", trazi: "Član sveučilišnog tijela alumni udruge ili voditelj alumni udruge na sastavnici.", izvor: "Prilog II., čl. 2., C. t. 5." },
+              { oznaka: "C6", naziv: "Program cjeloživotnog obrazovanja", trazi: "Sudjelovanje u izradi ili izvedbi prihvaćenog programa, kao voditelj povjerenstva.", izvor: "Prilog II., čl. 2., C. t. 6." },
+              { oznaka: "C7", naziv: "Prijenos znanja i tehnologije", trazi: "Sudjelovanje u izradi ili izvedbi programa prijenosa znanja i tehnologije.", izvor: "Prilog II., čl. 2., C. t. 7." },
+              { oznaka: "C8", naziv: "Tijela za znanost i visoko obrazovanje", trazi: "Član međunarodnog ili nacionalnog tijela, primjerice matičnog odbora ili akreditacijskog savjeta.", izvor: "Prilog II., čl. 2., C. t. 8." },
+              { oznaka: "C9", naziv: "Uredništvo časopisa", trazi: "Najmanje tri godine član uredništva znanstvenog ili stručnog časopisa.", izvor: "Prilog II., čl. 2., C. t. 9." },
+              { oznaka: "C10", naziv: "Nagrada akademske institucije", trazi: "Nagrada ili priznanje sveučilišta, sastavnice ili strukovne ili znanstvene udruge.", izvor: "Prilog II., čl. 2., C. t. 10." }
+            ]
+          },
           izbor: {
             1: { ukupno: 2, A: 1, B: 1, C: 0 },
             2: { ukupno: 4, A: 2, B: 2, C: 0 },

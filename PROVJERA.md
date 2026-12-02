@@ -57,3 +57,28 @@ The point tables, thresholds, author shares, deadlines and route logic matched t
 ## Not covered
 
 Only economics is encoded, so correctness was tested for economics only. For other fields the checks confirm that the app declines and gives no points. Levels 3 and 4 were checked against the tables but never against a real case. The automation workflow first ran on GitHub with the commit of build 2.3, and all three jobs passed.
+
+## Build 2.4, entry for a new candidate
+
+Build 2.3 could only empty the example and take papers. Build 2.4 lets a person who opens the app for the first time enter a whole case.
+
+**What was added**
+
+* A first screen, Početak, with one button to start an own case, six steps with their status, the personal data and the case archive.
+* Papers take an abstract and uploaded files next to title, journal, DOI and link. A paper that gets its group is counted at once as a claim awaiting confirmation.
+* The full list of special criteria is in the rules, 41 under the regular criteria and 31 under the transitional ones. A criterion is added with one click, described, and backed by an uploaded PDF or photo.
+* Supervised theses are entered with their dates, so criterion A1 is counted from them.
+* General conditions, teaching and the earlier points take a value and an uploaded document.
+* Uploaded files are kept in the browser. One zip archive holds the case and every upload, and it can be opened in another browser.
+* The Word report uses the abstract as the description of a paper and lists the uploaded files as proofs when nothing else was written.
+
+**How it was tested**
+
+`testovi/preglednik/novi_pristupnik.py` walks the whole path in a real browser at desktop and phone width. It uploads real files, opens them, builds the report, downloads the archive, compares the files in it byte for byte, imports the archive into a browser with no data, and tries a wrong file type and a broken archive. `testovi/07_datoteke.js` tests the archive format on 200 random archives. Standard zip tools read the archive.
+
+**Open points**
+
+* **Catalogue wording.** The names and requirements of the 72 criteria are summaries written from the consolidated text. The numbering was cross checked against the example case. The author should read them against the regulation.
+* **Files stay local.** A cleared browser loses the uploads. The archive is the only copy that travels.
+* **New claims start as awaiting confirmation.** A ticked criterion and a classified paper count in the working sum, never in the documented one, until the state is changed by hand.
+* **Not yet.** Horizontal criteria and the list of missing documents have no upload. Paper data cannot be fetched by DOI, because that would send data to another server.

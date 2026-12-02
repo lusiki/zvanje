@@ -254,3 +254,37 @@ label.gumb:focus-within { outline: 2px solid var(--plava); outline-offset: 2px; 
 .neuneseno { display: flex; flex-direction: column; gap: 8px; max-width: 760px; }
 .neuneseno ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
 .neuneseno li .sitno { white-space: nowrap; }
+
+/* ---------- Unos novog pristupnika: učitane datoteke, popis kriterija, koraci ---------- */
+.gumb.ucitaj { cursor: pointer; position: relative; }
+.gumb.ucitaj:focus-within { outline: 2px solid var(--plava); outline-offset: 2px; }
+.veza-prilog { border: 0; background: none; padding: 0; font: inherit; color: var(--tinta); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; text-align: left; overflow-wrap: anywhere; }
+.veza-prilog:hover { color: var(--plava); }
+.prilozi { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.prilozi li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 15px; }
+.red-priloga { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 16px; color: var(--tinta); }
+.polje textarea { border: 1px solid var(--linija); background: var(--list); font-size: 16px; color: var(--tinta); padding: 10px 12px; min-height: 96px; resize: vertical; line-height: 1.45; }
+.stavka .opis .polje, .stavka .opis .kvacica, .stavka .opis .gumbi, .stavka .opis .prilozi { margin-top: 6px; }
+.katalog { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--linija); max-width: 980px; }
+.katalog li { display: flex; align-items: flex-start; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--linija); }
+.katalog .sifra { flex: 0 0 40px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.katalog .opis { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 16px; }
+.katalog .opis b { font-weight: 500; }
+.katalog .dodano, .katalog .gumb { flex: 0 0 auto; align-self: center; }
+.koraci { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--linija); max-width: 860px; }
+.korak { display: flex; align-items: flex-start; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--linija); }
+.korak > .stupac { flex: 1 1 0; }
+.korak .redni { flex: 0 0 28px; font-size: 24px; line-height: 28px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--oznaka); }
+.korak.gotov .redni { color: var(--tinta); }
+.korak a { font-size: 18px; font-weight: 500; }
+.korak .stanje-koraka { margin-left: auto; white-space: nowrap; align-self: center; }
+.korak.gotov .stanje-koraka { color: var(--plava); font-weight: 500; }
+.trebat-cete { margin: 0; padding-left: 20px; max-width: 720px; display: flex; flex-direction: column; gap: 4px; }
+.red-mentorstva { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 32px; padding: 16px 0; border-top: 1px solid var(--linija); }
+.red-mentorstva .prilozi, .red-mentorstva > .tekst { grid-column: 1 / -1; }
+@media (max-width: 720px) {
+  .red-mentorstva { grid-template-columns: minmax(0, 1fr); }
+  .katalog li { flex-wrap: wrap; gap: 8px 12px; }
+  .katalog .opis { flex-basis: calc(100% - 56px); }
+  .katalog .dodano, .katalog .gumb { margin-left: 52px; }
+}

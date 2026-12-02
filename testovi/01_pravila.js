@@ -60,4 +60,13 @@ provjera("stupanje na snagu i kraj prijelaznog razdoblja", () => ocekuj(pravila.
 provjera("prijelazni put na slobodnom mjestu samo za docenta (čl. 98. st. 1.)", () => ocekuj(pravila.putovi.natjecaj_prijelazni.samo_ciljno.join() === "docent"));
 provjera("popis postupaka koje aplikacija ne računa nije prazan", () => ocekuj((pravila.nije_uneseno || []).length > 0, "Zakon poznaje i ugovor na temelju naslovnog izbora (čl. 43. st. 12.) i priznavanje razdoblja na drugoj ustanovi (čl. 43. st. 14.), a popis nije_uneseno je prazan."));
 
+/* Popis posebnih kriterija za odabir u aplikaciji. */
+for (const rezim of ["redovni", "prijelazni"]) {
+  const popis = pravila.rezimi[rezim].doprinosi.popis, broj = PROPIS.popis_kriterija[rezim];
+  ["A", "B", "C"].forEach((s, i) => provjera(rezim + " · popis kriterija, skupina " + s + " ima " + broj[i] + " točaka redom", () => ocekuj(popis[s].length === broj[i] && popis[s].every((k, n) => k.oznaka === s + (n + 1)), popis[s].map((k) => k.oznaka).join())));
+  provjera(rezim + " · svaki kriterij u popisu ima naziv, uvjet i izvor", () => [].concat(popis.A, popis.B, popis.C).forEach((k) => ocekuj(k.naziv.length > 5 && k.trazi.length > 15 && /čl\./.test(k.izvor), k.oznaka)));
+  provjera(rezim + " · kriteriji iz primjera postoje u popisu", () => T.primjer.doprinosi.filter((d) => d.rezim === rezim).forEach((d) => ocekuj(popis[d.skupina].some((k) => k.oznaka === d.oznaka), d.oznaka)));
+  provjera(rezim + " · kriterij koji se broji iz popisa obrana postoji u popisu", () => Object.keys(pravila.rezimi[rezim].doprinosi.iz_popisa || {}).forEach((oz) => ocekuj([].concat(popis.A, popis.B, popis.C).some((k) => k.oznaka === oz), oz)));
+}
+
 process.exitCode = T.sazetak("Pravila") ? 0 : 1;

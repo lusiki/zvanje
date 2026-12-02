@@ -146,7 +146,10 @@
     /* Revizija govori o podacima, a ovaj redak o kodu i tablicama kojima je nacrt izračunat. */
     redovi.push(["Inačica aplikacije i pravila", M.gradnja(pravila).tekst]);
     if (!p.provjereno) redovi.push(["Napomena o pravilima", "Tablice za ovaj postupak i razinu prepisane su iz propisa, ali nisu provjerene na stvarnom predmetu. Svaki broj treba usporediti s propisom."]);
-    if (p.tumacenje) redovi.push(["Tumačenje primijenjeno u izračunu", p.tumacenje]);
+    /* Sva radna tumačenja primijenjena u ovoj ocjeni (motor, tumacenja). Starija ocjena nosi samo jedno, uz reizbor. */
+    (p.tumacenja && p.tumacenja.length ? p.tumacenja : (p.tumacenje ? [{ naziv: "", tekst: p.tumacenje, izvor: "" }] : [])).forEach(function (t) {
+      redovi.push(["Tumačenje primijenjeno u izračunu" + (t.naziv ? ": " + t.naziv.charAt(0).toLowerCase() + t.naziv.slice(1) : ""), t.tekst + (t.izvor ? " Izvor: " + String(t.izvor).replace(/\.$/, "") + "." : "")]);
+    });
     if (p.neocijenjeno && p.neocijenjeno.length) redovi.push(["Nije ocijenjeno", p.neocijenjeno.join("; ") + ". Aplikacija te uvjete ne ocjenjuje, pa ih povjerenstvo utvrđuje samo."]);
     return [H1("Podaci o predmetu", true), poljaTablica(redovi)];
   }

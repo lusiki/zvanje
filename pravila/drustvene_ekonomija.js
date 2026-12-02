@@ -13,6 +13,11 @@
   jedan prihvaćeni rad), horizontalni kriteriji iz čl. 6., nastupno predavanje iz čl. 4. st. 2.
   te doktorat i Upisnik iz čl. 39. st. 3. Zakona.
 
+  Provjera 2. 12. 2026. dvostrukim unosom (testovi/propis.js i testovi/01_pravila.js): u tablici 22 za trajni izbor
+  upisan je najmanje jedan kriterij skupine C, uz H4 je upisan najmanji broj citata iz čl. 8., ograničenje istog
+  časopisa svedeno je na radove u časopisima (čl. 30. st. 12.), popisani su postupci koje aplikacija ne računa,
+  a uz ograničenja su ispisana radna tumačenja.
+
   Provjereno na predmetu: izbor iz docenta u izvanrednog profesora (razina 2)
   i reizbor docenta (razina 1). Ostale razine prepisane su iz istih tablica.
 */
@@ -20,9 +25,9 @@
   var pravila = {
     oznaka: "drustvene_ekonomija",
     naziv: "Društvene znanosti, polje ekonomija (5.01)",
-    stanje_propisa: "2026-11-17",
+    stanje_propisa: "2026-12-02",
     /* Inačica ove datoteke. Mijenja se kad se promijeni bilo koja tablica, da se uz rezultat zna kojim je pravilima izračunat. */
-    inacica: "2026-11-18",
+    inacica: "2026-12-02",
     vrijedi_od: "2026-04-29",
     prijelazno_do: "2031-04-29",
 
@@ -123,9 +128,10 @@
             { oznaka: "H3", naziv: "Mentorstvo obranjenog doktorskog rada", trazi: {
               3: "Mentorstvo ili komentorstvo najmanje jednog obranjenog doktorskog rada, ili institucijsko mentorstvo uz najmanje jedan zajednički rad s doktorandom iz teme doktorata.",
               4: "Mentorstvo ili komentorstvo najmanje jednog obranjenog doktorskog rada, ili institucijsko mentorstvo uz najmanje jedan zajednički rad s doktorandom iz teme doktorata." } },
-            { oznaka: "H4", naziv: "Broj citata bez autocitata", trazi: {
-              3: "Najmanji broj citata bez autocitata pristupnika prema čl. 8., tablica 1.",
-              4: "Najmanji broj citata bez autocitata pristupnika prema čl. 8., tablica 1." } },
+            /* čl. 8., tablica 1, polje 5.01 Ekonomija: 10 citata za redovitog profesora, 20 za trajni izbor. */
+            { oznaka: "H4", naziv: "Broj citata bez autocitata", najmanje: { 3: 10, 4: 20 }, najmanje_izvor: "čl. 8., tablica 1", trazi: {
+              3: "Najmanje 10 citata bez autocitata pristupnika, prema čl. 8., tablica 1, polje ekonomija.",
+              4: "Najmanje 20 citata bez autocitata pristupnika, prema čl. 8., tablica 1, polje ekonomija." } },
             { oznaka: "H5", naziv: "Sveučilišni udžbenik ili znanstvena knjiga", trazi: {
               3: "Objavljen sveučilišni udžbenik ili znanstvena knjiga iz područja odnosno polja izbora, uz najmanje jedan bod prema broju koautora. Knjiga iskorištena ovdje ne može se koristiti za vertikalne kriterije.",
               4: "Objavljen sveučilišni udžbenik ili znanstvena knjiga iz područja odnosno polja izbora, uz najmanje jedan bod prema broju koautora. Knjiga iskorištena ovdje ne može se koristiti za vertikalne kriterije." } },
@@ -139,22 +145,29 @@
         },
 
         ogranicenja: {
-          /* Najviše polovina kumulativnog minimuma skupine iz istog časopisa, osim Q1 i Q2. */
-          isti_casopis: { udio: 0.5, osnovica: "kumulativno_skupina", izuzete_kategorije: ["a1_Q1", "a1_Q2"], izvor: "čl. 30. st. 12." },
-          /* Najviše trećina potrebnog minimuma iz publikacija u kojima je pristupnik bio urednik. */
-          urednik: { udio: 1 / 3, osnovica: "kumulativno_ukupno", izvor: "čl. 30. st. 13." },
+          /* Najviše polovina kumulativnog minimuma skupine iz istog časopisa, osim Q1 i Q2.
+             Stavak govori o radovima u istom znanstvenom časopisu. Knjiga, poglavlje i rad u zborniku nisu radovi u časopisu,
+             pa ih ograničenje ne obuhvaća (vrste, zbornici). Za poglavlja i zbornike vrijede st. 8. do 10. */
+          isti_casopis: { udio: 0.5, osnovica: "kumulativno_skupina", izuzete_kategorije: ["a1_Q1", "a1_Q2"], vrste: ["clanak"], zbornici: false, izvor: "čl. 30. st. 12.",
+            opseg: "Vrijedi za članke u istom znanstvenom časopisu. Knjige, poglavlja i radovi u zbornicima nisu pod ovim ograničenjem." },
+          /* Najviše trećina potrebnog minimuma iz časopisa ili publikacija u kojima je pristupnik bio urednik ili član uredništva. */
+          urednik: { udio: 1 / 3, osnovica: "kumulativno_ukupno", izvor: "čl. 30. st. 13.",
+            tumacenje: "Propis govori o trećini potrebnog minimalnog broja bodova i ne kaže kojeg. Primijenjen je ukupni kumulativni minimum. To je radno tumačenje koje potvrđuje povjerenstvo." },
           /* Najviše trećina minimuma nakon prethodnog izbora iz zbornika radova. */
-          zbornici: { udio: 1 / 3, osnovica: "nakon_ukupno", izvor: "čl. 30. st. 9." }
+          zbornici: { udio: 1 / 3, osnovica: "nakon_ukupno", izvor: "čl. 30. st. 9.",
+            tumacenje: "Propis trećinu veže uz minimum nakon prethodnog izbora. Pri prvom izboru taj minimum nije propisan, pa se trećina računa od kumulativnog minimuma. Isti priznati bodovi iz zbornika ulaze i u karijerni zbroj. To je radno tumačenje koje potvrđuje povjerenstvo." }
         },
 
-        /* Posebni kriteriji. Tablica 22: ukupno A+B+C, najmanje A i najmanje B. */
+        /* Posebni kriteriji. Tablica 22: ukupno A+B+C, najmanje A i najmanje B, a za trajni izbor i najmanje jedan C. */
         doprinosi: {
           izbor: {
             1: { ukupno: 3, A: 1, B: 1, C: 0 },
             2: { ukupno: 5, A: 1, B: 1, C: 0 },
             3: { ukupno: 7, A: 2, B: 2, C: 0 },
-            4: { ukupno: 9, A: 3, B: 3, C: 0 }
+            4: { ukupno: 9, A: 3, B: 3, C: 1 }
           },
+          /* Tablica propisuje najmanji broj kriterija. Isti kriterij ostvaren u dvama razdobljima broji se jednom. */
+          tumacenje: "Broje se različiti kriteriji. Kriterij ostvaren i prije i nakon prethodnog izbora broji se jednom. To je radno tumačenje koje potvrđuje povjerenstvo.",
           reizbor: { ukupno: 1, samo_nakon_izbora: true },
           izvor: "čl. 41., tablica 22",
           reizbor_izvor: "čl. 41. st. 3.",
@@ -247,12 +260,16 @@
         hrvatski_rad_izvor: "Prilog I., čl. 17. st. 14.",
 
         ogranicenja: {
-          isti_casopis: { udio: 0.5, osnovica: "nakon_skupina", izuzete_kategorije: ["a1_Q1", "a1_Q2"], izvor: "Prilog I., čl. 17. st. 10." },
+          /* Stavak 10. govori o istom časopisu i o istom skupu u različitim godinama, pa obuhvaća članke i radove u zbornicima.
+             Knjige i poglavlja nisu pod njim. */
+          isti_casopis: { udio: 0.5, osnovica: "nakon_skupina", izuzete_kategorije: ["a1_Q1", "a1_Q2"], vrste: ["clanak"], zbornici: true, izvor: "Prilog I., čl. 17. st. 10.",
+            opseg: "Vrijedi za članke u istom časopisu i za radove s istog skupa u različitim godinama. Knjige i poglavlja nisu pod ovim ograničenjem." },
           urednik: { udio: 1 / 3, osnovica: "nakon_ukupno", izvor: "Prilog I., čl. 17. st. 11." }
         },
 
         /* Prilog II., tablica 1. Minimalni broj posebnih uvjeta po skupinama. */
         doprinosi: {
+          tumacenje: "Broje se različiti uvjeti. Uvjet ostvaren i prije i nakon prethodnog izbora broji se jednom. To je radno tumačenje koje potvrđuje povjerenstvo.",
           izbor: {
             1: { ukupno: 2, A: 1, B: 1, C: 0 },
             2: { ukupno: 4, A: 2, B: 2, C: 0 },
@@ -329,8 +346,19 @@
       { put: "visi_prijelazni", sadasnje: "docent", ciljno: "izvanredni" },
       { put: "reizbor", sadasnje: "docent" }
     ],
-    /* Postupci koje propis poznaje, a aplikacija ih ne računa. Prikazuju se uz pronađene putove. */
-    nije_uneseno: [],
+    /* Postupci i iznimke koje propis poznaje, a aplikacija ih ne računa. Prikazuju se uz pronađene putove.
+       vrijedi_za  putovi uz koje se stavka prikazuje. Bez toga se prikazuje uvijek kad je ijedan put otvoren.
+       uvijek      prikazuje se i izvan prijelaznog razdoblja. Bez toga samo dok prijelazni kriteriji vrijede. */
+    nije_uneseno: [
+      { naziv: "Ugovor o radu na temelju već donesene odluke matičnog odbora o izboru na naslovno radno mjesto iste razine i polja", izvor: "Zakon, čl. 40. st. 15. i čl. 43. st. 12.", uvijek: true },
+      { naziv: "Uračunavanje razdoblja provedenog na radnom mjestu iste razine i polja na drugoj ustanovi, na zahtjev pristupnika", izvor: "Zakon, čl. 43. st. 14.", vrijedi_za: ["visi_redovni", "visi_prijelazni"], uvijek: true },
+      { naziv: "Pokretanje reizbora u roku od 30 dana kad kriteriji za više radno mjesto nisu ispunjeni", izvor: "Zakon, čl. 43. st. 13.", vrijedi_za: ["visi_redovni", "visi_prijelazni"], uvijek: true },
+      { naziv: "Postupci pokrenuti prije 29. 4. 2026., koji se dovršavaju prema propisima koji su tada vrijedili", izvor: "Kriteriji, čl. 98. st. 7.", uvijek: true },
+      { naziv: "Norma nastave čelnika i osoba na upravljačkim dužnostima, koja se utvrđuje u postotku prema kolektivnom ugovoru ili ugovoru o radu", izvor: "Kriteriji, čl. 4. st. 12.", vrijedi_za: ["visi_redovni", "visi_prijelazni", "reizbor", "reizbor_prijelazni", "natjecaj"], uvijek: true },
+      { naziv: "Rad iz doktorata po skandinavskom modelu i knjiga nastala iz doktorata, koja se boduje uz najmanje 30 % novog teksta", izvor: "Kriteriji, čl. 30. st. 14.", vrijedi_za: ["visi_redovni", "reizbor", "natjecaj"], uvijek: true },
+      { naziv: "Radovi predani prije 29. 4. 2026. u zbornike i znanstvene knjige u izdanju HAZU-a, koji se vrednuju kao radovi a1", izvor: "Kriteriji, čl. 98. st. 5.", uvijek: true },
+      { naziv: "Izuzeće od rada na hrvatskom jeziku za pristupnike koji su prije izbora radili u inozemstvu", izvor: "Prilog I., čl. 17. st. 15.", vrijedi_za: ["visi_prijelazni", "reizbor_prijelazni", "natjecaj_prijelazni"] }
+    ],
 
     /* Popis područja za pronalazak puta. Samo je jedno područje uneseno kao pravila. */
     katalog_podrucja: [

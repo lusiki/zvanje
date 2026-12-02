@@ -1,0 +1,35 @@
+# Provjere se pokreću pri svakoj izmjeni. Prvi posao traži samo Node, drugi uspoređuje motor s neovisnim bodovanjem,
+# treći prolazi aplikaciju u pregledniku.
+name: Provjere
+on: [push, pull_request]
+jobs:
+  motor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node testovi/pokreni.js
+  neovisno-bodovanje:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy scipy
+      - run: node testovi/neovisno/generiraj.js 1500 ${{ github.run_number }} --u slucajevi.json
+      - run: python3 testovi/neovisno/bodovanje.py slucajevi.json
+  preglednik:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - run: python3 testovi/preglednik/vlastiti_predmet.py

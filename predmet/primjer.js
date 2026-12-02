@@ -54,7 +54,7 @@
       doprinos("prijelazni", "A1", "A", "Mentorstvo", "Pet obranjenih radova.", "dokumentirano", true),
       doprinos("prijelazni", "A3", "A", "Usavršavanje", "Boravak na inozemnom sveučilištu.", "za_potvrdu", true),
       doprinos("prijelazni", "B1", "B", "Izlaganja na skupovima", "Tri međunarodna izlaganja.", "za_potvrdu", true),
-      doprinos("prijelazni", "B8", "B", "Recenzije", "Pet recenzija.", "dokumentirano", true)
+      doprinos("prijelazni", "B6", "B", "Recenzije", "Pet recenzija nakon izbora.", "dokumentirano", true)
     ],
     opci_uvjeti: {
       doktorat: { stanje: "dokumentirano", vrijednost: "Doktorat iz ekonomije", dokazi: [] },

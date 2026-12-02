@@ -64,7 +64,9 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; colo
 .stanje { display: inline-flex; align-items: center; gap: 8px; }
 .stanje svg { flex: none; }
 
-.put { border-top: 1px solid var(--linija); padding: 28px 0; display: flex; flex-wrap: wrap; gap: 24px 32px; }
+/* Kartica puta je mreža: redni broj, naslov i tri područja. Na užem zaslonu naslov zauzima cijeli red, a tri područja stoje
+   ispod njega jedno do drugoga, da se treće ne prelomi samo u novi red. Na telefonu se područja slažu jedno ispod drugoga. */
+.put { border-top: 1px solid var(--linija); padding: 28px 0; display: grid; grid-template-columns: 56px minmax(0, 2fr) repeat(3, minmax(0, 1fr)); gap: 24px 32px; align-items: start; }
 .put:first-of-type { border-top: 2px solid var(--tinta); }
 .put:last-of-type { border-bottom: 1px solid var(--linija); }
 .put .redni { flex: 0 0 56px; font-size: 40px; line-height: 40px; font-weight: 500; font-variant-numeric: tabular-nums; }
@@ -227,3 +229,28 @@ label.gumb:focus-within { outline: 2px solid var(--plava); outline-offset: 2px; 
 /* Inačica aplikacije u izborniku. Vidljiva je i na uskom zaslonu, gdje se popis propisa skriva. */
 .nav-gradnja { display: block; margin-top: 12px; color: var(--tekst2); }
 @media (max-width: 720px) { .nav-gradnja { margin-top: 0; } }
+
+/* Kartica puta na srednjem i uskom zaslonu. */
+@media (max-width: 1399px) {
+  .put { grid-template-columns: 56px repeat(3, minmax(0, 1fr)); }
+  .put .naslov { grid-column: 2 / -1; }
+  .put .naslov + .celija { grid-column-start: 2; }
+}
+@media (max-width: 720px) {
+  .put { grid-template-columns: 56px minmax(0, 1fr); }
+  .put .naslov { grid-column: 2; }
+  .put .celija, .put .naslov + .celija { grid-column: 1 / -1; }
+}
+
+/* Oznaka dopune u stupcu radnji ostaje velika koliko i njezin tekst. */
+.stavka .radnje .dopuna { align-self: flex-start; }
+
+/* Opis iznad široke tablice lomi se u širini zaslona, a ne u širini tablice, pa ga pomicanje udesno ne odsijeca. */
+@media (max-width: 960px) {
+  .klizi table.tablica caption { max-width: calc(100vw - 40px); }
+}
+
+/* Mogućnosti koje propis poznaje, a aplikacija ih ne računa. */
+.neuneseno { display: flex; flex-direction: column; gap: 8px; max-width: 760px; }
+.neuneseno ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.neuneseno li .sitno { white-space: nowrap; }

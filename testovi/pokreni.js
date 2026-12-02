@@ -1,0 +1,27 @@
+/*
+  POKRENI · sve provjere redom
+  ----------------------------------------------------------------------------
+  node testovi/pokreni.js          provjere koje traže samo Node
+  node testovi/pokreni.js --sve    uz to neovisno bodovanje (Python, numpy, scipy) i put kroz preglednik (Python, playwright)
+  Izlazni kod je 0 samo ako su sve provjere prošle.
+*/
+const { spawnSync } = require("child_process");
+const path = require("path"), fs = require("fs"), os = require("os");
+const ovdje = __dirname, sve = process.argv.indexOf("--sve") >= 0;
+const koraci = ["01_pravila.js", "02_putovi.js", "03_granice.js", "04_svojstva.js", "05_pohrana.js", "06_izvjesce.js"].map((f) => ["node", [path.join(ovdje, f)], f]);
+if (sve) {
+  const tmp = path.join(os.tmpdir(), "zvanje_slucajevi.json");
+  koraci.push(["node", [path.join(ovdje, "neovisno/generiraj.js"), "800", String(Date.now() % 100000), "--u", tmp], "neovisno/generiraj.js"]);
+  koraci.push(["python3", [path.join(ovdje, "neovisno/bodovanje.py"), tmp], "neovisno/bodovanje.py"]);
+  koraci.push(["python3", [path.join(ovdje, "preglednik/vlastiti_predmet.py")], "preglednik/vlastiti_predmet.py"]);
+}
+let palo = 0;
+for (const [naredba, argumenti, naziv] of koraci) {
+  const r = spawnSync(naredba, argumenti, { encoding: "utf8", maxBuffer: 1 << 28 });
+  const izlaz = (r.stdout || "") + (r.stderr || "");
+  const zadnje = izlaz.trim().split("\n").filter((l) => /prošlo|palo|sjeme|Preglednik/.test(l)).slice(-1)[0] || izlaz.trim().split("\n").slice(-1)[0] || "";
+  console.log((r.status === 0 ? "✓ " : "✗ ") + naziv.padEnd(34) + zadnje.trim().slice(0, 160));
+  if (r.status !== 0) { palo += 1; console.log(izlaz.split("\n").slice(-40).join("\n")); }
+}
+console.log(palo ? "\nPalo je koraka: " + palo : "\nSve provjere su prošle.");
+process.exitCode = palo ? 1 : 0;

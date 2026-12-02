@@ -56,7 +56,7 @@
   /* Oznaka koda mijenja se pri svakoj izmjeni aplikacije. Zajedno s oznakom pravila ispisuje se na zaslonu,
      u izvješću, u sigurnosnoj kopiji i u zapisu u pohrani, da se uz svaki rezultat zna čime je izrađen.
      Revizija predmeta govori samo o podacima i ne mijenja se kad se promijeni kod. */
-  M.INACICA = { oznaka: "2.2", datum: "2026-11-18", opis: "druga inačica, popravci nakon treće provjere (T1 do T7)" };
+  M.INACICA = { oznaka: "2.3", datum: "2026-12-02", opis: "druga inačica, popravci nakon četvrte provjere (dvostruki unos pravila, granični i slučajni predmeti, neovisno bodovanje)" };
   M.gradnja = function (pravila) {
     var pr = pravila || {};
     var g = { aplikacija: M.INACICA.oznaka, aplikacija_datum: M.INACICA.datum, pravila: pr.oznaka || null, pravila_inacica: pr.inacica || null, stanje_propisa: pr.stanje_propisa || null };
@@ -82,7 +82,7 @@
     return { zapisa: svi.length - aktivni.length, datum: datum };
   };
 
-  M.rokovi = function (predmet, pravila) {
+  M.rokovi = function (predmet, pravila, danas) {
     var r = pravila.rokovi, p = predmet.postupak, izbor = M.djelatniIzbor(p);
     var out = { izbor: izbor, istek: null, najranije_pokretanje: null, pokretanje: M.jeDatum(p.datum_pokretanja) ? p.datum_pokretanja : null, rok_za_dokaze: null, prijelazno_do: pravila.prijelazno_do, upozorenja: [], sacuvano: M.sacuvanaPovijest(p) };
     if (izbor) {
@@ -93,6 +93,14 @@
       out.rok_za_dokaze = M.dodajDane(out.pokretanje, r.rok_za_dokaze_dana);
       if (izbor && out.pokretanje <= izbor) out.upozorenja.push("Datum pokretanja nije nakon posljednjeg izbora.");
       else if (out.najranije_pokretanje && out.pokretanje < out.najranije_pokretanje) out.upozorenja.push("Datum pokretanja je prije najranijeg dopuštenog, " + M.hrDatum(out.najranije_pokretanje) + " Vrijedi za izbor na više mjesto i reizbor, Zakon čl. 43. st. 2.");
+      /* Postupak se pokreće najkasnije do isteka izbora. Nakon isteka nadležno tijelo pokreće reizbor. */
+      else if (out.istek && out.pokretanje > out.istek) out.upozorenja.push("Datum pokretanja je nakon isteka izbora, " + M.hrDatum(out.istek) + " Izbor na više mjesto pokreće se najkasnije do isteka, Zakon čl. 43. st. 2. Nakon isteka pokreće se reizbor, čl. 42. st. 1.");
+      /* Postupci pokrenuti prije stupanja kriterija na snagu dovršavaju se prema ranijim propisima. */
+      if (pravila.vrijedi_od && out.pokretanje < pravila.vrijedi_od) out.upozorenja.push("Postupak pokrenut prije " + M.hrDatum(pravila.vrijedi_od) + " dovršava se prema ranijim propisima, Kriteriji čl. 98. st. 7. Pravila unesena u aplikaciju na njega se ne primjenjuju.");
+    }
+    else if (out.istek && M.jeDatum(danas) && danas > out.istek) {
+      out.istekao = true;
+      out.upozorenja.push("Izbor je istekao " + M.hrDatum(out.istek) + " Datum pokretanja postupka nije upisan. Ako je postupak pokrenut, upišite datum. Nakon isteka nadležno tijelo pokreće reizbor, Zakon čl. 42. st. 1.");
     }
     return out;
   };
@@ -111,7 +119,7 @@
       var zadnji = M.djelatniIzbor(p);
       if (zadnji && vrijednost <= zadnji) return { ok: false, poruka: "Postupak se ne može pokrenuti prije posljednjeg izbora, " + M.hrDatum(zadnji) };
       var rok = M.rokovi({ postupak: { sadasnje: p.sadasnje, datum_posljednjeg_izbora: p.datum_posljednjeg_izbora, datum_pokretanja: vrijednost } }, pravila);
-      return { ok: true, poruka: "", upozorenje: rok.upozorenja[0] || "" };
+      return { ok: true, poruka: "", upozorenje: rok.upozorenja.join(" ") };
     }
     return { ok: true, poruka: "" };
   };
@@ -481,6 +489,9 @@
     function skupCasopisa(s) {
       if (!og.isti_casopis || !osnovice || !osnovice.skupina || !s.rad.casopis_kljuc || !s.skupina) return "";
       if ((og.isti_casopis.izuzete_kategorije || []).indexOf(s.kategorija) >= 0) return "";
+      /* Koje vrste radova granica obuhvaća određuju pravila (vrste, zbornici). Bez tih podataka obuhvaća sve radove. */
+      if (og.isti_casopis.vrste && og.isti_casopis.vrste.indexOf(s.rad.vrsta || "clanak") < 0) return "";
+      if (og.isti_casopis.zbornici === false && s.rad.zbornik) return "";
       return s.rad.casopis_kljuc + "|" + s.skupina;
     }
     var imaUrednik = !!(og.urednik && osnovice && osnovice.urednik_osnovica != null);
@@ -824,8 +835,11 @@
   };
   /* Uvjet je dokumentiran ako ga ispunjavaju same dokumentirane tvrdnje,
      za potvrdu ako ga ispunjavaju tek radne tvrdnje, inače otvoren. */
+  /* Radni i dokumentirani zbroj imaju svaki svoj izbor priznatih radova. Uvjet je ispunjen samo ako ga ispunjava radni izbor,
+     onaj koji se prikazuje. Dokumentiran je ako ga uz to ispunjavaju i same dokumentirane tvrdnje. Inače bi se pojedini uvjeti
+     mogli prikazati ispunjenima uz dva izbora koji se međusobno isključuju, a uz uvjet bi stajalo dokumentirano i broj ispod praga. */
   function stanjePoSkupovima(ispunjenoDok, ispunjenoRadno) {
-    return ispunjenoDok ? "dokumentirano" : (ispunjenoRadno ? "za_potvrdu" : "otvoreno");
+    return !ispunjenoRadno ? "otvoreno" : (ispunjenoDok ? "dokumentirano" : "za_potvrdu");
   }
   function jeStanje(s) { return s === "dokumentirano" || s === "za_potvrdu" || s === "otvoreno"; }
 
@@ -1055,7 +1069,10 @@
       var raniGA = povijestVrijedi && nenegativan(rbg.glavni_autor) ? Math.floor(+rbg.glavni_autor) : 0;
       var raniGADok = rbg.stanje === "dokumentirano" ? raniGA : 0;
       var nGA = ga.length + raniGA;
-      var nGADok = gaOpis.filter(function (x) { return x.rad.autorstvo_dokumentirano && x.razd.pouzdano; }).length + raniGADok;
+      /* Dokumentiran je rad kojem su potvrđeni razvrstavanje, razdoblje i autorstvo i koji je priznat u dokumentiranom zbroju.
+         Rad u stanju za potvrdu ne može nositi dokumentiran uvjet, makar je autorstvo iz njega vidljivo (pravilo 2).
+         Broji se u dokumentiranom zbroju, koji ima vlastiti izbor priznatih radova, neovisan o radnom. */
+      var nGADok = gaSvi.filter(function (x) { return x.rad.stanje === "dokumentirano" && x.rad.autorstvo_dokumentirano && x.razd.pouzdano && broji(zKumDok, x.rad.oznaka); }).length + raniGADok;
       uvjeti.push({
         kljuc: "glavni_autor", podrucje: "radovi", naziv: "Radovi glavnog ili samostalnog autora",
         izvor: rezim.izbor_izvor, potrebno: String(prag.glavni_autor), ostvareno: String(nGA),
@@ -1083,20 +1100,23 @@
         stanje: stanjePoSkupovima(wsD >= potW - EPS, wsB >= potW - EPS),
         napomena: (ws.length ? ws.map(function (r) { return r.oznaka; }).join(", ") + ". " : "") + "Zbrajaju se priznati bodovi članaka a1, nakon ograničenja." + polovica
       });
+      function dokumentiranRad(r) { return r.stanje === "dokumentirano" && r.autorstvo_dokumentirano && pouzdan[r.oznaka] && broji(zDok, r.oznaka); }
       var sam = brojeni.filter(function (r) { return M.jeSamostalni(r); });
+      var samDok = radno.filter(function (r) { return M.jeSamostalni(r) && dokumentiranRad(r); });
+      var hrDok = radno.filter(function (r) { return r.hrvatski && dokumentiranRad(r); });
       uvjeti.push({
         kljuc: "samostalni", podrucje: "radovi", naziv: "Samostalni radovi" + (bezPrethodnog ? "" : " nakon izbora"),
         izvor: rezim.polje.izvor, potrebno: String(potS), ostvareno: String(sam.length),
-        potrebno_broj: potS, ostvareno_broj: sam.length,
-        stanje: stanjePoSkupovima(sam.filter(function (r) { return r.autorstvo_dokumentirano && pouzdan[r.oznaka]; }).length >= potS, sam.length >= potS),
+        potrebno_broj: potS, ostvareno_broj: sam.length, dokumentirano_broj: samDok.length,
+        stanje: stanjePoSkupovima(samDok.length >= potS, sam.length >= potS),
         napomena: sam.map(function (r) { return r.oznaka; }).join(", ") + (polovica ? (sam.length ? "." : "") + polovica : "")
       });
       var hr = brojeni.filter(function (r) { return r.hrvatski; });
       uvjeti.push({
         kljuc: "hrvatski", podrucje: "radovi", naziv: "Rad na hrvatskom standardnom jeziku" + (bezPrethodnog ? "" : ", nakon izbora"),
         izvor: rezim.hrvatski_rad_izvor, potrebno: String(potH), ostvareno: String(hr.length),
-        potrebno_broj: potH, ostvareno_broj: hr.length,
-        stanje: stanjePoSkupovima(hr.filter(function (r) { return r.autorstvo_dokumentirano && pouzdan[r.oznaka]; }).length >= potH, hr.length >= potH),
+        potrebno_broj: potH, ostvareno_broj: hr.length, dokumentirano_broj: hrDok.length,
+        stanje: stanjePoSkupovima(hrDok.length >= potH, hr.length >= potH),
         napomena: hr.map(function (r) { return r.oznaka; }).join(", ") + (polovica ? (hr.length ? "." : "") + polovica : "")
       });
     }
@@ -1173,6 +1193,7 @@
     };
     if (dopNeispunjeni.length) uDop.napomena = (uDop.napomena ? uDop.napomena + ". " : "") + "Ne broji se " + dopNeispunjeni.map(function (d) { return d.oznaka; }).join(", ") + ", jer popis s datumima za sadašnje razdoblje ne daje traženi broj";
     if (otvoreniDop.length) uDop.scenarij = { broj: brojDop(dopScen), ispunjeno: dopIspunjeno(dopScen), oznake: uDop.otvoreni };
+    if (!reizbor && rezim.doprinosi.tumacenje) uDop.tumacenje = rezim.doprinosi.tumacenje;
     uvjeti.push(uDop);
 
     // Opći kriteriji i zakonski uvjeti
@@ -1237,6 +1258,14 @@
     osnovno.provjereno = provjereno;
     osnovno.neocijenjeno = uvjeti.filter(function (u) { return u.neocijenjeno; }).map(function (u) { return u.naziv; });
     osnovno.uvjet = function (k) { return uvjeti.filter(function (u) { return u.kljuc === k; })[0] || null; };
+    /* Radna tumačenja koja su u ovoj ocjeni stvarno primijenjena. Ispisuju se na zaslonu i u izvješću, uz izvor,
+       da povjerenstvo vidi gdje aplikacija čita propis na jedan od mogućih načina. */
+    var tumacenja = [];
+    if (osnovno.tumacenje) tumacenja.push({ naziv: "Reizbor uz prijelazne kriterije", tekst: osnovno.tumacenje, izvor: rezim.reizbor_izvor || "" });
+    if (og.urednik && og.urednik.tumacenje && radno.some(function (r) { return r.urednik; })) tumacenja.push({ naziv: "Urednička uloga", tekst: og.urednik.tumacenje, izvor: og.urednik.izvor || "" });
+    if (og.zbornici && og.zbornici.tumacenje && radno.some(function (r) { return r.zbornik; })) tumacenja.push({ naziv: "Zbornici radova", tekst: og.zbornici.tumacenje, izvor: og.zbornici.izvor || "" });
+    if (uDop.tumacenje) tumacenja.push({ naziv: "Posebni kriteriji", tekst: uDop.tumacenje, izvor: rezim.doprinosi.izvor || "" });
+    osnovno.tumacenja = tumacenja;
     return osnovno;
   };
 
@@ -1272,7 +1301,13 @@
       var np = pravila.putovi.natjecaj_prijelazni;
       if (np && prijelaznoVrijedi && (np.samo_ciljno || []).indexOf(odgovori.ciljno) >= 0) putovi.push("natjecaj_prijelazni");
     }
-    (pravila.nije_uneseno || []).forEach(function (n) { if (putovi.indexOf(n.vrijedi_za) >= 0 && prijelaznoVrijedi) napomene.push(n); });
+    /* vrijedi_za je oznaka puta ili popis oznaka. Bez nje stavka vrijedi uz svaki otvoreni put.
+       Stavka bez oznake uvijek prikazuje se samo dok vrijede prijelazni kriteriji. */
+    (pravila.nije_uneseno || []).forEach(function (n) {
+      var za = n.vrijedi_za == null ? null : [].concat(n.vrijedi_za);
+      var uzPut = za ? za.some(function (k) { return putovi.indexOf(k) >= 0; }) : putovi.length > 0;
+      if (uzPut && (n.uvijek || prijelaznoVrijedi)) napomene.push(n);
+    });
     var podrucje = pravila.katalog_podrucja.filter(function (x) { return x.sifra === odgovori.podrucje; })[0];
     var polje = podrucje && podrucje.polja ? podrucje.polja.filter(function (x) { return x.sifra === odgovori.polje; })[0] : null;
     var uneseno = odgovori.vrsta_mjesta === "znanstveno-nastavno" && !!(podrucje && podrucje.uneseno && polje && polje.uneseno);
@@ -1294,7 +1329,7 @@
     var putovi = nadjeno.pravila_unesena ? nadjeno.putovi.map(function (k) { return M.ocijeniPut(pravila.putovi[k], predmet, pravila); }) : [];
     function put(k) { return putovi.filter(function (x) { return x.oznaka === k; })[0] || null; }
     var odabrani = put(p.odabrani_put);
-    return { rokovi: M.rokovi(predmet, pravila), putovi: putovi, nadjeno: nadjeno, put: put, odabrani: odabrani, odabrani_dostupan: !!odabrani, pravila_unesena: nadjeno.pravila_unesena };
+    return { rokovi: M.rokovi(predmet, pravila, danas), putovi: putovi, nadjeno: nadjeno, put: put, odabrani: odabrani, odabrani_dostupan: !!odabrani, pravila_unesena: nadjeno.pravila_unesena };
   };
 
   /* ---------- Veze između dopuna i tvrdnji ---------- */

@@ -22,6 +22,8 @@ What to try
 6. **Izvješće** builds the Word draft of the committee report for the selected route.
 7. **Kako radi** explains the app in Croatian.
 
+To follow your own score, open **Izvješće**, find **Podaci o pristupniku** and choose **Isprazni predmet za vlastiti unos**. Enter your name and institution there, answer the five questions on **Putovi**, then add your papers on **Radovi**. The invented case comes back with **Vrati izvorni predmet**.
+
 ## How it works
 
 Think of three drawers and one calculator.
@@ -51,7 +53,29 @@ Choose **Code** and then **Download ZIP** on this page, unpack the folder and do
 * Two routes are verified on a real case, promotion from docent to izvanredni profesor and reappointment of a docent. Other levels are copied from the same tables and are labelled neprovjereno on screen and in the report.
 * Where the regulation leaves room, the app applies a working interpretation and prints it next to the rule.
 * The result is a draft that helps prepare the procedure. The expert committee and the competent bodies decide.
-* A real case needs its own case file. The screens edit an existing case, but they do not yet create one from nothing.
+* An emptied case takes your personal data, answers, papers and earlier points. Special criteria, mentorships and the list of missing documents still need a case file.
+* The app lists the legal options it does not compute, each with its article, next to the routes it found.
+
+## Checks
+
+The folder `testovi` holds the checks. They need Node only and install nothing.
+
+```
+node testovi/pokreni.js
+```
+
+| Check | What it does |
+|---|---|
+| `01_pravila.js` | Compares every number in the rules file with a second, independent transcription of the regulation (`propis.js`). |
+| `02_putovi.js` | Runs 115,200 combinations of posts, employment, competition, field and dates. Nothing may crash and only lawful routes may open. |
+| `03_granice.js` | Builds a case just below, exactly at and just above every threshold and cap. |
+| `04_svojstva.js` | Tests the promises in the engine header on random cases, such as paper order never mattering. |
+| `05_pohrana.js` | Tests the merge of two tabs, damaged records and backups. |
+| `06_izvjesce.js` | Builds the Word report for every route of seven cases and reads it back. |
+
+`node testovi/pokreni.js --sve` adds two more. `neovisno/bodovanje.py` is a second scorer written from the regulation text and compared with the engine on random cases (Python with numpy and scipy). `preglednik/vlastiti_predmet.py` walks through the app in a real browser at desktop and phone width (Python with playwright). The workflow in `.github/workflows` runs all of it on every push.
+
+The findings of the check of 2 December 2026 are in [PROVJERA.md](PROVJERA.md).
 
 ## Feedback
 
@@ -63,7 +87,7 @@ Zvanje je aplikacija u pregledniku koja predmet izbora na znanstveno-nastavno ra
 
 ## Author and rights
 
-Luka Šikić. Build 2.2 of 18 November 2026.
+Luka Šikić. Build 2.3 of 2 December 2026.
 
 All rights reserved. The code is published for testing and no licence for reuse is granted at this stage.
 

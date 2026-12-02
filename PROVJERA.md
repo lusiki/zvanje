@@ -56,4 +56,4 @@ The point tables, thresholds, author shares, deadlines and route logic matched t
 
 ## Not covered
 
-Only economics is encoded, so correctness was tested for economics only. For other fields the checks confirm that the app declines and gives no points. Levels 3 and 4 were checked against the tables but never against a real case. The automation workflow was written but not run on GitHub.
+Only economics is encoded, so correctness was tested for economics only. For other fields the checks confirm that the app declines and gives no points. Levels 3 and 4 were checked against the tables but never against a real case. The automation workflow first ran on GitHub with the commit of build 2.3, and all three jobs passed.

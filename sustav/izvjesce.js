@@ -32,8 +32,10 @@
       spacing: { before: o.prije == null ? 0 : o.prije, after: o.poslije == null ? 120 : o.poslije, line: o.prored || 288, lineRule: D.LineRuleType.AUTO }, border: o.border, tabStops: o.tabStops });
   }
   function oznaka(tekst, o) { o = o || {}; return P([R(tekst, { font: SANS, size: 16, caps: true, razmak: 24, color: SIVA })], { poslije: o.poslije == null ? 80 : o.poslije, prije: o.prije || 0, keepNext: true }); }
-  function H1(tekst, nova) { return P([R(tekst, { font: SANS, size: 36 })], { heading: D.HeadingLevel.HEADING_1, prije: nova ? 0 : 480, poslije: 240, keepNext: true, novaStranica: !!nova, prored: 264 }); }
-  function H2(tekst, nova) { return P([R(tekst, { font: SANS, size: 26 })], { heading: D.HeadingLevel.HEADING_2, prije: nova ? 0 : 360, poslije: 160, keepNext: true, novaStranica: !!nova }); }
+  /* Dok se slaže pregled nacrta, ovdje se skupljaju naslovi odjeljaka. Inače je prazno i ništa se ne bilježi. */
+  var kazalo = null;
+  function H1(tekst, nova) { if (kazalo) kazalo.push({ razina: 1, naslov: tekst }); return P([R(tekst, { font: SANS, size: 36 })], { heading: D.HeadingLevel.HEADING_1, prije: nova ? 0 : 480, poslije: 240, keepNext: true, novaStranica: !!nova, prored: 264 }); }
+  function H2(tekst, nova) { if (kazalo) kazalo.push({ razina: 2, naslov: tekst }); return P([R(tekst, { font: SANS, size: 26 })], { heading: D.HeadingLevel.HEADING_2, prije: nova ? 0 : 360, poslije: 160, keepNext: true, novaStranica: !!nova }); }
   function H3(tekst, nova) { return P([R(tekst, { font: SANS, size: 22, bold: true })], { heading: D.HeadingLevel.HEADING_3, prije: nova ? 0 : 280, poslije: 120, keepNext: true, novaStranica: !!nova }); }
   function kraj(t) { return String(t || "").replace(/[.\s]+$/, "") + "."; }
   function prazno(visina) { return new D.Paragraph({ children: [], spacing: { before: 0, after: visina || 0 } }); }
@@ -122,7 +124,8 @@
     ];
   }
 
-  function podaci(predmet, ocjena, pravila, p, meta) {
+  /* Retci tablice Podaci o predmetu, kao parovi naziva i vrijednosti. Isti parovi idu u Word i u pregled nacrta na zaslonu. */
+  function podaciRedovi(predmet, ocjena, pravila, p, meta) {
     var pr = predmet.pristupnik, po = predmet.postupak, m = mjesto(predmet, pravila, p), rok = ocjena.rokovi;
     var prijelazni = p.rezim === "prijelazni";
     var prethodni = M.aktivniIzbori(po);
@@ -151,7 +154,10 @@
       redovi.push(["Tumačenje primijenjeno u izračunu" + (t.naziv ? ": " + t.naziv.charAt(0).toLowerCase() + t.naziv.slice(1) : ""), t.tekst + (t.izvor ? " Izvor: " + String(t.izvor).replace(/\.$/, "") + "." : "")]);
     });
     if (p.neocijenjeno && p.neocijenjeno.length) redovi.push(["Nije ocijenjeno", p.neocijenjeno.join("; ") + ". Aplikacija te uvjete ne ocjenjuje, pa ih povjerenstvo utvrđuje samo."]);
-    return [H1("Podaci o predmetu", true), poljaTablica(redovi)];
+    return redovi;
+  }
+  function podaci(predmet, ocjena, pravila, p, meta) {
+    return [H1("Podaci o predmetu", true), poljaTablica(podaciRedovi(predmet, ocjena, pravila, p, meta))];
   }
 
   function tekstBodova(r, rezim, info) {
@@ -475,8 +481,24 @@
   /* Obje funkcije vraćaju obećanje. Greška u slaganju postaje odbijeno obećanje, a ne iznimka,
      pa sučelje uvijek može vratiti gumb u upotrebu. */
   function sigurno(f) { return new Promise(function (ok) { ok(f()); }); }
+  /* Pregled nacrta za zaslon: naslov, pristupnik, tablica podataka o predmetu i popis odjeljaka.
+     Popis odjeljaka nastaje pri slaganju istog dokumenta, pa pregled ne može pokazati odjeljak kojeg u Wordu nema. */
+  function pregled(predmet, ocjena, pravila, meta) {
+    var p = ocjena.odabrani;
+    if (!p) throw new Error("Odabrani put nije otvoren za ovaj predmet. Odaberite put na zaslonu Izvješće.");
+    var pr = predmet.pristupnik, m = mjesto(predmet, pravila, p), naslovi = [];
+    kazalo = naslovi;
+    try { dokument(predmet, ocjena, pravila, meta); } finally { kazalo = null; }
+    return {
+      naslov: POSTUPAK[p.vrsta].naslov + " " + predmet.postupak.vrsta_mjesta + " radno mjesto " + m.naziv_genitiv,
+      pristupnik: (pr.titula ? pr.titula + " " : "") + pr.ime, kriteriji: pravila.rezimi[p.rezim].naziv, put: p.oznaka,
+      podaci: podaciRedovi(predmet, ocjena, pravila, p, meta), kazalo: naslovi
+    };
+  }
+
   var Izvjesce = {
     dokument: dokument,
+    pregled: pregled,
     izradi: function (predmet, ocjena, pravila, meta) { return sigurno(function () { return D.Packer.toBlob(dokument(predmet, ocjena, pravila, meta)); }); },
     izradiMedjuspremnik: function (predmet, ocjena, pravila, meta) { return sigurno(function () { return D.Packer.toBuffer(dokument(predmet, ocjena, pravila, meta)); }); }
   };

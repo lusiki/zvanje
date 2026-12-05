@@ -59,9 +59,27 @@ for (const [naziv, p0] of predmeti) {
         /* Isti zbroj na zaslonu i u izvješću. */
         const ukupno = hr(q.bodovi.radno.ukupno);
         ocekuj(tekst.indexOf(ukupno) >= 0, "zbroj " + ukupno + " koji motor daje zaslonima ne nalazi se u izvješću");
+        /* Pregled nacrta na zaslonu slaže isti kod. Svaki odjeljak iz pregleda mora postojati u Wordu, istim redom. */
+        const pg = Izvjesce.pregled(p, oc, pravila, { izmjena: 0, otisak: "test", danas: T.DANAS });
+        ocekuj(pg.kazalo.length >= 10 && pg.kazalo[0].naslov === "Podaci o predmetu" && pg.kazalo.every((k) => k.razina === 1 || k.razina === 2), "popis odjeljaka u pregledu: " + pg.kazalo.length);
+        let mjesto = -1;
+        pg.kazalo.forEach((k) => { const i = tekst.indexOf(k.naslov, mjesto + 1); ocekuj(i > mjesto, "odjeljak iz pregleda nije u Wordu ili nije na svom mjestu: " + k.naslov); mjesto = i; });
+        ocekuj(pg.podaci.length >= 8 && pg.podaci[0][1] === p.pristupnik.ime && pg.podaci.every((x) => x.length === 2 && tekst.indexOf(x[0]) >= 0), "podaci o predmetu u pregledu");
+        ocekuj(pg.put === oznaka && pg.kriteriji === pravila.rezimi[q.rezim].naziv && pg.pristupnik.indexOf(p.pristupnik.ime) >= 0, "zaglavlje pregleda");
+        ocekuj(Izvjesce.pregled(p, oc, pravila, {}).kazalo.length === pg.kazalo.length, "drugi pregled istog predmeta ima drugačiji popis odjeljaka");
         if (spremi) fs.writeFileSync(path.join(spremi, (naziv + "_" + oznaka).replace(/[^a-z0-9_]+/gi, "_") + ".docx"), buf);
       });
     }, (e) => provjera("izvješće · " + naziv + " · " + oznaka, () => { throw e; })));
   }
 }
+provjera("pregled nacrta · bez otvorenog puta javlja grešku i ne ostavlja trag u sljedećem pregledu", () => {
+  const p = T.kopija(T.primjer), oc = T.ocijeni(p);
+  let greska = null; try { Izvjesce.pregled(p, { odabrani: null, rokovi: oc.rokovi }, pravila, {}); } catch (err) { greska = err; }
+  ocekuj(greska && /nije otvoren/.test(greska.message), "pregled bez puta mora javiti grešku");
+  const los = T.kopija(T.primjer); los.pristupnik = null;
+  try { Izvjesce.pregled(los, T.ocijeni(T.primjer), pravila, {}); } catch (err) { /* slaganje je prekinuto usred dokumenta */ }
+  const a = Izvjesce.pregled(p, oc, pravila, {}).kazalo.length, b = Izvjesce.pregled(p, oc, pravila, {}).kazalo.length;
+  ocekuj(a === b && a >= 10, "nakon prekinutog slaganja popis odjeljaka nije čist: " + a + " i " + b);
+});
+
 Promise.all(cekanja).then(() => { process.exitCode = T.sazetak("Izvješće") ? 0 : 1; });

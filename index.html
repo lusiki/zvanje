@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Zvanje · probna inačica</title>
 <meta name="description" content="Provjera kriterija za izbor na znanstveno-nastavno radno mjesto i nacrt izvješća stručnog povjerenstva. Probna inačica s izmišljenim predmetom.">
-<link rel="icon" href="data:,">
+<meta name="theme-color" content="#FAFAF8">
+<link rel="icon" type="image/png" sizes="192x192" href="sustav/ikone/ikona-192.png">
+<link rel="apple-touch-icon" href="sustav/ikone/ikona-180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="sustav/stil.css">
 </head>
 <body>
@@ -16,13 +19,19 @@
   </p>
 </div>
 <!-- Probna inačica aplikacije Zvanje. Učitava izmišljeni predmet (predmet/primjer.js), bez osobnih podataka.
-     Pisma i knjižnica za Word priloženi su u mapi sustav, pa stranica ništa ne učitava s drugih poslužitelja. -->
-<!-- Redoslijed je važan: pravila i predmet su podaci, motor računa, pohrana čuva izmjene, izvješće slaže Word, sučelje crta. -->
+     Pisma i knjižnica za Word priloženi su u mapi sustav, pa stranica ništa ne učitava s drugih poslužitelja.
+     Jedini upit prema van je dohvat podataka o radu po DOI-ju, i to samo kad ga posjetitelj sam zatraži gumbom. -->
+<!-- Redoslijed je važan: pravila i predmet su podaci, registar bira pravila za polje, motor računa, spremište i pohrana čuvaju izmjene,
+     uvoz čita podatke o radu, izvješće slaže Word, sučelje crta. Novo polje dobiva svoj redak uz postojeća pravila. -->
 <script src="pravila/drustvene_ekonomija.js"></script>
 <script src="predmet/primjer.js"></script>
+<script src="sustav/postavke.js"></script>
+<script src="sustav/registar.js"></script>
 <script src="sustav/motor.js"></script>
+<script src="sustav/spremiste.js"></script>
 <script src="sustav/pohrana.js"></script>
 <script src="sustav/datoteke.js"></script>
+<script src="sustav/uvoz.js"></script>
 <script src="sustav/docx.min.js"></script>
 <script src="sustav/izvjesce.js"></script>
 <script src="sustav/sucelje.js"></script>

@@ -82,3 +82,56 @@ Build 2.3 could only empty the example and take papers. Build 2.4 lets a person 
 * **Files stay local.** A cleared browser loses the uploads. The archive is the only copy that travels.
 * **New claims start as awaiting confirmation.** A ticked criterion and a classified paper count in the working sum, never in the documented one, until the state is changed by hand.
 * **Not yet.** Horizontal criteria and the list of missing documents have no upload. Paper data cannot be fetched by DOI, because that would send data to another server.
+
+## Build 2.5, the front door
+
+Build 2.4 asked a visitor to start a case before it showed anything about them. Build 2.5 answers first and asks for data second. It also prepares the ground for more fields and for accounts, without adding a server.
+
+**What was added**
+
+* A quick check on Početak. Present post, field and date of the last election give the requirements for the next post under both sets of criteria, the earliest start date and the expiry of the election. It is computed by the calculator on an empty case. One button starts an own case with those answers.
+* An own case now opens on Pregled, which lists what the selected route still lacks, requirement by requirement, each with a link to the screen where it is solved.
+* The deadlines can be saved as a calendar file (iCalendar) with reminders. Only dates still to come are included.
+* Criteria pages under `kriteriji`, printed by `alati/objasnjenje.js` from the rules file and the calculator. One page per entered field and one list of all fields. They carry no scripts.
+* A registry of rules (`sustav/registar.js`). A rules file says which fields it covers and who checked it. The screens pick the rules by the field of the case. Putovi shows who checked the rules.
+* A link next to every field without rules, for visitors who want to be told when it is entered. The address of the form is a setting. While it is empty the link leads to Issues.
+* A web manifest and icons, so the page can be pinned to a phone home screen. On a touch device every upload has a second button that opens the camera.
+* A preview of the draft report on Izvješće, with the table of case data and the list of sections. It is built by the same code that builds the Word file.
+* A DOI lookup next to a paper, against the public registry Crossref. It fills in title, authors, journal, date, issue, type, abstract and language.
+* One storage interface (`sustav/spremiste.js`). The screens no longer call the browser storage directly.
+
+**How it was tested**
+
+| Check | Size | Result |
+|---|---|---|
+| `08_ulaz.js` | 30 checks, over 1,000 quick check combinations, over 400 routes of 125 cases | all pass |
+| `09_objasnjenje.js` | 7 checks | pages on disk equal the output of the tool |
+| `06_izvjesce.js` | one more check, and the preview is compared with every one of the 32 reports | all pass |
+| `preglednik/ulaz.py` | 108 expectations at desktop and phone width and on a touch device | all pass |
+| `preglednik/novi_pristupnik.py` | unchanged | all pass |
+
+The registry Crossref is never called in the checks. The browser check intercepts the request, answers it from a record in the test file, and verifies that the request carried the DOI only, without cookies and without the address of the page.
+
+**Found while building**
+
+1. A DOI such as `10.1000/../../x` produced a request for another path on the registry host, because a browser reads a part made of dots as a parent folder even when it is encoded. Such text is no longer accepted as a DOI and no request is sent.
+2. An abstract that began with the word Sažetak or Abstract lost its first word. Only the title element of the registry record is removed now.
+3. A tag inside an author name survived into the list of authors, and an abstract that was not text was printed as an object. Both are cleaned.
+
+**Decisions for the author**
+
+* **Something now leaves the browser.** The README promised that nothing is sent. The DOI lookup breaks that promise by design, on the press of one button, for one DOI. If the promise matters more, remove the button in `uredjivacRada` and the lookup is gone.
+* **Assumptions of the quick check.** A first election is treated as a public competition, and every other post as an employee asking for the next post. Reappointment and competition for higher posts are shown only after the case is started.
+* **Reminder offsets.** The calendar reminds 90 days before the expiry of the election, 14 days before the earliest start date, 3 days before the deadline for proofs and 180 days before the end of the transitional criteria. These are choices, not rules.
+* **Wording of the criteria pages.** The numbers and the criteria come from the rules file. The sentences around them, such as the lines under Što se uopće boduje, are summaries written in the tool and should be read against the regulation.
+* **Who checked the rules.** The rules file says author of the app and that no expert from the field has confirmed it. Put a name and a date into `provjera.strucnjak_polja` when someone does.
+* **Form address.** `obavijest_url` in `sustav/postavke.js` is empty.
+
+**Not yet**
+
+* **Accounts and a server.** Nothing is kept outside the browser. The storage interface is synchronous, so a server version would work as local storage that syncs in the background. The record envelope already carries the sequence number and the three way merge that this needs.
+* **Paid report.** The preview shows what a visitor would see before paying, but the whole draft is still built in the browser and the code is public. A real paywall needs the report built on a server.
+* **CroRIS.** Not connected. The terms of access to its interfaces were not clear from the public documentation, and a browser cannot keep a secret key.
+* **Email reminders.** They need a server. The calendar file stands in for them.
+* **Other fields.** Still economics only. The steps for a new field are in the README.
+* **Own domain.** The page is still served from GitHub Pages.

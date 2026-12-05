@@ -288,3 +288,19 @@ label.gumb:focus-within { outline: 2px solid var(--plava); outline-offset: 2px; 
   .katalog .opis { flex-basis: calc(100% - 56px); }
   .katalog .dodano, .katalog .gumb { margin-left: 52px; }
 }
+
+/* Brza provjera, pregled nacrta i dohvat po DOI-ju (inačica 2.5) */
+#brza form.cetiri { max-width: 980px; }
+#brza .polje select { max-width: 100%; text-overflow: ellipsis; }
+.nacrt { background: var(--list); border: 1px solid var(--linija); padding: 40px 36px; display: flex; flex-direction: column; gap: 16px; max-width: 860px; min-width: 0; }
+.nacrt-naslov { font-size: 26px; line-height: 32px; text-wrap: balance; }
+.nacrt dl.popis { margin-bottom: 8px; }
+.kazalo { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.kazalo .glavni { font-weight: 500; padding-top: 8px; }
+.kazalo .podnaslov { padding-left: 20px; font-family: var(--serif); color: var(--tekst2); }
+.uvoz-doi { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.uvoz-doi .napomena-polja { flex: 1 1 100%; }
+@media (max-width: 720px) {
+  .nacrt { padding: 24px 20px; }
+  .nacrt-naslov { font-size: 22px; line-height: 28px; }
+}

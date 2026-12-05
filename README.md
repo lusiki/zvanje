@@ -8,28 +8,31 @@ A browser app that checks a promotion case at a Croatian university against the 
 
 ### **[Open the test version](https://lusiki.github.io/zvanje/)**
 
-The same app is also available as a [Claude artifact](https://claude.ai/artifact/WFncdtFKyxzaCk2Z97XP1C).
+The same app is also available as a [Claude artifact](https://claude.ai/artifact/WFncdtFKyxzaCk2Z97XP1C). The artifact may hold an earlier build.
+
+The criteria for each entered field are also published as plain pages under [kriteriji](https://lusiki.github.io/zvanje/kriteriji/). They are printed from the same rules file the app computes with.
 
 The test version opens an invented candidate, doc. dr. sc. Ana Primjer, who applies for promotion from docent to izvanredni profesor. No data refers to a real person. The interface is in Croatian.
 
 What to try
 
-1. **Pregled** shows the routes the Act opens for the case, the deadlines and what each route still needs.
-2. **Putovi** holds the five answers that decide the route. Change them and the routes change with them.
-3. **Radovi** lets you tick papers, change their category, edit their details and add a paper. It shows how author shares and caps reduce the points.
-4. **Doprinosi** and **Nastava i opći uvjeti** hold the teaching, professional and general conditions.
-5. **Dopune** lists the documents still missing and drafts the request letters.
-6. **Izvješće** builds the Word draft of the committee report for the selected route.
-7. **Kako radi** explains the app in Croatian.
+1. **Početak** opens with a quick check. Three answers (present post, field and date of the last election) show what the regulation asks for the next post, under regular and transitional criteria, and when the procedure can start.
+2. **Pregled** shows the routes the Act opens for the case, the deadlines and what the selected route still lacks, requirement by requirement. The deadlines can be saved as a calendar file with reminders.
+3. **Putovi** holds the five answers that decide the route. Change them and the routes change with them. It also says who checked the rules of each entered field.
+4. **Radovi** lets you tick papers, change their category, edit their details and add a paper. It shows how author shares and caps reduce the points. A paper can be filled in from its DOI.
+5. **Doprinosi** and **Nastava i opći uvjeti** hold the teaching, professional and general conditions.
+6. **Dopune** lists the documents still missing and drafts the request letters.
+7. **Izvješće** shows how the draft begins and which sections it holds, and builds the Word draft of the committee report for the selected route.
+8. **Kako radi** explains the app in Croatian.
 
 ## Your own case
 
-The app opens on **Početak**. Choose **Započni svoj predmet** and follow the six steps.
+The app opens on **Početak**. Answer the quick check and choose **Nastavi s ovim odgovorima**, or choose **Započni svoj predmet**, and follow the six steps. Once your own case exists the app opens on **Pregled**, where you see what is still missing.
 
 1. Enter your name and institution.
 2. Answer the five questions on **Putovi** and enter the date of your last election.
-3. Add your papers on **Radovi**. Each paper takes its title, journal, abstract, a link and the uploaded paper. Pick the group and quartile and the points appear at once.
-4. Tick your special criteria on **Doprinosi**, from the full list of the regulation. Describe each one and upload the confirmation as a PDF or a photo.
+3. Add your papers on **Radovi**. Each paper takes its title, journal, abstract, a link and the uploaded paper. Type the DOI and choose **Dohvati podatke po DOI-ju** to have the title, authors, journal and date filled in. Pick the group and quartile and the points appear at once.
+4. Tick your special criteria on **Doprinosi**, from the full list of the regulation. Describe each one and upload the confirmation as a PDF or a photo. On a phone or tablet a second button opens the camera, so a certificate can be photographed the day it arrives.
 5. Enter teaching, general conditions and supervised theses on **Nastava i opći uvjeti**, with their documents.
 6. Build the Word draft on **Izvješće**.
 
@@ -45,14 +48,35 @@ Think of three drawers and one calculator.
 | Case | `predmet/primjer.js` | Everything about one candidate. Each paper, contribution and general condition is a claim with a state and a pointer to its proof. |
 | Proofs | a folder next to the app | The documents themselves. The case only points to them. The test version has none. |
 | Calculator | `sustav/motor.js` | Reads the rules and the case, scores the papers, applies the caps and checks every requirement of every route. It holds no legal numbers of its own. |
+| Registry | `sustav/registar.js` | Picks the rules file for the field of the case and knows which fields are entered and who checked them. |
+| Criteria pages | `alati/objasnjenje.js`, `kriteriji/` | Prints the criteria of every entered field as plain pages, from the rules file and the calculator. |
+| Storage | `sustav/spremiste.js` | The one place through which the app reads and writes its records. Today it is the browser. |
+| Import | `sustav/uvoz.js` | Reads the answer of the public Crossref registry for one DOI. |
+| Settings | `sustav/postavke.js` | Addresses that depend on where the app is published. |
 
 Every claim has one of three states. A blue circle means the document is in the file, a yellow triangle means a working assessment that waits for proof, and a red square means the proof is missing. A claim without proof never counts, and a requirement is shown as documented only when documented claims alone meet it.
 
-The screens and the Word report read the same result, so the totals on the screen and in the report are always the same numbers.
+The screens and the Word report read the same result, so the totals on the screen and in the report are always the same numbers. The quick check, the list of what is missing, the calendar file, the report preview and the criteria pages read that result too. None of them computes anything of its own.
+
+## Adding a field
+
+1. Write a new rules file in `pravila`, in the shape of the existing one, with its own `polja` and `provjera`.
+2. Add its line to `index.html` before `sustav/registar.js`, and to `pravila/popis.js`.
+3. Mark the field as entered in the catalogue of areas, which lives in the first rules file.
+4. Write a second, independent transcription of the regulation in `testovi`, so the numbers can be compared.
+5. Run `node alati/objasnjenje.js` to print its criteria page.
+
+The calculator, the screens and the report stay as they are. The checks fail if the catalogue, the page, the list for Node and the folder disagree, or if the criteria pages are out of date.
+
+## Settings
+
+`sustav/postavke.js` holds `obavijest_url`. Put there the address of a form where a visitor can leave an email address to be told when the rules for a field are entered. While it is empty, the link next to a field without rules leads to Issues in this repository. The app sends nothing to either address. The link opens only when the visitor presses it.
 
 ## Where your data goes
 
-Nowhere. Everything runs in your browser and nothing is sent to any server. Your edits are kept in this browser on this computer only, and the Word file is created on your computer. To keep or move your edits, use **Preuzmi sigurnosnu kopiju** on the Izvješće screen and load the file back with **Učitaj sigurnosnu kopiju**.
+Nowhere, with one exception that you start yourself. Everything runs in your browser. Your edits are kept in this browser on this computer only, and the Word file is created on your computer.
+
+The exception is **Dohvati podatke po DOI-ju** next to a paper. When you press it, the browser asks the public registry Crossref about that one DOI. The request carries the DOI and nothing else. It has no cookies, no address of the page it comes from and no data from your case. Without that button the app sends nothing. To keep or move your edits, use **Preuzmi sigurnosnu kopiju** on the Izvješće screen and load the file back with **Učitaj sigurnosnu kopiju**.
 
 ## Run it on your own computer
 
@@ -67,6 +91,11 @@ Choose **Code** and then **Download ZIP** on this page, unpack the folder and do
 * Uploaded files live in the browser where they were added. Clearing the browser data removes them, so keep the archive file. There are no accounts and no server.
 * The names and requirements in the list of special criteria are short summaries. The text of the regulation decides.
 * Horizontal criteria and the list of missing documents have no upload yet.
+* The quick check assumes an employee who asks for the next post, and a public competition for a first election. Other situations are entered on Putovi after the case is started.
+* Reminders are a calendar file. The app sends no email, because it has no server.
+* The DOI lookup fills in bibliographic data only. It knows neither the group nor the quartile, so the paper stays a claim that you classify yourself. Data from CroRIS is not fetched.
+* The report preview shows the beginning of the draft and its sections. The whole draft is still built in the browser.
+* Nobody from the field has yet confirmed the rules. The app and the criteria pages say so.
 * The app lists the legal options it does not compute, each with its article, next to the routes it found.
 
 ## Checks
@@ -86,10 +115,12 @@ node testovi/pokreni.js
 | `05_pohrana.js` | Tests the merge of two tabs, damaged records and backups. |
 | `06_izvjesce.js` | Builds the Word report for every route of seven cases and reads it back. |
 | `07_datoteke.js` | Tests the case archive and the rules for uploaded files. |
+| `08_ulaz.js` | Tests that the quick check gives the same requirements as the full evaluation, that the list of what is missing is the evaluation and nothing else, the calendar file, the registry of rules, the DOI import and the storage contract. |
+| `09_objasnjenje.js` | Fails when the criteria pages on disk differ from what the rules give now. |
 
-`node testovi/pokreni.js --sve` adds two more. `neovisno/bodovanje.py` is a second scorer written from the regulation text and compared with the engine on random cases (Python with numpy and scipy). `preglednik/novi_pristupnik.py` walks the whole path of a new candidate in a real browser at desktop and phone width, with real uploads, the archive and its import into a fresh browser (Python with playwright). The workflow in `.github/workflows` runs all of it on every push.
+`node testovi/pokreni.js --sve` adds two more. `neovisno/bodovanje.py` is a second scorer written from the regulation text and compared with the engine on random cases (Python with numpy and scipy). `preglednik/novi_pristupnik.py` walks the whole path of a new candidate in a real browser at desktop and phone width, with real uploads, the archive and its import into a fresh browser (Python with playwright). `preglednik/ulaz.py` walks the quick check, the calendar file, the criteria pages, the start of an own case from the quick check, the list of what is missing, the DOI lookup against an intercepted registry, the report preview and the camera button on a touch device. The workflow in `.github/workflows` runs all of it on every push.
 
-The findings of the check of 2 December 2026 and the notes on build 2.4 are in [PROVJERA.md](PROVJERA.md).
+The findings of the check of 2 December 2026 and the notes on builds 2.4 and 2.5 are in [PROVJERA.md](PROVJERA.md).
 
 ## Feedback
 
@@ -97,11 +128,11 @@ Please report anything that looks wrong, unclear or missing under **Issues** in 
 
 ## Ukratko na hrvatskom
 
-Zvanje je aplikacija u pregledniku koja predmet izbora na znanstveno-nastavno radno mjesto provjerava prema Zakonu o visokom obrazovanju i znanstvenoj djelatnosti i Nacionalnim kriterijima (NN 42/26) te izrađuje nacrt izvješća stručnog povjerenstva u Wordu. Probna inačica otvara izmišljeni predmet. Sve se računa u pregledniku, ništa se ne šalje, a izmjene ostaju samo u vašem pregledniku. Pravila su zasad unesena samo za polje ekonomija. Rezultat je nacrt, a odluku donose nadležna tijela. Primjedbe su dobrodošle pod Issues.
+Zvanje je aplikacija u pregledniku koja predmet izbora na znanstveno-nastavno radno mjesto provjerava prema Zakonu o visokom obrazovanju i znanstvenoj djelatnosti i Nacionalnim kriterijima (NN 42/26) te izrađuje nacrt izvješća stručnog povjerenstva u Wordu. Probna inačica otvara izmišljeni predmet. Sve se računa u pregledniku, ništa se ne šalje, a izmjene ostaju samo u vašem pregledniku. Pravila su zasad unesena samo za polje ekonomija. Brza provjera na prvom zaslonu iz triju odgovora ispisuje uvjete za sljedeće radno mjesto i rokove, a zaslon Pregled što još nedostaje. Jedini upit prema van je dohvat podataka o radu po DOI-ju, i to samo kad ga sami zatražite. Rezultat je nacrt, a odluku donose nadležna tijela. Primjedbe su dobrodošle pod Issues.
 
 ## Author and rights
 
-Luka Šikić. Build 2.4 of 2 December 2026.
+Luka Šikić. Build 2.5 of 5 December 2026.
 
 All rights reserved. The code is published for testing and no licence for reuse is granted at this stage.
 

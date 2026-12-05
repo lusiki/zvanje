@@ -28,6 +28,8 @@
        ocjena to kaže i navodi drugi izbor.
     9. Zapisi o ranijim izborima koji se uz sadašnje odgovore ne primjenjuju ne nose ni bodove ni radove.
    10. Tvrdnja koja ovisi o razdoblju nakon izbora prebrojava se iz popisa s datumima kad takav popis postoji.
+   11. Brza provjera, popis onoga što nedostaje i kalendar rokova ne računaju ništa sami. Čitaju istu ocjenu
+       koju motor daje zaslonima, pa ne mogu pokazati drugi broj.
 */
 (function (root) {
   var M = {};
@@ -56,7 +58,7 @@
   /* Oznaka koda mijenja se pri svakoj izmjeni aplikacije. Zajedno s oznakom pravila ispisuje se na zaslonu,
      u izvješću, u sigurnosnoj kopiji i u zapisu u pohrani, da se uz svaki rezultat zna čime je izrađen.
      Revizija predmeta govori samo o podacima i ne mijenja se kad se promijeni kod. */
-  M.INACICA = { oznaka: "2.4", datum: "2026-12-02", opis: "unos novog pristupnika: početni zaslon, popis posebnih kriterija, učitavanje isprava i arhiva predmeta" };
+  M.INACICA = { oznaka: "2.5", datum: "2026-12-05", opis: "brza provjera, pregled onoga što nedostaje, rokovi za kalendar, stranice s kriterijima, registar pravila po poljima, dohvat podataka o radu po DOI-ju, pregled nacrta izvješća" };
   M.gradnja = function (pravila) {
     var pr = pravila || {};
     var g = { aplikacija: M.INACICA.oznaka, aplikacija_datum: M.INACICA.datum, pravila: pr.oznaka || null, pravila_inacica: pr.inacica || null, stanje_propisa: pr.stanje_propisa || null };
@@ -1330,6 +1332,93 @@
     function put(k) { return putovi.filter(function (x) { return x.oznaka === k; })[0] || null; }
     var odabrani = put(p.odabrani_put);
     return { rokovi: M.rokovi(predmet, pravila, danas), putovi: putovi, nadjeno: nadjeno, put: put, odabrani: odabrani, odabrani_dostupan: !!odabrani, pravila_unesena: nadjeno.pravila_unesena };
+  };
+
+  /* ---------- Brza provjera ---------- */
+  /* Tri odgovora (sadašnje mjesto, polje i datum posljednjeg izbora) daju putove, rokove i uvjete za sljedeće mjesto.
+     Računa se na praznom predmetu, istim motorom kao i sve ostalo, pa su brojevi isti kao na zaslonima. */
+  var SLJEDECE_MJESTO = { nema: "docent", docent: "izvanredni", izvanredni: "redoviti", redoviti: "trajni" };
+  M.sljedeceMjesto = function (sadasnje) { return SLJEDECE_MJESTO[sadasnje] || null; };
+  /* Postupak koji slijedi iz odgovora brze provjere. Pristupnik bez prethodnog izbora javlja se na natječaj,
+     pa se natječaj uzima kao raspisan, da ocjena pokaže uvjete, a ne napomenu da natječaja nema. */
+  M.postupakIzOdgovora = function (od) {
+    var sad = SLJEDECE_MJESTO[od.sadasnje] ? od.sadasnje : "nema", prvi = sad === "nema";
+    return {
+      vrsta_mjesta: od.vrsta_mjesta || "znanstveno-nastavno", sadasnje: sad, ciljno: SLJEDECE_MJESTO[sad],
+      podrucje_sifra: od.podrucje == null ? "" : String(od.podrucje), polje_sifra: od.polje == null ? "" : String(od.polje),
+      zaposlenik: !prvi, natjecaj_otvoren: prvi, udio_radnog_vremena: 1, odabrani_put: null,
+      datum_posljednjeg_izbora: !prvi && M.jeDatum(od.datum_posljednjeg_izbora) ? od.datum_posljednjeg_izbora : null, datum_pokretanja: null, prethodni_izbori: []
+    };
+  };
+  M.brzaProvjera = function (od, pravila, danas) {
+    var predmet = {
+      verzija: 2, id: "brza-provjera", revizija: 1, stanje_na_dan: danas || null, pristupnik: {}, postupak: M.postupakIzOdgovora(od || {}),
+      raniji_bodovi: { a1: null, a2: null, a3: null, glavni_autor: null, stanje: "otvoreno", dopuna: null, napomena: "" },
+      radovi: [], raniji_radovi: [], doprinosi: [], mentorstva: [], opci_uvjeti: {}, dopune: []
+    };
+    var o = M.ocijeniPredmet(predmet, pravila, danas || null);
+    return {
+      postupak: predmet.postupak, pravila_unesena: o.pravila_unesena, podrucje: o.nadjeno.podrucje, polje: o.nadjeno.polje,
+      prijelazno_vrijedi: o.nadjeno.prijelazno_vrijedi, nije_uneseno: o.nadjeno.nije_uneseno, rokovi: o.rokovi,
+      putovi: o.putovi.map(function (p) {
+        return {
+          oznaka: p.oznaka, redni: p.redni, naziv: p.naziv, izvor: p.izvor, rezim: p.rezim, vrsta: p.vrsta, provjereno: p.provjereno, neocijenjeno: p.neocijenjeno,
+          uvjeti: p.uvjeti.map(function (u) { return { kljuc: u.kljuc, podrucje: u.podrucje, naziv: u.naziv, potrebno: u.potrebno, izvor: u.izvor }; })
+        };
+      })
+    };
+  };
+
+  /* ---------- Što još nedostaje ---------- */
+  /* Uvjeti jednog puta razvrstani po stanju. Otvoreni su oni koji nisu ispunjeni ili nemaju dokaz,
+     za potvrdu su oni koji su ispunjeni na radnim tvrdnjama. Ništa se ne računa iznova. */
+  M.stoNedostaje = function (put) {
+    var uvjeti = (put && put.uvjeti) || [];
+    function opis(u) { return { kljuc: u.kljuc, podrucje: u.podrucje, naziv: u.naziv, potrebno: u.potrebno, ostvareno: u.ostvareno, napomena: u.napomena || "", izvor: u.izvor || "", dopuna: u.dopuna || null, neocijenjeno: !!u.neocijenjeno }; }
+    function sa(stanje) { return uvjeti.filter(function (u) { return u.stanje === stanje; }).map(opis); }
+    var otvoreno = sa("otvoreno"), zaPotvrdu = sa("za_potvrdu");
+    return { otvoreno: otvoreno, za_potvrdu: zaPotvrdu, dokumentirano: sa("dokumentirano").length, ukupno: uvjeti.length, ispunjeno: uvjeti.length > 0 && !otvoreno.length };
+  };
+
+  /* ---------- Rokovi za kalendar ---------- */
+  /* Datoteka u obliku iCalendar (RFC 5545) s rokovima koje motor već računa. Uvozi se u bilo koji kalendar,
+     pa podsjetnik ne traži ni poslužitelj ni račun. Ulaze samo dani koji tek dolaze. Isti ulaz daje isti tekst. */
+  function icsTekst(t) { return String(t == null ? "" : t).replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n"); }
+  function icsDan(iso) { return iso.replace(/-/g, ""); }
+  /* Redak smije imati najviše 75 okteta. Dulji se prelama, a nastavak počinje razmakom. */
+  function icsRedak(redak) {
+    var out = [], dio = "", okteta = 0;
+    for (var i = 0; i < redak.length; i++) {
+      var kod = redak.codePointAt(i), znak = String.fromCodePoint(kod), n = kod < 0x80 ? 1 : (kod < 0x800 ? 2 : (kod < 0x10000 ? 3 : 4));
+      if (kod > 0xFFFF) i += 1;
+      if (okteta + n > 73) { out.push(dio); dio = " "; okteta = 1; }
+      dio += znak; okteta += n;
+    }
+    out.push(dio);
+    return out.join("\r\n");
+  }
+  M.kalendar = function (predmet, pravila, danas) {
+    var r = M.rokovi(predmet, pravila, danas), po = predmet.postupak || {}, dogadjaji = [];
+    var mjesto = (pravila.razine[po.sadasnje] || {}).naziv_genitiv || "";
+    function dodaj(kljuc, datum, naslov, opis, podsjetnikDana) {
+      if (!M.jeDatum(datum) || (M.jeDatum(danas) && datum < danas)) return;
+      dogadjaji.push({ kljuc: kljuc, datum: datum, naslov: naslov, opis: opis, podsjetnik_dana: podsjetnikDana });
+    }
+    dodaj("najranije-pokretanje", r.najranije_pokretanje, "Najraniji dan za pokretanje postupka izbora", "Od ovog dana može se pokrenuti postupak izbora na više radno mjesto ili reizbora. Zakon, čl. 43. st. 2.", 14);
+    dodaj("istek-izbora", r.istek, "Istek izbora na radno mjesto " + mjesto, "Postupak izbora na više radno mjesto pokreće se najkasnije do ovog dana. Datum potvrdite u kadrovskoj službi. Zakon, čl. 41. st. 1. i čl. 43. st. 2.", 90);
+    dodaj("rok-za-dokaze", r.rok_za_dokaze, "Rok za dokaze i za izbor kriterija", "Rok teče od pokretanja postupka i traje " + pravila.rokovi.rok_za_dokaze_dana + " dana. Zakon, čl. 43. st. 5.", 3);
+    dodaj("kraj-prijelaznih", pravila.prijelazno_do, "Posljednji dan za prijelazne kriterije", "Postupak pokrenut do ovog dana može se na zahtjev pristupnika voditi prema prijelaznim kriterijima. Kriteriji, čl. 98. st. 1.", 180);
+    dogadjaji.sort(function (a, b) { return a.datum < b.datum ? -1 : (a.datum > b.datum ? 1 : 0); });
+    var zig = (M.jeDatum(danas) ? icsDan(danas) : "20260101") + "T000000Z";
+    var redci = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Zvanje//Rokovi izbora//HR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:" + icsTekst("Zvanje, rokovi izbora")];
+    dogadjaji.forEach(function (d) {
+      redci.push("BEGIN:VEVENT", "UID:zvanje-" + d.kljuc + "-" + icsDan(d.datum) + "@zvanje", "DTSTAMP:" + zig,
+        "DTSTART;VALUE=DATE:" + icsDan(d.datum), "DTEND;VALUE=DATE:" + icsDan(M.dodajDane(d.datum, 1)),
+        "SUMMARY:" + icsTekst("Zvanje · " + d.naslov), "DESCRIPTION:" + icsTekst(d.opis + " Izračunato u aplikaciji Zvanje. Datum provjerite prema odluci o izboru."), "TRANSP:TRANSPARENT",
+        "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + icsTekst(d.naslov), "TRIGGER:-P" + d.podsjetnik_dana + "D", "END:VALARM", "END:VEVENT");
+    });
+    redci.push("END:VCALENDAR");
+    return { dogadjaji: dogadjaji, tekst: redci.map(icsRedak).join("\r\n") + "\r\n" };
   };
 
   /* ---------- Veze između dopuna i tvrdnji ---------- */

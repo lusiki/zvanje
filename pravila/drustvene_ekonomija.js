@@ -31,6 +31,17 @@
     vrijedi_od: "2026-04-29",
     prijelazno_do: "2031-04-29",
 
+    /* Polja koja ova datoteka pokriva. Po ovome registar (sustav/registar.js) nalazi pravila za polje iz predmeta. */
+    polja: ["5.01"],
+    /* Tko je i kako provjerio ovu datoteku. Ispisuje se na zaslonu Putovi i na stranicama s kriterijima.
+       strucnjak_polja ostaje prazan dok pravila ne potvrdi osoba iz polja, imenom i datumom. */
+    provjera: {
+      tko: "autor aplikacije",
+      datum: "2026-12-02",
+      opis: "Dvostruki unos svih tablica i usporedba s neovisnim bodovanjem. Na stvarnom predmetu provjereni su izbor iz docenta u izvanrednog profesora i reizbor docenta.",
+      strucnjak_polja: null
+    },
+
     izvori: {
       zakon: "Zakon o visokom obrazovanju i znanstvenoj djelatnosti, NN 119/22 i 110/26",
       kriteriji: "Nacionalni sveučilišni, znanstveni i umjetnički kriteriji, NN 42/26"
@@ -483,6 +494,8 @@
     ]
   };
 
+  /* U pregledniku se pravila upisuju i u popis svih učitanih pravila, iz kojeg registar bira ona za polje iz predmeta.
+     Prva učitana datoteka ostaje zadana i daje zajednički katalog područja. */
   if (typeof module !== "undefined" && module.exports) { module.exports = pravila; }
-  else { root.ZVANJE = root.ZVANJE || {}; root.ZVANJE.pravila = pravila; }
+  else { root.ZVANJE = root.ZVANJE || {}; root.ZVANJE.pravila = root.ZVANJE.pravila || pravila; (root.ZVANJE.sva_pravila = root.ZVANJE.sva_pravila || []).push(pravila); }
 })(typeof window !== "undefined" ? window : globalThis);

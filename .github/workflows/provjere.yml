@@ -33,3 +33,4 @@ jobs:
           python-version: "3.12"
       - run: pip install playwright && python -m playwright install --with-deps chromium
       - run: python3 testovi/preglednik/novi_pristupnik.py
+      - run: python3 testovi/preglednik/ulaz.py

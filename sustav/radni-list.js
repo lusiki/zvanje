@@ -12,7 +12,7 @@
   };
   const prose={zivotopis:"Životopis",doktorat:"Doktorski rad",citati:"Citiranost",nastava:"Obrazloženje nastave",ankete:"Obrazloženje anketa",misljenje2:"Mišljenje o znanstvenom radu",misljenje3:"Mišljenje o doprinosima",zakljucak:"Prijedlog zaključka"};
   const manual={radovi:"Radovi i bibliografski podaci",doprinosi:"Doprinosi i posebni kriteriji"};
-  const paper={issn:"ISSN",isbn:"ISBN",izdavac:"Izdavač",broj_godina:"Broj i godina",stranice:"Stranice",jezik:"Jezik",vrsta_rada:"Kategorija rada",predmetna_kategorija:"Predmetna kategorija",dokaz:"Izvor i dokaz",obrazlozenje:"Obrazloženje kategorizacije",opis:"Opis rada",doprinos_polju:"Doprinos polju",doprinos_pristupnika:"Osobni doprinos radu"};
+  const paper={issn:"ISSN",isbn:"ISBN",izdavac:"Izdavač",broj_godina:"Broj i godina",stranice:"Stranice",jezik:"Jezik",vrsta_rada:"Kategorija rada",predmetna_kategorija:"Predmetna kategorija",dokaz:"Izvor i dokaz",obrazlozenje:"Obrazloženje kategorizacije",opis:"Opis rada",doprinos_polju:"Doprinos polju",doprinos_pristupnika:"Osobni doprinos radu",opsirno:"Dodatna analiza za opširno izvješće"};
   const keys=new Set([...Object.keys(prose),"postupak",...Object.keys(manual),...Object.values(fields).flatMap(Object.keys)]);
   const statuses={otvoreno:"Čeka se",za_potvrdu:"Za provjeru",dokumentirano:"Dokumentirano",nije_primjenjivo:"Nije primjenjivo"};
   const e=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -99,6 +99,30 @@
       msg.textContent="Redaka u nacrtu "+data.length+".";
     }catch(error){msg.textContent=error.message;}
   }
+  const analyses={znanost:"Znanstvena djelatnost",nastava:"Nastava",doprinosi:"Posebni doprinosi",zakljucak:"Obrazloženje prijedloga"};
+  function entries(p){
+    return [...Object.entries(p.opci_uvjeti||{}).map(([k,x])=>[k,x]),...(p.doprinosi||[]).map(x=>[[x.oznaka,x.naziv,x.rezim].filter(Boolean).join(" · "),x]),...(p.horizontalni||[]).map(x=>[x.oznaka,x])].filter(x=>x[1]&&typeof x[1]==="object");
+  }
+  function proofs(p){
+    return [...entries(p), ...p.radovi.map(r=>[r.oznaka,r]), ...(p.mentorstva||[]).map(m=>["Mentorstvo",m]),
+      ["Prethodni izbor",p.raniji_bodovi], ...(p.citiranost||[]).map(r=>[r.baza,r])].flatMap(([k,r])=>
+        (r?.dokazi||[]).map(d=>[k,d]));
+  }
+  function extended(p,s){
+    if(!p.odbor?.opsirno)return "";
+    const rows=entries(p),files=proofs(p),prior=p.raniji_radovi||[];
+    return '<details class="rl-detalji"><summary>Obrazloženja za opširno izvješće</summary><div class="stupac g16">'+
+      '<p class="tekst">Unesite provjerene odlomke koje želite uvrstiti u izvješće. Bilješke za pripremu držite na radnom listu.</p>'+
+      '<label class="polje">'+e(s.naziv)+' · obrazloženje stavke<textarea id="rl-razrada" rows="5" maxlength="40000">'+e(s.obrazlozenje)+'</textarea></label>'+
+      s.dokazi.map((d,i)=>'<label class="polje">Opis isprave · '+e(d.naziv)+'<textarea data-opis-dokaza="'+i+'" rows="3" maxlength="8000">'+e(d.opis)+'</textarea></label>').join("")+
+      '<h3>Analize po poglavljima</h3>'+textFields(analyses,p.odbor?.analize,"data-analiza",true)+
+      (files.length?'<details class="rl-detalji"><summary>Opisi dokaza uz radove i kriterije</summary>'+files.map(([k,d],i)=>
+        '<label class="polje">'+e(k)+' · '+e(d.naziv)+'<textarea data-opis-priloga="'+i+'" rows="3" maxlength="8000">'+e(d.opis)+'</textarea></label>').join("")+'</details>':"")+
+      (prior.length?'<details class="rl-detalji"><summary>Osvrt na ranije radove</summary>'+prior.map((d,i)=>
+        '<label class="polje">'+e(d.oznaka)+' · '+e(d.naslov)+'<textarea data-ranije="'+i+'" rows="3" maxlength="8000">'+e(d.obrazlozenje)+'</textarea></label>').join("")+'</details>':"")+
+      '<details class="rl-detalji"><summary>Obrazloženja pojedinih kriterija</summary>'+
+      rows.map(([l,x],i)=>'<label class="polje">'+e(String(l||"Kriterij").replace(/_/g," "))+'<textarea data-razrada="'+i+'" rows="4" maxlength="16000">'+e(x.obrazlozenje)+'</textarea></label>').join("")+'</details></div></details>';
+  }
   function render(p,free) {
     const all=rows(p),s=all.find(r=>r.id===id),c=p.odbor||{},count=all.reduce((a,r)=>a+r.dokazi.length,0);
     return '<section class="stupac g16" id="radni-list"><div class="stupac g8"><h2>Isprave i dopune</h2>'+
@@ -114,6 +138,7 @@
       (fields[id]?'<div class="dva">'+textFields(fields[id],c,"data-odbor",false)+'</div>':"")+
       '<label class="polje">Bilješka za radni list<textarea id="rl-biljeska" rows="3" maxlength="16000" placeholder="Što se još čeka ili što treba provjeriti?">'+e(s.tekst)+'</textarea></label>'+
       (free?'<div class="dva">'+textFields(manual,c,"data-odbor",true)+'</div>':'<p class="tekst">Bodove i uvjete provjerite zasebno u odjeljcima <a href="#radovi">Radovi</a>, <a href="#doprinosi">Doprinosi</a> i <a href="#opci">Nastava i opći uvjeti</a>. Učitavanje isprave samo po sebi ne mijenja bodove.</p>')+
+      extended(p,s)+
       '<details class="rl-detalji"><summary>Životopis, obrazloženja i prijedlog zaključka</summary><div class="dva">'+textFields(prose,c,"data-odbor",true)+'</div></details></section>';
   }
   function paperRead(d,r){
@@ -178,7 +203,7 @@
     try{
       const text=await transcript(d);
       if(!box.isConnected || api.get()!==p || k!==id) return;
-      const dest={biljeska:"Bilješka za radni list",...prose,...(api.free()?manual:{})};
+      const dest={...(p.odbor?.opsirno?{razrada:"Obrazloženje stavke"}:{}),biljeska:"Bilješka za radni list",...prose,...(api.free()?manual:{})};
       const def=({5:"doktorat",8:"citati",11:"nastava",12:"ankete",16:"zivotopis"})[k]||"biljeska";
       const marks={};
       for(const field of ["klasa","urbroj"]){
@@ -195,12 +220,12 @@
       box.querySelector("#rl-zatvori").onclick=()=>box.replaceChildren();
       box.querySelector("#rl-prihvati").onclick=()=>{
         const key=box.querySelector("select").value;
-        const old=key==="biljeska"?s.tekst:p.odbor[key];
+        const old=key==="biljeska"?s.tekst:key==="razrada"?s.obrazlozenje:p.odbor[key];
         const value=[old,box.querySelector("textarea").value.trim()].filter(Boolean).join("\n\n");
         if(value.length>16000){msg.textContent="Skratite tekst na ukupno 16 000 znakova.";return;}
-        if(key==="biljeska") s.tekst=value; else p.odbor[key]=value;
+        if(key==="biljeska") s.tekst=value; else if(key==="razrada")s.obrazlozenje=value; else p.odbor[key]=value;
         api.save();
-        const el=document.querySelector(key==="biljeska"?"#rl-biljeska":'[data-odbor="'+key+'"]');
+        const el=document.querySelector(key==="biljeska"?"#rl-biljeska":key==="razrada"?"#rl-razrada":'[data-odbor="'+key+'"]');
         el.value=value;
         if(el.closest("details")) el.closest("details").open=true;
         box.textContent="Tekst je dodan u polje „"+dest[key]+"“. Provjerite ga prije izvoza.";
@@ -234,7 +259,16 @@
           s.stanje="za_potvrdu";
         api.save();api.draw();return;
       }
-      if(el.id==="rl-biljeska") target(p,id).tekst=el.value.trim();
+      if(el.id==="rl-razrada")target(p,id).obrazlozenje=el.value.trim();
+      else if(el.dataset.analiza && Object.hasOwn(analyses,el.dataset.analiza)){
+        const c=ensure(p);
+        c.analize={...c.analize,[el.dataset.analiza]:el.value.trim()};
+      }
+      else if(el.dataset.opisPriloga!=null)proofs(p)[+el.dataset.opisPriloga][1].opis=el.value.trim();
+      else if(el.dataset.ranije!=null)p.raniji_radovi[+el.dataset.ranije].obrazlozenje=el.value.trim();
+      else if(el.dataset.razrada!=null)entries(p)[+el.dataset.razrada][1].obrazlozenje=el.value.trim();
+      else if(el.dataset.opisDokaza!=null)target(p,id).dokazi[+el.dataset.opisDokaza].opis=el.value.trim();
+      else if(el.id==="rl-biljeska") target(p,id).tekst=el.value.trim();
       else if(keys.has(key)) ensure(p)[key]=el.value.trim();
       else if(detail&&Object.hasOwn(paper,detail)){
         const r=p.radovi.find(x=>x.oznaka===el.closest("[data-rad]").dataset.rad);
@@ -251,5 +285,6 @@
       if(paperBtn) paperPreview(paperBtn);
     });
   }
-  Z.list={render,validate,bind,details,target,readButton,paperRead,ensure};
+  function select(k){if(/^([1-9]|1[0-6])$/.test(k))id=k;}
+  Z.list={select,render,validate,bind,details,target,readButton,paperRead,ensure};
 })(window.ZVANJE);

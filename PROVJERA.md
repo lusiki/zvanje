@@ -1,5 +1,10 @@
 # Check of 2 December 2026
 
+## Build 2.7 · inquiries, submission register and detailed Word export
+
+Every checklist entry has a purpose, suggested issuer, scope and an official source. Requests stay editable. An upload or a drafted letter does not create a submission. Browser tests cover a dated submission with a receipt, Word exports and a fresh browser restoring the ZIP. Both variants of the report include the working register. Only the expanded draft includes the additional analyses. Page count depends on the material supplied. No real cases are included in these tests.
+
+
 ## Build 2.6 · reports and evidence
 
 This build starts blank and offers the example on demand. Synthetic regressions exercise the four-part Word draft, the 17 annexes, individual contribution statements, earlier decisions, provisional evidence and the unscored manual draft. The browser test uses generated files and a fresh profile to check the archive.

@@ -35,3 +35,4 @@ jobs:
       - run: python3 testovi/preglednik/novi_pristupnik.py
       - run: python3 testovi/preglednik/ulaz.py
       - run: python3 testovi/preglednik/isprave.py
+      - run: python3 testovi/preglednik/predaja.py

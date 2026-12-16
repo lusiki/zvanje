@@ -318,3 +318,42 @@ label.gumb:focus-within { outline: 2px solid var(--plava); outline-offset: 2px; 
 #rl-prijepis .gumbi { align-items: end; }
 #rl-prijepis .gumb { white-space: normal; }
 #izvjesce-poruka { overflow-wrap: anywhere; }
+
+/* Evidencija i dopisi */
+.ev-start { max-width: 860px; overflow-wrap: anywhere; gap: 8px; }
+.ev-start #ev-izvoz:empty { display: none; }
+.ev-start summary { padding-block: 4px; }
+.ev-grid { display: grid; grid-template-columns: minmax(230px, .75fr) minmax(0, 1.55fr); gap: clamp(24px, 3vw, 56px); align-items: start; }
+.ev-grid [hidden], .ev-grid [hidden].stupac { display: none; }
+.ev-grid > *, .ev-grid .polje, .ev-grid .dva > *, .ev-izbor { min-width: 0; overflow-wrap: anywhere; }
+.ev-grid .dva { gap: 18px; }
+.ev-grid input:not([type="checkbox"]), .ev-grid textarea, .ev-grid select, .ev-izbor select { width: 100%; min-width: 0; }
+.ev-menu { position: sticky; top: 24px; }
+#ev-redovi { max-height: min(64vh, 840px); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.ev-row { display: block; font: 500 16px/1.35 var(--sans); color: var(--tinta); text-align: left; width: 100%; border: 0; border-top: 1px solid var(--linija); background: transparent; padding: 14px 12px; cursor: pointer; }
+.ev-row span { display: block; }
+.ev-row .sitno { margin-top: 4px; font-size: 13px; font-weight: 400; }
+.ev-row:hover { background: var(--list); }
+.ev-row[aria-pressed="true"] { color: var(--plava); background: #eaf0fa; box-shadow: inset 3px 0 var(--plava); }
+.ev-row:focus-visible { outline-offset: -3px; }
+.ev-tag { padding: 4px 10px; background: #eaf0fa; color: #183e7a; font-size: 14px; }
+.ev-tag.ok { background: #e1f3ea; color: #14523b; }
+.ev-info { margin: 0; font-size: 16px; }
+.ev-info div { display: grid; gap: 8px; grid-template-columns: minmax(105px, 1fr) 2.8fr; padding-block: 12px; border-block-start: 1px solid var(--linija); }
+.ev-info dt { font-weight: 500; }
+.ev-info dd { margin: 0; font: 17px/1.4 var(--serif); }
+.ev-grid .gumbi { gap: 10px; }
+.ev-grid .gumb { white-space: normal; }
+#dopis-tekst { font: 17px/1.45 var(--serif); background: var(--list); padding: 16px; color: var(--tinta); border: 1px solid var(--linija); }
+.ev-letter, .ev-proof, #ev-predaja, .ev-log { padding-top: 20px; border-top: 1px solid var(--linija); }
+.ev-grid [id], #radni-list { scroll-margin-block: 22px; }
+.ev-log { padding-bottom: 12px; white-space: pre-line; }
+.ev-izbor { max-width: 740px; }
+.ev-izbor .polje { max-width: 480px; }
+@media(max-width: 930px) {
+  .ev-grid { display: flex; flex-direction: column; }
+  .ev-menu { position: static; }
+  .ev-grid > * { width: 100%; }
+  #ev-redovi { max-height: 255px; }
+  .ev-info div { grid-template-columns: 1fr; gap: 3px; }
+}

@@ -185,6 +185,7 @@
     (predmet.horizontalni || []).forEach(function (h) { dodaj(h.dokazi, "horizontalni kriterij " + h.oznaka); });
     (predmet.mentorstva || []).forEach(function (m) { dodaj(m.dokazi, "mentorstvo " + (m.student || "")); });
     ((predmet.odbor || {}).stavke || []).forEach(function (x) { dodaj(x.dokazi, "izvješće · " + x.naziv); });
+    Object.entries(predmet.evidencija || {}).forEach(function (par) { dodaj(par[1].dokazi, "isprave · " + par[0]); });
     dodaj((predmet.raniji_bodovi || {}).dokazi, "raniji bodovi");
     return out;
   };

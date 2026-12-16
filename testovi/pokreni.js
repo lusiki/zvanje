@@ -18,6 +18,7 @@ if (sve) {
   koraci.push([python, [path.join(ovdje, "preglednik/ulaz.py")], "preglednik/ulaz.py"]);
   koraci.push([python, [path.join(ovdje, "preglednik/isprave.py")], "preglednik/isprave.py"]);
   koraci.push([python, [path.join(ovdje, "preglednik/predaja.py")], "preglednik/predaja.py"]);
+  koraci.push([python, [path.join(ovdje, "preglednik/unos.py")], "preglednik/unos.py"]);
 }
 let palo = 0;
 for (const [naredba, argumenti, naziv] of koraci) {

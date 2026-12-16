@@ -2,7 +2,16 @@
 
 A browser app that checks a promotion case at a Croatian university against the Act on Higher Education and Scientific Activity (NN 119/22 and 110/26) and the National University, Scientific and Artistic Criteria (NN 42/26), and drafts the report of the expert committee as a Word file.
 
-**Build 2.7 · 16 December 2026.** The app produces editable drafts. Automated checks cover scientific and teaching posts in Economics (5.01). Other fields can use the manual Word draft and evidence archive. A committee still needs to verify the evidence and conclusions.
+**Build 2.8 · 16 December 2026.** The app produces editable drafts. Automated checks cover scientific and teaching posts in Economics (5.01). Other fields can use the manual Word draft and evidence archive. A committee still needs to verify the evidence and conclusions.
+
+## From documents to a reviewed draft
+
+1. Start a case and enter the name as printed on the evidence. Open **Izvješće → Isprave i dopune**. Choose a slot, then upload one or more files. Use separate documents for individual certificates and a standalone CroRIS publication printout.
+2. Select **Pregledaj sve isprave**. Review the file log and suggestions. Clear or select individual rows, then choose **Uvezi odabrano**. The app reads locally and does not send files to an extraction service.
+3. Check each paper under **Radovi**. CroRIS supplies bibliographic records. A matching title or DOI can show additional information from library records in slot 8. The app leaves scoring, previous evaluations, publication dates, authorship, quartiles and personal contributions for review. Accepted work requires the final manuscript and acceptance evidence. Initial working labels are local identifiers.
+4. Supported certificate layouts include citation tables in slot 8, itemized course hours with matching subtotals in 11, and semester ratings in 12. MODS XML (one record up to 1 MB) requires a named author, matching advisor, role, institution and defense date. A response percentage is never a response count. Working hours stay separate from teaching norms.
+5. The reader processes the first 12 PDF pages and up to 80,000 text characters per file for PDF, TXT and DOCX. Split large bundles and review scans manually. Different layouts may need manual transcription. Keep the originals and verify conflicts and duplicate suggestions. Uploading or importing never marks an item as formally submitted.
+
 
 ## Try it
 
@@ -140,7 +149,7 @@ node testovi/pokreni.js
 | 13_evidencija.js | Checks sources, letter selection and submission history. |
 | 14_opsirno.js | Checks the expanded report, evidence and manual drafts. |
 
-`node testovi/pokreni.js --sve` adds independent scoring and browser tests. `neovisno/bodovanje.py` is a second scorer written from the regulation text and compared with the engine on random cases (Python with numpy and scipy). `preglednik/novi_pristupnik.py` walks the whole path of a new candidate in a real browser at desktop and phone width, with real uploads, the archive and its import into a fresh browser (Python with playwright). `preglednik/ulaz.py` walks the quick check, the calendar file, the criteria pages, the start of an own case from the quick check, the list of what is missing, the DOI lookup against an intercepted registry, the report preview and the camera button on a touch device. `preglednik/isprave.py` tests document reading, dated evidence, manual mode, Word and ZIP with generated files. `preglednik/predaja.py` tests the checklist, letters, submission records, extended report and restoration. The workflow in `.github/workflows` runs all of it on every push.
+`node testovi/pokreni.js --sve` adds independent scoring and browser tests. `neovisno/bodovanje.py` is a second scorer written from the regulation text and compared with the engine on random cases (Python with numpy and scipy). `preglednik/novi_pristupnik.py` walks the whole path of a new candidate in a real browser at desktop and phone width, with real uploads, the archive and its import into a fresh browser (Python with playwright). `preglednik/ulaz.py` walks the quick check, the calendar file, the criteria pages, the start of an own case from the quick check, the list of what is missing, the DOI lookup against an intercepted registry, the report preview and the camera button on a touch device. `preglednik/isprave.py` tests document reading, dated evidence, manual mode, Word and ZIP with generated files. `preglednik/predaja.py` tests the checklist, letters, submission records, extended report and restoration. `preglednik/unos.py` starts with a blank case and checks the local document review, selection, import and repeat detection at phone width. The workflow in `.github/workflows` runs all of it on every push.
 
 See [PROVJERA.md](PROVJERA.md) for the verification notes.
 
@@ -154,7 +163,7 @@ Zvanje je aplikacija u pregledniku koja predmet izbora na znanstveno-nastavno ra
 
 ## Rights
 
-Build 2.7 of 16 December 2026.
+Build 2.8 of 16 December 2026.
 
 All rights reserved. The code is published for testing and no licence for reuse is granted at this stage.
 

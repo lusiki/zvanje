@@ -1836,6 +1836,15 @@
   window.addEventListener("hashchange", function () { var d = primijeniAdresu(); crtaj(false, true); nakonAdrese(d); });
   var dobrodoslica = !pohrana.redni && !predmet.vlastiti && !nesacuvano;
   if (dobrodoslica) { predmet = prazanPredmet(); P.dopuniIdentitete(predmet); }
+  Z.analiza.bind({get:()=>predmet,apply:next=>{
+    const issues=provjeri(next);
+    if(!issues.length) issues.push(...probniPrikaz(next));
+    if(issues.length) throw Error(issues[0]);
+    predmet=next;
+    const saved=spremi();
+    crtaj(true);
+    return saved;
+  }});
   Z.list.bind({get:()=>predmet, free:()=>!ocjena().pravila_unesena, save:spremi, draw:()=>crtaj(true),
     upload:ucitajGumb,note:napomenaPriloga,list:popisPriloga});
   Z.dopisi.bind({get:()=>predmet,score:ocjena,rules:()=>pravila,save:spremi,draw:()=>crtaj(true),upload:ucitajGumb,

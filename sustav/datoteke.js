@@ -19,18 +19,20 @@
   D.NAJVECA_ARHIVA = 400 * 1024 * 1024;
   D.BAZA = "zvanje-prilozi";
   D.SPREMISTE = "datoteke";
-  D.PRIHVACA = "application/pdf,image/*,.docx,.txt";
+  D.PRIHVACA = "application/pdf,image/*,.docx,.txt,.xml";
   var VRSTE = /^(application\/pdf|image\/(jpeg|png|webp|gif|heic|heif|tiff|bmp))$/i;
   var PO_NASTAVKU = { docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", txt: "text/plain", pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", heic: "image/heic", heif: "image/heif", tif: "image/tiff", tiff: "image/tiff", bmp: "image/bmp" };
 
   /* Vrsta datoteke: ono što javi preglednik, a ako ne javi ništa, prema nastavku imena. */
   D.vrsta = function (naziv, javljena) {
+    // Pregled izvornog XML-a kao teksta sprječava pokretanje priloženog XSL-a.
+    if (/\.xml$/i.test(String(naziv || ""))) return "text/plain";
     if (javljena && VRSTE.test(javljena)) return String(javljena).toLowerCase();
     var m = /\.([a-z0-9]+)$/i.exec(String(naziv || ""));
     return (m && PO_NASTAVKU[m[1].toLowerCase()]) || "";
   };
   D.provjeri = function (naziv, javljenaVrsta, velicina) {
-    if (!D.vrsta(naziv, javljenaVrsta)) return { ok: false, poruka: "Datoteka " + naziv + " nije podržana. Učitati se mogu PDF, DOCX, TXT, JPG, PNG, WEBP, HEIC i TIFF." };
+    if (!D.vrsta(naziv, javljenaVrsta)) return { ok: false, poruka: "Datoteka " + naziv + " nije podržana. Učitati se mogu PDF, DOCX, TXT, XML, JPG, PNG, WEBP, HEIC i TIFF." };
     if (!(velicina > 0)) return { ok: false, poruka: "Datoteka " + naziv + " je prazna." };
     if (velicina > D.NAJVECA_DATOTEKA) return { ok: false, poruka: "Datoteka " + naziv + " veća je od " + Math.round(D.NAJVECA_DATOTEKA / 1048576) + " MB. Smanjite je ili učitajte poveznicu." };
     return { ok: true, poruka: "" };

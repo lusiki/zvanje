@@ -459,6 +459,7 @@
         const refText = M.uskladjenostPrikaza(r);
         const reason = u.razlog_neprihvatljivosti || u.razlog_izvan || r.razlog_iskljucenja;
         write(table(COLS,[["Bibliografski zapis",refText.referenca || r.naslov],
+          ...(r.prikaz?.dokaz ? [["Autori",list(r.autori).join(", ")],["Vrsta i izvor",join([r.prikaz.vrsta_rada,r.prikaz.dokaz,paperLink(r)])]] : []),
           ["Uvrštenje",join([u.ulazi_kumulativno && !u.ulazi ? "Samo u kumulativnom obračunu" : "Izvan zbroja",
             reason,u.izvor_neprihvatljivosti,u.razdoblje_napomena])],
           ["Povezane isprave",join(filesOf(r).map(proofName))]]));
@@ -1019,6 +1020,7 @@
       out.push(table(COLS,[
         ["Rad",join([r.oznaka,r.naslov || r.kratki_naslov || x.referenca]," ")],
         ["Autori i izvor",join([list(r.autori).join(", "),r.izdanje || join([r.casopis,r.godina],", "),paperLink(r)])],
+        ...(x.dokaz ? [["Vrsta i izvor",join([x.vrsta_rada,x.dokaz])]] : []),
         ["Opis rada",x.opis || r.sazetak],
         ["Doprinos polju",x.doprinos_polju],
         ["Doprinos "+who,x.doprinos_pristupnika]

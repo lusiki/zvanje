@@ -21,6 +21,11 @@
     } finally { URL.revokeObjectURL(main); }
   }
   async function extract(file,name) {
+    if(/\.xml$/i.test(name)) {
+      // Za provjeru strukture MODS-a potreban je cjelovit zapis, bez skraćivanja.
+      if(file.size > 1024*1024) throw Error("Za uvoz mentorstva odaberite jedan XML zapis do 1 MB.");
+      return new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer()).trim();
+    }
     if(/\.txt$/i.test(name)) return (await file.slice(0,80000).text()).trim();
     if(/\.docx$/i.test(name)) {
       const part=(await JSZip.loadAsync(file)).file("word/document.xml");

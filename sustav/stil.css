@@ -357,3 +357,11 @@ label.gumb:focus-within { outline: 2px solid var(--plava); outline-offset: 2px; 
   #ev-redovi { max-height: 255px; }
   .ev-info div { grid-template-columns: 1fr; gap: 3px; }
 }
+
+#analiza { border-block: 1px solid #aebcb7; padding-block: 18px; overflow-wrap: anywhere; min-width: 0 }
+#analiza summary { cursor: pointer; font-weight: bold; padding: 8px 0 }
+#analiza details { min-width: 0 }
+.analiza-red { display: flex; gap: .75rem; align-items: flex-start; line-height: 1.45; padding: .8rem 0; border-bottom: 1px solid #c9d4ce; cursor: pointer }
+.analiza-red input { width: 18px; height: 18px; flex: none; margin-top: .2rem }
+.analiza-red span { min-width: 0 }
+.analiza-red small { display: block; white-space: pre-line; margin-top: .25rem }

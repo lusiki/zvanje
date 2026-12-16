@@ -1,5 +1,9 @@
 # Check of 2 December 2026
 
+## Build 2.8 · reviewed document import
+
+The browser test starts with an empty case and synthetic documents. It checks suggestions, duplicate handling, mismatched identities, retained evidence, unscored records and the expanded Word export. Document extraction is layout-dependent. These tests do not certify legal eligibility, validate originals or measure accuracy across institutions.
+
 ## Build 2.7 · inquiries, submission register and detailed Word export
 
 Every checklist entry has a purpose, suggested issuer, scope and an official source. Requests stay editable. An upload or a drafted letter does not create a submission. Browser tests cover a dated submission with a receipt, Word exports and a fresh browser restoring the ZIP. Both variants of the report include the working register. Only the expanded draft includes the additional analyses. Page count depends on the material supplied. No real cases are included in these tests.

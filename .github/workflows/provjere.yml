@@ -36,3 +36,4 @@ jobs:
       - run: python3 testovi/preglednik/ulaz.py
       - run: python3 testovi/preglednik/isprave.py
       - run: python3 testovi/preglednik/predaja.py
+      - run: python3 testovi/preglednik/unos.py

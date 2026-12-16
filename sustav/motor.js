@@ -58,7 +58,7 @@
   /* Oznaka koda mijenja se pri svakoj izmjeni aplikacije. Zajedno s oznakom pravila ispisuje se na zaslonu,
      u izvješću, u sigurnosnoj kopiji i u zapisu u pohrani, da se uz svaki rezultat zna čime je izrađen.
      Revizija predmeta govori samo o podacima i ne mijenja se kad se promijeni kod. */
-  M.INACICA = { oznaka: "2.5", datum: "2026-12-05", opis: "brza provjera, pregled onoga što nedostaje, rokovi za kalendar, stranice s kriterijima, registar pravila po poljima, dohvat podataka o radu po DOI-ju, pregled nacrta izvješća" };
+  M.INACICA = { oznaka: "2.6", datum: "2026-12-16", opis: "razdoblja znanstvenih radova, provjera ranijih bodova i izvješće iz podataka" };
   M.gradnja = function (pravila) {
     var pr = pravila || {};
     var g = { aplikacija: M.INACICA.oznaka, aplikacija_datum: M.INACICA.datum, pravila: pr.oznaka || null, pravila_inacica: pr.inacica || null, stanje_propisa: pr.stanje_propisa || null };
@@ -76,6 +76,16 @@
   M.aktivniIzbori = function (postupak) {
     if (!postupak || postupak.sadasnje === "nema") return [];
     return (postupak.prethodni_izbori || []).filter(function (x) { return x && !x.neaktivan; });
+  };
+  /* Posebna polazna točka za radove u redovnom izboru na više mjesto.
+     Vrijedi samo uz upisanu odluku o izboru u zvanje i pripadnu odluku o radnom mjestu.
+     Rokovi, mentorstva i nastavni kriteriji uvijek se računaju od izbora na radno mjesto. */
+  M.izborZaRadove = function (postupak, oznakaPuta) {
+    var izbor = M.djelatniIzbor(postupak), zvanje = postupak && postupak.datum_znanstvenog_izbora;
+    if (!izbor || !M.jeDatum(zvanje) || zvanje >= izbor || (oznakaPuta || postupak.odabrani_put) !== "visi_redovni") return izbor;
+    var izbori = M.aktivniIzbori(postupak);
+    return izbori.some(function (i) { return i.datum === zvanje; }) &&
+           izbori.some(function (i) { return i.datum === izbor; }) ? zvanje : izbor;
   };
   /* Zapisi koji su u predmetu, a uz sadašnje odgovore se ne primjenjuju. */
   M.sacuvanaPovijest = function (postupak) {
@@ -155,7 +165,9 @@
     var k = M.kategorija(rad);
     if (!k || rezim.bodovi[k] == null) return 0;
     var n = +rad.broj_autora;
-    return rezim.bodovi[k] * M.udioAutora(n >= 1 ? n : 1, rezim.udio_autora);
+    var osnovno = rezim.bodovi[k] * M.udioAutora(n >= 1 ? n : 1, rezim.udio_autora);
+    // Pristupnik može tražiti manje bodova. Ograničenje ne mijenja kvartil.
+    return typeof rad.bodovni_limit === "number" && isFinite(rad.bodovni_limit) && rad.bodovni_limit >= 0 ? Math.min(osnovno, rad.bodovni_limit) : osnovno;
   };
   /* Vrijednost za prikaz, na tri decimale. */
   M.bodoviRada = function (rad, rezim) { return zaokruzi(M.bodoviRadaTocno(rad, rezim)); };
@@ -245,6 +257,7 @@
     jezik: ["jezik", "naslov"],
     vrsta_rada: ["vrsta", "casopis"],
     obrazlozenje: ["casopis", "godina", "vrsta", "status"],
+    predmetna_kategorija: ["casopis", "godina", "vrsta"],
     dokaz: ["casopis", "godina", "vrsta", "status"],
     opis: ["naslov"],
     doprinos_polju: ["naslov"],
@@ -269,11 +282,14 @@
     if (ref) {
       if (gdje < 0) razlike.push("naslov");
       var autori = (rad.autori || []).map(M.normNaziv).filter(Boolean);
-      var nedostaje = autori.some(function (a) { return nRef.indexOf(a) < 0; });
-      /* Broj imena prije naslova u spremljenom zapisu otkriva i uklonjenog autora. */
-      var prije = gdje >= 0 ? ref.slice(0, Math.max(0, ref.toLowerCase().indexOf(String(rad.naslov).trim().toLowerCase()))) : "";
-      var imena = prije.split(/,|\si\s/).map(function (t) { return t.replace(/[.\s]+$/, "").trim(); }).filter(Boolean).length;
-      if (nedostaje || (prije && autori.length && imena !== autori.length)) razlike.push("autori");
+      /* Zarez može odvajati prezime od inicijala. Uspoređuje se cijeli popis prije
+         naslova, s izvornim redoslijedom i bez godine u zagradi iza zadnjeg autora. */
+      var pocetak = gdje >= 0 ? ref.toLowerCase().indexOf(String(rad.naslov).trim().toLowerCase()) : -1;
+      var prije = pocetak > 0 ? M.normNaziv(ref.slice(0, pocetak).replace(/\(\s*\d{4}\s*\)\s*\.?\s*$/, "")) : "";
+      var drugiAutori = prije && autori.length ?
+        prije !== autori.join(" ") && prije !== M.normNaziv(M.popisAutora(autori)) :
+        autori.some(function (a) { return nRef.indexOf(a) < 0; });
+      if (drugiAutori) razlike.push("autori");
     }
     /* Publikacija je ista samo kad se naziv podudara u cijelosti. Naziv koji jednako počinje nije dokaz da je riječ o istoj publikaciji. */
     var casP = M.normNaziv(x.casopis), cas = M.normNaziv(rad.casopis);
@@ -327,8 +343,8 @@
 
   /* Kojem razdoblju rad pripada. Računa se iz datuma, a ne iz zapisane oznake,
      pa promjena datuma izbora odmah mijenja i razvrstavanje radova. */
-  M.razdobljeRada = function (rad, postupak) {
-    var izbor = M.djelatniIzbor(postupak);
+  M.razdobljeRada = function (rad, postupak, oznakaPuta) {
+    var izbor = M.izborZaRadove(postupak, oznakaPuta);
     var presjek = M.jeDatum(postupak.datum_pokretanja) ? postupak.datum_pokretanja : null;
     var dObj = M.jeDatum(rad.datum_objave) ? rad.datum_objave : null, dPri = M.jeDatum(rad.datum_prihvata) ? rad.datum_prihvata : null;
     var d = dObj || dPri;
@@ -342,6 +358,14 @@
       var gi = +izbor.slice(0, 4);
       out.temelj = "godina";
       out.razdoblje = g > gi ? "nakon" : (g < gi ? "prije" : "nejasno");
+      /* Primjerice, datum pristupa izvoru citiranom u radu daje samo donju granicu.
+         Ona podupire radni obračun, ali nije točan datum objave. */
+      if (g === gi && M.jeDatum(rad.objava_ne_prije) && rad.objava_ne_prije.slice(0, 4) === izbor.slice(0, 4) && rad.objava_ne_prije > izbor) {
+        out.temelj = "donja_granica";
+        out.razdoblje = "nakon";
+        out.pouzdano = false;
+        out.napomena = "Radni obračun prema najranijoj mogućoj objavi " + M.hrDatum(rad.objava_ne_prije) + " Točan datum objave treba potvrditi.";
+      }
     }
     else { out.pouzdano = false; out.napomena = "Rad nema ni datum ni godinu, pa razdoblje nije potvrđeno. Upišite datum objave ili prihvata."; }
     if (out.razdoblje === "nakon" && presjek) {
@@ -356,12 +380,12 @@
         out.dvojba = !dPri && !!dObj;          // objavljen poslije, a datum prihvata nije upisan
       }
       else if (g != null) {
-        if (g > gp) out.razdoblje = "poslije_presjeka";
+        if (g > gp || (out.temelj === "donja_granica" && rad.objava_ne_prije > presjek)) out.razdoblje = "poslije_presjeka";
         else if (g === gp) { out.pouzdano = false; out.napomena = "Godina rada jednaka je godini pokretanja postupka, a datum nije upisan. Upišite datum objave ili prihvata, da se potvrdi da je rad nastao do " + M.hrDatum(presjek); }
       }
       else { out.pouzdano = false; out.napomena = "Rad nema ni datum ni godinu, pa nije potvrđeno da je nastao do pokretanja postupka, " + M.hrDatum(presjek) + " Upišite datum objave ili prihvata."; }
     }
-    if (out.razdoblje === "prije") out.napomena = "Objavljen do posljednjeg izbora, " + M.hrDatum(izbor) + " Ne ulazi u bodove nakon izbora.";
+    if (out.razdoblje === "prije") out.napomena = "Objavljen do izbora mjerodavnog za radove, " + M.hrDatum(izbor) + " Ne ulazi u bodove nakon izbora.";
     else if (out.razdoblje === "nejasno") out.napomena = "Godina rada jednaka je godini izbora. Upišite točan datum objave ili prihvata.";
     else if (out.razdoblje === "poslije_presjeka") out.napomena = "Nastao nakon pokretanja postupka, " + M.hrDatum(presjek) + " Postignuća se utvrđuju do tog dana." + (out.dvojba ? " Ako je rad prihvaćen do tog dana, upišite datum prihvata." : "");
     if (out.razdoblje !== "nakon") out.pouzdano = out.razdoblje !== "nejasno" && out.temelj !== "zapis";
@@ -466,7 +490,9 @@
        zbrojevi  najmanji zbroj priznatih bodova radova koji zadovoljavaju sadrzi (npr. časopisi u WoSCC-u ili Scopusu)
        broj      najmanji broj priznatih radova koji zadovoljavaju sadrzi (npr. radovi glavnog autora)
      opcije.odabir = { prihvaceni: [oznake], svezak: { kljuc: oznaka } } zadaje izbor koji je već donesen
-     na užem skupu radova (bodovi nakon izbora), da karijerni zbroj priznaje iste radove. */
+     na užem skupu radova (bodovi nakon izbora), da karijerni zbroj priznaje iste radove.
+     opcije.nakon i opcije.ciljNakon služe zajedničkom odabiru kad i stariji radovi ulaze u izračun.
+     Tada se za svaki mogući izbor u karijeri posebno vrednuje njegov dio nakon izbora. */
   function usporedi(a, b) { return a < b ? -1 : (a > b ? 1 : 0); }
   function kljucStavke(s) {
     var r = s.rad;
@@ -484,6 +510,7 @@
   }
   M.zbroj = function (radovi, rezim, osnovice, opcije) {
     var og = rezim.ogranicenja || {}, pr = rezim.rad || {}, zadano = (opcije && opcije.odabir) || {};
+    var nakon = opcije && opcije.nakon, noviji = nakon && new Set(nakon.map(function (r) { return r.oznaka; }));
     var cilj = (opcije && opcije.cilj) || {}, ciljBodovi = cilj.bodovi || [], ciljZbrojevi = cilj.zbrojevi || [], ciljBroj = cilj.broj || [];
     function suma(lista) { return lista.reduce(function (a, s) { return a + s.priznato; }, 0); }
     function poVrijednosti(a, b) { return (b.bodovi - a.bodovi) || (a.red - b.red); }
@@ -520,7 +547,7 @@
     function oznakaReda(red) { return uzorak.kanon[red].oznaka; }
     /* Dva rada istog profila terete ista ograničenja i broje se u istim uvjetima, pa se razlikuju samo po bodovima. */
     uzorak.kanon.forEach(function (s) {
-      s.profil = [s.skupina || "", skupCasopisa(s), imaUrednik && s.rad.urednik ? "u" : "", imaZbornike && s.rad.zbornik ? "z" : ""]
+      s.profil = [s.skupina || "", skupCasopisa(s), imaUrednik && s.rad.urednik ? "u" : "", imaZbornike && s.rad.zbornik ? "z" : "", noviji && noviji.has(s.oznaka) ? "n" : ""]
         .concat(ciljZbrojevi.map(function (t) { return t.sadrzi(s.rad) ? "1" : "0"; }), ciljBroj.map(function (t) { return t.sadrzi(s.rad) ? "1" : "0"; })).join("\u0001");
     });
 
@@ -720,6 +747,35 @@
       return z;
     }
 
+    /* Isti rad ostaje priznat ili isključen u oba razdoblja. Granice bodova na užem
+       skupu primjenjuju se ponovno, bez starijih radova koji su opteretili karijerni zbroj. */
+    function izdvojiNakon(karijera) {
+      var ostaju = nakon.filter(function (r) { return !karijera.iskljuceni[r.oznaka]; });
+      var z = M.zbroj(ostaju, rezim, osnovice, { cilj: opcije.ciljNakon });
+      var redovi = Object.create(null);
+      z.po_radu.forEach(function (r) { redovi[r.oznaka] = r; });
+      karijera.po_radu.forEach(function (r) {
+        if (noviji.has(r.oznaka) && r.iskljuceno) {
+          redovi[r.oznaka] = r;
+          z.iskljuceni[r.oznaka] = r.iskljuceno;
+        }
+      });
+      z.po_radu = nakon.map(function (r) { return redovi[r.oznaka]; });
+      karijera.ogranicenja.forEach(function (g) {
+        if (g.vrsta !== "isti_svezak" && g.vrsta !== "prihvaceni") return;
+        var van = g.radovi.filter(function (o) { return noviji.has(o); });
+        if (!van.length) return;
+        var odbijeno = van.reduce(function (a, o) { return a + redovi[o].bodovi_tocno; }, 0);
+        z.ogranicenja.push(Object.assign({}, g, { radovi: van, odbijeno: zaokruzi(odbijeno) }));
+      });
+      z.odabir.svezak = karijera.odabir.svezak;
+      z.mjera.neispunjeno += karijera.mjera.neispunjeno;
+      z.mjera.manjak_bodova = cisto(z.mjera.manjak_bodova + karijera.mjera.manjak_bodova);
+      z.mjera.manjak_broja += karijera.mjera.manjak_broja;
+      z.karijera = karijera;
+      return z;
+    }
+
     function veciZbroj(a, b) {
       if (Math.abs(a.tocno.ukupno - b.tocno.ukupno) > EPS) return a.tocno.ukupno > b.tocno.ukupno;
       if (Math.abs(a.tocno.a1 - b.tocno.a1) > EPS) return a.tocno.a1 > b.tocno.a1;
@@ -730,6 +786,7 @@
       if (a.mjera.neispunjeno !== b.mjera.neispunjeno) return a.mjera.neispunjeno < b.mjera.neispunjeno;
       if (Math.abs(a.mjera.manjak_bodova - b.mjera.manjak_bodova) > EPS) return a.mjera.manjak_bodova < b.mjera.manjak_bodova;
       if (a.mjera.manjak_broja !== b.mjera.manjak_broja) return a.mjera.manjak_broja < b.mjera.manjak_broja;
+      if (a.karijera && b.karijera && !veciZbroj(a, b) && !veciZbroj(b, a)) return veciZbroj(a.karijera, b.karijera);
       return veciZbroj(a, b);
     }
 
@@ -739,6 +796,7 @@
     var najbolji = null, prvi = null, najveci = null, isprobano = 0, priblizno = false;
     function isprobaj(ip, odabrano) {
       var z = obracun(ip, odabrano);
+      if (nakon) z = izdvojiNakon(z);
       isprobano++;
       if (!prvi) prvi = z;
       if (!najbolji || bolji(z, najbolji)) najbolji = z;
@@ -782,6 +840,7 @@
       var uvjetiOdlucili = najbolji.mjera.neispunjeno < prvi.mjera.neispunjeno || najbolji.mjera.manjak_bodova < prvi.mjera.manjak_bodova - EPS || najbolji.mjera.manjak_broja < prvi.mjera.manjak_broja;
       if (uvjetiOdlucili) najbolji.odabir.razlog = "Priznati rad nije izabran po punoj vrijednosti, nego tako da uvjeti koji ovise o radovima budu ispunjeni. Uz izbor najvrjednijeg rada zbroj bi bio " + f(prvi.tocno.ukupno) + ", ali bi " + (prvi.mjera.manjak_bodova > EPS ? "bodovnim uvjetima nedostajalo " + f(prvi.mjera.manjak_bodova) : "nedostajao rad koji se broji u uvjetima") + ". Ovako je zbroj " + f(najbolji.tocno.ukupno) + (najbolji.mjera.neispunjeno ? ", a i dalje nedostaje " + (najbolji.mjera.manjak_bodova > EPS ? f(najbolji.mjera.manjak_bodova) + " boda." : "rad koji se broji u uvjetima.") : ", a ti su uvjeti ispunjeni.");
       else if (najbolji.tocno.ukupno > prvi.tocno.ukupno + EPS) najbolji.odabir.razlog = "Priznati rad nije izabran po punoj vrijednosti, nego po konačnom zbroju. Uz izbor najvrjednijeg rada zbroj bi nakon ostalih ograničenja bio " + f(prvi.tocno.ukupno) + ", a ovako je " + f(najbolji.tocno.ukupno) + ".";
+      else if (nakon && !veciZbroj(najbolji, prvi)) najbolji.odabir.razlog = "Uz iste bodove nakon izbora odabrani radovi daju povoljniji karijerni obračun.";
       else najbolji.odabir.razlog = "Priznati rad nije izabran po punoj vrijednosti. Zbroj je isti, " + f(najbolji.tocno.ukupno) + ", ali ovako više bodova ostaje u višoj skupini, iz koje se višak može prenijeti u nižu.";
       najbolji.ogranicenja.forEach(function (g) { if (g.vrsta === "prihvaceni" || g.vrsta === "isti_svezak") g.obrazlozenje = najbolji.odabir.razlog; });
     }
@@ -855,6 +914,21 @@
   function nenegativan(x) { return x != null && x !== "" && !isNaN(+x) && +x >= 0; }
   function razliciti(lista) { var v = {}, out = []; lista.forEach(function (d) { if (!v[d.oznaka]) { v[d.oznaka] = 1; out.push(d); } }); return out; }
 
+  /* Provjera preuzetih bodova prema popisu radova. Stariji predmeti imaju samo ručni unos. */
+  M.bodoviRanijihRadova = function (radovi) {
+    if (!Array.isArray(radovi) || !radovi.some(function (r) { return r && typeof r.ubrojen === "boolean"; })) return null;
+    var z = { a1: 0, a2: 0, a3: 0, ukupno: 0, broj: 0 };
+    for (var i = 0; i < radovi.length; i++) {
+      var r = radovi[i];
+      if (!r || (r.ubrojen != null && typeof r.ubrojen !== "boolean")) return null;
+      if (!r.ubrojen) continue;
+      if (SKUPINE.indexOf(r.skupina) < 0 || typeof r.bodovi !== "number" || !isFinite(r.bodovi) || r.bodovi < 0) return null;
+      z[r.skupina] = cisto(z[r.skupina] + Number(r.bodovi));
+      z.ukupno = cisto(z.ukupno + Number(r.bodovi));
+      z.broj++;
+    }
+    return z;
+  };
   /* ---------- Ocjena jednog puta ---------- */
   M.ocijeniPut = function (put, predmet, pravila) {
     var rezim = pravila.rezimi[put.rezim];
@@ -866,6 +940,8 @@
     var bezPrethodnog = razinaSadasnja === 0 || !M.djelatniIzbor(p);
     var uvjeti = [];
     var osnovno = { oznaka: put.oznaka, redni: put.redni, naziv: put.naziv, izvor: put.izvor, rezim: put.rezim, vrsta: put.vrsta, razina: razina };
+    var izborRadova = M.izborZaRadove(p, put.oznaka);
+    osnovno.razdoblje_radova = { od: izborRadova, do: M.jeDatum(p.datum_pokretanja) ? p.datum_pokretanja : null };
     function prazno(sazetak) {
       osnovno.uvjeti = [{ kljuc: "pravila", podrucje: "opci", naziv: "Pravila za ovu razinu", izvor: put.izvor, potrebno: "unesena pravila", ostvareno: "nisu unesena", stanje: "otvoreno", napomena: sazetak, neocijenjeno: true }];
       osnovno.stanje = "otvoreno"; osnovno.stanje_uvjeta = "otvoreno"; osnovno.stanje_podrucja = { radovi: "otvoreno", doprinosi: "otvoreno", opci: "otvoreno" };
@@ -890,7 +966,7 @@
     /* Radovi: svaki dobiva jednu ocjenu koju dalje koriste i zaslon i izvješće. */
     var imaKumulativno = !!prag.kumulativno;
     var opis = predmet.radovi.map(function (r) {
-      var razd = M.razdobljeRada(r, p), prihv = M.prihvatljivost(r, rezim);
+      var razd = M.razdobljeRada(r, p, put.oznaka), prihv = M.prihvatljivost(r, rezim);
       var uRazdoblju = bezPrethodnog ? razd.razdoblje !== "poslije_presjeka" : razd.razdoblje === "nakon";
       /* Stariji rad koji dosad nije bodovan ne ulazi u bodove nakon izbora, ali ulazi u karijerni zbroj.
          Traži se izričita oznaka da ranije nije bodovan, da se isti rad ne zbroji dvaput s ranijim bodovima. */
@@ -898,7 +974,7 @@
       var razlog = null;
       if (r.ubrojen) {
         if (!prihv.moze) razlog = prihv.razlog;
-        else if (!uRazdoblju) razlog = stariji ? "Objavljen do posljednjeg izbora, " + M.hrDatum(M.djelatniIzbor(p)) + " Ne ulazi u bodove nakon izbora. Ranije nije bodovan, pa ulazi u karijerni zbroj." : razd.napomena + (razd.razdoblje === "prije" && imaKumulativno && !bezPrethodnog && r.ranije_bodovan == null ? " U karijerni zbroj ulazi tek kad se utvrdi da ranije nije bodovan." : "");
+        else if (!uRazdoblju) razlog = stariji ? "Objavljen do izbora mjerodavnog za radove, " + M.hrDatum(izborRadova) + " Ne ulazi u bodove nakon izbora. Ranije nije bodovan, pa ulazi u karijerni zbroj." : razd.napomena + (razd.razdoblje === "prije" && imaKumulativno && !bezPrethodnog && r.ranije_bodovan == null ? " U karijerni zbroj ulazi tek kad se utvrdi da ranije nije bodovan." : "");
         else if (r.stanje === "otvoreno") razlog = "Razvrstavanje je u stanju otvoreno, pa rad ne ulazi u zbroj dok nema dokaza.";
       }
       var moze = !!r.ubrojen && prihv.moze;
@@ -934,9 +1010,13 @@
        ni jedni ni drugi se ne primjenjuju, makar su ostali upisani u predmetu. */
     var rbC = predmet.raniji_bodovi || {};
     var povijestVrijedi = !(bezPrethodnog && !M.aktivniIzbori(p).length);
-    var ranijiPotpuni = povijestVrijedi && SKUPINE.every(function (g) { return nenegativan(rbC[g]); });
+    /* Bodovi do izbora u zvanje ne pokrivaju dodatno razdoblje do izbora na radno mjesto.
+       Na drugom putu ili uz novi datum čuvamo unos bez miješanja različitih razdoblja. */
+    var doIzbora = rbC.datum_izbora || p.datum_znanstvenog_izbora;
+    var drugiPresjek = povijestVrijedi && M.jeDatum(doIzbora) && doIzbora !== izborRadova;
+    var ranijiPotpuni = povijestVrijedi && !drugiPresjek && SKUPINE.every(function (g) { return nenegativan(rbC[g]); });
     var ranijiC = ranijiPotpuni ? { a1: +rbC.a1, a2: +rbC.a2, a3: +rbC.a3 } : { a1: 0, a2: 0, a3: 0 };
-    var raniGAC = povijestVrijedi && nenegativan(rbC.glavni_autor) ? Math.floor(+rbC.glavni_autor) : 0;
+    var raniGAC = povijestVrijedi && !drugiPresjek && nenegativan(rbC.glavni_autor) ? Math.floor(+rbC.glavni_autor) : 0;
     function jeGA(r) { return M.jeSamostalni(r) || !!r.glavni_autor; }
     function jeWS(r) { return !!r.wos_scopus && r.vrsta === "clanak" && r.skupina === "a1"; }
     /* Posebni uvjeti polja (prijelazni kriteriji). U reizboru vrijede u propisanom udjelu, a broj radova zaokružuje se naviše. */
@@ -946,13 +1026,10 @@
     var potH = poljeVrijedi ? Math.ceil(rezim.hrvatski_rad_nakon * udioReizbora - EPS) : 0;
     /* Uvjeti puta koji ovise o tome koji se radovi priznaju i kamo padaju odbici. Zbroj ih dobiva kao cilj,
        pa među dopuštenim izborima ne bira onaj s najvećim zbrojem ako taj ruši uvjet koji drugi izbor ispunjava.
-       starijiSkup su stariji, dosad nebodovani radovi koji uz ove ulaze u karijerni zbroj. */
-    function ciljNakon(starijiSkup) {
-      var c = { bodovi: [], zbrojevi: [], broj: [] }, st = { a1: 0, a2: 0, a3: 0 }, stGA = 0;
-      (starijiSkup || []).forEach(function (x) { if (st[x.rad.skupina] != null) st[x.rad.skupina] += M.bodoviRadaTocno(x.rad, rezim); if (jeGA(x.rad)) stGA++; });
+       Kad nema starijih radova koji se prvi put vrednuju, oba se cilja provjeravaju u istom zbroju. */
+    function ciljNakon(zasebno) {
+      var c = zasebno ? { bodovi: [], zbrojevi: [], broj: [] } : ciljKumulativno();
       if (prag.nakon) c.bodovi.push({ potrebno: prag.nakon, polaziste: null });
-      if (prag.kumulativno && (ranijiPotpuni || !povijestVrijedi)) c.bodovi.push({ potrebno: prag.kumulativno, polaziste: { a1: ranijiC.a1 + st.a1, a2: ranijiC.a2 + st.a2, a3: ranijiC.a3 + st.a3 } });
-      if (!reizbor && prag.glavni_autor) c.broj.push({ potrebno: prag.glavni_autor, polaziste: raniGAC + stGA, sadrzi: jeGA });
       if (poljeVrijedi) {
         c.zbrojevi.push({ potrebno: potW, sadrzi: jeWS });
         c.broj.push({ potrebno: potS, polaziste: 0, sadrzi: function (r) { return M.jeSamostalni(r); } });
@@ -967,13 +1044,21 @@
       return c;
     }
 
-    var zRadno = M.zbroj(zaZbroj(uRadnom), rezim, osnovice, { cilj: ciljNakon(stariji) });
-    var zDok = M.zbroj(zaZbroj(uRadnomDok), rezim, osnovice, { cilj: ciljNakon(starijiDok) });
-    var zScen = uScenariju.length > uRadnom.length ? M.zbroj(zaZbroj(uScenariju), rezim, osnovice, { cilj: ciljNakon(stariji) }) : zRadno;
-    /* Karijerni skup: radovi nakon izbora i stariji, dosad nebodovani. Priznaje iste prihvaćene radove
-       i isti rad po svesku kao zbroj nakon izbora, pa oba zbroja govore o istim radovima. */
-    var zKum = stariji.length ? M.zbroj(zaZbroj(stariji.concat(uRadnom)), rezim, osnovice, { odabir: zRadno.odabir, cilj: ciljKumulativno() }) : zRadno;
-    var zKumDok = starijiDok.length ? M.zbroj(zaZbroj(starijiDok.concat(uRadnomDok)), rezim, osnovice, { odabir: zDok.odabir, cilj: ciljKumulativno() }) : zDok;
+    function obaRazdoblja(novi, stari) {
+      if (!stari.length) {
+        var isti = M.zbroj(zaZbroj(novi), rezim, osnovice, { cilj: ciljNakon(false) });
+        return { nakon: isti, karijera: isti };
+      }
+      var z = M.zbroj(zaZbroj(stari.concat(novi)), rezim, osnovice, {
+        cilj: ciljKumulativno(), nakon: zaZbroj(novi), ciljNakon: ciljNakon(true)
+      });
+      var karijera = z.karijera;
+      delete z.karijera;
+      return { nakon: z, karijera: karijera };
+    }
+    var radni = obaRazdoblja(uRadnom, stariji), potvrdjeni = obaRazdoblja(uRadnomDok, starijiDok);
+    var zRadno = radni.nakon, zDok = potvrdjeni.nakon, zKum = radni.karijera, zKumDok = potvrdjeni.karijera;
+    var zScen = uScenariju.length > uRadnom.length ? obaRazdoblja(uScenariju, stariji).nakon : zRadno;
     var bodovi = { radno: zRadno, dokumentirano: zDok, kumulativno: zKum, kumulativno_dokumentirano: zKumDok };
     var priznatoPoRadu = {}; zRadno.po_radu.forEach(function (x) { priznatoPoRadu[x.oznaka] = x; });
     var kumPoRadu = {}; zKum.po_radu.forEach(function (x) { kumPoRadu[x.oznaka] = x; });
@@ -1014,6 +1099,10 @@
         uNakon.nepotvrdjeno_razdoblje = nepotvrdjenoRazdoblje.map(function (x) { return x.rad.oznaka; });
         if (tR.ispunjeno && !tD.ispunjeno) uNakon.napomena += " Razdoblje nije potvrđeno datumom za " + uNakon.nepotvrdjeno_razdoblje.join(", ") + ", pa ti radovi ne ulaze u dokumentirani zbroj.";
       }
+      if (izborRadova && izborRadova !== M.djelatniIzbor(p)) {
+        uNakon.naziv = "Bodovi nakon izbora u znanstveno zvanje " + M.hrDatum(izborRadova);
+        uNakon.napomena = "Radovi se prema prijedlogu računaju od " + M.hrDatum(izborRadova) + " Za nastavu i doprinose vrijedi " + M.hrDatum(M.djelatniIzbor(p)) + " " + uNakon.napomena;
+      }
       if (bezPrethodnog && razina > 1) { uNakon.neocijenjeno = true; uNakon.stanje = "otvoreno"; uNakon.napomena = "Pristupnik nema prethodni izbor, pa razdoblje za ove bodove utvrđuje povjerenstvo. Zbroj je prikazan za sve ubrojene radove."; }
       uvjeti.push(uNakon);
     }
@@ -1035,7 +1124,16 @@
         raniji_primjenjuju_se: !nemaRanijih,
         raniji_sacuvani: ranijiSacuvani ? { a1: nenegativan(unos.a1) ? +unos.a1 : null, a2: nenegativan(unos.a2) ? +unos.a2 : null, a3: nenegativan(unos.a3) ? +unos.a3 : null, glavni_autor: nenegativan(rb.glavni_autor) ? Math.floor(+rb.glavni_autor) : null } : null
       };
-      if (!nemaRanijih && (uneseno.length < 3 || neispravno.length)) {
+      if (drugiPresjek) {
+        uKum.neuskladjeno_razdoblje = true;
+        uKum.raniji_primjenjuju_se = false;
+        uKum.ostvareno = "potrebna provjera razdoblja";
+        uKum.ostvareno_broj = null;
+        uKum.stanje = "otvoreno";
+        uKum.dopuna = rb.dopuna || null;
+        uKum.napomena = "Upisani raniji bodovi odnose se na izbor " + M.hrDatum(doIzbora) + " Za ovaj obračun potrebno je provjeriti ranije radove i bodove" +
+          (izborRadova ? " do " + M.hrDatum(izborRadova) : " te datum prethodnog izbora.") + " Kumulativni zbroj ostaje otvoren.";
+      } else if (!nemaRanijih && (uneseno.length < 3 || neispravno.length)) {
         uKum.ostvareno = neispravno.length ? "raniji bodovi nisu ispravni" : (uneseno.length ? "raniji bodovi uneseni djelomično" : "čeka ranija izvješća");
         uKum.ostvareno_broj = null; uKum.stanje = "otvoreno"; uKum.dopuna = rb.dopuna || null; uKum.djelomicno = uneseno.length > 0;
         uKum.napomena = (neispravno.length ? "Raniji bodovi ne mogu biti negativni. " : (uneseno.length ? "Uneseno je " + uneseno.join(", ") + ", nedostaje " + SKUPINE.filter(function (g) { return uneseno.indexOf(g) < 0; }).join(", ") + ". " : "Unesite bodove priznate u prethodnim izborima. ")) + "Novi radovi dodaju " + fmt2(zKum.ukupno) + "." + dodajeStarije;
@@ -1053,6 +1151,12 @@
         uKum.napomena = kR.ispunjeno ? (kD.ispunjeno && ranijiDok ? "" : (ranijiDok ? "Ispunjeno na radnim razvrstavanjima." : "Raniji bodovi još nisu potvrđeni usvojenim izvješćima.")) : "Nedostaje " + fmtManjak(kR.manjak_ukupno) + " boda.";
         uKum.prijenos = kR; uKum.dopuna = ranijiDok ? null : (rb.dopuna || null);
         uKum.sastav = { raniji: cisto(raniji.a1 + raniji.a2 + raniji.a3), stariji_radovi: cisto(zKum.tocno.ukupno - zRadno.tocno.ukupno), nakon_izbora: zRadno.tocno.ukupno };
+        var popisRanijih = M.bodoviRanijihRadova(predmet.raniji_radovi);
+        if (!nemaRanijih && popisRanijih && SKUPINE.some(function (g) { return Math.abs(popisRanijih[g] - raniji[g]) > EPS; })) {
+          uKum.neuskladjeni_raniji = true;
+          uKum.napomena += " Ručno upisani raniji bodovi razlikuju se od popisa radova (" + tri(popisRanijih) + "). U zbroju je ručni unos. Prije potvrde uskladite popis i unos.";
+          if (uKum.stanje === "dokumentirano") uKum.stanje = "za_potvrdu";
+        }
         if (stariji.length) uKum.napomena = (uKum.napomena ? uKum.napomena + " " : "") + "Uključeni su stariji radovi koji ranije nisu bodovani: " + stariji.map(function (x) { return x.rad.oznaka; }).join(", ") + ".";
         if (ranijiSacuvani) uKum.napomena = (uKum.napomena ? uKum.napomena + " " : "") + "U predmetu su upisani bodovi iz ranijih izbora. Uz odgovor bez prethodnog izbora ne zbrajaju se, kao ni zapisi o ranijim izborima.";
       }
@@ -1068,7 +1172,7 @@
       var gaIskljuceni = gaSvi.filter(function (x) { return gaOpis.indexOf(x) < 0; }).map(function (x) { return x.rad.oznaka; });
       var ga = gaOpis.map(function (x) { return x.rad; });
       var rbg = predmet.raniji_bodovi || {};
-      var raniGA = povijestVrijedi && nenegativan(rbg.glavni_autor) ? Math.floor(+rbg.glavni_autor) : 0;
+      var raniGA = raniGAC;
       var raniGADok = rbg.stanje === "dokumentirano" ? raniGA : 0;
       var nGA = ga.length + raniGA;
       /* Dokumentiran je rad kojem su potvrđeni razvrstavanje, razdoblje i autorstvo i koji je priznat u dokumentiranom zbroju.
@@ -1456,6 +1560,7 @@
     var p = predmet.postupak;
     ["vrsta_mjesta", "sadasnje", "ciljno", "podrucje_sifra", "polje_sifra"].forEach(function (k) { if (!p[k] || !tekst(p[k])) n.push("U postupku nedostaje " + k + "."); });
     if (!prazno(p.datum_posljednjeg_izbora) && !M.jeDatum(p.datum_posljednjeg_izbora)) n.push("Datum posljednjeg izbora nije ispravan.");
+    if (!prazno(p.datum_znanstvenog_izbora) && !M.jeDatum(p.datum_znanstvenog_izbora)) n.push("Datum izbora u znanstveno zvanje nije ispravan.");
     if (!prazno(p.datum_pokretanja) && !M.jeDatum(p.datum_pokretanja)) n.push("Datum pokretanja postupka nije ispravan.");
     if (!prazno(p.sacuvani_datum_izbora) && !M.jeDatum(p.sacuvani_datum_izbora)) n.push("Sačuvani datum posljednjeg izbora nije ispravan.");
     if (!prazno(p.udio_radnog_vremena) && !(broj(p.udio_radnog_vremena) && p.udio_radnog_vremena > 0 && p.udio_radnog_vremena <= 1)) n.push("Udio radnog vremena mora biti broj veći od 0, a najviše 1.");
@@ -1506,6 +1611,9 @@
       else oznake[r.oznaka] = 1;
       if (!prazno(r.skupina) && SKUPINE.indexOf(r.skupina) < 0) n.push(tko + " ima nepoznatu skupinu.");
       if (!prazno(r.kvartil) && ["Q1", "Q2", "Q3", "Q4"].indexOf(r.kvartil) < 0) n.push(tko + " ima nepoznat kvartil.");
+      if (!prazno(r.objava_ne_prije) && !M.jeDatum(r.objava_ne_prije)) n.push(tko + ": donja granica datuma objave nije ispravna.");
+      if (r.bodovni_limit != null && !(broj(r.bodovni_limit) && r.bodovni_limit >= 0)) n.push(tko + ": ograničenje bodova mora biti nenegativan broj.");
+      if (r.bodovni_limit_razlog != null && !tekst(r.bodovni_limit_razlog)) n.push(tko + ": razlog ograničenja bodova mora biti tekst.");
       stanjeIli(r, tko);
       if (!prazno(r.status_objave) && STATUSI_OBJAVE.indexOf(r.status_objave) < 0) n.push(tko + " ima nepoznat status objave.");
       if (!prazno(r.vrsta) && !tekst(r.vrsta)) n.push(tko + " ima neispravnu vrstu rada.");
@@ -1530,7 +1638,15 @@
     popisZapisa(predmet.mentorstva, "Mentorstvo", function (m, i) {
       if (!prazno(m.datum) && !M.jeDatum(m.datum)) n.push("Mentorstvo na mjestu " + (i + 1) + " nema ispravan datum obrane.");
     });
-    popisZapisa(predmet.raniji_radovi, "Raniji rad");
+    popisZapisa(predmet.raniji_radovi, "Raniji rad", function (r, i, tko) {
+      if (r.ubrojen != null && typeof r.ubrojen !== "boolean") n.push(tko + ": oznaka uključivanja u zbroj mora biti logička vrijednost.");
+      if (r.ubrojen !== true) return;
+      if (!tekst(r.oznaka) || !r.oznaka.trim()) n.push(tko + ": za preuzeti rad treba navesti oznaku.");
+      if (SKUPINE.indexOf(r.skupina) < 0 || !broj(r.bodovi) || r.bodovi < 0)
+        n.push(tko + ": za preuzeti rad treba navesti skupinu i nenegativan broj bodova.");
+      if (r.oznaka && oznake[r.oznaka]) n.push(tko + ": oznaka već postoji u obračunu.");
+      if (r.oznaka) oznake[r.oznaka] = 1;
+    });
     if (predmet.horizontalni != null) {
       if (!Array.isArray(predmet.horizontalni)) n.push("Horizontalni kriteriji moraju biti popis.");
       else popisZapisa(predmet.horizontalni, "Horizontalni kriterij", function (h, i, tko) {
@@ -1539,6 +1655,7 @@
       });
     }
     var rb = predmet.raniji_bodovi;
+    if (!prazno(rb.datum_izbora) && !M.jeDatum(rb.datum_izbora)) n.push("Datum ranijeg obračuna nije ispravan.");
     ["a1", "a2", "a3", "glavni_autor"].forEach(function (k) { if (!prazno(rb[k]) && !broj(rb[k])) n.push("Raniji bodovi: " + k + " mora biti broj."); });
     stanjeIli(rb, "Zapis ranijih bodova", false);
     Object.keys(predmet.opci_uvjeti).forEach(function (k) {

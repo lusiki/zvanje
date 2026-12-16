@@ -19,9 +19,9 @@
   D.NAJVECA_ARHIVA = 400 * 1024 * 1024;
   D.BAZA = "zvanje-prilozi";
   D.SPREMISTE = "datoteke";
-  D.PRIHVACA = "application/pdf,image/*";
+  D.PRIHVACA = "application/pdf,image/*,.docx,.txt";
   var VRSTE = /^(application\/pdf|image\/(jpeg|png|webp|gif|heic|heif|tiff|bmp))$/i;
-  var PO_NASTAVKU = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", heic: "image/heic", heif: "image/heif", tif: "image/tiff", tiff: "image/tiff", bmp: "image/bmp" };
+  var PO_NASTAVKU = { docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", txt: "text/plain", pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", heic: "image/heic", heif: "image/heif", tif: "image/tiff", tiff: "image/tiff", bmp: "image/bmp" };
 
   /* Vrsta datoteke: ono što javi preglednik, a ako ne javi ništa, prema nastavku imena. */
   D.vrsta = function (naziv, javljena) {
@@ -30,7 +30,7 @@
     return (m && PO_NASTAVKU[m[1].toLowerCase()]) || "";
   };
   D.provjeri = function (naziv, javljenaVrsta, velicina) {
-    if (!D.vrsta(naziv, javljenaVrsta)) return { ok: false, poruka: "Datoteka " + naziv + " nije PDF ni fotografija. Učitati se mogu PDF, JPG, PNG, WEBP, HEIC i TIFF." };
+    if (!D.vrsta(naziv, javljenaVrsta)) return { ok: false, poruka: "Datoteka " + naziv + " nije podržana. Učitati se mogu PDF, DOCX, TXT, JPG, PNG, WEBP, HEIC i TIFF." };
     if (!(velicina > 0)) return { ok: false, poruka: "Datoteka " + naziv + " je prazna." };
     if (velicina > D.NAJVECA_DATOTEKA) return { ok: false, poruka: "Datoteka " + naziv + " veća je od " + Math.round(D.NAJVECA_DATOTEKA / 1048576) + " MB. Smanjite je ili učitajte poveznicu." };
     return { ok: true, poruka: "" };
@@ -116,6 +116,9 @@
   D.raspakiraj = function (u8) {
     var stavke;
     try { stavke = D.procitajZip(u8); } catch (e) { return Promise.reject(e); }
+    if (stavke.length > 5000 || stavke.reduce((z,x) => z + x.velicina, 0) > D.NAJVECA_ARHIVA ||
+        stavke.some(x => /^prilozi\//.test(x.ime) && x.velicina > D.NAJVECA_DATOTEKA))
+      return Promise.reject(new Error("Raspakirana arhiva prelazi dopuštenu veličinu."));
     return Promise.all(stavke.map(function (s) {
       if (s.metoda === 0) return s;
       if (typeof DecompressionStream === "undefined" || typeof Response === "undefined") return Promise.reject(new Error("Arhiva je sažeta, a ovaj preglednik je ne može raspakirati. Koristite arhivu koju je izradila aplikacija."));
@@ -175,12 +178,13 @@
   /* Svi dokazi u predmetu koji pokazuju na učitanu datoteku, s opisom tvrdnje kojoj pripadaju. */
   D.priloziPredmeta = function (predmet) {
     var out = [];
-    function dodaj(lista, opis) { (lista || []).forEach(function (d) { if (d && d.prilog) out.push({ id: d.prilog, naziv: d.naziv, vrsta: d.vrsta, velicina: d.velicina, uz: opis }); }); }
+    function dodaj(lista, opis) { (lista || []).forEach(function (d) { if (d && d.prilog) out.push({ id: d.prilog, naziv: d.naziv, vrsta: d.vrsta, velicina: d.velicina, sha256: d.sha256, uz: opis }); }); }
     (predmet.radovi || []).forEach(function (r) { dodaj(r.dokazi, "rad " + r.oznaka); });
     (predmet.doprinosi || []).forEach(function (x) { dodaj(x.dokazi, "kriterij " + x.oznaka + (x.rezim === "prijelazni" ? ", prijelazni" : "")); });
     Object.keys(predmet.opci_uvjeti || {}).forEach(function (k) { dodaj((predmet.opci_uvjeti[k] || {}).dokazi, "opći uvjet " + k); });
     (predmet.horizontalni || []).forEach(function (h) { dodaj(h.dokazi, "horizontalni kriterij " + h.oznaka); });
     (predmet.mentorstva || []).forEach(function (m) { dodaj(m.dokazi, "mentorstvo " + (m.student || "")); });
+    ((predmet.odbor || {}).stavke || []).forEach(function (x) { dodaj(x.dokazi, "izvješće · " + x.naziv); });
     dodaj((predmet.raniji_bodovi || {}).dokazi, "raniji bodovi");
     return out;
   };

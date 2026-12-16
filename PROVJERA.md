@@ -1,5 +1,12 @@
 # Check of 2 December 2026
 
+## Build 2.6 · reports and evidence
+
+This build starts blank and offers the example on demand. Synthetic regressions exercise the four-part Word draft, the 17 annexes, individual contribution statements, earlier decisions, provisional evidence and the unscored manual draft. The browser test uses generated files and a fresh profile to check the archive.
+
+A scientific scoring boundary must correspond to the listed decisions. If an earlier subtotal belongs to a different decision, the calculator excludes that subtotal. A lower requested score can cap an individual paper. Transcripts require a user check and do not establish authorship, eligibility or the validity of evidence. Historical scoring comparisons cannot establish which procedure applied on an earlier date.
+
+
 Build 2.2 was tested as an applicant would use it and as a referee would read it. This file lists what was run, what was found and what build 2.3 changes. Every finding has a check in `testovi` that fails on build 2.2 and passes on build 2.3.
 
 The regulation was read from the consolidated texts on zakon.hr on 2 December 2026 (Kriteriji NN 42/26, Zakon NN 119/22 and 110/26). The reading is a referee opinion. Nobody from the field has signed it off, so the items marked **decision** below are for the author to confirm or reverse.

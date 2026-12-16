@@ -8,13 +8,15 @@
 const { spawnSync } = require("child_process");
 const path = require("path"), fs = require("fs"), os = require("os");
 const ovdje = __dirname, sve = process.argv.indexOf("--sve") >= 0;
-const koraci = ["01_pravila.js", "02_putovi.js", "03_granice.js", "04_svojstva.js", "05_pohrana.js", "06_izvjesce.js", "07_datoteke.js", "08_ulaz.js", "09_objasnjenje.js"].map((f) => ["node", [path.join(ovdje, f)], f]);
+const koraci = ["01_pravila.js", "02_putovi.js", "03_granice.js", "04_svojstva.js", "05_pohrana.js", "06_izvjesce.js", "07_datoteke.js", "08_ulaz.js", "09_objasnjenje.js", "10_razdoblja.js", "11_odbor.js", "12_razdoblja_ui.js"].map((f) => [process.execPath, [path.join(ovdje, f)], f]);
 if (sve) {
+  const python = process.platform === "win32" ? "python" : "python3";
   const tmp = path.join(os.tmpdir(), "zvanje_slucajevi.json");
-  koraci.push(["node", [path.join(ovdje, "neovisno/generiraj.js"), "800", String(Date.now() % 100000), "--u", tmp], "neovisno/generiraj.js"]);
-  koraci.push(["python3", [path.join(ovdje, "neovisno/bodovanje.py"), tmp], "neovisno/bodovanje.py"]);
-  koraci.push(["python3", [path.join(ovdje, "preglednik/novi_pristupnik.py")], "preglednik/novi_pristupnik.py"]);
-  koraci.push(["python3", [path.join(ovdje, "preglednik/ulaz.py")], "preglednik/ulaz.py"]);
+  koraci.push([process.execPath, [path.join(ovdje, "neovisno/generiraj.js"), "800", String(Date.now() % 100000), "--u", tmp], "neovisno/generiraj.js"]);
+  koraci.push([python, [path.join(ovdje, "neovisno/bodovanje.py"), tmp], "neovisno/bodovanje.py"]);
+  koraci.push([python, [path.join(ovdje, "preglednik/novi_pristupnik.py")], "preglednik/novi_pristupnik.py"]);
+  koraci.push([python, [path.join(ovdje, "preglednik/ulaz.py")], "preglednik/ulaz.py"]);
+  koraci.push([python, [path.join(ovdje, "preglednik/isprave.py")], "preglednik/isprave.py"]);
 }
 let palo = 0;
 for (const [naredba, argumenti, naziv] of koraci) {

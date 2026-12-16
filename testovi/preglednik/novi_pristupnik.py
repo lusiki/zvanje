@@ -14,7 +14,6 @@ import http.server
 import io
 import json
 import os
-import socketserver
 import sys
 import tempfile
 import threading
@@ -89,7 +88,11 @@ def dodaj_rad(page, naslov, casopis, kvartil, datum, mapa, s_datotekom):
     return oznaka
 
 
-srv = socketserver.TCPServer(("127.0.0.1", 0), functools.partial(Tiho, directory=APP))
+class TestServer(http.server.ThreadingHTTPServer):
+    request_queue_size = 64
+
+
+srv = TestServer(("127.0.0.1", 0), functools.partial(Tiho, directory=APP))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 adresa = f"http://127.0.0.1:{srv.server_address[1]}/index.html"
 mapa = tempfile.mkdtemp(prefix="zvanje_")
@@ -109,6 +112,11 @@ with sync_playwright() as p:
         page.goto(adresa)
         page.wait_for_timeout(500)
         ocekuj("Izračunajte svoj izbor" in page.inner_text("h1"), "prvi zaslon je Početak, s pozivom na vlastiti predmet")
+        ocekuj("Ana Primjer" not in page.inner_text("body"), "početni zaslon je prazan")
+        page.locator('[data-a="primjer"]').click()
+        page.locator(".nav-predmet").get_by_text("Ana Primjer", exact=True).wait_for(state="attached")
+        page.wait_for_url("**#pregled")
+        ocekuj("Ana Primjer" in page.inner_text("body"), "primjer se otvara na zahtjev")
         for z in ZASLONI:
             otvori(page, z)
             ocekuj("nije mogao prikazati" not in page.inner_text("main") and len(page.inner_text("main")) > 200, f"primjer: zaslon {z} se prikazuje")
@@ -159,7 +167,7 @@ with sync_playwright() as p:
         open(losa, "wb").write(b"PK\x03\x04 nije dopustena vrsta")
         page.locator(f'input[data-a="ucitaj-prilog"][data-cilj="doprinos"][data-o="{indeks}"]').set_input_files(losa)
         page.wait_for_timeout(400)
-        ocekuj("nije PDF ni fotografija" in page.inner_text("main") and page.locator(".stavka .veza-prilog").count() == 1, "datoteka koja nije PDF ni fotografija se odbija s porukom")
+        ocekuj("nije podržana" in page.inner_text("main") and page.locator(".stavka .veza-prilog").count() == 1, "nepodržana tablica odbija se s porukom")
         bez_prelijevanja(page, "Doprinosi s popisom")
         if SLIKE:
             page.screenshot(path=os.path.join(SLIKE, f"novi_doprinosi_{naziv}.png"), full_page=True)
@@ -242,7 +250,7 @@ with sync_playwright() as p:
         prati(p2)
         p2.goto(adresa)
         p2.wait_for_timeout(500)
-        ocekuj("Ana Primjer" in p2.inner_text("body"), "novi preglednik počinje od primjera")
+        ocekuj("Ana Primjer" not in p2.inner_text("body") and "Započni svoj predmet" in p2.inner_text("body"), "novi preglednik otvara prazan predmet")
         p2.locator('input[data-a="uvoz-arhive"]').first.set_input_files(arhiva)
         p2.wait_for_timeout(1200)
         ocekuj("Ivana Proba" in p2.inner_text("body") and "Predmet je učitan" in p2.inner_text("main"), "arhiva se učitava u novom pregledniku: " + p2.inner_text("#arhiva-poruka")[:90])

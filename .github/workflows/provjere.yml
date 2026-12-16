@@ -34,3 +34,4 @@ jobs:
       - run: pip install playwright && python -m playwright install --with-deps chromium
       - run: python3 testovi/preglednik/novi_pristupnik.py
       - run: python3 testovi/preglednik/ulaz.py
+      - run: python3 testovi/preglednik/isprave.py

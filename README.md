@@ -2,17 +2,25 @@
 
 A browser app that checks a promotion case at a Croatian university against the Act on Higher Education and Scientific Activity (NN 119/22 and 110/26) and the National University, Scientific and Artistic Criteria (NN 42/26), and drafts the report of the expert committee as a Word file.
 
-**Status.** Testing phase. Rules are encoded for scientific and teaching posts in Economics (field 5.01) only.
+**Build 2.6 · 16 December 2026.** The app produces editable drafts. Automated checks cover scientific and teaching posts in Economics (5.01). Other fields can use the manual Word draft and evidence archive. A committee still needs to verify the evidence and conclusions.
 
 ## Try it
 
 ### **[Open the test version](https://lusiki.github.io/zvanje/)**
 
-The same app is also available as a [Claude artifact](https://claude.ai/artifact/WFncdtFKyxzaCk2Z97XP1C). The artifact may hold an earlier build.
+The app runs in Croatian. A new browser starts with a blank case. **Pogledaj primjer** loads a fictional example on request. Existing cases reopen from local storage.
 
 The criteria for each entered field are also published as plain pages under [kriteriji](https://lusiki.github.io/zvanje/kriteriji/). They are printed from the same rules file the app computes with.
 
-The test version opens an invented candidate, doc. dr. sc. Ana Primjer, who applies for promotion from docent to izvanredni profesor. No data refers to a real person. The interface is in Croatian.
+### From documents to Word
+
+1. Choose **Započni svoj predmet**, or select your field in **Brza provjera**. Choose **Nacrt bez bodovanja** for fields without rules. Enter your name and institution on **Početak**.
+2. Open **Izvješće**, choose the type of evidence and use **Učitaj isprave**. PDF, DOCX, TXT and images are supported up to 25 MB per file. **Pročitaj tekst** offers a local transcript of selectable text, including up to 12 PDF pages. Check it before adding it to a report section. Scans without a text layer need manual entry. For bibliography metrics, teaching and evaluations you can paste rows from a table. Use the date of the source document to distinguish earlier records from current ones.
+3. Enter papers, contributions, dates and conditions separately for scoring. Keep pending evidence open. File uploads never confirm a criterion. For other disciplines, describe publications and contributions directly under **Izvješće**.
+4. Choose **Izradi izvješće u Wordu** for an editable draft. The calculated report has four sections, publication forms, 17 annexes and a working list. Manual mode provides four sections and an evidence list without scores.
+5. Choose **Word i prilozi u ZIP-u** for the draft, case record and evidence. Restore via **Učitaj predmet iz arhive**. The archive is unencrypted and may contain personal data. Store it privately. Use a private browser profile on shared computers.
+
+The app keeps files in IndexedDB and records in browser storage. Clearing site data can remove both. The optional DOI lookup sends the DOI to Crossref when requested. Never attach a real case or evidence to a public issue.
 
 What to try
 
@@ -31,7 +39,7 @@ The app opens on **Početak**. Answer the quick check and choose **Nastavi s ovi
 
 1. Enter your name and institution.
 2. Answer the five questions on **Putovi** and enter the date of your last election.
-3. Add your papers on **Radovi**. Each paper takes its title, journal, abstract, a link and the uploaded paper. Type the DOI and choose **Dohvati podatke po DOI-ju** to have the title, authors, journal and date filled in. Pick the group and quartile and the points appear at once.
+3. Add your papers on **Radovi**. Each paper takes its title, journal, abstract, a link and the uploaded paper. Type the DOI and choose **Dohvati podatke po DOI-ju** to have the title, authors, journal and date filled in. Use **Pročitaj rad** to review DOI and abstract suggestions from a document. Confirm the group and quartile for scoring.
 4. Tick your special criteria on **Doprinosi**, from the full list of the regulation. Describe each one and upload the confirmation as a PDF or a photo. On a phone or tablet a second button opens the camera, so a certificate can be photographed the day it arrives.
 5. Enter teaching, general conditions and supervised theses on **Nastava i opći uvjeti**, with their documents.
 6. Build the Word draft on **Izvješće**.
@@ -45,8 +53,9 @@ Think of three drawers and one calculator.
 | Piece | File | What it holds |
 |---|---|---|
 | Rules | `pravila/drustvene_ekonomija.js` | Every number from the Act and the Criteria with its article. Points per paper, thresholds for each post, caps, deadlines, contribution tables. |
-| Case | `predmet/primjer.js` | Everything about one candidate. Each paper, contribution and general condition is a claim with a state and a pointer to its proof. |
-| Proofs | a folder next to the app | The documents themselves. The case only points to them. The test version has none. |
+| Case | `predmet/primjer.js` | Fictional demonstration and compatibility baseline for earlier local records. |
+| Evidence | `sustav/datoteke.js`, `sustav/citanje.js` | Local uploads, text extraction, SHA-256 checks and portable archive. |
+| Reports | `sustav/odbor.js`, `sustav/radni-list.js` | Calculated and manual drafts, pending items, form fields and confirmed transcripts. |
 | Calculator | `sustav/motor.js` | Reads the rules and the case, scores the papers, applies the caps and checks every requirement of every route. It holds no legal numbers of its own. |
 | Registry | `sustav/registar.js` | Picks the rules file for the field of the case and knows which fields are entered and who checked them. |
 | Criteria pages | `alati/objasnjenje.js`, `kriteriji/` | Prints the criteria of every entered field as plain pages, from the rules file and the calculator. |
@@ -54,7 +63,7 @@ Think of three drawers and one calculator.
 | Import | `sustav/uvoz.js` | Reads the answer of the public Crossref registry for one DOI. |
 | Settings | `sustav/postavke.js` | Addresses that depend on where the app is published. |
 
-Every claim has one of three states. A blue circle means the document is in the file, a yellow triangle means a working assessment that waits for proof, and a red square means the proof is missing. A claim without proof never counts, and a requirement is shown as documented only when documented claims alone meet it.
+Every claim has one of three states. A blue circle means the document is in the file, a yellow triangle means a working assessment that waits for proof, and a red square means the proof is missing. Provisional claims can affect the working score. Check the evidence status separately.
 
 The screens and the Word report read the same result, so the totals on the screen and in the report are always the same numbers. The quick check, the list of what is missing, the calendar file, the report preview and the criteria pages read that result too. None of them computes anything of its own.
 
@@ -117,10 +126,13 @@ node testovi/pokreni.js
 | `07_datoteke.js` | Tests the case archive and the rules for uploaded files. |
 | `08_ulaz.js` | Tests that the quick check gives the same requirements as the full evaluation, that the list of what is missing is the evaluation and nothing else, the calendar file, the registry of rules, the DOI import and the storage contract. |
 | `09_objasnjenje.js` | Fails when the criteria pages on disk differ from what the rules give now. |
+| 10_razdoblja.js | Checks periods, scoring ceilings and previous totals. |
+| 11_odbor.js | Reads calculated and manual Word files back and checks their structure and contents. |
+| 12_razdoblja_ui.js | Exercises the previous-publications editor. |
 
-`node testovi/pokreni.js --sve` adds two more. `neovisno/bodovanje.py` is a second scorer written from the regulation text and compared with the engine on random cases (Python with numpy and scipy). `preglednik/novi_pristupnik.py` walks the whole path of a new candidate in a real browser at desktop and phone width, with real uploads, the archive and its import into a fresh browser (Python with playwright). `preglednik/ulaz.py` walks the quick check, the calendar file, the criteria pages, the start of an own case from the quick check, the list of what is missing, the DOI lookup against an intercepted registry, the report preview and the camera button on a touch device. The workflow in `.github/workflows` runs all of it on every push.
+`node testovi/pokreni.js --sve` adds independent scoring and browser tests. `neovisno/bodovanje.py` is a second scorer written from the regulation text and compared with the engine on random cases (Python with numpy and scipy). `preglednik/novi_pristupnik.py` walks the whole path of a new candidate in a real browser at desktop and phone width, with real uploads, the archive and its import into a fresh browser (Python with playwright). `preglednik/ulaz.py` walks the quick check, the calendar file, the criteria pages, the start of an own case from the quick check, the list of what is missing, the DOI lookup against an intercepted registry, the report preview and the camera button on a touch device. `preglednik/isprave.py` tests document reading, dated evidence, manual mode, Word and ZIP with generated files. The workflow in `.github/workflows` runs all of it on every push.
 
-The findings of the check of 2 December 2026 and the notes on builds 2.4 and 2.5 are in [PROVJERA.md](PROVJERA.md).
+See [PROVJERA.md](PROVJERA.md) for the verification notes.
 
 ## Feedback
 
@@ -128,12 +140,12 @@ Please report anything that looks wrong, unclear or missing under **Issues** in 
 
 ## Ukratko na hrvatskom
 
-Zvanje je aplikacija u pregledniku koja predmet izbora na znanstveno-nastavno radno mjesto provjerava prema Zakonu o visokom obrazovanju i znanstvenoj djelatnosti i Nacionalnim kriterijima (NN 42/26) te izrađuje nacrt izvješća stručnog povjerenstva u Wordu. Probna inačica otvara izmišljeni predmet. Sve se računa u pregledniku, ništa se ne šalje, a izmjene ostaju samo u vašem pregledniku. Pravila su zasad unesena samo za polje ekonomija. Brza provjera na prvom zaslonu iz triju odgovora ispisuje uvjete za sljedeće radno mjesto i rokove, a zaslon Pregled što još nedostaje. Jedini upit prema van je dohvat podataka o radu po DOI-ju, i to samo kad ga sami zatražite. Rezultat je nacrt, a odluku donose nadležna tijela. Primjedbe su dobrodošle pod Issues.
+Zvanje je aplikacija u pregledniku koja predmet izbora na znanstveno-nastavno radno mjesto provjerava prema Zakonu o visokom obrazovanju i znanstvenoj djelatnosti i Nacionalnim kriterijima (NN 42/26) te izrađuje nacrt izvješća stručnog povjerenstva u Wordu. Novi korisnik započinje praznim predmetom. Za polja bez pravila dostupan je ručni nacrt bez bodovanja. Isprave i podaci ostaju u pregledniku. Arhivu čuvajte privatno. Pravila su zasad unesena samo za polje ekonomija. Brza provjera na prvom zaslonu iz triju odgovora ispisuje uvjete za sljedeće radno mjesto i rokove, a zaslon Pregled što još nedostaje. Jedini upit prema van je dohvat podataka o radu po DOI-ju, i to samo kad ga sami zatražite. Rezultat je nacrt, a odluku donose nadležna tijela. Primjedbe su dobrodošle pod Issues.
 
-## Author and rights
+## Rights
 
-Luka Šikić. Build 2.5 of 5 December 2026.
+Build 2.6 of 16 December 2026.
 
 All rights reserved. The code is published for testing and no licence for reuse is granted at this stage.
 
-Third party components are included under their own licences. The docx library is under the MIT licence, and the Jost and Newsreader typefaces are under the SIL Open Font Licence. The licence texts are in `sustav/`.
+Third party components are included under their own licences. The docx library and JSZip are available under the MIT licence, PDF.js under Apache 2.0, and the Jost and Newsreader typefaces are under the SIL Open Font Licence. The licence texts are in `sustav/`.

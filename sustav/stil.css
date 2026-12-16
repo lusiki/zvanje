@@ -304,3 +304,17 @@ label.gumb:focus-within { outline: 2px solid var(--plava); outline-offset: 2px; 
   .nacrt { padding: 24px 20px; }
   .nacrt-naslov { font-size: 22px; line-height: 28px; }
 }
+
+/* Radni list i prijepis isprave */
+#radni-list, .rl-detalji { min-width: 0; overflow-wrap: anywhere; }
+#radni-list { border-block: 1px solid var(--linija); padding-block: 28px; }
+#radni-list .dva, .rl-detalji .dva { gap: 16px 32px; }
+#radni-list select, #radni-list textarea, .rl-detalji textarea { width: 100%; min-width: 0; }
+#radni-list .polje, .rl-detalji .polje { min-width: 0; }
+.rl-detalji summary { cursor: pointer; color: var(--plava); font-weight: 500; padding: 8px 0; }
+.rl-detalji[open] summary { margin-bottom: 12px; }
+#rl-prijepis:empty { display: none; }
+#rl-prijepis:not(:empty) { border-left: 3px solid var(--plava); padding: 14px; background: var(--list); }
+#rl-prijepis .gumbi { align-items: end; }
+#rl-prijepis .gumb { white-space: normal; }
+#izvjesce-poruka { overflow-wrap: anywhere; }

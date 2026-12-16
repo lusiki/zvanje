@@ -1,0 +1,172 @@
+/* Provjera sadržaja stvarno izvezenog Worda, samo iz izmišljenih podataka. */
+"use strict";
+const path = require("node:path");
+const assert = require("node:assert/strict");
+const T = require("./pomocno.js");
+const O = require(path.join(T.KORIJEN,"sustav/odbor.js"));
+const Zip = require(path.join(T.KORIJEN,"sustav/jszip.min.js"));
+
+async function procitaj(buffer) {
+  const zip = await Zip.loadAsync(buffer,{checkCRC32:true});
+  const xml = await zip.file("word/document.xml").async("string");
+  const rels = await zip.file("word/_rels/document.xml.rels").async("string");
+  const meta = await zip.file("docProps/core.xml").async("string");
+  const tekst = xml.replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim();
+  const cijeli = xml + rels + meta;
+  assert.ok(!/\b(?:NaN|undefined|Infinity)\b|\[object Object\]/.test(cijeli),"Neispravna vrijednost u datoteci.");
+  assert.ok(!Object.keys(zip.files).some(p=>p.endsWith(".pdf")),"Word mora sadržavati samo kazalo isprava.");
+  return {xml,rels,meta,tekst,cijeli};
+}
+
+function sadrzi(tekst,...dijelovi) {
+  for (const d of dijelovi) assert.ok(tekst.includes(d),"Nedostaje tekst „" + d + "“.");
+}
+function neSadrzi(tekst,...dijelovi) {
+  for (const d of dijelovi) assert.ok(!tekst.includes(d),"Neočekivan tekst „" + d + "“.");
+}
+function prilog(tekst,n) {
+  const pocetak = tekst.indexOf("PRILOG " + n + ".");
+  const kraj = tekst.indexOf(n===17 ? "RADNI LIST ZA DOPUNE" : "PRILOG " + (n+1) + ".",pocetak);
+  assert.ok(pocetak >= 0 && kraj > pocetak,"Redoslijed priloga " + n);
+  return tekst.slice(pocetak,kraj);
+}
+async function izradi(p) {
+  const prije = JSON.stringify(p), e = T.ocijeni(p);
+  const izlaz = await O.izradiMedjuspremnik(p,e,T.pravila,{izmjena:27});
+  assert.equal(JSON.stringify(p),prije,"Izvoz ne smije mijenjati predmet.");
+  return {...await procitaj(izlaz), put:e.odabrani};
+}
+const dokaz = (id,naziv) => ({prilog:id,naziv,vrsta:"application/pdf",velicina:101});
+
+async function pokreni() {
+  const prvi = T.rad({oznaka:"R1",kvartil:"Q1",stanje:"za_potvrdu",broj_autora:3,
+    dokazi:[dokaz("a","potvrda.pdf"),dokaz("b","potvrda.pdf")]});
+  prvi.doi = "10.0000/primjer";
+  prvi.sazetak = "Sažetak o ponudi & potražnji.";
+  prvi.prikaz.doprinos_polju = "Analiza tržišnih cijena.";
+  prvi.prikaz.doprinos_pristupnika = "Obrada anketnih odgovora.";
+  prvi.pitanja = [{tekst:"Provjeriti prihvat u bazu."}];
+  const drugi = T.rad({oznaka:"R2",status_objave:"prihvacen",datum_prihvata:"2024-08-12"});
+  drugi.datoteka = "skrovito/podmapa/otisak.pdf";
+  drugi.url = "file:///skrovito/podmapa/otisak.pdf";
+  const treci = T.rad({oznaka:"R3",ubrojen:false});
+  treci.razlog_iskljucenja = "Izostavljen na zahtjev.";
+  const p = T.predmet({radovi:[prvi,drugi,treci]});
+  p.pristupnik = {ime:"Izmišljena Osoba",ustanova:"Učilište za primjer",spol:"ž",polje:"ekonomija"};
+  p.opci_uvjeti.nastava.redovi = [{kolegij:"Ogledni kolegij",norma_sati:32,radni_sati:62}];
+  p.opci_uvjeti.anketa.redovi = [{kolegij:"Anketni kolegij",ocjena:4.34,odgovora:13}];
+  p.opci_uvjeti.nastava.dokazi = [dokaz("n","raspored.pdf")];
+  p.mentorstva = [{student:"Student Primjer",datum:"2024-05-01",dokazi:[dokaz("m","obrana.pdf")]}];
+  p.horizontalni = [{oznaka:"H1",dokazi:[dokaz("h","djelatnost.pdf")]}];
+  p.citiranost = [{baza:"Baza X",citati:17,h_indeks:2,dokazi:[dokaz("c","citati.pdf")]}];
+  p.odbor = {zivotopis:"Od početka do danas.",clan1:"Član Primjer",doktorat:"Ogledna disertacija.",
+    stavke:[
+      {id:"5",naziv:"Doktorski rad",tekst:"Čeka se ovjera.",stanje:"za_potvrdu",
+        dokazi:[{...dokaz("d","diploma.pdf"),sha256:"1".repeat(64)}],
+        datoteke:[{naziv:"duplikat.pdf",sha256:"1".repeat(64)}]},
+      {id:"8",naziv:"Bibliometrija",stanje:"otvoreno",dokazi:[dokaz("b8","metrika.pdf")]},
+      {id:"11",naziv:"Nastava",stanje:"otvoreno",dokazi:[dokaz("n","raspored.pdf")]},
+      {id:"16",naziv:"Životopis",stanje:"otvoreno",dokazi:[dokaz("z","pregled.pdf")]}
+    ]};
+  const glavni = await izradi(p);
+  T.provjera("Četiri cjeline, tablice, povratne poveznice i sva kazala",()=>{
+    const {tekst,xml} = glavni;
+    sadrzi(tekst,"ŽIVOTOPIS PRISTUPNICE","Od početka do danas.","Ogledna disertacija.","Član Primjer",
+      "2.4. Analiza","3.2. Posebni kriteriji","4. ZAKLJUČAK","RADNI LIST ZA DOPUNE","Broj izmjena u aplikaciji 27");
+    const oznake = [...xml.matchAll(/w:bookmarkStart w:name="([^"]+)"/g)].map(m=>m[1]);
+    assert.equal(new Set(oznake).size,oznake.length);
+    for (const [,cilj] of xml.matchAll(/w:anchor="([^"]+)"/g)) assert.ok(oznake.includes(cilj),cilj);
+    for (let n=1;n<=17;n++) {
+      sadrzi(xml,'w:name="prilog_'+n+'"',"PAGEREF prilog_"+n+" ");
+      prilog(tekst,n);
+    }
+  });
+  T.provjera("Bodovi u dokumentu odgovaraju odabranom postupku i uključuju provjeru osjetljivosti",()=>{
+    const {tekst,put} = glavni;
+    sadrzi(tekst,"Radni zbroj iznosi " + T.M.fmt(put.bodovi.radno.ukupno),
+      "kumulativni zbroj iznosi " + T.M.fmt(put.uvjet("bodovi_kumulativno").ostvareno_broj),
+      "Vrijednost kategorije","broj autora 3","Bez rada R1","Bez rada R2","R3 Rad R3");
+    neSadrzi(tekst,"Bez rada R3");
+  });
+  T.provjera("Opis, osobni doprinos, prihvaćeni rad i pitanja za provjeru",()=>{
+    sadrzi(glavni.tekst,"Sažetak o ponudi &amp; potražnji.","Analiza tržišnih cijena.","Doprinos pristupnice",
+      "Obrada anketnih odgovora.","Provjeriti prihvat u bazu.","Prihvaćeno za objavu 12. 8. 2024.",
+      "Ogledni kolegij","Anketni kolegij","4,34","Baza X");
+  });
+  T.provjera("Različite datoteke istog naziva ostaju, ista se u prilogu navodi jednom",()=>{
+    const {tekst} = glavni;
+    assert.equal(prilog(tekst,6).split("potvrda.pdf").length-1,2);
+    assert.equal(prilog(tekst,8).split("raspored.pdf").length-1,1);
+    sadrzi(prilog(tekst,7),"citati.pdf","metrika.pdf");
+    sadrzi(prilog(tekst,10),"obrana.pdf");
+    sadrzi(prilog(tekst,15),"djelatnost.pdf","pregled.pdf");
+    sadrzi(prilog(tekst,16),"diploma.pdf");
+    sadrzi(prilog(tekst,17),"otisak.pdf");
+    const list = tekst.lastIndexOf("RADNI LIST ZA DOPUNE");
+    sadrzi(tekst.slice(list),"diploma.pdf","za potvrdu","raspored.pdf","pregled.pdf","Čeka se ovjera.");
+    neSadrzi(tekst.slice(0,list),"Čeka se ovjera.");
+  });
+  T.provjera("Svojstva Worda i poveznice ne otkrivaju interne podatke",()=>{
+    neSadrzi(glavni.meta,p.pristupnik.ime,p.pristupnik.ustanova);
+    neSadrzi(glavni.cijeli,"skrovito","podmapa","file:///","1".repeat(64));
+    sadrzi(glavni.rels,"https://doi.org/10.0000/primjer");
+  });
+  T.provjera("Ne prihvaća se obračun drugog postupka",()=>{
+    const ocjena = T.ocijeni(p);
+    const drugiPut = T.kopija(p);
+    drugiPut.postupak.odabrani_put = "reizbor";
+    assert.throws(()=>O.dokument(drugiPut,ocjena,T.pravila),/Odaberite/);
+  });
+  const izmjena = T.kopija(p);
+  Object.assign(izmjena.radovi[0].prikaz,{vrijedi_za:"a1|Q2",dokaz:"Stara potvrda.",
+    obrazlozenje:"Staro obrazloženje.",predmetna_kategorija:"Stara kategorija."});
+  const izmijenjen = await izradi(izmjena);
+  T.provjera("Promijenjeni kvartil traži novo obrazloženje, a doprinos ostaje",()=>{
+    neSadrzi(izmijenjen.tekst,"Stara potvrda.","Staro obrazloženje.","Stara kategorija.");
+    sadrzi(izmijenjen.tekst,"Uskladiti s promijenjenim podacima rada.","Obrada anketnih odgovora.");
+  });
+  const dvaIzbora = await izradi(T.predmet({
+    postupak:{datum_znanstvenog_izbora:"2018-03-01",datum_posljednjeg_izbora:"2021-08-03",
+      prethodni_izbori:[{datum:"2018-03-01"},{datum:"2021-08-03"}]},
+    radovi:[T.rad({oznaka:"P1",godina:2019}),T.rad({oznaka:"P2",godina:2021}),T.rad({oznaka:"P3",godina:2023})]
+  }));
+  T.provjera("Dva datuma izbora dijele isti zbroj na razdoblja, granična godina traži provjeru",()=>{
+    sadrzi(dvaIzbora.tekst,"do izbora na radno mjesto 3. 8. 2021. 1 P1 1,00",
+      "Nakon izbora na radno mjesto 3. 8. 2021. 1 P3 1,00",
+      "Provjeriti datum objave ili prihvata 1 P2 1,00 Ukupno 3 — 3,00");
+    neSadrzi(glavni.tekst,"Raspodjela radnog zbroja prema datumima izbora");
+  });
+  for (const put of Object.keys(T.pravila.putovi)) {
+    const natjecaj = put.startsWith("natjecaj");
+    const prazan = T.predmet({postupak:{odabrani_put:put,natjecaj_otvoren:true,
+      ...(natjecaj ? {sadasnje:"nema",ciljno:"docent",datum_posljednjeg_izbora:null,prethodni_izbori:[]} : {})},
+      radovi:[],doprinosi:[],mentorstva:[]});
+    prazan.pristupnik = {};
+    prazan.opci_uvjeti = {};
+    prazan.dopune = [];
+    prazan.raniji_radovi = [];
+    prazan.raniji_bodovi = {stanje:"otvoreno",a1:null,a2:null,a3:null};
+    const rezultat = await izradi(prazan);
+    T.provjera("Nedovršen predmet – "+put,()=>{
+      sadrzi(rezultat.tekst,rezultat.put.naziv,"[Ime i prezime]","Unijeti znanstvene radove",
+        "Povjerenstvo unosi svoj prijedlog","Dopune još nisu unesene.");
+      neSadrzi(rezultat.cijeli,"Svi upisani radovi","obrana.pdf",p.pristupnik.ime);
+      if (natjecaj) sadrzi(rezultat.tekst,"Javni natječaj i prijava","Nema evidentiranih prethodnih izbora.");
+    });
+  }
+  const rucni = T.kopija(p);
+  rucni.pristupnik.polje = "Ogledno područje istraživanja";
+  rucni.odbor.radovi = "Opis znanstvene djelatnosti.";
+  rucni.odbor.doprinosi = "Opis posebnih doprinosa.";
+  const obrazac = await procitaj(await (await O.rucno(rucni)).arrayBuffer());
+  const prazan = await procitaj(await O.rucnoMedjuspremnik({}));
+  T.provjera("Ručni nacrt bez pretpostavljenih kriterija prikazuje tekstove i učitane isprave",()=>{
+    sadrzi(obrazac.tekst,"Ručni nacrt","Ogledno područje istraživanja","Opis znanstvene djelatnosti.",
+      "Opis posebnih doprinosa.","diploma.pdf","Čeka se ovjera.","potvrda.pdf","4. ZAKLJUČAK");
+    neSadrzi(obrazac.tekst,"Radni zbroj","Redovni kriteriji","Bodovi nakon","Provjera osjetljivosti");
+    sadrzi(prazan.tekst,"[Ime i prezime]","Upisati područje i polje.");
+    neSadrzi(prazan.cijeli,"diploma.pdf",rucni.pristupnik.polje);
+  });
+  if (!T.sazetak("Izvješće stručnog povjerenstva")) process.exitCode = 1;
+}
+pokreni().catch(e=>{ console.error(e); process.exitCode = 1; });

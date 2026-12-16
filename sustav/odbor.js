@@ -1,0 +1,761 @@
+/* Opći obrazac izvješća. Ulazi su trenutačni predmet i ocjena odabranog postupka.
+   Ne učitava završeno izvješće, lokalne isprave ni podatke o drugom pristupniku. */
+(function (root) {
+  "use strict";
+  const node = typeof module !== "undefined" && module.exports;
+  const M = node ? require("./motor.js") : root.ZVANJE.motor;
+  const D = node ? new Function(require("fs").readFileSync(require("path").join(__dirname, "docx.min.js"), "utf8") + "\nreturn docx;")() : root.docx;
+  const FONT = "Times New Roman", W = 9016, COLS = [2405, 6611], GROUPS = ["a1", "a2", "a3"];
+  const BORDER = { style:D.BorderStyle.SINGLE, size:4, color:"D9D9D9" };
+  const STATES = { dokumentirano:"dokumentirano", za_potvrdu:"za potvrdu", otvoreno:"otvoreno", nije_primjenjivo:"nije primjenjivo" };
+  const state = s => STATES[s] || "za provjeru";
+  const list = a => Array.isArray(a) ? a : [];
+  const clean = x => String(x == null || typeof x === "object" ? "" : x)
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uD800-\uDFFF\uFFFE\uFFFF]/gu, "").trim();
+  const join = (arr, sep = "\n") => arr.map(clean).filter(Boolean).join(sep);
+  const number = x => Number.isFinite(x) ? M.fmt(x) : "—";
+  const file = d => clean(d).split(/[\\/]/).pop();
+  function web(value) {
+    const text = clean(value);
+    if (!/^https?:\/\/[^\s<>"\\]+$/i.test(text)) return "";
+    try {
+      const url = new URL(text);
+      return !url.username && !url.password ? url.href : "";
+    } catch (_) { return ""; }
+  }
+  function paperLink(r) {
+    const doi = clean(r.doi).replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, "");
+    return (/^10\.\d{4,9}\/\S+$/i.test(doi) && web("https://doi.org/" + doi)) || web(r.url);
+  }
+  // Arhiva može sadržavati više različitih datoteka istog imena.
+  function proofName(d) {
+    const name=proofLabel(d);
+    return name && M.jeDatum(d.presjek) ? name+" (stanje "+M.hrDatum(d.presjek)+")" : name;
+  }
+  function proofLabel(d) {
+    const name = clean(d.naziv);
+    if (/^(?:file:|[a-z]:[\\/]|[\\/]|\.\.?[\\/])/i.test(name)) return file(name);
+    if (/^\w+:\/\//i.test(name)) return web(name);
+    if (/[\\/].+\.[a-z0-9]{1,6}$/i.test(name)) return file(name);
+    return name || file(d.datoteka) || web(d.url);
+  }
+  function provjeraDatuma(s,p) {
+    const datumi = filesOf(s).map(d=>d.presjek).filter(d=>M.jeDatum(d));
+    if (s.id==="13" && datumi.length && !datumi.includes(p.postupak?.datum_pokretanja)) {
+      return "Provjeriti ispis na dan pokretanja postupka. Priloženi datumi ne potvrđuju taj dan.";
+    }
+    if (new Set(datumi).size>1) return "Isprave s različitih datuma. Provjeriti koji je podatak mjerodavan.";
+    return "";
+  }
+  const proofKey = d => clean(d.sha256 || d.prilog || d.datoteka || d.url || d.id) || proofName(d);
+  function filesOf(item) {
+    const all = [...list(item.datoteke),...list(item.dokazi)].filter(Boolean);
+    return Array.from(new Map(all.map(d=>[proofKey(d),d])).values());
+  }
+  const yn = v => v == null ? "—" : (v ? "DA" : "NE");
+  const missing = t => "[" + t + "]";
+  const txt = (x, opt = {}) => new D.TextRun({font:FONT, color:"000000", size:24, language:{value:"hr-HR"}, text:clean(x), ...opt});
+  const paragraph = (children, opt = {}) => new D.Paragraph({
+    children, spacing:{before:0, after:100, line:360}, widowControl:true, ...opt
+  });
+  const line = (s, opt, style) => paragraph([txt(s, style)], opt);
+  const note = (s, pending = false) => line(s, {spacing:{before:100, after:100, line:260}},
+    {size:21, italics:true, ...(pending ? {highlight:"yellow"} : {})});
+  const link = (id, text) => new D.InternalHyperlink({anchor:id, children:[txt(text, {size:22, underline:{}, color:"203F61"})]});
+  const label = (id, text) => new D.Bookmark({id, children:[txt(text,{bold:true})]});
+  function table(widths, rows, header = false, numeric = []) {
+    if (!rows.length) throw Error("Prazna tablica izvješća.");
+    return new D.Table({
+      width:{size:W, type:D.WidthType.DXA}, columnWidths:widths, layout:D.TableLayoutType.FIXED,
+      margins:{left:85,right:85,top:65,bottom:65},
+      borders:{top:BORDER,bottom:BORDER,left:BORDER,right:BORDER,insideHorizontal:BORDER,insideVertical:BORDER},
+      rows:rows.map((row, i) => {
+        const head = header && i === 0;
+        const split = row.some(c => clean(c).length > 450 || clean(c).split("\n").length > 8);
+        return new D.TableRow({tableHeader:head, cantSplit:!split, children:row.map((c,j) => {
+          const value = clean(c) || "—", key = !header && j === 0;
+          const style = {size:header ? 20 : 21, bold:head || key};
+          const children = c instanceof D.Paragraph ? [c] : value.split(/\r?\n/).map(s =>
+            line(s, {keepNext:head, alignment:numeric.includes(j) ? D.AlignmentType.RIGHT : D.AlignmentType.LEFT,
+              spacing:{before:0, after:0, line:245}}, s.startsWith("[") ? {...style,highlight:"yellow"} : style));
+          return new D.TableCell({children, width:{size:widths[j],type:D.WidthType.DXA},
+            ...(head ? {shading:{fill:"EEEEEE"}} : {})});
+        })});
+      })
+    });
+  }
+
+  // Polja bibliografskog opisa zastarijevaju pojedinačno, prema ovisnostima u motoru.
+  function reference(value, name) {
+    const text = clean(value), parts = clean(name).split(/\s+/);
+    if (parts.length < 2) return text;
+    const surname = parts.slice(1).join(" "), initial = parts[0][0] + ".";
+    const author = [name,initial+" "+surname,surname+", "+initial].find(a=>text.includes(a));
+    if (!author) return text;
+    const start = text.indexOf(author);
+    const run = (s, emphasize) => new D.TextRun({font:FONT,size:22,text:s,bold:emphasize,underline:emphasize ? {} : undefined});
+    return paragraph([run(text.slice(0,start)),run(author,true),run(text.slice(start+author.length))],
+      {spacing:{before:0,after:0,line:245}});
+  }
+  function paperRows(r, info, who, name, regime) {
+    const x = r.prikaz || {}, u = M.uskladjenostPrikaza(r);
+    const changed = key => M.promijenjeneZa(u.razlike,key).length > 0;
+    const reclassified = x.vrijedi_za && x.vrijedi_za !== r.skupina + "|" + (r.skupina === "a1" ? (r.kvartil || "Q4") : "");
+    const basis = ["obrazlozenje","dokaz","predmetna_kategorija"];
+    function detail(key, fallback) {
+      if (changed(key) || (basis.includes(key) && (reclassified || changed("obrazlozenje"))))
+        return fallback || missing("Uskladiti s promijenjenim podacima rada.");
+      return clean(x[key]) || fallback || missing("Dopuniti prema izvoru.");
+    }
+    const cat = M.oznakaKategorije(r), check = M.provjereRada(r);
+    const addr = paperLink(r);
+    let address = file(r.datoteka) || missing("Dodati poveznicu ili presliku.");
+    if (addr) address = paragraph([
+      new D.ExternalHyperlink({link:addr,children:[txt(addr,{size:21,color:"203F61",underline:{}})]})
+    ],{spacing:{after:0,line:245}});
+    const accepted = r.status_objave === "prihvacen" || info.status_na_presjek === "prihvacen";
+    const status = accepted ? join(["Prihvaćeno za objavu", M.hrDatum(r.datum_prihvata),
+      r.status_objave === "objavljen" ? "Objavljeno nakon datuma presjeka " + M.hrDatum(r.datum_objave) : ""], " ") :
+      (r.status_objave === "u_postupku" ? "U postupku objave" : "");
+    const result = info.ulazi && !info.iskljuceno ? number(info.priznato) :
+      (info.ulazi_kumulativno && !info.ulazi ? "Samo kumulativno " + number(info.priznato_kumulativno) : "0,00");
+    const base = regime.bodovi[M.kategorija(r)], authors = +r.broj_autora;
+    const share = authors >= 1 ? M.udioAutora(authors,regime.udio_autora) : null;
+    const calculation = share !== null && Number.isFinite(base) ?
+      "Vrijednost kategorije " + number(base) + ", broj autora " + authors + ", udio " + M.broj(share * 100) + " %." :
+      missing("Provjeriti broj autora i vrijednost kategorije.");
+    const attachments = filesOf(r).map(proofName).filter(Boolean);
+    const abstract = !changed("opis") && clean(r.sazetak) ? "Sažetak rada. " + clean(r.sazetak) : "";
+    return [
+      ["Referenca rada", reference(u.referenca || r.naslov,name)],
+      ["Poveznica na rad", address],
+      ["Naziv časopisa ili publikacije", detail("casopis",r.casopis)],
+      ["ISSN ili ISBN (e-ISSN)", detail("issn",x.isbn && !changed("issn") ? x.isbn : "")],
+      ["Izdavač", detail("izdavac")],
+      ["Broj i godina izdanja", join([detail("broj_godina", M.izdanjeRada(r)),status])],
+      ["Stranice (od–do)",detail("stranice",accepted ? "Po objavi rada" : "")],
+      ["Jezik",detail("jezik",r.hrvatski ? "Hrvatski" : "")],
+      ["Kategorizacija rada",join([cat,detail("vrsta_rada"),state(r.stanje)],", ")],
+      ["Broj bodova",join([result,calculation,(info.odbijeno || []).length ? "Prije ograničenja " + number(info.bodovi) : "",
+        r.bodovni_limit != null ? "Ograničenje zahtijevanih bodova " + number(r.bodovni_limit) : "", r.bodovni_limit_razlog,
+        info.razlog_izvan,info.iskljuceno ? "Rad je izostavljen zbog ograničenja." : "",!info.ulazi ? r.razlog_iskljucenja : ""])],
+      ["Obrazloženje kategorizacije rada", detail("obrazlozenje")],
+      ["Dokaz o kategorizaciji rada", join([detail("dokaz"),attachments.length ? "Uz rad priloženo za provjeru" : "",...attachments])],
+      ["Obrazloženje relevantnosti predmetne kategorije časopisa (Subject Category)",detail("predmetna_kategorija",r.zbornik ? "Zbornik radova" : "")],
+      ["Opis rada", detail("opis",abstract)],
+      ["Znanstveni doprinos rada polju ekonomije", detail("doprinos_polju")],
+      ["Doprinos " + who + " izradi rada",detail("doprinos_pristupnika")],
+      ["Ispunjavanje zasebno navedenih kriterija",join([
+        "Samostalni rad – " + yn(M.jeSamostalni(r)), "Hrvatski standardni jezik – " + yn(r.hrvatski),
+        "WoSCC ili Scopus – " + yn(r.wos_scopus), "Članstvo u uredništvu – " + yn(r.urednik),
+        ...check.map(c => missing(c.tekst)), info.razdoblje_pouzdano === false ? missing("Provjeriti razdoblje rada.") : "",
+        ...list(r.pitanja).filter(q=>q && clean(q.tekst)).map(q=>missing(q.tekst)),
+        list(r.dopune).length ? "Povezane dopune " + list(r.dopune).map(clean).join(", ") : ""
+      ])]
+    ];
+  }
+
+  function identity(pr, c) {
+    const entered = clean(pr.ime), valid = entered && entered !== "Ime i prezime";
+    const name = valid ? join([pr.titula,entered]," ") : missing("Ime i prezime");
+    const who = ["ž","z","f","female","ženski"].includes(clean(pr.spol).toLowerCase()) ? "pristupnice" : "pristupnika";
+    const form = (prefix,key) => clean(c[key]) ? prefix + " " + clean(c[key]) : "";
+    const request = c.zahtjev || join([c.datumZahtjeva,form("KLASA","klasaZahtjeva"),form("URBROJ","urbrojZahtjeva")]);
+    const senate = c.senat || join([c.datumSenata, form("Sjednica","sjednica"),form("Saziv","saziv"),
+      form("KLASA","klasaSenata"),form("URBROJ","urbrojSenata")]);
+    const dates = c.datumi || join([form("Mišljenje","datumMisljenja"),form("Prihvaćanje mišljenja","datumUsvajanja")]);
+    const members = [1,2,3].map(i => join([c["clan"+i] || missing("Ime, zvanje i radno mjesto"), c["ustanova"+i]],", "));
+    const roles = ["Predsjednik ili predsjednica","Drugi član ili članica","Treći član ili članica"];
+    return {name,who,request,senate,dates,members,roles};
+  }
+  function dokument(subject, evaluation, rules, meta = {}) {
+    const p = evaluation.odabrani, po = subject.postupak, pr = subject.pristupnik;
+    if (!p || p.oznaka !== po.odabrani_put) throw Error("Odaberite otvoreni postupak na zaslonu Izvješće.");
+    const regime = rules.rezimi[p.rezim], position = rules.razine[p.vrsta === "reizbor" ? po.sadasnje : po.ciljno];
+    const c = subject.odbor || {}, items = list(c.stavke).filter(Boolean);
+    const supplements = list(subject.dopune).filter(Boolean);
+    const numbered = items.slice();
+    for (const d of supplements) {
+      if (d.broj && !items.some(s=>String(s.id)===String(d.broj)))
+        numbered.push({id:String(d.broj),naziv:d.naziv,stanje:d.stanje});
+    }
+    const ou = subject.opci_uvjeti || {}, teaching = ou.nastava || {}, survey = ou.anketa || {};
+    const previous = M.aktivniIzbori(po), earlier = list(subject.raniji_radovi);
+    const after = p.uvjet("bodovi_nakon"), cumulative = p.uvjet("bodovi_kumulativno"), special = p.uvjet("doprinosi");
+    const z = p.bodovi.radno, range = p.razdoblje_radova || p.razdoblje;
+    const info = r => p.radovi[r.oznaka] || {};
+    const counted = r => info(r).ulazi && !info(r).iskljuceno;
+    const papers = list(subject.radovi), scored = papers.filter(counted);
+    const conditions = group => p.uvjeti.filter(u => u.podrucje === group);
+    const {name,who,request,senate,dates,members,roles} = identity(pr,c);
+    const out = [], toc = [];
+    let seq = 0;
+    const write = (...parts) => out.push(...parts);
+    function heading(level, title, page = false, id, shortTitle) {
+      const anchor = id || "odjeljak_" + (out.length + 1);
+      if (level <= 2) toc.push({anchor, title:shortTitle || title,level});
+      write(paragraph([label(anchor,title)],{heading:D.HeadingLevel["HEADING_" + level],
+        keepNext:true, keepLines:true,pageBreakBefore:page,spacing:{before:page?0:220,after:120,line:295}}));
+    }
+    function caption(text) {
+      write(line("Tablica " + (++seq) + ". " + text, {keepNext:true,spacing:{before:160,after:70,line:260}}, {size:22,italics:true}));
+    }
+    function body(s, fallback) {
+      if (!clean(s)) { if (fallback) write(note(missing(fallback),true)); return; }
+      for (const t of clean(s).split(/\r?\n/).filter(Boolean))
+        write(line(t,{alignment:D.AlignmentType.JUSTIFIED}));
+    }
+    function ref(...nums) {
+      write(paragraph(nums.map(n => link("prilog_" + n, "Prilog " + n + ".  ")).flatMap((a,i) =>
+        i ? [new D.TextRun({text:"     ",size:20}),a] : [a]),{spacing:{before:80,after:80,line:260}}));
+    }
+    function inline(...ids) {
+      numbered.filter(s => ids.includes(String(s.id))).sort((a,b)=>a.id-b.id).forEach(s => {
+        const files = filesOf(s).map(proofName).filter(Boolean);
+        if (s.stanje === "nije_primjenjivo" && !files.length) return;
+        write(note("Dopuna " + clean(s.id) + ". " + clean(s.naziv) + " (" + state(s.stanje) + ")",
+          s.stanje === "otvoreno" || s.stanje === "za_potvrdu"));
+        if (files.length) write(note(files.join(" / ")));
+      });
+    }
+    function criteria(arr,title) {
+      if (!arr.length) return;
+      caption(title);
+      write(table([2390,1520,2120,1420,1566], [
+        ["Kriterij","Potrebno","Ostvareno","Stanje","Izvor"],
+        ...arr.map(u => [u.naziv,u.potrebno,join([u.ostvareno,u.dopuna ? "["+u.dopuna+"]" : ""]," "),
+          u.neocijenjeno ? "nije ocijenjeno" : state(u.stanje),u.izvor])
+      ],true));
+    }
+    const center = (s, before, size, bold = false) => write(line(s,
+      {alignment:D.AlignmentType.CENTER,spacing:{before,after:140,line:365}},{size,bold}));
+    const priorSummary = previous.map(a=>join([M.hrDatum(a.datum), a.klasa ? "KLASA " + clean(a.klasa) : "",
+      a.urbroj ? "URBROJ " + clean(a.urbroj) : "",a.klasa || a.urbroj ? "" : a.opis]," ")).join("\n");
+    const procedure = p.vrsta === "reizbor" ? "REIZBOR NA" : "IZBOR NA";
+    center(clean(pr.ustanova).toUpperCase() || missing("Ustanova"), 700, 28);
+    center("IZVJEŠĆE", 2350, 28);
+    center("STRUČNOG POVJERENSTVA ZA " + procedure + " " + clean(po.vrsta_mjesta).toUpperCase()
+      + " RADNO MJESTO " + clean(position.naziv_genitiv).toUpperCase(), 0, 28);
+    center(name, 1250, 26, true);
+    center("Radna inačica za provjeru prije potpisivanja", 820, 24);
+    center(join([pr.mjesto,c.mjesec || c.datumMisljenja || missing("Datum mišljenja")],", "), 1800,24);
+    write(line("Naslovna stranica predmeta",{pageBreakBefore:true,keepNext:true,alignment:D.AlignmentType.CENTER},{bold:true}));
+    write(table(COLS,[
+      ["Ime i prezime",name],["Ustanova",join([pr.ustanova,pr.jedinica],", ")],
+      ["Znanstveno područje i polje",join([pr.podrucje,pr.polje],", ")],
+      ["Postupak",join([p.naziv,p.izvor])],["Radno mjesto",position.naziv],
+      ["Kriteriji",join([regime.naziv,regime.izvor])],["Zahtjev",request || missing("Dopuniti prema zahtjevu.")],
+      ["Odluka Senata",senate || missing("Dopuniti prema odluci.")],
+      ["Datum pokretanja za obračun",M.hrDatum(po.datum_pokretanja) || missing("Unijeti u podatke o postupku.")],
+      ["Stručno povjerenstvo",members.map((m,i)=>(i+1)+". "+m).join("\n")],
+      ["Mišljenje i prihvaćanje",dates || missing("Upisati datume.")],
+      ["Prethodni izbori",priorSummary || "Nema evidentiranih prethodnih izbora."],
+      ["Početak rada",c.pocetakRada || missing("Potvrditi prema ispravi o zaposlenju.")],
+      ["Podaci o predmetu",join([M.hrDatum(subject.stanje_na_dan),subject.revizija != null ? "Revizija "+subject.revizija : "",
+        meta && meta.izmjena ? "Broj izmjena u aplikaciji "+meta.izmjena : "",M.gradnja(rules).tekst])]
+    ]));
+    const status = M.stoNedostaje(p);
+    write(note("Pregled uvjeta prema podacima u predmetu. Dokumentirano " + status.dokumentirano +
+      " od " + status.ukupno + ", za potvrdu " + status.za_potvrdu.length +
+      ", otvoreno " + status.otvoreno.length + ". Konačnu ocjenu daje povjerenstvo."));
+    write(paragraph([link("radni_list","Pregled dopuna prije potpisa")]));
+    const contentsIndex = out.length;
+    heading(1,"DOKUMENTACIJA VEZANA UZ POKRETANJE POSTUPKA",true,"dokumenti");
+    heading(2,p.vrsta === "natjecaj" ? "Javni natječaj i prijava" : "Zahtjev");
+    body(request,"Priložiti evidentirani zahtjev s datumom i oznakama.");
+    inline("1");
+    heading(2,"Odluka o pokretanju postupka i imenovanju stručnog povjerenstva");
+    body(senate,"Priložiti odluku s datumom, oznakama i sastavom povjerenstva.");
+    inline("2");
+    list(evaluation.rokovi.upozorenja).forEach(s=>write(note(s,true)));
+    heading(1,"MIŠLJENJE STRUČNOG POVJERENSTVA",true,"misljenje");
+    body(join([pr.ustanova,pr.jedinica,name]));
+    body(join([p.naziv,p.izvor,regime.naziv],"\n"));
+    write(table(COLS,members.map((m,i)=>[roles[i],m])));
+    body(dates,"Upisati datum mišljenja i datum njegova prihvaćanja.");
+    inline("3");
+    if (!p.provjereno) write(note("Za ovaj postupak treba provjeriti primjenjivost pravila i sve izračune.",true));
+    if (p.tumacenje) body(p.tumacenje);
+    heading(1,"I. ŽIVOTOPIS " + who.toUpperCase(),true,"zivotopis");
+    body(c.zivotopis,"Unijeti životopis prema priloženim podacima.");
+    inline("4","16");
+    heading(1,"2. ANALIZA I OCJENA ZNANSTVENE DJELATNOSTI",true,"znanost");
+    heading(2,"2.1. Prethodni izbori u zvanja");
+    if (!previous.length) body("Nema evidentiranih prethodnih izbora.");
+    previous.forEach(a=>body(join([M.hrDatum(a.datum),a.opis]," ")));
+    ref(15);
+    heading(2,"2.2. Doktorski rad");
+    body(c.doktorat || (ou.doktorat || {}).vrijednost,"Unijeti podatke o doktorskom radu.");
+    body(c.obrana);
+    inline("5");
+    ref(16);
+    heading(2,"2.3. Prethodna vrednovanja i razdoblje obračuna");
+    body(join([range.od ? "Početak razdoblja za znanstvene radove " + M.hrDatum(range.od) : "Za radove se razmatra cijelo razdoblje.",
+      p.razdoblje.od ? "Početak razdoblja za ostale kriterije " + M.hrDatum(p.razdoblje.od) : "",
+      M.hrDatum(range.do) ? "Datum presjeka " + M.hrDatum(range.do) : "Datum pokretanja postupka još nije upisan u obračun."]," "));
+    if (cumulative && cumulative.raniji_primjenjuju_se !== false) {
+      const prev = cumulative.raniji_uneseno || {};
+      body("Raniji bodovi (" + state((subject.raniji_bodovi || {}).stanje) + ") " +
+        GROUPS.map(g=>g+" "+number(prev[g])).join(", ") + ".");
+      body((subject.raniji_bodovi || {}).napomena);
+    } else body("Raniji bodovi ne pribrajaju se u ovom obračunu.");
+    inline("6","7");
+    ref(4);
+    heading(2,"2.4. Analiza objavljenih znanstvenih radova relevantnih za izbor",true,"radovi");
+    body("Bodovanje radova temelji se na odredbama " + join([regime.bodovi_izvor,regime.udio_autora_izvor]," i "));
+    inline("9","10");
+    ref(3,5,6,17);
+    GROUPS.forEach((g,i) => {
+      const group = scored.filter(r=>r.skupina===g);
+      heading(3,"2.4."+(i+1)+". Znanstveni radovi "+["prve","druge","treće"][i]+" skupine ("+g+")");
+      write(line("Broj radova u razdoblju iznosi " + group.length + ". Zbroj bodova iznosi " + number(z[g]) + ".",{keepNext:!!group.length}));
+      for (const r of group) {
+        caption(join([r.oznaka, r.naslov || r.kratki_naslov],"   "));
+        write(table(COLS,paperRows(r,info(r),who,pr.ime,regime)));
+        const x = r.prikaz || {};
+        if (x.napomene && M.uskladjenostPrikaza(r).uskladjeno &&
+          (!x.vrijedi_za || x.vrijedi_za === r.skupina + "|" + (r.skupina==="a1" ? r.kvartil || "Q4" : "")))
+          write(note(x.napomene));
+      }
+    });
+    heading(3,"2.4.4. Ostali uvjeti i radovi izvan zbroja");
+    const excluded = papers.filter(r=>!counted(r));
+    if (!papers.length) write(note(missing("Unijeti znanstvene radove i pripadajuće dokaze."),true));
+    else if (!excluded.length) body("Svi upisani radovi iz ovog razdoblja ušli su u obračun.");
+    excluded.forEach(r => {
+      const u = info(r);
+      body(join([r.oznaka, clean(r.naslov).replace(/\.?$/, "."),r.skupina ? "("+M.oznakaKategorije(r)+")" : "", u.ulazi_kumulativno && !u.ulazi ? "Samo kumulativno " + number(u.priznato_kumulativno) :
+        (u.razlog_izvan || u.razlog_neprihvatljivosti || r.razlog_iskljucenja || "Izvan radnog zbroja."),
+        ...list(r.pitanja).filter(Boolean).map(q=>q.tekst)]," "));
+    });
+    heading(2,"2.5. Ukupna ocjena znanstvene djelatnosti",true,"bodovanje");
+    body("Broj radova u obračunu za promatrano razdoblje iznosi " + scored.length + ". Radni zbroj iznosi " +
+      number(z.ukupno) + (cumulative ? ", a kumulativni zbroj " + (cumulative.ostvareno_broj == null ?
+        "čeka potvrdu prethodnih vrednovanja" : "iznosi " + number(cumulative.ostvareno_broj)) : "") + ".");
+    // Raspodjela već priznatih bodova oko kasnijeg datuma, bez ponavljanja obračuna ili prijenosa.
+    const later = p.razdoblje.od;
+    if (scored.length && M.jeDatum(range.od) && M.jeDatum(later) && range.od < later) {
+      const byPeriod = {prije:[],nakon:[],nejasno:[]};
+      const boundary = {...po,datum_znanstvenog_izbora:null,datum_pokretanja:null};
+      const points = new Map(z.po_radu.map(r=>[r.oznaka,r.priznato_tocno ?? r.priznato]));
+      for (const r of scored) {
+        const record = info(r).status_na_presjek === "prihvacen" ? {...r,datum_objave:null} : r;
+        const period = M.razdobljeRada(record,boundary);
+        byPeriod[period.pouzdano ? period.razdoblje : "nejasno"].push(r);
+      }
+      const part = (title,rows)=>[title,rows.length,rows.map(r=>r.oznaka).join(", "),
+        number(rows.reduce((sum,r)=>sum+points.get(r.oznaka),0))];
+      const split = [["Razdoblje","Radovi","Oznake","Bodovi"],
+        part("Nakon izbora u zvanje " + M.hrDatum(range.od) + " do izbora na radno mjesto " + M.hrDatum(later),byPeriod.prije),
+        part("Nakon izbora na radno mjesto " + M.hrDatum(later),byPeriod.nakon)];
+      if (byPeriod.nejasno.length) split.push(part("Provjeriti datum objave ili prihvata",byPeriod.nejasno));
+      caption("Raspodjela radnog zbroja prema datumima izbora");
+      write(table([3816,1080,2820,1300],[...split,["Ukupno",scored.length,"",number(z.ukupno)]],true,[1,3]));
+      write(note("Svaki rad prikazan je jednom s bodovima iz istog obračuna. Podjela ne mijenja bodove ni stanje provjere pojedinog rada."));
+    }
+    const allocation = (title,vals,total) => [title,...GROUPS.map(g=>number(vals[g])),number(total)];
+    const scoring = [["Obračun","a1","a2","a3","Ukupno"],
+      allocation("Uz potvrđeno razvrstavanje i razdoblje",p.bodovi.dokumentirano,p.bodovi.dokumentirano.ukupno),
+      allocation("Radni zbroj u razdoblju",z,z.ukupno)];
+    for (const u of [after,cumulative]) {
+      if (!u || !u.prijenos) continue;
+      const title = u === after ? "Razdoblje" : "Kumulativno";
+      scoring.push(allocation(title + " nakon prijenosa",u.prijenos.raspodjela,u.ostvareno_broj));
+      scoring.push(allocation(title + " – prag",u.prijenos.potrebno,u.potrebno_broj));
+    }
+    caption("Raspodjela bodova i pragovi prema odabranim kriterijima");
+    write(table([3816,1300,1300,1300,1300],scoring,true,[1,2,3,4]));
+    for (const u of [after,cumulative]) {
+      if (!u || !u.prijenos || !u.prijenos.prijenosi.length) continue;
+      write(note((u === after ? "Prijenos u razdoblju " : "Kumulativni prijenos ") +
+        u.prijenos.prijenosi.map(t=>number(t.bodovi)+" iz "+t.iz+" u "+t.u).join(", ")+". "+clean(regime.prijenos_viska_izvor)));
+    }
+    for (const g of list(z.ogranicenja)) body(join([g.casopis, list(g.radovi).join(", "),
+      "Umanjenje " + number(g.odbijeno),g.izvor],". "));
+    if (z.odabir) body(join([z.odabir.razlog,z.odabir.napomena]," "));
+    criteria(conditions("radovi"),"Znanstveni kriteriji");
+    ref(1,2);
+    heading(3,"2.5.1. Citiranost i ostali pokazatelji");
+    const citations = list(subject.citiranost);
+    if (citations.length) {
+      caption("Citiranost prema bazama");
+      write(table([3816,3500,1700],[["Izvor","Citati","h-indeks"],
+        ...citations.map(row=>[row.baza,row.citati,row.h_indeks])],true,[2]));
+    }
+    body(c.citati,citations.length ? "" : "Dodati bibliometrijske pokazatelje i datum potvrde.");
+    inline("8");
+    ref(7);
+    function summary(arr) {
+      for (const s of ["dokumentirano","za_potvrdu","otvoreno"]) {
+        const labels = arr.filter(u=>u.stanje===s && !u.neocijenjeno).map(u=>u.naziv);
+        if (!labels.length) continue;
+        body(({dokumentirano:"Dokumenti potkrepljuju sljedeće kriterije",za_potvrdu:"Potvrdu još traže sljedeći kriteriji",
+          otvoreno:"Otvoreni su sljedeći kriteriji"})[s]+" – "+labels.join(", ")+".");
+      }
+    }
+    heading(2,"2.6. Mišljenje i zaključak");
+    summary(conditions("radovi"));
+    body(c.misljenje2,"Povjerenstvo unosi obrazloženu ocjenu znanstvene djelatnosti.");
+    heading(1,"3. ANALIZA I OCJENA NASTAVNOG I ZNANSTVENO-STRUČNOG DOPRINOSA TE DOPRINOSA DRUŠTVENOJ MISIJI",true,
+      "nastava","3. Analiza i ocjena doprinosa");
+    heading(2,"3.1. Opći kriteriji");
+    heading(3,"3.1.1. Izvođenje nastave na visokim učilištima");
+    const hours = list(teaching.redovi);
+    body(teaching.napomena);
+    if (hours.length) {
+      const sum = key => hours.every(h=>Number.isFinite(h[key])) ? M.broj(hours.reduce((t,h)=>t+h[key],0)) : "—";
+      caption("Nastavno opterećenje prema ispravi");
+      write(table([1850,4466,1350,1350],[["Ustanova i godina","Kolegij","Norma-sati","Radni sati"],
+        ...hours.map(h=>[join([h.ustanova,h.godina]),h.kolegij,h.norma_sati,h.radni_sati]),
+        ["Ukupno","",sum("norma_sati"),sum("radni_sati")]],true,[2,3]));
+      if (teaching.radni_sati_po_normi && teaching.normi_kumulativno != null) {
+        body("Jedna norma u obračunu iznosi " + M.broj(teaching.radni_sati_po_normi) +
+          " radnih sati. Broj unesenih godišnjih normi iznosi " + number(teaching.normi_kumulativno) + ".");
+        if (hours.every(h=>Number.isFinite(h.radni_sati)) &&
+          Math.abs(hours.reduce((t,h)=>t+h.radni_sati,0)/teaching.radni_sati_po_normi - teaching.normi_kumulativno) > .005)
+          write(note("Provjeriti razliku između zbroja sati po redcima i upisanog broja normi.",true));
+      }
+    }
+    body(c.nastava, !p.uvjet("nastava") || hours.length || teaching.napomena ? "" : "Dodati podatke o izvedenoj nastavi.");
+    inline("11");
+    ref(8);
+    heading(3,"3.1.2. Rezultati studentskog vrednovanja nastave");
+    const grades = list(survey.redovi);
+    body(survey.napomena || survey.vrijednost);
+    if (grades.length) {
+      caption("Rezultati po semestru, kolegiju i obliku nastave");
+      write(table([1860,2946,1910,1050,1250],[["Ustanova i semestar","Kolegij","Oblik i studij","Ocjena","Odgovori"],
+        ...grades.map(h=>[join([h.ustanova,h.semestar]),h.kolegij,join([h.oblik,h.studij]),number(h.ocjena),h.odgovora])],true,[3,4]));
+    }
+    body(c.ankete, !p.uvjet("anketa") || grades.length || survey.napomena || survey.vrijednost ? "" : "Dodati rezultate vrednovanja nastave.");
+    inline("12");
+    ref(9);
+    heading(3,"3.1.3. Ocjena ispunjavanja općih kriterija");
+    criteria(conditions("opci"),"Opći kriteriji i upućivanja na dokaze");
+    for (const k of ["upisnik","croris","nastupno_predavanje","dodatni_uvjeti"]) {
+      if (ou[k]) body(join([ou[k].vrijednost,ou[k].napomena]," "));
+    }
+    inline("13","14");
+    if (p.uvjet("horizontalni")) {
+      const rows = list(subject.horizontalni).filter(h=>h.ubrojen);
+      if (rows.length) {
+        caption("Horizontalni kriteriji");
+        write(table([1250,3500,2800,1466],[["Oznaka","Kriterij","Ostvarenje","Stanje"],
+          ...rows.map(h=>[h.oznaka,h.naziv,h.ostvareno,state(h.stanje)])],true));
+      }
+    }
+    heading(2,"3.2. Posebni kriteriji",false,"posebni");
+    criteria(conditions("doprinosi"),"Ukupan broj kriterija po skupinama");
+    if (special) {
+      body((special.napomena ? "Oznake i napomene uz obračun – " + special.napomena + "." : "Nijedan posebni kriterij nije ubrojen.") +
+        " Broj dokumentiranih kriterija iznosi " + special.dokumentirano_broj + ".");
+      if (special.scenarij && special.scenarij.oznake.length) write(note("Otvoreni kriteriji " +
+        special.scenarij.oznake.join(", ") + " nisu uračunani. Uz njihove potvrde radni bi zbroj iznosio " +
+        special.scenarij.broj + ". " + (special.scenarij.ispunjeno ?
+          "Tada bi broj i raspored posebnih kriterija dosegnuli prag." :
+          "Broj ili raspored posebnih kriterija i dalje bi bio ispod praga."),true));
+      if (special.ponovljeno_broj) body("Višestruko navedeni kriteriji iste oznake priznaju se jednom.");
+    }
+    const contributions = list(subject.doprinosi).map((d,i)=>({d,score:p.doprinosi[i] || d})).filter(row=>row.d.rezim===p.rezim);
+    const names = {A:"Nastavni doprinos",B:"Znanstveno-stručni doprinos",C:"Doprinos društvenoj misiji i prepoznatljivosti"};
+    for (const [i,key] of Object.keys(names).entries()) {
+      const group = contributions.filter(x=>x.d.skupina===key);
+      if (!group.length && key==="C" && p.rezim==="prijelazni") continue;
+      heading(3,"3.2."+(i+1)+". "+names[key]+" ("+key+")");
+      if (!group.length) body("U ovoj skupini nema upisanih doprinosa.");
+      for (const {d,score} of group) {
+        const include = d.ubrojen && (p.vrsta!=="reizbor" || d.nakon_izbora) && score.stanje!=="otvoreno" && !score.neispunjeno;
+        write(line(join([d.oznaka,d.naziv],"  "),{keepNext:true,spacing:{before:120,after:40,line:290}},{bold:true}));
+        write(note(join([d.izvor,d.trazi_se]," ")));
+        body(d.ostvareno);
+        const reason = join([include && special ? "U obračunu" : "Izvan obračuna",state(score.stanje)],", ");
+        write(note(join([reason + ".",score.razlog,d.razdoblje_provjera ? "Provjeriti razdoblje tvrdnje." : "", d.napomena]," ")));
+        const proofs = filesOf(d).map(proofName).filter(Boolean);
+        if (proofs.length) write(note("Povezane isprave – " + proofs.join(", ")));
+      }
+      if (key === "B") inline("15");
+      ref(...({A:[10],B:[11,12,13],C:[14]})[key]);
+    }
+    heading(2,"3.3. Mišljenje i zaključak");
+    summary([...conditions("opci"),...conditions("doprinosi")]);
+    body(c.misljenje3,"Povjerenstvo unosi ocjenu općih i posebnih kriterija.");
+    heading(1,"4. ZAKLJUČAK, MIŠLJENJE I PRIJEDLOG STRUČNOG POVJERENSTVA",true,"zakljucak","4. Zaključak, mišljenje i prijedlog");
+    heading(2,"4.1. Znanstveni kriteriji");
+    body(join([name, p.naziv],". "));
+    for (const u of conditions("radovi")) body(join([u.naziv, "ostvareno " + u.ostvareno,"potrebno " + u.potrebno,state(u.stanje)],", ")+".");
+    heading(2,"4.2. Opći i posebni kriteriji");
+    if (special) body("Radni zbroj posebnih kriterija iznosi " + special.ostvareno + ". Dokumentirano je " + special.dokumentirano_broj +
+      ". Potrebno je " + special.potrebno + ". Stanje minimalnog uvjeta je „" + state(special.stanje) + "“.");
+    const pending = p.uvjeti.filter(u=>u.stanje!=="dokumentirano" || u.neocijenjeno).map(u=>u.naziv);
+    if (pending.length) write(note("Prije zaključka provjeriti – " + pending.join(", ") + ".", true));
+    list(p.neocijenjeno).forEach(s=>write(note("Povjerenstvo zasebno ocjenjuje – "+s,true)));
+    write(line("PRIJEDLOG STRUČNOG POVJERENSTVA",{alignment:D.AlignmentType.CENTER, keepNext:true},{bold:true}));
+    body(c.zakljucak,"Povjerenstvo unosi svoj prijedlog nakon pregleda isprava i provjere svih kriterija.");
+    write(line(join([pr.mjesto,c.datumMisljenja || missing("Datum mišljenja")],", "),{keepNext:true}));
+    for (let i=0;i<3;i++) {
+      write(line(roles[i],{keepNext:true,spacing:{before:180,after:890,line:255}},{size:22}),
+        line("________________________________",{keepNext:true,spacing:{before:0,after:0,line:250}}),
+        line(members[i],{keepLines:true,spacing:{before:0,after:60,line:250}},{size:22}));
+    }
+    heading(1,"PRILOZI",true,"prilozi");
+    function annex(n, title, back) {
+      heading(2,"PRILOG "+n+". "+title,false,"prilog_"+n,"Prilog "+n+". "+title);
+      write(paragraph([link(back,"Povratak na obrazloženje")],{keepNext:true,spacing:{after:100,line:255}}));
+    }
+    annex(1,"Ispunjavanje znanstvenih kriterija","bodovanje");
+    criteria(conditions("radovi"),"Uvjeti i rezultati");
+    for (const u of conditions("radovi")) if (u.napomena) write(note(join([u.naziv,u.napomena]," – ")));
+    annex(2,"Bodovanje znanstvenih radova prema kategorijama","bodovanje");
+    const groups = new Map();
+    for (const r of scored) {
+      const key = M.kategorija(r);
+      if (!groups.has(key)) groups.set(key,[]);
+      groups.get(key).push(r);
+    }
+    const catRows = Array.from(groups.keys()).sort().map(key=>{
+      const selected = groups.get(key);
+      const points = list(z.po_radu).filter(r=>r.kategorija===key && !r.iskljuceno).reduce((t,r)=>t+(r.priznato_tocno ?? r.priznato),0);
+      return [M.oznakaKategorije(selected[0]),number(regime.bodovi[key]),selected.length,
+        selected.map(r=>r.oznaka).join(", "),number(points)];
+    });
+    write(table([1790,1570,1220,2836,1600],[["Kategorija","Vrijednost","Radovi","Oznake","Bodovi"],
+      ...catRows,["Ukupno","",scored.length,"",number(z.ukupno)]],true,[1,2,4]));
+    annex(3,"Tablični pregled radova u promatranom razdoblju","radovi");
+    if (papers.length) write(table([1040,4656,1730,1590],[["Oznaka","Rad i godina","Kategorija","Bodovi"],
+      ...papers.map(r=>[r.oznaka, join([r.naslov,r.godina],", "), r.skupina ? M.oznakaKategorije(r) : "—",
+        counted(r) ? number(info(r).priznato) : "izostavljen"])],true,[3]));
+    else body("Nema unesenih radova za ovo razdoblje.");
+    annex(4,"Radovi iz prethodnih vrednovanja","znanost");
+    if (earlier.length) {
+      write(table([1040,4836,1550,1590],[["Oznaka","Referenca","Skupina","Bodovi"],
+        ...earlier.map(r=>[r.oznaka,r.referenca || join([r.autori,r.naslov,r.izvor,r.godina],". "),
+          r.skupina, r.ubrojen === false ? "izostavljen" : number(r.bodovi)])],true,[3]));
+      const subtotal = M.bodoviRanijihRadova && M.bodoviRanijihRadova(earlier);
+      if (subtotal && cumulative && cumulative.raniji_primjenjuju_se!==false) {
+        const entered = cumulative.raniji_uneseno || {};
+        write(note("Pojedinačni zapisi ranijih radova zajedno nose " + number(subtotal.ukupno) + "."));
+        if (GROUPS.some(g=>subtotal[g]!==entered[g]))
+          write(note("Zbroj ranijih radova razlikuje se od upisanih vrijednosti skupina. Kumulativni obračun koristi upisane vrijednosti. Prije prihvaćanja uskladiti zapise.",true));
+      }
+    } else body("Pojedinačni zapisi ranijih radova nisu uneseni.");
+    // Ovdje su popisi izvora, a ne preslike isprava. Ista se isprava unutar priloga navodi jednom.
+    const sources = new Map(), add = (n, tag, d) => {
+      if (!d) return;
+      const title = proofName(d);
+      if (!title) return;
+      if (!sources.has(n)) sources.set(n,new Map());
+      const ids = sources.get(n), key = proofKey(d);
+      if (!ids.has(key)) ids.set(key,{tags:new Set(),title});
+      if (tag) ids.get(key).tags.add(tag);
+    };
+    for (const r of [...papers,...earlier]) {
+      const n = r.zbornik ? 5 : 6;
+      filesOf(r).forEach(d=>{
+        const destination = /croris|prihvat|autorska inačica/i.test(clean(d.naziv)) ? 17 : n;
+        add(destination,r.oznaka,d);
+        if (citations.length && /citiranost/i.test(clean(d.datoteka) + " " + clean(d.naziv))) add(7,"",d);
+      });
+      if (r.datoteka) add(17,r.oznaka,{datoteka:r.datoteka});
+    }
+    const destinations = {doktorat:16,upisnik:15,croris:17,nastava:8,anketa:9,nastupno_predavanje:10,dodatni_uvjeti:15};
+    for (const [k,record] of Object.entries(ou))
+      filesOf(record || {}).forEach(d=>add(destinations[k] || 15,clean((record || {}).naziv),d));
+    for (const h of list(subject.horizontalni)) filesOf(h).forEach(d=>add(15,h.oznaka,d));
+    for (const m of list(subject.mentorstva)) filesOf(m).forEach(d=>add(10,join([m.uloga,M.hrDatum(m.datum)]," "),d));
+    for (const row of citations) filesOf(row).forEach(d=>add(7,row.baza,d));
+    for (const {d} of contributions) {
+      const ix = d.skupina==="A" ? 10 : d.skupina==="C" ? 14 :
+        (p.rezim==="redovni" ? ({B1:12,B3:12,B4:13,B6:11,B7:12,B8:14,B11:11,B13:13})[d.oznaka] : null) || 13;
+      filesOf(d).forEach(proof=>add(ix,d.oznaka,proof));
+    }
+    previous.filter(x=>x.datoteka).forEach(x=>add(15,M.hrDatum(x.datum),{datoteka:x.datoteka}));
+    filesOf(subject.raniji_bodovi || {}).forEach(d=>add(15,"Prethodno vrednovanje",d));
+    // Brojevi polja u radnom listu su stalni. Isprave o postupku i životopisu pripadaju prilogu 15.
+    const target = {5:16,8:7,9:17,10:17,11:8,12:9,13:17,15:13};
+    for (const item of [...items,...supplements]) {
+      const id = item.broj || item.id || item.oznaka;
+      const n = Number.isInteger(target[id]) ? target[id] : 15;
+      for (const d of filesOf(item)) add(n,"Dopuna "+clean(id)+" (" + state(item.stanje) + ")",d);
+    }
+    const attachments = [
+      ["Dokazi o kategorizaciji zbornika radova","radovi"],
+      ["Status časopisa i zastupljenost radova u bazama","radovi"],
+      ["Citiranost i bibliometrijski pokazatelji","bodovanje"],
+      ["Nastavno opterećenje","nastava"],
+      ["Studentsko vrednovanje nastave","nastava"],
+      ["Dokazi o nastavnom doprinosu","posebni"],
+      ["Sudjelovanje u projektima i recenziranje projekata","posebni"],
+      ["Znanstveni skupovi i članstvo u odborima","posebni"],
+      ["Urednički, recenzentski i ostali znanstveno-stručni rad","posebni"],
+      ["Popularizacija znanosti i doprinos društvenoj misiji","posebni"],
+      ["Životopis, prethodni izbori, zaposlenje i postupak","dokumenti"],
+      ["Doktorat znanosti","znanost"],
+      ["Bibliografija, CroRIS i preslike radova","radovi"]
+    ];
+    write(note("Prilozi 5–17 navode isprave i njihove oznake. Izvornici se čuvaju odvojeno u spisu."));
+    attachments.forEach(([title,back],i)=>{
+      const n = i+5, docs = Array.from((sources.get(n) || new Map()).values());
+      annex(n,title,back);
+      if (docs.length) write(table([2250,6766],[["Oznaka","Isprava"],...docs.map(d=>[Array.from(d.tags).join(", "),d.title])],true));
+      else write(note(n===7 && citations.length ? "Pokazatelji su prikazani u točki 2.5.1. Provjeriti potvrdu uz podatke." :
+        "U ovoj skupini nije navedena zasebna isprava."));
+      if (n===10 && list(subject.mentorstva).length) {
+        caption("Upisana mentorstva i komentorstva");
+        write(table([1820,5376,1820],[["Obrana","Student i naslov rada","Uloga"],
+          ...subject.mentorstva.map(m=>[join([M.hrDatum(m.datum),m.ustanova]),join([m.student,m.naslov]),m.uloga])],true));
+      }
+    });
+    heading(1,"RADNI LIST ZA DOPUNE",true,"radni_list");
+    body("Prije potpisivanja izvješća ukloniti ovaj list. Stanje isprave vodi se zasebno od ocjene kriterija. Promjena stanja isprave sama po sebi ne mijenja bodove.");
+    const open = p.uvjeti.filter(u=>u.neocijenjeno || ["otvoreno","za_potvrdu"].includes(u.stanje));
+    if (open.length) {
+      caption("Uvjeti koji još traže provjeru");
+      write(table([2590,1550,4876],[["Uvjet","Stanje","Podatak za provjeru"],
+        ...open.map(u=>[u.naziv,u.neocijenjeno ? "nije ocijenjeno" : state(u.stanje),
+          join([u.dopuna,u.napomena,u.potrebno ? "Potrebno " + u.potrebno : "",u.ostvareno ? "U predmetu " + u.ostvareno : ""])])],true));
+    }
+    const additions = items.filter(s=>filesOf(s).length || clean(s.tekst) ||
+      !supplements.some(d=>d.broj && String(d.broj)===String(s.id)));
+    if (additions.length) {
+      caption("Dopune izvješća i dodane datoteke");
+      write(table([850,3400,1640,3126],[["Br.","Dopuna i bilješka","Stanje","Datoteke"],
+        ...additions.map(s=>[s.id,join([s.naziv,s.tekst,provjeraDatuma(s,subject)]),state(s.stanje),filesOf(s).map(proofName).join("\n")])],true));
+    }
+    if (supplements.length) {
+      caption("Stanje zahtjeva u evidenciji predmeta");
+      write(table([1150,3350,2880,1636],[["Oznaka","Isprava i izdavatelj","Namjena","Stanje"],
+        ...supplements.map(d=>[join([d.broj ? d.broj+"." : "", d.oznaka]),join([d.naziv,d.izdaje,...filesOf(d).map(proofName)]),d.rjesava,state(d.stanje)])],true));
+    }
+    if (!items.length && !supplements.length) body("Dopune još nisu unesene.");
+    // Ponovni obračun uključuje zamjene, ograničenja i izbor među radovima iz istog sveska.
+    if (after && after.prijenos && cumulative && cumulative.prijenos && scored.length) {
+      heading(3,"Provjera osjetljivosti bodova",scored.length > 6);
+      body("Svaki redak prikazuje zaseban obračun. Za svaki izostavljeni rad ponovno se primjenjuju ograničenja i prijenosi. Zadnji stupac odnosi se samo na dva bodovna praga.");
+      const scenario = (title, path) => {
+        const a = path.uvjet("bodovi_nakon"), k = path.uvjet("bodovi_kumulativno");
+        const ok = a.prijenos && k.prijenos ? yn(a.prijenos.ispunjeno && k.prijenos.ispunjeno) : "—";
+        const transfer = a.prijenos ? GROUPS.map(g=>number(a.prijenos.raspodjela[g])).join(" / ") : "—";
+        return [title,number(a.ostvareno_broj),transfer,number(k.ostvareno_broj),ok];
+      };
+      const variants = scored.map(omit=>{
+        const test = {...subject,radovi:papers.map(r=>r===omit ? {...r,ubrojen:false} : r)};
+        return scenario("Bez rada "+omit.oznaka,M.ocijeniPut(rules.putovi[p.oznaka],test,rules));
+      });
+      write(table([1790,1320,2800,1850,1256],[["Obračun","Razdoblje","Nakon prijenosa (a1 / a2 / a3)","Kumulativno","Oba praga"],
+        scenario("Prijedlog",p),...variants],true,[1,2,3]));
+    }
+    // Word sam izračunava brojeve stranica kad otvori dokument. Poveznice rade i prije osvježavanja polja.
+    const contents = [line("SADRŽAJ",{pageBreakBefore:true,keepNext:true,alignment:D.AlignmentType.CENTER},{bold:true})];
+    for (const entry of toc) {
+      contents.push(paragraph([link(entry.anchor,entry.title),new D.TextRun({text:"\t"}),
+        new D.SimpleField("PAGEREF "+entry.anchor+" \\h")],{indent:{left:entry.level===2?260:0},
+        spacing:{before:entry.level===1?80:0,after:40,line:265},tabStops:[{type:D.TabStopType.RIGHT,leader:D.LeaderType.DOT,position:W}]}));
+    }
+    out.splice(contentsIndex,0,...contents);
+    return render(out,"Radna inačica. "+clean(p.naziv));
+  }
+
+  function render(out,description) {
+    return new D.Document({
+      creator:"Zvanje "+M.INACICA.oznaka,lastModifiedBy:"Zvanje",title:"Izvješće stručnog povjerenstva",
+      description,features:{updateFields:true},
+      styles:{default:{document:{run:{font:FONT,size:24,color:"000000",language:{value:"hr-HR"}},
+        paragraph:{spacing:{after:100,line:360}}}}},
+      sections:[{
+        properties:{titlePage:true,page:{size:{width:11906,height:16838},
+          margin:{top:1417,bottom:1417,left:1417,right:1417,header:708,footer:708}}},
+        footers:{default:new D.Footer({children:[paragraph([new D.TextRun({font:FONT,size:22,children:[D.PageNumber.CURRENT]})],
+          {alignment:D.AlignmentType.CENTER,spacing:{after:0,line:245}})]})},children:out
+      }]
+    });
+  }
+
+  // Ručni obrazac ne bira skup pravila ni postupak. Čita samo unesene opise i popis isprava.
+  function rucniDokument(subject, meta = {}) {
+    const pr = subject.pristupnik || {}, c = subject.odbor || {}, po = subject.postupak || {};
+    const {name,who,request,senate,dates,members,roles} = identity(pr,c);
+    const papers = list(subject.radovi).filter(Boolean), contributions = list(subject.doprinosi).filter(Boolean);
+    const general = subject.opci_uvjeti || {};
+    const out = [], centered = {alignment:D.AlignmentType.CENTER};
+    function title(level,text,page = false) {
+      out.push(line(text,{heading:D.HeadingLevel["HEADING_" + level],keepNext:true,pageBreakBefore:page,
+        spacing:{before:page ? 0 : 210,after:120,line:310}},{bold:true}));
+    }
+    function body(s, fallback) {
+      const text = clean(s);
+      if (!text && fallback) out.push(note(missing(fallback),true));
+      for (const t of text.split(/\r?\n/).filter(Boolean)) out.push(line(t,{alignment:D.AlignmentType.JUSTIFIED}));
+    }
+    out.push(line("IZVJEŠĆE STRUČNOG POVJERENSTVA",centered,{bold:true,size:28}),
+      line("Ručni nacrt za provjeru",centered,{bold:true}),
+      note("Za ovaj predmet nisu odabrana pravila za automatski obračun. Bodovanje, primjenjive kriterije i ocjenu unosi povjerenstvo.",true),
+      table(COLS,[
+        ["Ime i prezime",name],
+        ["Ustanova",join([pr.ustanova,pr.jedinica],", ") || missing("Ustanova i sastavnica")],
+        ["Područje i polje",join([pr.podrucje,pr.polje],", ") || missing("Upisati područje i polje.")],
+        ["Postupak",join([c.postupak,po.naziv,M.hrDatum(po.datum_pokretanja)]) || missing("Upisati postupak i radno mjesto.")],
+        ["Zahtjev",request || missing("Dopuniti prema zahtjevu.")],
+        ["Odluka o pokretanju postupka",senate || missing("Dopuniti prema odluci.")],
+        ["Mišljenje i prihvaćanje",dates || missing("Upisati datume.")],
+        ["Stručno povjerenstvo",members.map((m,i)=>(i+1)+". "+m).join("\n")],
+        ["Stanje predmeta",join([M.hrDatum(subject.stanje_na_dan),subject.revizija != null ? "Revizija "+subject.revizija : "",
+          meta && meta.izmjena ? "Broj izmjena u aplikaciji "+meta.izmjena : ""])]
+      ]));
+    title(1,"1. ŽIVOTOPIS " + who.toUpperCase());
+    body(c.zivotopis,"Upisati životopis iz priloženih isprava.");
+    body(c.pocetakRada);
+    title(1,"2. ANALIZA I OCJENA ZNANSTVENE DJELATNOSTI",true);
+    title(2,"2.1. Prethodni izbori i doktorski rad");
+    for (const a of M.aktivniIzbori(po)) body(join([M.hrDatum(a.datum),a.opis,a.klasa,a.urbroj]," "));
+    body(c.doktorat || (general.doktorat || {}).vrijednost);
+    body(c.obrana);
+    title(2,"2.2. Radovi i doprinosi");
+    body(c.radovi,papers.length ? "" : "Upisati radove, opis doprinosa i poveznice na dokaze.");
+    for (const r of papers) {
+      const x = r.prikaz || {};
+      out.push(table(COLS,[
+        ["Rad",join([r.oznaka,r.naslov || r.kratki_naslov || x.referenca]," ")],
+        ["Autori i izvor",join([list(r.autori).join(", "),r.izdanje || join([r.casopis,r.godina],", "),paperLink(r)])],
+        ["Opis rada",x.opis || r.sazetak],
+        ["Doprinos polju",x.doprinos_polju],
+        ["Doprinos "+who,x.doprinos_pristupnika]
+      ]));
+    }
+    body(c.citati);
+    body(c.misljenje2,"Upisati mišljenje o znanstvenoj djelatnosti.");
+    title(1,"3. ANALIZA I OCJENA OSTALIH DOPRINOSA",true);
+    body(c.nastava || (general.nastava || {}).napomena);
+    body(c.ankete || (general.anketa || {}).vrijednost);
+    body(c.doprinosi,contributions.length ? "" : "Opisati doprinose i navesti priložene dokaze.");
+    if (contributions.length) out.push(table([1250,3270,4496],[["Oznaka","Doprinos","Opis"],
+      ...contributions.map(d=>[d.oznaka,d.naziv,d.ostvareno])],true));
+    body(c.misljenje3,"Upisati mišljenje o ostalim doprinosima.");
+    title(1,"4. ZAKLJUČAK, MIŠLJENJE I PRIJEDLOG STRUČNOG POVJERENSTVA");
+    body(c.zakljucak,"Navesti primijenjene kriterije, obrazloženje i prijedlog povjerenstva.");
+    out.push(line(join([pr.mjesto,c.datumMisljenja || c.mjesec || missing("Datum mišljenja")],", "),{keepNext:true}));
+    members.forEach((m,i)=>out.push(line(roles[i],{keepNext:true,spacing:{before:130,after:620}}),
+      line("________________________________",{keepNext:true}),line(m)));
+    title(1,"PRILOZI I RADNI LIST ZA DOPUNE",true);
+    out.push(note("Nazivi služe za povezivanje s izvornicima u spisu. Stanje isprave unosi korisnik. Radni list provjeriti i ukloniti prije potpisa."));
+    const items = [...list(c.stavke),...list(subject.dopune)].filter(Boolean);
+    if (items.length) out.push(table([820,3050,1600,3546],[["Br.","Dopuna","Stanje","Podaci i isprave"],
+      ...items.map(s=>[s.broj || s.oznaka || s.id,s.naziv,state(s.stanje),
+        join([s.tekst || s.rjesava,provjeraDatuma(s,subject),...filesOf(s).map(proofName)])])],true));
+    const records = [...papers,...list(subject.raniji_radovi),...contributions,...Object.values(general),
+      ...list(subject.mentorstva),...list(subject.horizontalni),...list(subject.citiranost),subject.raniji_bodovi,c];
+    const rows = records.filter(Boolean).flatMap(r=>filesOf(r).map(d=>[r.oznaka || r.naziv || r.uloga || r.baza,proofName(d)]));
+    if (rows.length) out.push(table([2405,6611],[["Oznaka","Povezana isprava"],...rows],true));
+    if (!items.length && !rows.length) body("Dopune i isprave još nisu unesene.");
+    return render(out,"Ručni nacrt za provjeru.");
+  }
+  const api = {
+    dokument,
+    provjeraDatuma,
+    async rucno(...args) {return D.Packer.toBlob(rucniDokument(...args));},
+    async rucnoMedjuspremnik(...args) {return D.Packer.toBuffer(rucniDokument(...args));},
+    async izradi(...args) {return D.Packer.toBlob(dokument(...args));},
+    async izradiMedjuspremnik(...args) {return D.Packer.toBuffer(dokument(...args));}
+  };
+  if (node) module.exports = api;
+  else root.ZVANJE.odbor = api;
+})(typeof window !== "undefined" ? window : globalThis);

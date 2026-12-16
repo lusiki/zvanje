@@ -15,7 +15,6 @@ import functools
 import http.server
 import json
 import os
-import socketserver
 import sys
 import threading
 
@@ -82,7 +81,11 @@ def presretni(ctx):
     ctx.route(REGISTAR + "**", odgovori)
 
 
-srv = socketserver.TCPServer(("127.0.0.1", 0), functools.partial(Tiho, directory=APP))
+class TestServer(http.server.ThreadingHTTPServer):
+    request_queue_size = 64
+
+
+srv = TestServer(("127.0.0.1", 0), functools.partial(Tiho, directory=APP))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 baza = f"http://127.0.0.1:{srv.server_address[1]}/"
 adresa = baza + "index.html"
@@ -258,7 +261,10 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True, locale="hr-HR")
     page = ctx.new_page()
     prati(page)
-    page.goto(adresa + "#doprinosi")
+    page.goto(adresa)
+    page.locator('[data-a="primjer"]').click()
+    page.locator(".nav-predmet").get_by_text("Ana Primjer", exact=True).wait_for(state="attached")
+    page.locator('nav a[href="#doprinosi"]').click()
     page.wait_for_timeout(500)
     foto = page.locator('input[data-a="fotografiraj-prilog"]')
     ocekuj(foto.count() >= 1 and foto.first.get_attribute("capture") == "environment" and foto.first.get_attribute("accept") == "image/*", "na uređaju s dodirom uz svaku tvrdnju stoji gumb koji otvara kameru")

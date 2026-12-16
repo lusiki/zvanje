@@ -1,0 +1,87 @@
+/* Izmjene ranijih izbora, prijenos i provjera prikaza na izmišljenom predmetu. */
+const T = require("./pomocno.js");
+const { M, pravila, DANAS, predmet, rad, ocijeni, provjera, ocekuj } = T;
+const R = require(require("path").join(T.KORIJEN, "sustav/razdoblja.js"));
+const zvanje = "2018-06-02", mjesto = "2021-08-20";
+
+function primjer() {
+  const p = predmet({
+    postupak: { datum_posljednjeg_izbora: mjesto, prethodni_izbori: [], odabrani_put: "visi_redovni" },
+    radovi: [rad({ oznaka: "X", godina: 2020 })],
+    raniji_bodovi: { a1: 1, a2: 2, a3: 0, glavni_autor: 1 }
+  });
+  p.raniji_radovi = [];
+  return p;
+}
+
+function pripremi(p, izmjene) {
+  return R.pripremi(p, Object.assign({
+    zvanje, granica: zvanje, potvrdjeno: true, prenesi: false,
+    radovi: [{ oznaka: "A", skupina: "a1", bodovi: 2.5, ubrojen: true },
+      { oznaka: "B", skupina: "a3", bodovi: 2, ubrojen: false }]
+  }, izmjene));
+}
+
+function odbija(p, izmjene) {
+  const prije = JSON.stringify(p);
+  let poruka = "";
+  try { pripremi(p, izmjene); } catch (e) { poruka = e.message; }
+  ocekuj(poruka && JSON.stringify(p) === prije, "Neispravan unos ne smije mijenjati predmet.");
+}
+
+provjera("Obje potvrđene odluke dostupne su motoru bez ponavljanja", () => {
+  const p = primjer();
+  odbija(p, { potvrdjeno: false });
+  Object.assign(p, pripremi(p));
+  Object.assign(p, pripremi(p));
+  ocekuj(!M.provjeriPredmet(p, pravila, DANAS).length);
+  ocekuj(M.aktivniIzbori(p.postupak).length === 2);
+  ocekuj(M.izborZaRadove(p.postupak) === zvanje && ocijeni(p).odabrani.radovi.X.priznat);
+});
+
+provjera("Ispravak i uklanjanje zasebnog datuma čuvaju izvorne odluke", () => {
+  const p = primjer(), odluka = { datum: mjesto, opis: "Izvorna odluka" };
+  p.postupak.prethodni_izbori.push(odluka);
+  Object.assign(p, pripremi(p));
+  Object.assign(p, pripremi(p, { zvanje: "2019-02-01" }));
+  ocekuj(p.postupak.prethodni_izbori.length === 2 && M.izborZaRadove(p.postupak) === "2019-02-01");
+  Object.assign(p, pripremi(p, { zvanje: "" }));
+  ocekuj(p.postupak.prethodni_izbori.length === 1 && p.postupak.prethodni_izbori[0] === odluka);
+  ocekuj(M.izborZaRadove(p.postupak) === mjesto);
+});
+
+provjera("Samo izričit prijenos zamjenjuje tri skupine, broj autorstava ostaje", () => {
+  const p = primjer();
+  Object.assign(p, pripremi(p));
+  ocekuj(p.raniji_bodovi.a1 === 1 && ocijeni(p).odabrani.uvjet("bodovi_kumulativno").neuskladjeni_raniji);
+  Object.assign(p, pripremi(p, { prenesi: true }));
+  const rb = p.raniji_bodovi;
+  ocekuj(rb.a1 === 2.5 && rb.a2 === 0 && rb.a3 === 0 && rb.glavni_autor === 1);
+  ocekuj(rb.stanje === "za_potvrdu" && !ocijeni(p).odabrani.uvjet("bodovi_kumulativno").neuskladjeni_raniji);
+});
+
+provjera("Prijenos čeka potpun popis i istovjetna razdoblja", () => {
+  const p = primjer();
+  odbija(p, { prenesi: true, granica: mjesto });
+  odbija(p, { prenesi: true, granica: "" });
+  odbija(p, { prenesi: true, radovi: [] });
+  odbija(p, { prenesi: true, radovi: [{ oznaka: "Y", ubrojen: null }] });
+  odbija(p, { zvanje: mjesto });
+  odbija(p, { radovi: [{ oznaka: "X", ubrojen: true, skupina: "a3", bodovi: 1 }] });
+  odbija(p, { radovi: [{ oznaka: "Y", ubrojen: true, skupina: "a3", bodovi: -1 }] });
+});
+
+provjera("Prikaz razlikuje zbrojeve i sigurno ispisuje uneseni naslov", () => {
+  const p = primjer(), e = s => String(s).replace(/</g, "&lt;").replace(/"/g, "&quot;");
+  Object.assign(p, pripremi(p));
+  p.raniji_radovi[0].naslov = 'Izvor "<primjer>"';
+  const html = () => R.prikaz(p, ocijeni(p).odabrani, e);
+  ocekuj(!html().includes("<primjer>") && html().includes("&lt;primjer>"));
+  ocekuj(html().includes("Provjerite upis za a1, a2") && !html().includes("data-a="));
+  Object.assign(p, pripremi(p, { prenesi: true }));
+  ocekuj(html().includes("Popis se slaže"));
+  p.postupak.sadasnje = "nema";
+  ocekuj(html() === "");
+});
+
+process.exitCode = T.sazetak("Unos ranijih izbora") ? 0 : 1;

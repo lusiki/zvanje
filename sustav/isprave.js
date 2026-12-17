@@ -60,5 +60,29 @@
     }
     return null;
   }
-  Z.isprave={describe};
+  // Datum sjednice može biti različit od datuma stupanja odluke na snagu.
+  // Prijedlog se prikazuje samo uz dvije jednoznačne odluke i prazno razdoblje.
+  function period(p,facts){
+    const po=p.postupak;
+    if(po.sadasnje!=="docent"||po.ciljno!=="izvanredni"||po.polje_sifra!=="5.01"||
+       po.datum_posljednjeg_izbora||po.datum_znanstvenog_izbora||po.prethodni_izbori?.length||
+       p.radovi.length||p.raniji_radovi.length||p.raniji_bodovi?.datum_izbora||
+       ["a1","a2","a3","glavni_autor"].some(k=>p.raniji_bodovi?.[k]!=null))return null;
+    const months="siječnja veljače ožujka travnja svibnja lipnja srpnja kolovoza rujna listopada studenoga prosinca".split(" ");
+    function single(kind){
+      const matches=facts.filter(x=>x.row.vrsta===kind);
+      if(matches.length!==1)return null;
+      const m=matches[0].row.opis.match(/sjednici (\d{1,2})\.\s*(\d{1,2}\.|[a-zčćžšđ]+)\s*(\d{4})\.$/i);
+      if(!m)return null;
+      const month=m[2].endsWith(".")?parseInt(m[2],10):months.indexOf(m[2].toLowerCase())+1;
+      const iso=m[3]+"-"+String(month).padStart(2,"0")+"-"+m[1].padStart(2,"0");
+      return Z.motor.jeDatum(iso)?{iso,file:matches[0].file.naziv}:null;
+    }
+    const a=single("izbor"),b=single("mjesto");
+    if(!a||!b||a.iso>=b.iso||b.iso>(po.datum_pokretanja||new Date().toISOString().slice(0,10)))return null;
+    const staged={...p,postupak:{...po,datum_posljednjeg_izbora:b.iso}};
+    const updated=Z.razdoblja.pripremi(staged,{zvanje:a.iso,potvrdjeno:true,radovi:[]});
+    return {a,b,postupak:updated.postupak};
+  }
+  Z.isprave={describe,period};
 })(window.ZVANJE);

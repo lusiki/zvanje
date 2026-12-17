@@ -183,5 +183,5 @@
   }
 
   if (node) module.exports = { prikaz, pripremi, povezi };
-  else root.ZVANJE.razdoblja = { prikaz, povezi };
+  else root.ZVANJE.razdoblja = { prikaz, pripremi, povezi };
 })(typeof window !== "undefined" ? window : globalThis);

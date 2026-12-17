@@ -244,7 +244,7 @@ provjera("stranica · sve datoteke koje index.html i manifest navode postoje", (
 });
 provjera("stranica · README i bilješke o provjeri nose istu oznaku inačice kao motor", () => {
   const oznaka = M.INACICA.oznaka;
-  ocekuj(/^\d+\.\d+$/.test(oznaka) && M.jeDatum(M.INACICA.datum), "oznaka " + oznaka);
+  ocekuj(/^\d+\.\d+(?:\.\d+)?$/.test(oznaka) && M.jeDatum(M.INACICA.datum), "oznaka " + oznaka);
   ocekuj(fs.readFileSync(path.join(KORIJEN, "README.md"), "utf8").indexOf("Build " + oznaka + " ") >= 0, "README ne spominje Build " + oznaka);
   ocekuj(fs.readFileSync(path.join(KORIJEN, "PROVJERA.md"), "utf8").indexOf("Build " + oznaka) >= 0, "PROVJERA.md ne spominje Build " + oznaka);
 });

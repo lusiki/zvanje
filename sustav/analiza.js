@@ -118,10 +118,13 @@
         }
       }
     }
-    if(mode.draft)for(const d of docs){
+    const facts=[];
+    if(mode.draft||mode.score)for(const d of docs){
       const row=Z.isprave.describe(d,p);
-      if(row)entries.push({type:"opis",row,file:d.file,note:d.ocr?"OCR · provjeriti prema izvorniku.":""});
+      if(row)facts.push({type:"opis",row,file:d.file,note:d.ocr?"OCR · provjeriti prema izvorniku.":""});
     }
+    if(mode.draft)entries.push(...facts);
+    const period=mode.score?Z.isprave.period(p,facts):null;
     const records=mode.draft?Z.prosudba.index(docs):[];
     const ids=new Set(bibliographies.map(b=>b.list.mbz).filter(Boolean));
     for(const {file,list,incomplete} of bibliographies){
@@ -134,7 +137,13 @@
         const essay=mode.draft&&paper.scientific&&p.postupak.polje_sifra==="5.01"?
           Z.prosudba.assess(row,records,list.papers.map(x=>x.row),p.pristupnik):null;
         const proof=score?.source?docs.find(x=>x.slot==="8"&&x.file.naziv===score.source)?.file:null;
-        entries.push({type:paper.scientific?"rad":"ostalo",row,file,note,score,essay,proof,check:permitted});
+        const item={type:paper.scientific?"rad":"ostalo",row,file,note,score,essay,proof,check:permitted};
+        if(period&&score){
+          const alternative=Z.boduj.procijeni(row,docs,{...p,postupak:period.postupak});
+          item.choices=[{score,proof},{score:alternative,proof:alternative.source?
+            docs.find(x=>x.slot==="8"&&x.file.naziv===alternative.source)?.file:null}];
+        }
+        entries.push(item);
       }
     }
     const imported=new Map();
@@ -145,7 +154,7 @@
         !(item.type==="nastava"&&imported.get(id)===item.file.sha256)));
       if(!item.duplicate)ids.forEach(id=>imported.set(id,item.file.sha256));
     }
-    return {entries,notes};
+    return {entries,notes,period};
   }
   function presentation(item){
     const score=item.score,draft=item.essay;
@@ -156,19 +165,26 @@
       (draft?'<details><summary>Nacrt ocjene · '+(draft.hasAbstract?'sažetak i bibliografija':'bibliografija')+'</summary>'+
         [draft.opis,draft.doprinos_polju,draft.doprinos_pristupnika,draft.evidence].filter(Boolean).map(s=>'<p>'+e(s)+'</p>').join("")+'</details>':"")+'</div>';
   }
-  function review(panel,{entries,notes},status,accept,preview){
+  function review(panel,{entries,notes,period},status,accept,preview){
     const available=entries.filter(x=>!x.duplicate);
     status.textContent="Za pregled "+available.length+" · preskočeno zbog podudaranja "+(entries.length-available.length)+".";
     let view='<details><summary>Što je pročitano ('+notes.length+')</summary><ul>'+notes.map(n=>'<li>'+e(n.slot)+' · '+e(n.file)+' — '+e(n.msg)+'</li>').join("")+'</ul></details>';
     if(available.length){
       view+='<p class="tekst">Provjerite odabrane retke. Uvoz ne potvrđuje uvjete ni bodove. Provjerite i neoznačene retke, posebno razlike među izvorima. Za radove provjerite razdoblje, ranije bodovanje, autore, status objave i vrstu rada. Sažeci, neobjavljena izlaganja i ocjenski radovi ostaju u izvornom ispisu.</p>';
+      if(period){
+        view+='<section class="stupac g8"><h3>Razdoblje iz odluka</h3>'+
+          '<p class="sitno">Znanstveno zvanje · '+e(Z.motor.hrDatum(period.a.iso))+' · '+e(period.a.file)+'<br>'+
+          'Radno mjesto · '+e(Z.motor.hrDatum(period.b.iso))+' · '+e(period.b.file)+'</p>'+
+          '<label class="analiza-red"><input id="analiza-odluke" type="checkbox"><span>Potvrđujem obje odluke i primjenjujem datume na izračun'+
+          '<small>Provjerite jesu li datumi sjednica ujedno datumi izbora. Za drukčije datume prije uvoza otvorite Putove i Radove.</small></span></label></section>';
+      }
       for(const [type,title] of Object.entries(labels)){
         const items=available.filter(x=>x.type===type);
         if(!items.length)continue;
         view+='<details open><summary>'+title+' ('+items.length+')</summary><div class="gumbi">'+
           '<button type="button" class="gumb mali" data-mark="yes">Odaberi sve</button><button type="button" class="gumb mali" data-mark="no">Poništi odabir</button></div>'+
           items.map(item=>'<label class="analiza-red" data-vrsta="'+e(type)+'"><input type="checkbox" value="'+available.indexOf(item)+'" '+(item.check===false?'':'checked')+'><span>'+
-            e(description(type,item.row).filter(Boolean).join(" · "))+'<small>'+e([type==="rad"||type==="ostalo"?"":item.file.naziv,item.note].filter(Boolean).join(" · "))+'</small></span></label>'+presentation(item)).join("")+'</details>';
+            e(description(type,item.row).filter(Boolean).join(" · "))+'<small>'+e([type==="rad"||type==="ostalo"?"":item.file.naziv,item.note].filter(Boolean).join(" · "))+'</small></span></label>'+(item.choices?'<div data-procjena="'+available.indexOf(item)+'">'+presentation(item)+'</div>':presentation(item))).join("")+'</details>';
       }
       view+='<div class="analiza-sazetak" id="analiza-sazetak" aria-live="polite"></div><div class="gumbi"><button type="button" class="gumb" id="analiza-potvrdi"></button></div><p role="status" id="analiza-poruka"></p>';
     }
@@ -176,12 +192,23 @@
     panel.innerHTML=view;
     if(!available.length)return;
     const commit=panel.querySelector("#analiza-potvrdi");
-    const selection=()=>[...panel.querySelectorAll("input:checked")].map(el=>available[+el.value]);
+    const dates=panel.querySelector("#analiza-odluke");
+    const selection=()=>[...panel.querySelectorAll("[data-vrsta] input:checked")].map(el=>available[+el.value]);
+    const procedure=()=>dates?.checked?period.postupak:null;
+    let previous=false;
     function update(){
+      if(dates&&dates.checked!==previous){
+        previous=dates.checked;
+        panel.querySelectorAll("[data-procjena]").forEach(el=>{
+          const item=available[+el.dataset.procjena];
+          Object.assign(item,item.choices[Number(previous)]);
+          el.innerHTML=presentation(item);
+        });
+      }
       const items=selection(),n=items.length;
       commit.disabled=!n;commit.textContent="Uvezi odabrano ("+n+")";
       const summary=panel.querySelector("#analiza-sazetak");
-      if(summary)summary.textContent=preview(items);
+      if(summary)summary.textContent=preview(items,procedure());
     }
     panel.onchange=update;
     panel.onclick=event=>{
@@ -191,10 +218,11 @@
         update();
       }
     };
-    commit.onclick=()=>{try{accept(selection());}catch(err){panel.querySelector("#analiza-poruka").textContent=err.message;}};
+    commit.onclick=()=>{try{accept(selection(),procedure());}catch(err){panel.querySelector("#analiza-poruka").textContent=err.message;}};
     update();
   }
-  function insert(p,items,mode){
+  function insert(p,items,mode,procedure){
+    if(procedure)p.postupak=P.kopija(procedure);
     let n=1;
     for(const r of p.radovi){const m=/^N(\d+)$/.exec(r.oznaka);if(m)n=Math.max(n,+m[1]+1);}
     for(const {type,row,file,essay,score,proof} of items){
@@ -257,21 +285,21 @@
       try{
         const data=await analyse(p,status,mode);
         if(!data||mode.stop||!panel.isConnected)return;
-        review(panel,data,status,items=>{
+        review(panel,data,status,(items,procedure)=>{
           if(!P.jednako(p,api.get()))throw Error("Predmet je izmijenjen. Ponovite pregled.");
-          const saved=api.apply(insert(P.kopija(p),items,mode));
+          const saved=api.apply(insert(P.kopija(p),items,mode,procedure));
           const msg=document.querySelector("#analiza-rezultat");
           msg.textContent="Uvezeno u nacrt · "+Object.entries(labels).map(([k,t])=>[t,items.filter(i=>i.type===k).length]).filter(x=>x[1]).map(x=>x.join(" ")).join(" · ")+
             ". Provjerite podatke u Radovima i tablicama izvješća."+(saved?"":" Izmjene vrijede samo u ovoj kartici. Preuzmite kopiju.");
           msg.scrollIntoView({block:"center"});
-        },items=>{
+        },(items,procedure)=>{
           if(!mode.score||!items.some(i=>i.type==="rad"))return "";
-          const next=insert(P.kopija(p),items,mode),v=api.preview(next);
+          const next=insert(P.kopija(p),items,mode,procedure),v=api.preview(next);
           if(!v)return "Nema otvorenog puta za izračun.";
           const proposed=items.filter(i=>i.score?.patch).length;
           return "Prijedlozi bodovanja "+proposed+" · radni zbroj predmeta "+Z.motor.broj(v.bodovi.radno.ukupno)+
-            ". "+(!p.postupak.datum_posljednjeg_izbora?"Nema datuma prethodnog izbora. Zbroj pokriva cijelu evidenciju. ":"")+
-            "Novi prijedlozi čekaju provjeru. Potvrdite autorstvo, recenziju, kvartil i razdoblje.";
+            ". "+(!next.postupak.datum_posljednjeg_izbora?"Nema datuma prethodnog izbora. Zbroj pokriva cijelu evidenciju. ":"")+
+            "Novi prijedlozi čekaju provjeru. Provjerite pripadnost polju, autorstvo, recenziju, kvartil i razdoblje. Indeksiranje samo po sebi ne dokazuje doprinos ekonomiji.";
         });
         controls.forEach(c=>c.onchange=()=>{panel.replaceChildren();status.textContent="Postavke su izmijenjene. Ponovite pregled.";});
       }catch(err){status.textContent="Pregled nije dovršen. Provjerite isprave i pokušajte ponovno.";}

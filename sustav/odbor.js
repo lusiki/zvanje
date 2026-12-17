@@ -273,7 +273,10 @@
         if (s.stanje === "nije_primjenjivo" && !files.length) return;
         write(note("Dopuna " + clean(s.id) + ". " + clean(s.naziv) + " (" + state(s.stanje) + ")",
           s.stanje === "otvoreno" || s.stanje === "za_potvrdu"));
-        if (files.length) write(note(files.join(" / ")));
+        if (expanded && String(s.id)==="16" && files.length>4) {
+          write(paragraph([txt("Priložene datoteke ("+files.length+") · ",{size:21,italics:true}),
+            link("prilog_15","Cjelovit popis u prilogu 15.")],{spacing:{before:100,after:100,line:260}}));
+        } else if (files.length) write(note(files.join(" / ")));
       });
     }
     function criteria(arr,title) {
@@ -798,11 +801,11 @@
     }
     write(line("PRIJEDLOG STRUČNOG POVJERENSTVA",{alignment:D.AlignmentType.CENTER, keepNext:true},{bold:true}));
     body(c.zakljucak || draft.zakljucak,"Povjerenstvo unosi svoj prijedlog nakon pregleda isprava i provjere svih kriterija.");
-    write(line(join([pr.mjesto,c.datumMisljenja || missing("Datum mišljenja")],", "),{keepNext:true}));
-    for (let i=0;i<3;i++) {
-      write(line(roles[i],{keepNext:true,spacing:{before:180,after:890,line:255}},{size:22}),
+    write(line(join([pr.mjesto,c.datumMisljenja || missing("Datum mišljenja")],", "),{keepNext:true,keepLines:true}));
+    for (let i=0;i<members.length;i++) {
+      write(line(roles[i],{keepNext:true,spacing:{before:130,after:620,line:255}},{size:22}),
         line("________________________________",{keepNext:true,spacing:{before:0,after:0,line:250}}),
-        line(members[i],{keepLines:true,spacing:{before:0,after:60,line:250}},{size:22}));
+        line(members[i],{keepNext:i<members.length-1,keepLines:true,spacing:{before:0,after:60,line:250}},{size:22}));
     }
     heading(1,"PRILOZI",true,"prilozi");
     function annex(n, title, back) {
@@ -1129,9 +1132,9 @@
       body(analysis.zakljucak);
     }
     body(c.zakljucak,"Navesti primijenjene kriterije, obrazloženje i prijedlog povjerenstva.");
-    out.push(line(join([pr.mjesto,c.datumMisljenja || c.mjesec || missing("Datum mišljenja")],", "),{keepNext:true}));
+    out.push(line(join([pr.mjesto,c.datumMisljenja || c.mjesec || missing("Datum mišljenja")],", "),{keepNext:true,keepLines:true}));
     members.forEach((m,i)=>out.push(line(roles[i],{keepNext:true,spacing:{before:130,after:620}}),
-      line("________________________________",{keepNext:true}),line(m)));
+      line("________________________________",{keepNext:true}),line(m,{keepNext:i<members.length-1,keepLines:true})));
     title(1,"PRILOZI I RADNI LIST ZA DOPUNE",true);
     out.push(note("Nazivi služe za povezivanje s izvornicima u spisu. Stanje isprave unosi korisnik. Radni list provjeriti i ukloniti prije potpisa."));
     if (items.length) out.push(table([820,3050,1600,3546],[["Br.","Dopuna","Stanje","Podaci i isprave"],

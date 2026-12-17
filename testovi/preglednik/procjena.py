@@ -55,6 +55,8 @@ Potvrdu da je Primjer Test, predavač, sudjelovao u izvođenju nastave u trajanj
 u akademskoj godini 2020./2021. (ukupno 36 radnih sati)
 • Analiza podataka, ukupno: 12 radnih sati
 • Analiza podataka, ukupno: 24 radnih sati""")
+    attach(6, "odluka-zvanje.txt", "Odbor na sjednici 8. veljače 2020. donosi odluku. Primjer Test izabire se u znanstveno zvanje znanstvenog suradnika.")
+    attach(4, "odluka-mjesto.txt", "Vijeće na sjednici 20. 12. 2021. donosi odluku. Primjer Test izabire se na radno mjesto docenta.")
     page.locator("#analiza-bodovi").uncheck()
     page.locator("#analiza-start").click()
     expect(page.locator("#analiza-potvrdi")).to_be_visible()
@@ -63,12 +65,24 @@ u akademskoj godini 2020./2021. (ukupno 36 radnih sati)
     expect(page.locator("#analiza-potvrdi")).to_have_count(0)
     page.locator("#analiza-start").click()
     expect(page.locator("#analiza-sazetak")).to_contain_text("Prijedlozi bodovanja 1")
+    dates = page.locator("#analiza-odluke")
+    expect(dates).not_to_be_checked()
+    expect(page.locator("#analiza-sazetak")).to_contain_text("Nema datuma")
+    dates.check()
+    expect(page.locator("#analiza-sazetak")).not_to_contain_text("Nema datuma")
+    expect(page.locator("#analiza-izbor")).not_to_contain_text("Upišite datum ranijeg izbora")
+    dates.uncheck()
+    expect(page.locator("#analiza-izbor")).to_contain_text("Upišite datum ranijeg izbora")
+    dates.check()
     expect(page.locator("#analiza-izbor")).to_contain_text("a1 Q2")
     expect(page.locator("#analiza-izbor")).to_contain_text("razlike među gradovima")
     assert page.locator("#analiza").evaluate("el=>el.scrollWidth <= el.clientWidth + 2")
     page.locator("#analiza-potvrdi").click()
     expect(page.locator("#analiza-rezultat")).to_contain_text("Uvezeno u nacrt")
     case = json.loads(download(page, "preuzmi-kopiju"))["predmet"]
+    assert case["postupak"]["datum_znanstvenog_izbora"] == "2020-02-08"
+    assert case["postupak"]["datum_posljednjeg_izbora"] == "2021-12-20"
+    assert len(case["postupak"]["prethodni_izbori"]) == 2
     a, b = case["radovi"]
     assert [r["radni_sati"] for r in case["opci_uvjeti"]["nastava"]["redovi"]] == [12, 24]
     assert a["ubrojen"] and a["kvartil"] == "Q2" and a["stanje"] == "za_potvrdu"

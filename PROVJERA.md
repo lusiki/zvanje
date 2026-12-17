@@ -1,6 +1,8 @@
-# Check of 2 December 2026
+# Checks through 17 December 2026
 
-## Build 2.9 · OCR, estimated scores and draft assessments
+## Build 2.9.1 · OCR, estimated scores and draft assessments
+
+The mobile browser test checks optional confirmation of two election dates from decisions, toggles the scoring period and checks both dates in the exported case.
 
 Synthetic browser tests exercise actual image and mixed-PDF recognition, worker restart, category proposals, a conflicting publication year, a matching abstract, Word generation and phone-width layout. Rule tests cover bibliographic matching and extraction from signed course tables and survey layouts. OCR can misread names, dates, marks and decimal points. A provisional estimate is not a verified award.
 

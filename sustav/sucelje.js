@@ -520,7 +520,7 @@
   var NAZIV_RAZDOBLJA = { nakon: "nakon posljednjeg izbora", prije: "do posljednjeg izbora", nejasno: "godina izbora, čeka datum", poslije_presjeka: "nakon pokretanja postupka" };
   var OPCIJE_OBJAVE = [["objavljen", "Objavljen"], ["prihvacen", "Prihvaćen za objavu"], ["u_postupku", "U postupku, nije prihvaćen"]];
   var OPCIJE_VRSTE = [["clanak", "Članak"], ["poglavlje", "Poglavlje u knjizi"], ["knjiga", "Knjiga"], ["radni_rad", "Radna inačica"]];
-  function razvrstavanje(r) { return (r.skupina || "") + "|" + (r.skupina === "a1" ? (r.kvartil || "Q4") : ""); }
+  function razvrstavanje(r) { return (r.skupina || "") + "|" + (r.skupina === "a1" ? (r.kvartil || (r.kvartil_procjena ? "" : "Q4")) : ""); }
   function mjera(naziv, potrebnoTekst, vrijednostTekst, udio, tiho) {
     var sirina = Math.max(0, Math.min(1, udio || 0)) * 100;
     return '<div class="mjera"><div class="gore"><span class="oznaka">' + e(naziv) + '</span><span class="sitno">' + e(potrebnoTekst) + '</span></div><span class="veliko' + (tiho ? " tiho" : "") + '">' + e(vrijednostTekst) + '</span><div class="traka" aria-hidden="true"><i style="width:' + sirina.toFixed(1) + '%"></i><u style="left:66.6%"></u></div></div>';
@@ -568,7 +568,7 @@
       Z.list.details(r) +
       (sv.potreban || r.svezak_kljuc ? '<div style="display:flex;flex-wrap:wrap;gap:16px 40px;align-items:flex-end"><div style="flex:1 1 220px;min-width:0;display:flex;flex-direction:column">' + polje("ISBN ili oznaka sveska", "svezak_kljuc") + '</div><p class="tekst" style="flex:3 1 280px;min-width:0;margin:0">' + (sv.kljuc ? (sv.temelj === "oznaka" ? "Svezak se prepoznaje po upisanoj oznaci." : "Svezak se prepoznaje po publikaciji i izdanju. Dva rada s istom publikacijom i izdanjem smatraju se radovima iz istog sveska.") + " Iz istog sveska priznaje se jedan rad." : "Za poglavlje i rad u zborniku obvezno je upisati publikaciju i izdanje, ili ISBN. Dotad se rad ne boduje.") + "</p></div>" : "") +
       '<div class="cetiri">' + odabir("Status objave", "status_objave", r.status_objave || "objavljen", OPCIJE_OBJAVE) + polje("Godina", "godina", "number", 'min="1950" max="2100" step="1"') + polje("Datum objave", "datum_objave", "date") + polje("Datum prihvata", "datum_prihvata", "date") + "</div>" + napomenaPolja("rad:" + r.oznaka + ":status_objave") +
-      '<div class="cetiri">' + odabir("Recenziran", "recenziran", r.recenziran === false ? "ne" : "da", [["da", "Da"], ["ne", "Ne, ne boduje se"]]) + odabir("Bodovan u ranijem izboru", "ranije_bodovan", r.ranije_bodovan === true ? "da" : (r.ranije_bodovan === false ? "ne" : "nepoznato"), [["nepoznato", "Nije utvrđeno"], ["ne", "Nije bodovan"], ["da", "Bodovan, ne boduje se ponovno"]]) + polje("Javna poveznica", "url") + polje("Zašto nije u zbroju", "razlog_iskljucenja") + "</div>" +
+      '<div class="cetiri">' + odabir("Recenziran", "recenziran", r.recenziran == null ? "nepoznato" : r.recenziran === false ? "ne" : "da", [["nepoznato","Nije utvrđeno"],["da", "Da"], ["ne", "Ne, ne boduje se"]]) + odabir("Bodovan u ranijem izboru", "ranije_bodovan", r.ranije_bodovan === true ? "da" : (r.ranije_bodovan === false ? "ne" : "nepoznato"), [["nepoznato", "Nije utvrđeno"], ["ne", "Nije bodovan"], ["da", "Bodovan, ne boduje se ponovno"]]) + polje("Javna poveznica", "url") + polje("Zašto nije u zbroju", "razlog_iskljucenja") + "</div>" +
       '<div class="kvacice">' + kvacica("Samostalni rad", "samostalni") + napomenaPolja("rad:" + r.oznaka + ":samostalni") + napomenaPolja("rad:" + r.oznaka + ":vrsta") + kvacica("Glavni autor", "glavni_autor") + kvacica("Autorstvo dokumentirano", "autorstvo_dokumentirano") + kvacica("Na hrvatskom jeziku", "hrvatski") + kvacica("Časopis u WoSCC-u ili Scopusu", "wos_scopus") + kvacica("Urednička uloga pri objavi", "urednik") + kvacica("Zbornik radova", "zbornik") + "</div>" +
       '<div class="dva">' + polje("Ograniči tražene bodove (neobvezno)", "bodovni_limit", "number", 'min="0" step="0.01"') + polje("Obrazloženje ograničenja", "bodovni_limit_razlog") + "</div>" +
       '<div class="stupac g12"><h3>Dokazi</h3>' + (dok || '<span class="tekst">Uz ovaj rad nema posebno navedenih dokaza.</span>') + '<div class="gumbi">' + ucitajGumb("rad", r.oznaka, "Učitaj rad ili potvrdu") + '<button type="button" class="gumb mali" data-a="dodaj-dokaz" data-o="' + e(r.oznaka) + '">Dodaj poveznicu</button>' + (r.dodan_u_aplikaciji ? '<button type="button" class="gumb mali" data-a="ukloni-rad" data-o="' + e(r.oznaka) + '">Ukloni ovaj rad</button>' : "") + "</div>" + napomenaPriloga("rad", r.oznaka) + '<div id="rl-rad" aria-live="polite"></div></div></section>';
@@ -613,7 +613,7 @@
       (info.provjere || []).forEach(function (x) { biljeske.push(e(x.tekst)); });
       return '<tr class="' + (info.ulazi && !info.iskljuceno ? "" : "izvan") + '"><td><label class="kvacica" style="min-height:0;gap:8px"><input type="checkbox" data-a="ubroji-rad" data-o="' + e(r.oznaka) + '"' + (r.ubrojen ? " checked" : "") + (smije ? "" : " disabled") + ' aria-label="Ubroji ' + e(r.oznaka) + '"><span class="oz">' + e(r.oznaka) + "</span></label></td>" +
         "<td>" + naslovRada(r) + '<span class="sitno" style="display:block">' + e(M.izdanjeRada(r) || r.casopis || "") + " · " + (+r.broj_autora === 1 ? "samostalni rad" : (r.broj_autora || 1) + " autora") + (r.hrvatski ? " · hrvatski" : "") + (r.urednik ? " · urednička uloga" : "") + "</span>" + dokazi(r.dokazi) + "</td>" +
-        "<td>" + izbornik("skupina-rada", razvrstavanje(r), OPCIJE_SKUPINE, 'data-o="' + e(r.oznaka) + '" aria-label="Skupina rada ' + e(r.oznaka) + '"') + "</td>" +
+        "<td>" + izbornik("skupina-rada", razvrstavanje(r), r.kvartil_procjena&&!r.kvartil ? [["a1|","a1 · provjeriti kvartil"]].concat(OPCIJE_SKUPINE) : OPCIJE_SKUPINE, 'data-o="' + e(r.oznaka) + '" aria-label="Skupina rada ' + e(r.oznaka) + '"') + "</td>" +
         '<td class="desno">' + bodovi + "</td>" +
         "<td>" + (r.skupina ? '<span class="stanje">' + znak(r.stanje, 12, false) + izbornik("stanje-rada", r.stanje, OPCIJE_STANJA, 'data-o="' + e(r.oznaka) + '" aria-label="Stanje razvrstavanja ' + e(r.oznaka) + '"') + "</span>" : '<span class="sitno">bez skupine</span>') + "</td>" +
         '<td><span class="stanje" style="align-items:flex-start"><span style="margin-top:5px;display:inline-flex">' + znak(najteze) + '</span><span class="stupac g6"><span>' + biljeske.join(" ") + " " + (r.dopune || []).map(dopunaTag).join(" ") + '</span><button type="button" class="gumb mali" style="align-self:flex-start" data-a="uredi-rad" data-o="' + e(r.oznaka) + '" aria-label="Uredi podatke rada ' + e(r.oznaka) + '">Uredi</button></span></span></td></tr>';
@@ -1374,7 +1374,7 @@
     else if (a === "skupina-rada") {
       r = rad(d.o); if (!r) return; v = el.value.split("|");
       var prije = razvrstavanje(r), bezSkupine = !r.skupina;
-      r.skupina = v[0] || null; r.kvartil = v[1] || null;
+      r.skupina = v[0] || null; r.kvartil = v[1] || null; delete r.kvartil_procjena;
       if (!r.skupina) r.ubrojen = false;
       /* Rad dodan u aplikaciji: prvo razvrstavanje odmah ga ubraja kao tvrdnju koja čeka potvrdu, da se bodovi vide bez dodatnih koraka. */
       else if (r.dodan_u_aplikaciji && bezSkupine && r.stanje === "otvoreno") { r.ubrojen = true; r.stanje = "za_potvrdu"; }
@@ -1412,7 +1412,7 @@
       }
       else if (d.k === "godina") { br = procitajBroj(el.value, "Godina", true, 1950, 2100); if (!zabiljezi(gk, br)) { nacrtajUskoro(); return; } r.godina = br.vrijednost; }
       else if (d.k === "datum_objave" || d.k === "datum_prihvata") { if (el.value && !M.jeDatum(el.value)) { pogled.greske[gk] = "Datum nije ispravan."; nacrtajUskoro(); return; } delete pogled.greske[gk]; r[d.k] = el.value || null; }
-      else if (d.k === "recenziran") { r.recenziran = el.value !== "ne"; if (!r.recenziran) r.ubrojen = false; }
+      else if (d.k === "recenziran") { r.recenziran = el.value === "nepoznato" ? null : el.value === "da"; if (r.recenziran===false) r.ubrojen = false; }
       else if (d.k === "ranije_bodovan") { r.ranije_bodovan = el.value === "da" ? true : (el.value === "ne" ? false : null); if (r.ranije_bodovan === true) r.ubrojen = false; }
       else if (d.k === "status_objave") {
         var stariStatus = r.status_objave || "objavljen";
@@ -1836,7 +1836,7 @@
   window.addEventListener("hashchange", function () { var d = primijeniAdresu(); crtaj(false, true); nakonAdrese(d); });
   var dobrodoslica = !pohrana.redni && !predmet.vlastiti && !nesacuvano;
   if (dobrodoslica) { predmet = prazanPredmet(); P.dopuniIdentitete(predmet); }
-  Z.analiza.bind({get:()=>predmet,apply:next=>{
+  Z.analiza.bind({get:()=>predmet,preview:p=>M.ocijeniPredmet(p,pravilaZa(p),danas).odabrani,apply:next=>{
     const issues=provjeri(next);
     if(!issues.length) issues.push(...probniPrikaz(next));
     if(issues.length) throw Error(issues[0]);

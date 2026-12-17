@@ -365,3 +365,13 @@ label.gumb:focus-within { outline: 2px solid var(--plava); outline-offset: 2px; 
 .analiza-red input { width: 18px; height: 18px; flex: none; margin-top: .2rem }
 .analiza-red span { min-width: 0 }
 .analiza-red small { display: block; white-space: pre-line; margin-top: .25rem }
+
+.analiza-izbori { display:flex; flex-wrap:wrap; gap:.7rem 1.2rem; background:#edf4f0; border-radius:8px; padding:14px; color:#183e33 }
+.analiza-izbori label { display:flex; gap:.5rem; align-items:center; cursor:pointer }
+.analiza-izbori input { width:18px; height:18px; accent-color:#166149 }
+.analiza-opis { margin:0 0 .7rem 1.9rem; font-size:.92rem; line-height:1.55; padding:.7rem 1rem; background:#f6f7f4; color:#34443c }
+.analiza-opis details { margin-top:.4rem }
+.analiza-oznaka { display:inline-block; margin-right:6px; color:#15563e }
+.analiza-sazetak:not(:empty) { background:#e9f2ee; color:#143f31; padding:14px 16px; border-left:3px solid #337858; line-height:1.5 }
+#analiza-stop[hidden] { display:none }
+@media(max-width:600px){ .analiza-opis { margin-left:0 } }

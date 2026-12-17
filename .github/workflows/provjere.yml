@@ -37,3 +37,5 @@ jobs:
       - run: python3 testovi/preglednik/isprave.py
       - run: python3 testovi/preglednik/predaja.py
       - run: python3 testovi/preglednik/unos.py
+      - run: python3 testovi/preglednik/ocr.py
+      - run: python3 testovi/preglednik/procjena.py

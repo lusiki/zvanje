@@ -2,16 +2,16 @@
 
 A browser app that checks a promotion case at a Croatian university against the Act on Higher Education and Scientific Activity (NN 119/22 and 110/26) and the National University, Scientific and Artistic Criteria (NN 42/26), and drafts the report of the expert committee as a Word file.
 
-**Build 2.8 · 16 December 2026.** The app produces editable drafts. Automated checks cover scientific and teaching posts in Economics (5.01). Other fields can use the manual Word draft and evidence archive. A committee still needs to verify the evidence and conclusions.
+**Build 2.9 · 17 December 2026.** The app produces editable drafts. Automated checks cover scientific and teaching posts in Economics (5.01). Other fields can use the manual Word draft and evidence archive. A committee still needs to verify the evidence and conclusions.
 
 ## From documents to a reviewed draft
 
-1. Start a case and enter the name as printed on the evidence. Open **Izvješće → Isprave i dopune**. Choose a slot, then upload one or more files. Use separate documents for individual certificates and a standalone CroRIS publication printout.
-2. Select **Pregledaj sve isprave**. Review the file log and suggestions. Clear or select individual rows, then choose **Uvezi odabrano**. The app reads locally and does not send files to an extraction service.
-3. Check each paper under **Radovi**. CroRIS supplies bibliographic records. A matching title or DOI can show additional information from library records in slot 8. The app leaves scoring, previous evaluations, publication dates, authorship, quartiles and personal contributions for review. Accepted work requires the final manuscript and acceptance evidence. Initial working labels are local identifiers.
-4. Supported certificate layouts include citation tables in slot 8, itemized course hours with matching subtotals in 11, and semester ratings in 12. MODS XML (one record up to 1 MB) requires a named author, matching advisor, role, institution and defense date. A response percentage is never a response count. Working hours stay separate from teaching norms.
-5. The reader processes the first 12 PDF pages and up to 80,000 text characters per file for PDF, TXT and DOCX. Split large bundles and review scans manually. Different layouts may need manual transcription. Keep the originals and verify conflicts and duplicate suggestions. Uploading or importing never marks an item as formally submitted.
-
+1. Start a case and enter the name as printed on the evidence. Open **Izvješće → Isprave i dopune**. Choose a slot, then upload one or more files. Include a standalone CroRIS publication list, supporting library records in 8, teaching certificates in 11, surveys in 12 and paper PDFs in 16.
+2. Select **Pregledaj sve isprave**. You can independently enable OCR, preliminary scoring and text drafting. Review the file log, suggestions and score preview. Select or clear rows before choosing **Uvezi odabrano**. Uncertain readings and discrepancies may be left unchecked.
+3. **OCR** runs locally in the browser in Croatian and English. First use on Pages downloads [the recognition engine and models](sustav/ocr/README.md) from the app's origin (about 9 MB) and the bundled PDF reader as needed. A downloaded copy also runs offline. The reader needs WebAssembly SIMD, workers and DecompressionStream. The automatic review reads up to 12 pages per PDF, up to 24 for teaching and surveys with OCR, and the first three pages of scanned papers. The individual OCR button reads up to 24 pages. Split larger files and proofread names, decimal marks and dates. The text limit is 80,000 characters, with a separate 1 MB limit for MODS XML.
+4. **Preliminary scoring** covers supported Economics routes. The reader matches records by bibliographic identifiers and metadata. It proposes a category only where sufficient evidence is present. For an indexed work without an applicable quartile the preview displays a lower estimate and leaves the quartile unset. Confirm dates, classification, field relevance, authorship, peer review and earlier credits. Without the prior election date the total spans the entire selected bibliography. A historical case predating the rules needs a separate review.
+5. **Draft assessments** use local rules and short passages from matching abstracts. Source-language extracts, thematic interpretation and proposed scoring reasons stay identifiable. With no reliable abstract the draft states its limitations. The app does not infer a coauthor’s individual contribution or issue a committee decision. Review and edit the per-paper text under **Radovi**. User-written opinions take precedence over generated summary paragraphs.
+6. Supported layouts include citation certificates, itemized course hours, semester evaluations and single-record MODS XML for thesis supervision. Working hours stay separate from teaching norms. Response rates stay separate from counts. Uploading or importing never marks an item as formally submitted. Check duplicates and keep the original files.
 
 ## Try it
 
@@ -163,7 +163,7 @@ Zvanje je aplikacija u pregledniku koja predmet izbora na znanstveno-nastavno ra
 
 ## Rights
 
-Build 2.8 of 16 December 2026.
+Build 2.9 of 17 December 2026.
 
 All rights reserved. The code is published for testing and no licence for reuse is granted at this stage.
 

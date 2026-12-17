@@ -126,7 +126,7 @@
   function render(p,free) {
     const all=rows(p),s=all.find(r=>r.id===id),c=p.odbor||{},count=all.reduce((a,r)=>a+r.dokazi.length,0);
     return '<section class="stupac g16" id="radni-list"><div class="stupac g8"><h2>Isprave i dopune</h2>'+
-      '<p class="tekst16">Odaberite stavku i učitajte isprave. Iz PDF-a, DOCX-a ili TXT-a možete prenijeti provjereni tekst u nacrt. Fotografije i skenove bez teksta priložite uz vlastiti opis. Najviše 25 MB po datoteci.</p>'+
+      '<p class="tekst16">Odaberite stavku i učitajte isprave. Iz PDF-a, DOCX-a ili TXT-a možete prenijeti provjereni tekst u nacrt. Za slike i skenirane stranice odaberite OCR pa provjerite prijepis. Najviše 25 MB po datoteci.</p>'+
       '<p class="sitno">Isprave ostaju u pregledniku. Ovdje priloženo datoteka '+count+' · '+all.filter(r=>r.stanje==="dokumentirano").length+' dokumentiranih stavki</p></div>'+
       Z.analiza.render(count)+
       '<div class="dva"><label class="polje">Stavka izvješća<select id="rl-odabir">'+options(Object.fromEntries(all.map(r=>[r.id,r.id+". "+r.naziv+" · "+statuses[r.stanje]+(r.dokazi.length?" ("+r.dokazi.length+")":"")])),id)+'</select></label>'+
@@ -185,16 +185,18 @@
     }catch(err){box.textContent="Prijepis nije dostupan. "+(err.message||"Unesite sažetak ručno.");}
     finally{btn.disabled=false;}
   }
-  async function transcript(d) {
+  async function transcript(d,options) {
     const z=await D.dohvati(d.prilog);
     if(!z || (d.sha256 && await Z.citanje.sha(z.podaci)!==d.sha256)) throw Error("Ponovno priložite izvorni dokument.");
-    const text=await Z.citanje.extract(new Blob([z.podaci]),z.naziv);
+    const text=options?await Z.ocr.read(new Blob([z.podaci],{type:d.vrsta}),z.naziv,options):await Z.citanje.extract(new Blob([z.podaci]),z.naziv);
     if(!text) throw Error("Nema čitljivog teksta. Upišite opis ručno.");
     return text;
   }
   function readButton(d,cilj){
-    if(cilj!=="odbor"||!/\.(pdf|docx|txt)$/i.test(d.naziv)) return "";
-    return '<button type="button" class="gumb mali" data-citaj="'+e(d.prilog)+'">Pročitaj tekst</button>';
+    if(cilj!=="odbor") return "";
+    if(/\.(png|jpe?g|bmp|webp)$/i.test(d.naziv))return '<button type="button" class="gumb mali" data-citaj="'+e(d.prilog)+'" data-ocr="da">Pročitaj sliku (OCR)</button>';
+    if(!/\.(pdf|docx|txt)$/i.test(d.naziv)) return "";
+    return '<button type="button" class="gumb mali" data-citaj="'+e(d.prilog)+'">Pročitaj tekst</button>'+(/\.pdf$/i.test(d.naziv)?'<button type="button" class="gumb mali" data-citaj="'+e(d.prilog)+'" data-ocr="da">Čitaj i skenove (OCR)</button>':"");
   }
   async function preview(btn){
     const box=document.getElementById("rl-prijepis"),p=api.get(),k=id,s=target(p,k),d=s.dokazi.find(f=>f.prilog===btn.dataset.citaj);
@@ -202,7 +204,7 @@
     box.textContent="Čitam ispravu u pregledniku…";
     btn.disabled=true;
     try{
-      const text=await transcript(d);
+      const text=await transcript(d,btn.dataset.ocr?{maxPages:24,progress:s=>{box.textContent=s;}}:null);
       if(!box.isConnected || api.get()!==p || k!==id) return;
       const dest={...(p.odbor?.opsirno?{razrada:"Obrazloženje stavke"}:{}),biljeska:"Bilješka za radni list",...prose,...(api.free()?manual:{})};
       const def=({5:"doktorat",8:"citati",11:"nastava",12:"ankete",16:"zivotopis"})[k]||"biljeska";
@@ -211,7 +213,7 @@
         const m=text.match(new RegExp("\\b"+field+"\\s*[:.]?\\s*([0-9][0-9./–-]{2,65})","i"));
         if(m&&["1","2"].includes(k)) marks[field+(k==="1"?"Zahtjeva":"Senata")]=m[1];
       }
-      box.innerHTML='<p class="tekst">Provjerite i skratite prijepis prije dodavanja. PDF se čita do 12. stranice. Prikaz je ograničen na 80 000 znakova.</p>'+
+      box.innerHTML='<p class="tekst">Provjerite i skratite prijepis prije dodavanja. PDF se čita do '+(btn.dataset.ocr?24:12)+'. stranice. Prikaz je ograničen na 80 000 znakova.</p>'+
         '<label class="polje">Prijepis<textarea id="rl-izvadak" rows="6"></textarea></label><div class="gumbi"><label class="polje">Dodaj u<select id="rl-cilj">'+options(dest,def)+'</select></label>'+
         '<button class="gumb" type="button" id="rl-prihvati">Dodaj tekst</button><button type="button" class="gumb" id="rl-zatvori">Zatvori</button></div>'+
         (Object.keys(marks).length?'<button class="gumb" type="button" id="rl-oznake">Popuni prazna polja · '+e(Object.values(marks).join(" · "))+'</button>':'')+

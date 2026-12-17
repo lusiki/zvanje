@@ -58,7 +58,7 @@
   /* Oznaka koda mijenja se pri svakoj izmjeni aplikacije. Zajedno s oznakom pravila ispisuje se na zaslonu,
      u izvješću, u sigurnosnoj kopiji i u zapisu u pohrani, da se uz svaki rezultat zna čime je izrađen.
      Revizija predmeta govori samo o podacima i ne mijenja se kad se promijeni kod. */
-  M.INACICA = { oznaka: "2.8", datum: "2026-12-16", opis: "prijedlozi iz isprava i opširno izvješće" };
+  M.INACICA = { oznaka: "2.9", datum: "2026-12-17", opis: "OCR, radno bodovanje i obrazloženja iz isprava" };
   M.gradnja = function (pravila) {
     var pr = pravila || {};
     var g = { aplikacija: M.INACICA.oznaka, aplikacija_datum: M.INACICA.datum, pravila: pr.oznaka || null, pravila_inacica: pr.inacica || null, stanje_propisa: pr.stanje_propisa || null };
@@ -148,6 +148,7 @@
   };
   M.oznakaKategorije = function (rad) {
     if (!rad.skupina) return "bez";
+    if (rad.kvartil_procjena && !rad.kvartil && rad.skupina==="a1") return "a1 (donja procjena, kvartil za provjeru)";
     return rad.skupina + (rad.skupina === "a1" && rad.vrsta !== "knjiga" && rad.vrsta !== "poglavlje" ? " " + (rad.kvartil || "Q4") : "") + (rad.vrsta === "knjiga" ? ", knjiga" : rad.vrsta === "poglavlje" ? ", poglavlje" : "");
   };
 

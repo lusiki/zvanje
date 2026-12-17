@@ -1,5 +1,9 @@
 # Check of 2 December 2026
 
+## Build 2.9 · OCR, estimated scores and draft assessments
+
+Synthetic browser tests exercise actual image and mixed-PDF recognition, worker restart, category proposals, a conflicting publication year, a matching abstract, Word generation and phone-width layout. Rule tests cover bibliographic matching and extraction from signed course tables and survey layouts. OCR can misread names, dates, marks and decimal points. A provisional estimate is not a verified award.
+
 ## Build 2.8 · reviewed document import
 
 The browser test starts with an empty case and synthetic documents. It checks suggestions, duplicate handling, mismatched identities, retained evidence, unscored records and the expanded Word export. Document extraction is layout-dependent. These tests do not certify legal eligibility, validate originals or measure accuracy across institutions.

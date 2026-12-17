@@ -20,6 +20,52 @@
       return lib;
     } finally { URL.revokeObjectURL(main); }
   }
+  // PDF bez ispravne mape ToUnicode katkad vraća tisuće upravljačkih
+  // znakova umjesto slova (primjer su pojedini ispisi anketa iz ISVU-a).
+  function garbled(text) {
+    const bad=(text.match(/[\u0000-\u0008\u000b\u000e-\u001f\u007f-\u009f\ue000-\uf8ff\ufffd]/g)||[]).length;
+    return (text.match(/[ðþõ]/gi)||[]).length>5 || bad>=4 && bad>text.replace(/\s/g,"").length*0.05;
+  }
+  function needsOCR(text) {
+    return garbled(text) || (text.match(/\p{L}/gu)||[]).length<40;
+  }
+  async function hasImage(pg,ops) {
+    const images=[ops.paintImageXObject,ops.paintInlineImageXObject,ops.paintImageMaskXObject,
+      ops.paintImageXObjectRepeat,ops.paintInlineImageXObjectGroup,ops.paintImageMaskXObjectGroup];
+    return (await pg.getOperatorList()).fnArray.some(op=>images.includes(op));
+  }
+  async function readPdf(file,{maxPages=12,scan,progress=()=>{}}={}) {
+    const lib=await (reader || (reader=pdfLib().catch(err=>{reader=null;throw err;})));
+    const task=lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,useWorkerFetch:false,disableFontFace:true,useSystemFonts:true,stopAtErrors:false,verbosity:0});
+    task.onPassword=()=>task.destroy();
+    try {
+      const pdf=await task.promise, count=Math.min(pdf.numPages,24,Math.max(1,Math.floor(+maxPages)||12));
+      const pages=[];
+      let size=0;
+      for(let i=1;i<=count && size<80000;i++){
+        const pg=await pdf.getPage(i);
+        try {
+          let text="";
+          try {
+            const items=(await pg.getTextContent()).items;
+            text=items.map(r=>(r.str || "")+(r.hasEOL?"\n":" ")).join("");
+          } catch(err) { if(!scan) throw err; }
+          const invalid=garbled(text);
+          if(invalid) text="";
+          // Zadrži i kratku čitljivu stranicu ako nema slike za prepoznavanje.
+          if(scan && (!text.trim() || (needsOCR(text) && await hasImage(pg,lib.OPS)))) {
+            progress("OCR · stranica "+i+" od "+count);
+            const recognized=await scan(pg,invalid);
+            if(recognized.trim()) text=recognized;
+          } else progress("Tekst · stranica "+i+" od "+count);
+          pages.push(text);
+          size+=text.length+1;
+        } finally { pg.cleanup(); }
+      }
+      if(pdf.numPages>pages.length) progress("Pročitano "+pages.length+" od "+pdf.numPages+" stranica.");
+      return pages.join("\n").trim().slice(0,80000);
+    } finally { await task.destroy(); }
+  }
   async function extract(file,name) {
     if(/\.xml$/i.test(name)) {
       // Za provjeru strukture MODS-a potreban je cjelovit zapis, bez skraćivanja.
@@ -34,19 +80,7 @@
       return nodes(x,"p").map(p=>nodes(p,"t").map(t=>t.textContent).join("")).join("\n").trim().slice(0,80000);
     }
     if(!/\.pdf$/i.test(name)) return "";
-    const lib=await (reader || (reader=pdfLib()));
-    const task=lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,useWorkerFetch:false,disableFontFace:true,useSystemFonts:true,stopAtErrors:false,verbosity:0});
-    task.onPassword=()=>task.destroy();
-    try {
-      const pdf=await task.promise;
-      let text="";
-      for(let i=1;i<=Math.min(12,pdf.numPages) && text.length<80000;i++){
-        const pg=await pdf.getPage(i),items=(await pg.getTextContent()).items;
-        text+=items.map(r=>(r.str || "")+(r.hasEOL?"\n":" ")).join("")+"\n";
-        pg.cleanup();
-      }
-      return text.trim().slice(0,80000);
-    } finally { await task.destroy(); }
+    return readPdf(file);
   }
-  Z.citanje = { sha, extract };
+  Z.citanje = { sha, extract, readPdf, needsOCR };
 })(window.ZVANJE);

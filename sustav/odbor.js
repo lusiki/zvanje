@@ -102,11 +102,16 @@
     return r.zbornik ? "Radovi u zbornicima" : r.vrsta === "knjiga" ? "Knjige" :
       r.vrsta === "poglavlje" ? "Poglavlja u knjigama" : r.vrsta === "clanak" ? "Članci u časopisima" : "Ostale publikacije";
   }
+  function changedDraft(r){
+    const t=r.procjena;
+    return !!t&&(t.naslov!==r.naslov||t.godina!==r.godina||t.doi!==(r.doi||"")||
+      t.autori!==list(r.autori).join("; "));
+  }
   function paperNarrative(r,body,out) {
     const x = r.prikaz || {};
     if (!clean(x.opsirno)) return;
     const category = r.skupina+"|"+(r.skupina==="a1" ? r.kvartil || "Q4" : "");
-    if ((x.vrijedi_za && x.vrijedi_za!==category) || !M.uskladjenostPrikaza(r).uskladjeno) {
+    if (changedDraft(r) || (x.vrijedi_za && x.vrijedi_za!==category) || !M.uskladjenostPrikaza(r).uskladjeno) {
       out.push(note(missing("Uskladiti dodatnu analizu s izmijenjenim podacima rada."),true));
       return;
     }
@@ -141,7 +146,7 @@
   }
   function paperRows(r, info, who, name, regime) {
     const x = r.prikaz || {}, u = M.uskladjenostPrikaza(r);
-    const changed = key => M.promijenjeneZa(u.razlike,key).length > 0;
+    const changed = key => changedDraft(r) || M.promijenjeneZa(u.razlike,key).length > 0;
     const reclassified = x.vrijedi_za && x.vrijedi_za !== r.skupina + "|" + (r.skupina === "a1" ? (r.kvartil || "Q4") : "");
     const basis = ["obrazlozenje","dokaz","predmetna_kategorija"];
     function detail(key, fallback) {
@@ -217,6 +222,10 @@
     const c = subject.odbor || {}, items = list(c.stavke).filter(Boolean);
     const expanded = meta?.opsirno === true, analysis = expanded ? c.analize || {} : {};
     const supplements = list(subject.dopune).filter(Boolean);
+    const draft=c.nacrt_ocjena&&po.polje_sifra==="5.01"&&!node&&root.ZVANJE.prosudba ?
+      root.ZVANJE.prosudba.aggregate(subject,p):{};
+    const facts=items.flatMap(s=>filesOf(s)).filter(d=>d.nacrt_vrsta&&clean(d.opis));
+    const factsOf=(...types)=>facts.filter(d=>types.includes(d.nacrt_vrsta));
     const numbered = items.slice();
     for (const d of supplements) {
       if (d.broj && !items.some(s=>String(s.id)===String(d.broj)))
@@ -323,7 +332,7 @@
           v.status_na_presjek==="objavljen" ? "Objavljeno" : clean(v.status_na_presjek)],
         ["Vremenska osnova",join([...dates,reason ? "Osnova razvrstavanja – "+reason : "",v.razdoblje_napomena])],
         ["Autorstvo",join(["Glavni autor – "+yn(r.glavni_autor),"Potvrđeno autorstvo – "+yn(r.autorstvo_dokumentirano),
-          "Recenzirani rad – "+yn(r.recenziran)])],
+          "Recenzirani rad – "+(r.recenziran==null?"za provjeru":yn(r.recenziran))])],
         ["Izračun",join([Number.isFinite(raw) ? "Nakon udjela autora " + number(raw) : "",
           r.bodovni_limit!=null ? "Nakon pojedinačnog ograničenja " + number(v.bodovi) : "",reduction,
           "Priznato u razdoblju " + number(v.priznato)])]];
@@ -383,15 +392,16 @@
     if (!p.provjereno) write(note("Za ovaj postupak treba provjeriti primjenjivost pravila i sve izračune.",true));
     if (p.tumacenje) body(p.tumacenje);
     heading(1,"I. ŽIVOTOPIS " + who.toUpperCase(),true,"zivotopis");
-    body(c.zivotopis,"Unijeti životopis prema priloženim podacima.");
+    body(c.zivotopis || join(factsOf("doktorat","izbor","mjesto").map(d=>d.opis)),"Unijeti životopis prema priloženim podacima.");
+    if(!c.zivotopis && facts.length)write(note("Životopis je radni izvadak iz isprava. Dopunite podatke o zaposlenju, obrazovanju i stručnom djelovanju.",true));
     inline("4","16");
     heading(1,"2. ANALIZA I OCJENA ZNANSTVENE DJELATNOSTI",true,"znanost");
     heading(2,"2.1. Prethodni izbori u zvanja");
-    if (!previous.length) body("Nema evidentiranih prethodnih izbora.");
+    if (!previous.length) body(factsOf("izbor","mjesto").length?"U ispravama su pronađene odluke. Datume treba potvrditi za obračun razdoblja na zaslonima Putovi i Radovi.":"Nema evidentiranih prethodnih izbora.");
     previous.forEach(a=>body(join([M.hrDatum(a.datum),a.opis]," ")));
     ref(15);
     heading(2,"2.2. Doktorski rad");
-    body(c.doktorat || (ou.doktorat || {}).vrijednost,"Unijeti podatke o doktorskom radu.");
+    body(c.doktorat || (ou.doktorat || {}).vrijednost || factsOf("doktorat")[0]?.opis,"Unijeti podatke o doktorskom radu.");
     body(c.obrana);
     inline("5");
     ref(16);
@@ -421,6 +431,13 @@
     ref(4);
     heading(2,"2.4. Analiza objavljenih znanstvenih radova relevantnih za izbor",true,"radovi");
     body("Bodovanje radova temelji se na odredbama " + join([regime.bodovi_izvor,regime.udio_autora_izvor]," i "));
+    if(papers.some(r=>r.procjena)){
+      write(note("Radna procjena na temelju priloženih izvora. Prijedlozi bodovanja i opisi radova zahtijevaju stručnu provjeru. Navodi iz sažetaka preneseni su na jeziku izvora i mogu sadržavati pogreške prijepisa.",true));
+      if(!range.od&&po.sadasnje!=="nema")write(note("Nedostaje datum prethodnog izbora. Radni zbroj obuhvaća odabrane radove iz cijele evidencije i ne utvrđuje uvjet napredovanja.",true));
+      const stale=papers.filter(r=>r.procjena&&(changedDraft(r)||r.procjena.put!==po.odabrani_put));
+      if(stale.length)write(note("Podaci ili put izmijenjeni su nakon obrade. Ponovno provjeriti razvrstavanje i obrazloženja za "+stale.map(r=>r.oznaka).join(", ")+".",true));
+    }
+    for(const d of factsOf("prihvat"))body(d.opis);
     inline("9","10");
     ref(3,5,6,17);
     GROUPS.forEach((g,i) => {
@@ -455,11 +472,27 @@
       body(join([r.oznaka, clean(r.naslov).replace(/\.?$/, "."),r.skupina ? "("+M.oznakaKategorije(r)+")" : "", u.ulazi_kumulativno && !u.ulazi ? "Samo kumulativno " + number(u.priznato_kumulativno) :
         (u.razlog_izvan || u.razlog_neprihvatljivosti || r.razlog_iskljucenja || "Izvan radnog zbroja."),
         ...list(r.pitanja).filter(Boolean).map(q=>q.tekst)]," "));
-      if (expanded) {
+      if (expanded && r.procjena && r.prikaz?.opis && !changedDraft(r)){
+        const x=r.prikaz,period=M.razdobljeRada(r,po,p.oznaka);
+        caption("Pregled izvora i radna ocjena · "+r.oznaka);
+        write(table(COLS,[
+          ["Bibliografski zapis",M.uskladjenostPrikaza(r).referenca||r.naslov],
+          ["Publikacija i vrsta rada",join([r.casopis,x.vrsta_rada,x.issn?"ISSN "+x.issn:"",paperLink(r)])],
+          ["Osnova provjere",x.dokaz],
+          ["Razdoblje i status",join([r.status_objave==="prihvacen"?"Prihvaćeno za objavu":r.status_objave==="objavljen"?"Objavljeno prema ispisu":"Provjeriti objavu",
+            r.godina,period.napomena,r.datum_prihvata?"Datum prihvata "+M.hrDatum(r.datum_prihvata):""])],
+          ["Obrazloženje bodovanja",join([x.obrazlozenje,u.razlog_izvan||u.razlog_neprihvatljivosti,u.ulazi_kumulativno?"Kumulativno "+number(u.priznato_kumulativno):""])],
+          ["Opis rada",x.opis],
+          ["Ocjena doprinosa polju",x.doprinos_polju],
+          ["Pojedinačni doprinos",x.doprinos_pristupnika],
+          ["Povezane isprave",join(filesOf(r).map(proofName))||"Provjeriti prema priloženoj bibliografiji."]
+        ],false,[],true));
+        paperNarrative(r,body,out);
+      }else if (expanded) {
         const refText = M.uskladjenostPrikaza(r);
         const reason = u.razlog_neprihvatljivosti || u.razlog_izvan || r.razlog_iskljucenja;
         write(table(COLS,[["Bibliografski zapis",refText.referenca || r.naslov],
-          ...(r.prikaz?.dokaz ? [["Autori",list(r.autori).join(", ")],["Vrsta i izvor",join([r.prikaz.vrsta_rada,r.prikaz.dokaz,paperLink(r)])]] : []),
+          ...(!changedDraft(r)&&r.prikaz?.dokaz ? [["Autori",list(r.autori).join(", ")],["Vrsta i izvor",join([r.prikaz.vrsta_rada,r.prikaz.dokaz,paperLink(r)])]] : []),
           ["Uvrštenje",join([u.ulazi_kumulativno && !u.ulazi ? "Samo u kumulativnom obračunu" : "Izvan zbroja",
             reason,u.izvor_neprihvatljivosti,u.razdoblje_napomena])],
           ["Povezane isprave",join(filesOf(r).map(proofName))]]));
@@ -511,6 +544,17 @@
     for (const g of list(z.ogranicenja)) body(join([g.casopis, list(g.radovi).join(", "),
       "Umanjenje " + number(g.odbijeno),g.izvor],". "));
     if (z.odabir) body(join([z.odabir.razlog,z.odabir.napomena]," "));
+    if(expanded&&papers.some(r=>r.procjena?.procijenjeno)){
+      caption("Od isprave do prijedloga bodovanja");
+      write(table([900,2640,2800,1600,1076],[["Rad","Izvor razvrstavanja","Način provjere","Skupina","Bodovi u razdoblju"],
+        ...papers.filter(r=>r.procjena?.procijenjeno).map(r=>{
+          const v=info(r);
+          return [r.oznaka,r.procjena.potvrda||"Provjeriti dokument",
+            r.procjena.put!==po.odabrani_put||changedDraft(r)?"Ponoviti provjeru":clean(r.prikaz?.obrazlozenje).split(" · NN ")[0].slice(0,200),
+            M.oznakaKategorije(r),counted(r)?number(v.priznato):"—"];
+        })],true,[4]));
+      write(note("Iznosi su iz istog radnog obračuna kao u točki 2.4. Prikaz po izvorima ne povećava zbroj. Donja procjena označava najnižu težinu skupine dok se ne provjeri mjerodavni kvartil."));
+    }
     criteria(conditions("radovi"),"Znanstveni kriteriji");
     evaluateCriteria(conditions("radovi"));
     if (expanded && list(p.tumacenja).length) {
@@ -539,7 +583,7 @@
     heading(2,"2.6. Mišljenje i zaključak");
     summary(conditions("radovi"));
     body(analysis.znanost);
-    body(c.misljenje2,"Povjerenstvo unosi obrazloženu ocjenu znanstvene djelatnosti.");
+    body(c.misljenje2 || draft.misljenje2,"Povjerenstvo unosi obrazloženu ocjenu znanstvene djelatnosti.");
     heading(1,"3. ANALIZA I OCJENA NASTAVNOG I ZNANSTVENO-STRUČNOG DOPRINOSA TE DOPRINOSA DRUŠTVENOJ MISIJI",true,
       "nastava","3. Analiza i ocjena doprinosa");
     heading(2,"3.1. Opći kriteriji");
@@ -601,6 +645,19 @@
           write(table([3150,1400,1500,1500,1466],[["Ustanova i semestar","Ocjene","Najniža","Najviša","Odgovori"],...rows],true,[1,2,3,4]));
           write(note("Odgovori su zbrojeni samo za skupine s potpunim podacima. Ista osoba može sudjelovati u više anketa."));
         }
+      }
+    }
+    if(expanded && draft.misljenje3 && grades.length){
+      const byCourse=groupBy(grades,g=>join([g.ustanova,g.kolegij]," · "));
+      if(byCourse.size<grades.length){
+        caption("Usporedba ocjena istoga kolegija po izvedbama");
+        write(table([3300,2366,1450,1900],[["Kolegij","Semestri","Ocijenjeno","Raspon ocjena"],
+          ...Array.from(byCourse,([k,rs])=>{
+            const values=rs.map(r=>r.ocjena).filter(Number.isFinite);
+            return [k,[...new Set(rs.map(r=>r.semestar))].join(", "),values.length+" / "+rs.length,
+              values.length?number(Math.min(...values))+" – "+number(Math.max(...values)):"—"];
+          })],true,[2,3]));
+        write(note("Raspon obuhvaća samo izvedbe s iskazanom ocjenom. Izvedba bez odgovora ne računa se kao nula."));
       }
     }
     body(c.ankete, !p.uvjet("anketa") || grades.length || survey.napomena || survey.vrijednost ? "" : "Dodati rezultate vrednovanja nastave.");
@@ -698,10 +755,33 @@
       if (key === "B") inline("15");
       ref(...({A:[10],B:[11,12,13],C:[14]})[key]);
     }
+    const extra=factsOf("recenzija","stručni rad","kolegiji","popularizacija","projekti");
+    if(extra.length){
+      caption("Dodatne aktivnosti prema ispravama za provjeru");
+      write(table([1770,4530,2716],[["Aktivnost","Sadržaj isprave","Izvor"],
+        ...extra.map(d=>[d.nacrt_vrsta,d.opis,proofName(d)])],true));
+      write(note("Činjenice preuzete iz isprava ne stvaraju zaseban bodovani kriterij. Provjerite razdoblje, svoju ulogu i preklapanje s ranijim vrednovanjima."));
+    }
+    const analyses=factsOf("stručni rad").filter(d=>list(d.odjeljci).length);
+    if(expanded&&analyses.length){
+      heading(3,"Prikaz stručnih analiza prema priloženim izdanjima");
+      body("Usporedba izdanja razlikuje godinu objave, razdoblje mjerenja i usporednu osnovicu. Broj stranice odnosi se na odjeljak u izvornoj publikaciji. Navodi iz sadržaja služe provjeri nalaza i opsega rada.");
+      for(const d of analyses){
+        const rows=list(d.odjeljci).filter(x=>x&&clean(x.naziv)&&clean(x.tekst));
+        if(!rows.length)continue;
+        caption(clean(d.opis).split(". godine.")[0]+". godine.");
+        write(table([2290,5776,950],[["Pitanje","Pokazatelj iz sadržaja publikacije","Str."],
+          ...rows.map(x=>[x.naziv,"„"+x.tekst+"”",x.stranica])],true,[2]));
+        write(note("Izvor – "+proofName(d)));
+      }
+      const subjects=analyses.flatMap(d=>list(d.odjeljci)).map(x=>clean(x?.tekst)).join(" ");
+      body(join([/zaposlen/i.test(subjects)&&/proizvodnj/i.test(subjects)?"Povezivanje kretanja zaposlenosti i proizvodnje daje osnovu za praćenje promjena u strukturi sektora.":"",/prihod/i.test(subjects)?"Usporedba prihoda poduzeća dopunjuje podatke o sektoru, uz ograničenje da vodeća poduzeća ne predstavljaju cijelu industriju.":"",
+        "Za ocjenu izvornog doprinosa usporediti izvore podataka i metode obrade među izdanjima. Godišnje ažuriranje pokazatelja ne dokazuje samo po sebi novi znanstveni rezultat."]," "));
+    }
     heading(2,"3.3. Mišljenje i zaključak");
     summary([...conditions("opci"),...conditions("doprinosi")]);
     body(analysis.doprinosi);
-    body(c.misljenje3,"Povjerenstvo unosi ocjenu općih i posebnih kriterija.");
+    body(c.misljenje3 || draft.misljenje3,"Povjerenstvo unosi ocjenu općih i posebnih kriterija.");
     heading(1,"4. ZAKLJUČAK, MIŠLJENJE I PRIJEDLOG STRUČNOG POVJERENSTVA",true,"zakljucak","4. Zaključak, mišljenje i prijedlog");
     heading(2,"4.1. Znanstveni kriteriji");
     body(join([name, p.naziv],". "));
@@ -717,7 +797,7 @@
       body(analysis.zakljucak);
     }
     write(line("PRIJEDLOG STRUČNOG POVJERENSTVA",{alignment:D.AlignmentType.CENTER, keepNext:true},{bold:true}));
-    body(c.zakljucak,"Povjerenstvo unosi svoj prijedlog nakon pregleda isprava i provjere svih kriterija.");
+    body(c.zakljucak || draft.zakljucak,"Povjerenstvo unosi svoj prijedlog nakon pregleda isprava i provjere svih kriterija.");
     write(line(join([pr.mjesto,c.datumMisljenja || missing("Datum mišljenja")],", "),{keepNext:true}));
     for (let i=0;i<3;i++) {
       write(line(roles[i],{keepNext:true,spacing:{before:180,after:890,line:255}},{size:22}),

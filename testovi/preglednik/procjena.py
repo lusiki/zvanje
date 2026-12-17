@@ -1,0 +1,103 @@
+"""Provjera radnog bodovanja, obrazloženja i obustave pri proturječju."""
+from pathlib import Path
+import json
+from playwright.sync_api import sync_playwright, expect
+from isprave import upload, enter, download, word_text
+
+
+def run(browser, url):
+    errors, unexpected = [], []
+    page = browser.new_page(viewport={"width":390, "height":830}, accept_downloads=True)
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("request", lambda r: unexpected.append(r.url) if not r.url.startswith(
+        ("file:", "data:", "blob:", url.split("index.html")[0])) or r.method != "GET" else None)
+    page.goto(url)
+    page.locator('[data-a="novi-predmet"]').click()
+    enter(page, 'input[data-a="pristupnik"][data-k="ime"]', 'Primjer Test')
+    expect(page.locator("h1")).to_have_text("Primjer Test")
+    page.locator('nav [href="#izvjesce"]').click()
+
+    def attach(slot, name, text):
+        page.locator("#rl-odabir").select_option(str(slot))
+        upload(page, name, "text/plain", text.encode())
+
+    attach(13, "popis.txt", """Ispis radova za osobu: Primjer Test
+Matični broj znanstvenika: 000000
+Prilog u časopisu
+Izvorni znanstveni rad
+1. Test, Primjer
+Potrošnja i promjene cijena u gradovima // Časopis Test, 2 (2022), 3; 7-11. doi: 10.0000/proba-0123
+2. Test, Primjer
+Godišnji iznosi // Drugi časopis, 1 (2022), 1; 22-25. doi: 10.0000/proba-0124
+Ukupan broj publikacija: 2""")
+    attach(8, "popis-baze.txt", """Title: Potrošnja i promjene cijena u gradovima
+Author(s): Test, P (Test, Primjer)
+Source: ČASOPIS TEST Volume: 2 Issue: 3 Pages: 7-11 DOI: 10.0000/proba-0123 Published Date: 2022
+Accession Number: WOS:001234567
+Document Type: Article
+WoSCC - JIF:
+Economics 2022 Q2
+Title: Godišnji iznosi
+Author(s): Test, P (Test, Primjer)
+Source: DRUGI ČASOPIS Volume: 1 Issue: 1 Pages: 22-25 DOI: 10.0000/proba-0124 Published Date: 2023
+Accession Number: WOS:001234568
+Document Type: Article""")
+    attach(16, "tekst.txt", """Potrošnja i promjene cijena u gradovima
+Primjer Test
+DOI: 10.0000/proba-0123
+Sažetak
+Rad istražuje potrošnju stanovnika u deset gradova koje pratimo kroz pet uzastopnih godina.
+Panel analiza u ovom primjeru obuhvaća razdoblje od 2017. do 2021. godine.
+Rezultati pokazuju razlike među gradovima u stopama rasta potrošnje kućanstava.
+Ključne riječi: potrošnja, indeks cijena""")
+    attach(11, "sati.txt", """Na temelju zahtjeva (proba), Fakultet za probu izdaje sljedeću
+Potvrdu da je Primjer Test, predavač, sudjelovao u izvođenju nastave u trajanju od sveukupno 36 radnih sati iz sljedećih kolegija
+u akademskoj godini 2020./2021. (ukupno 36 radnih sati)
+• Analiza podataka, ukupno: 12 radnih sati
+• Analiza podataka, ukupno: 24 radnih sati""")
+    page.locator("#analiza-bodovi").uncheck()
+    page.locator("#analiza-start").click()
+    expect(page.locator("#analiza-potvrdi")).to_be_visible()
+    expect(page.locator("#analiza-sazetak")).to_have_text("")
+    page.locator("#analiza-bodovi").check()
+    expect(page.locator("#analiza-potvrdi")).to_have_count(0)
+    page.locator("#analiza-start").click()
+    expect(page.locator("#analiza-sazetak")).to_contain_text("Prijedlozi bodovanja 1")
+    expect(page.locator("#analiza-izbor")).to_contain_text("a1 Q2")
+    expect(page.locator("#analiza-izbor")).to_contain_text("razlike među gradovima")
+    assert page.locator("#analiza").evaluate("el=>el.scrollWidth <= el.clientWidth + 2")
+    page.locator("#analiza-potvrdi").click()
+    expect(page.locator("#analiza-rezultat")).to_contain_text("Uvezeno u nacrt")
+    case = json.loads(download(page, "preuzmi-kopiju"))["predmet"]
+    a, b = case["radovi"]
+    assert [r["radni_sati"] for r in case["opci_uvjeti"]["nastava"]["redovi"]] == [12, 24]
+    assert a["ubrojen"] and a["kvartil"] == "Q2" and a["stanje"] == "za_potvrdu"
+    assert a["ranije_bodovan"] is None and a["recenziran"] is None
+    assert a["procjena"]["sazetak"] and len(a["dokazi"]) == 2
+    assert not b["ubrojen"] and not b["skupina"]
+    assert b["procjena"]["sazetak"] is False
+    page.locator("#opseg-izvjesca").select_option("opsirno")
+    text = word_text(download(page, "izradi-izvjesce"))
+    for s in ("Radna procjena", "razlike među gradovima", "panel analiza", "WOS:001234567",
+              "Od isprave do prijedloga bodovanja", "O konačnoj ocjeni odlučuje povjerenstvo"):
+        assert s in text, s
+    assert "NaN" not in text and "undefined" not in text
+    page.locator("#analiza-start").click()
+    expect(page.locator("#analiza-rezultat")).to_contain_text("podudaranja 4")
+    expect(page.locator("#analiza-potvrdi")).to_have_count(0)
+    assert not errors, errors
+    assert not unexpected, unexpected
+    page.close()
+    print("Preglednik · radni zbroj, neslaganje godina, ocjena i Word · prošlo")
+
+
+if __name__ == "__main__":
+    with sync_playwright() as pw:
+        try:
+            browser = pw.chromium.launch(channel="chrome", headless=True)
+        except Exception:
+            browser = pw.chromium.launch(headless=True)
+        try:
+            run(browser, (Path(__file__).resolve().parents[2] / "index.html").as_uri())
+        finally:
+            browser.close()

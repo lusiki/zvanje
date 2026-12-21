@@ -1,5 +1,7 @@
 # Zvanje
 
+**[Open Zvanje](https://lusiki.github.io/zvanje/)** · The app runs in Croatian.
+
 A browser app that checks a promotion case at a Croatian university against the Act on Higher Education and Scientific Activity (NN 119/22 and 110/26) and the National University, Scientific and Artistic Criteria (NN 42/26), and drafts the report of the expert committee as a Word file.
 
 **Build 2.10.2 · 21 December 2026.** Open **Kako početi** on the first screen for a four-step guide, or visit [Kako radi](https://lusiki.github.io/zvanje/#kako) at any time. The app produces editable drafts. Automated checks cover scientific and teaching posts in Economics (5.01). Other fields can use the manual Word draft and evidence archive. A committee still needs to verify the evidence and conclusions.
@@ -17,9 +19,7 @@ A browser app that checks a promotion case at a Croatian university against the 
 
 ## Try it
 
-### **[Open the test version](https://lusiki.github.io/zvanje/)**
-
-The app runs in Croatian. A new browser starts with a blank case. **Pogledaj primjer** loads a fictional example on request. Existing cases reopen from local storage.
+A new browser starts with a blank case. **Pogledaj primjer** loads a fictional example on request. Existing cases reopen from local storage.
 
 The criteria for each entered field are also published as plain pages under [kriteriji](https://lusiki.github.io/zvanje/kriteriji/). They are printed from the same rules file the app computes with.
 

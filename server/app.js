@@ -211,5 +211,7 @@ if (require.main===module) {
   const writer=env.ZVANJE_AI==="on"?createWriter({apiKey:env.OPENAI_API_KEY,model:env.OPENAI_MODEL}):null;
   const app=buildServer({origin,accounts,writer,daily:Number(env.ZVANJE_DAILY_DRAFTS||60)});
   app.listen(port,host,()=>console.log("Zvanje "+origin+" | accounts "+!!accounts+" | AI "+!!writer));
+  // Node also receives SIGTERM when running as PID 1 in the container.
+  for (const signal of ["SIGTERM","SIGINT"]) process.once(signal,()=>app.close());
 }
 module.exports={buildServer};

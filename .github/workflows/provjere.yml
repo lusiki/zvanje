@@ -24,8 +24,9 @@ jobs:
           docker run -d --name zvanje-test --read-only -p 127.0.0.1:3080:3000 \
             -e ZVANJE_ORIGIN=https://zvanje.example -e ZVANJE_DATA_DIR=/data \
             -v zvanje-test:/data zvanje:test
-          trap 'docker logs zvanje-test; docker stop zvanje-test' EXIT
-          curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -H 'Host: zvanje.example' http://127.0.0.1:3080/healthz
+          trap 'docker stop zvanje-test; docker logs zvanje-test' EXIT
+          # Docker can accept connections on the published port before Node starts listening.
+          curl --retry 12 --retry-all-errors --retry-delay 1 --max-time 3 -fsS -H 'Host: zvanje.example' http://127.0.0.1:3080/healthz
           curl -fsS -H 'Host: zvanje.example' http://127.0.0.1:3080/ | grep 'data-racun="" data-pisanje="false"'
           curl -fsS -H 'Host: zvanje.example' http://127.0.0.1:3080/sustav/ocr/tesseract.js -o /dev/null
           openssl rand -hex 24 | docker exec -i zvanje-test node server/user.js add primjer

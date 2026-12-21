@@ -64,3 +64,6 @@ jobs:
       - run: python3 testovi/preglednik/pisanje.py
       - run: python3 testovi/preglednik/ispis.py
       - run: python3 testovi/preglednik/posluzitelj.py
+      - run: python3 testovi/preglednik/kartice.py
+      - run: python3 testovi/preglednik/rucni.py
+      - run: python3 testovi/preglednik/prvi_predmet.py

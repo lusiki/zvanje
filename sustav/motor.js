@@ -58,7 +58,7 @@
   /* Oznaka koda mijenja se pri svakoj izmjeni aplikacije. Zajedno s oznakom pravila ispisuje se na zaslonu,
      u izvješću, u sigurnosnoj kopiji i u zapisu u pohrani, da se uz svaki rezultat zna čime je izrađen.
      Revizija predmeta govori samo o podacima i ne mijenja se kad se promijeni kod. */
-  M.INACICA = { oznaka: "2.10.1", datum: "2026-12-21", opis: "Kratki vodič kroz pripremu predmeta i izradu izvješća" };
+  M.INACICA = { oznaka: "2.10.2", datum: "2026-12-21", opis: "Od prvog unosa i pregleda isprava do preuzimanja nacrta" };
   M.gradnja = function (pravila) {
     var pr = pravila || {};
     var g = { aplikacija: M.INACICA.oznaka, aplikacija_datum: M.INACICA.datum, pravila: pr.oznaka || null, pravila_inacica: pr.inacica || null, stanje_propisa: pr.stanje_propisa || null };
@@ -1559,7 +1559,11 @@
     if (!jeZapis(predmet.raniji_bodovi)) n.push("Nedostaje dio raniji_bodovi.");
     if (n.length) return n;
     var p = predmet.postupak;
-    ["vrsta_mjesta", "sadasnje", "ciljno", "podrucje_sifra", "polje_sifra"].forEach(function (k) { if (!p[k] || !tekst(p[k])) n.push("U postupku nedostaje " + k + "."); });
+    const samoPodrucje = p.polje_sifra === "" && pravila?.katalog_podrucja?.some(x => x.sifra === p.podrucje_sifra && !x.polja?.length);
+    ["vrsta_mjesta", "sadasnje", "ciljno", "podrucje_sifra", "polje_sifra"].forEach(function (k) {
+      if (k === "polje_sifra" && samoPodrucje) return;
+      if (!p[k] || !tekst(p[k])) n.push("U postupku nedostaje " + k + ".");
+    });
     if (!prazno(p.datum_posljednjeg_izbora) && !M.jeDatum(p.datum_posljednjeg_izbora)) n.push("Datum posljednjeg izbora nije ispravan.");
     if (!prazno(p.datum_znanstvenog_izbora) && !M.jeDatum(p.datum_znanstvenog_izbora)) n.push("Datum izbora u znanstveno zvanje nije ispravan.");
     if (!prazno(p.datum_pokretanja) && !M.jeDatum(p.datum_pokretanja)) n.push("Datum pokretanja postupka nije ispravan.");

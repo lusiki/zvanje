@@ -2,14 +2,14 @@
 
 A browser app that checks a promotion case at a Croatian university against the Act on Higher Education and Scientific Activity (NN 119/22 and 110/26) and the National University, Scientific and Artistic Criteria (NN 42/26), and drafts the report of the expert committee as a Word file.
 
-**Build 2.10.1 · 21 December 2026.** Open **Kako početi** on the first screen for a four-step guide, or visit [Kako radi](https://lusiki.github.io/zvanje/#kako) at any time. The app produces editable drafts. Automated checks cover scientific and teaching posts in Economics (5.01). Other fields can use the manual Word draft and evidence archive. A committee still needs to verify the evidence and conclusions.
+**Build 2.10.2 · 21 December 2026.** Open **Kako početi** on the first screen for a four-step guide, or visit [Kako radi](https://lusiki.github.io/zvanje/#kako) at any time. The app produces editable drafts. Automated checks cover scientific and teaching posts in Economics (5.01). Other fields can use the manual Word draft and evidence archive. A committee still needs to verify the evidence and conclusions.
 
 **[Deploy with Node.js or Docker](SERVER.md)** to enable optional accounts, private backups and reviewed AI drafting. The downloaded app and GitHub Pages keep working without a backend, account or key. Use **Ispis i PDF** on **Izvješće** for the local print view. Choose Save as PDF in the browser. Pagination can differ from Word.
 
 ## From documents to a reviewed draft
 
-1. Start a case and enter the name as printed on the evidence. Open **Izvješće → Isprave i dopune**. Choose a slot, then upload one or more files. Include a standalone CroRIS publication list, supporting library records in 8, teaching certificates in 11, surveys in 12 and paper PDFs in 16.
-2. Select **Pregledaj sve isprave**. You can independently enable OCR, preliminary scoring and text drafting. Review the file log, suggestions and score preview. On a new Economics case for promotion from docent to associate professor, attach both decisions in the appropriate slots (4 and 6). When two unambiguous meeting dates are found, check them against the effective election dates. A separate opt-in applies them to the live score preview and saves them on import. Select or clear rows before choosing **Uvezi odabrano**. Uncertain readings and discrepancies may be left unchecked.
+1. Use **Brza provjera** to choose your field and position. Enter the name and institution as printed on the evidence. Select **Učitaj isprave** to reach **Izvješće → Isprave i dopune**. Choose a slot, then upload one or more files. Include a standalone CroRIS publication list, supporting library records in 8, teaching certificates in 11, surveys in 12 and paper PDFs in 16.
+2. Select **Pregledaj sve isprave**. You can independently enable OCR and text drafting. Preliminary scoring is available for supported Economics cases. Review the file log, suggestions and score preview. On a new Economics case for promotion from docent to associate professor, attach both decisions in the appropriate slots (4 and 6). When two unambiguous meeting dates are found, check them against the effective election dates. A separate opt-in applies them to the live score preview and saves them on import. Select or clear rows before choosing **Uvezi odabrano**. Uncertain readings and discrepancies may be left unchecked.
 3. **OCR** runs locally in the browser in Croatian and English. First use on Pages downloads [the recognition engine and models](sustav/ocr/README.md) from the app's origin (about 9 MB) and the bundled PDF reader as needed. A downloaded copy also runs offline. The reader needs WebAssembly SIMD, workers and DecompressionStream. The automatic review reads up to 12 pages per PDF, up to 24 for teaching and surveys with OCR, and the first three pages of scanned papers. The individual OCR button reads up to 24 pages. Split larger files and proofread names, decimal marks and dates. The text limit is 80,000 characters, with a separate 1 MB limit for MODS XML.
 4. **Preliminary scoring** covers supported Economics routes. The reader matches records by bibliographic identifiers and metadata. It proposes a category only where sufficient evidence is present. For an indexed work without an applicable quartile the preview displays a lower estimate and leaves the quartile unset. Confirm dates, classification, field relevance, authorship, peer review and earlier credits. Without the prior election date the total spans the entire selected bibliography. A historical case predating the rules needs a separate review.
 5. **Draft assessments** use local rules and short passages from matching abstracts. Source-language extracts, thematic interpretation and proposed scoring reasons stay identifiable. With no reliable abstract the draft states its limitations. The app does not infer a coauthor’s individual contribution or issue a committee decision. Review and edit the per-paper text under **Radovi**. User-written opinions take precedence over generated summary paragraphs.
@@ -63,7 +63,7 @@ The app opens on **Početak**. Answer the quick check and choose **Nastavi s ovi
 5. Enter teaching, general conditions and supervised theses on **Nastava i opći uvjeti**, with their documents.
 6. Build the Word draft on **Izvješće**.
 
-Local changes stay in your browser until you explicitly transfer them. **Preuzmi cijeli predmet s prilozima** saves one zip archive with the case and every upload. **Učitaj predmet iz arhive** opens it on another computer. The invented case comes back with **Vrati izvorni predmet**.
+Local changes stay in your browser until you explicitly transfer them. **Preuzmi cijeli predmet s prilozima** saves one zip archive with the case and every upload. **Učitaj predmet iz arhive** opens it on another computer. Select **Otvori primjer** to save a copy and view the fictional case. **Vrati prethodni predmet** switches back to your saved case.
 
 ## How it works
 
@@ -167,7 +167,7 @@ Preuzeta inačica i GitHub Pages čuvaju predmet u pregledniku. Na zahtjev se DO
 
 ## Rights
 
-Build 2.10.1 of 21 December 2026.
+Build 2.10.2 of 21 December 2026.
 
 All rights reserved. The code is published for testing and no licence for reuse is granted at this stage.
 

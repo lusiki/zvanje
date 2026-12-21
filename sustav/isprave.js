@@ -61,11 +61,11 @@
     return null;
   }
   // Datum sjednice može biti različit od datuma stupanja odluke na snagu.
-  // Prijedlog se prikazuje samo uz dvije jednoznačne odluke i prazno razdoblje.
-  function period(p,facts){
+  // Brza provjera već sadrži datum izbora na radno mjesto. Ne mijenjamo ga.
+  function period(p,facts,conflict){
     const po=p.postupak;
     if(po.sadasnje!=="docent"||po.ciljno!=="izvanredni"||po.polje_sifra!=="5.01"||
-       po.datum_posljednjeg_izbora||po.datum_znanstvenog_izbora||po.prethodni_izbori?.length||
+       po.datum_znanstvenog_izbora||po.prethodni_izbori?.length||
        p.radovi.length||p.raniji_radovi.length||p.raniji_bodovi?.datum_izbora||
        ["a1","a2","a3","glavni_autor"].some(k=>p.raniji_bodovi?.[k]!=null))return null;
     const months="siječnja veljače ožujka travnja svibnja lipnja srpnja kolovoza rujna listopada studenoga prosinca".split(" ");
@@ -80,6 +80,11 @@
     }
     const a=single("izbor"),b=single("mjesto");
     if(!a||!b||a.iso>=b.iso||b.iso>(po.datum_pokretanja||new Date().toISOString().slice(0,10)))return null;
+    if(po.datum_posljednjeg_izbora && po.datum_posljednjeg_izbora!==b.iso){
+      conflict?.("Datum sjednice za izbor na radno mjesto ("+Z.motor.hrDatum(b.iso)+") razlikuje se od upisanog datuma ("+
+        Z.motor.hrDatum(po.datum_posljednjeg_izbora)+"). Datumi su ostali nepromijenjeni. Provjerite ih u odjeljcima Putovi i Radovi.");
+      return null;
+    }
     const staged={...p,postupak:{...po,datum_posljednjeg_izbora:b.iso}};
     const updated=Z.razdoblja.pripremi(staged,{zvanje:a.iso,potvrdjeno:true,radovi:[]});
     return {a,b,postupak:updated.postupak};

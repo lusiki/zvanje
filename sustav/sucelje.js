@@ -209,9 +209,18 @@
     cekaOsvjezenje = false;
     var r = procitajPohranu();
     var njihovo = r.stanje === "u_redu" ? r.omotnica.predmet : (r.stanje === "nema" ? izvorniPredmet() : null);
-    if (!njihovo || P.jednako(njihovo, predmet)) { if (njihovo) baza = P.kopija(njihovo); return; }
-    var s = P.spoji(baza, predmet, njihovo);
-    primijeniSpajanje(s, njihovo); baza = P.kopija(njihovo);
+    if (dobrodoslica) {
+      /* Prazan obrazac nije izmjena. Prvi zapis iz druge kartice otvara već započeti predmet. */
+      if (r.stanje !== "u_redu") return;
+      if (njihovo.vlastiti && trenutni() === "pocetak") location.hash = "#pocetak";
+      dobrodoslica = false;
+      predmet = njihovo;
+      pogled.brza = null; pogled.uredi_rad = null; pogled.greske = {}; pogled.napomene = {};
+    } else {
+      if (!njihovo || P.jednako(njihovo, predmet)) { if (njihovo) baza = P.kopija(njihovo); return; }
+      primijeniSpajanje(P.spoji(baza, predmet, njihovo), njihovo);
+    }
+    baza = P.kopija(njihovo);
     if (r.stanje === "u_redu") { pohrana.redni = r.omotnica.redni || pohrana.redni; pohrana.spremljeno = r.omotnica.spremljeno || pohrana.spremljeno; }
     if (!P.jednako(predmet, njihovo)) spremi();
     pohrana.poruka = "Preuzete su izmjene iz druge kartice.";
@@ -220,7 +229,7 @@
   }
   window.addEventListener("storage", function (ev) {
     if (ev.key !== null && ev.key !== KLJUC) return;
-    if (tipkaSe()) { cekaOsvjezenje = true; return; }
+    if (!dobrodoslica && tipkaSe()) { cekaOsvjezenje = true; return; }
     preuzmiIzPohrane();
   });
   window.addEventListener("focus", function () { if (cekaOsvjezenje && !tipkaSe()) preuzmiIzPohrane(); });
@@ -228,7 +237,15 @@
 
   /* ---------- Pomoćne funkcije ---------- */
   var POLJA_PRISTUPNIKA = ["ime", "titula", "ustanova", "ustanova_genitiv", "jedinica", "mjesto", "spol", "polje", "podrucje", "mbz", "croris"];
-  function poljePristupnika(k, naziv) { return '<label class="polje">' + e(naziv) + '<input type="text" data-a="pristupnik" data-k="' + k + '" value="' + e(predmet.pristupnik[k] || "") + '" autocomplete="off"></label>'; }
+  function poljePristupnika(k, naziv) {
+    var vrijednost = predmet.pristupnik[k] || "";
+    if (k === "ime" && vrijednost === "Ime i prezime") vrijednost = "";
+    return '<label class="polje">' + e(naziv) + '<input type="text" data-a="pristupnik" data-k="' + k + '" value="' + e(vrijednost) + '" autocomplete="off"></label>';
+  }
+  function osnovniPodaci() {
+    return '<div class="dva" style="gap:16px 48px;max-width:860px">' + poljePristupnika("ime", "Ime i prezime") + poljePristupnika("ustanova", "Ustanova") + '</div>' +
+      '<p class="tekst" role="status" id="pocetak-poruka">' + e(pogled.napomene.pristupnik || "") + "</p>";
+  }
   /* Prazan predmet za vlastiti unos: isti oblik zapisa, bez radova, doprinosa i potvrda. Odgovori o postupku ostaju,
      jer ih pristupnik ionako mijenja na zaslonu Putovi. Datum izbora se briše, jer pripada prijašnjem predmetu. */
   function prazanPredmet(od) {
@@ -237,7 +254,7 @@
     if (od) {
       var izOd = M.postupakIzOdgovora(od), zp = zapisPolja(izOd.podrucje_sifra, izOd.polje_sifra);
       po = { vrsta_mjesta: izOd.vrsta_mjesta, sadasnje: izOd.sadasnje, ciljno: izOd.ciljno, podrucje_sifra: izOd.podrucje_sifra, polje_sifra: izOd.polje_sifra, zaposlenik: izOd.zaposlenik, odabrani_put: null, datum_posljednjeg_izbora: izOd.datum_posljednjeg_izbora };
-      pr = { podrucje: zp ? zp.podrucje_naziv.toLowerCase() : "", polje: zp ? zp.naziv.toLowerCase() : "" };
+      pr = { podrucje: zp ? zp.podrucje_naziv.toLowerCase() : "", polje: zp?.sifra ? zp.naziv.toLowerCase() : "" };
     }
     function otvoreno(dopuna) { var st = { stanje: "otvoreno", vrijednost: "", napomena: "", dokazi: [] }; if (dopuna) st.dopuna = dopuna; return st; }
     function imaDopunu(oz) { return (predmet.dopune || []).some(function (x) { return x.oznaka === oz; }) ? oz : null; }
@@ -341,7 +358,7 @@
   /* Adresa je oblika #zaslon ili #zaslon-oznaka, npr. #dopune-D04. Samo slova, znamenke i crtica,
      jer objavljena inačica drugačiji oblik ne prenosi. Bez adrese se vlastiti predmet otvara na Pregledu,
      gdje piše što još nedostaje, a posjetitelj bez predmeta na Početku, gdje je brza provjera. */
-  function dijeloviAdrese() { var h; try { h = decodeURIComponent((location.hash || (!dobrodoslica && vlastitiPredmet() ? "#pregled" : "#pocetak")).slice(1)); } catch (err) { h = "pregled"; } var i = h.indexOf("-"); return i < 0 ? [h] : [h.slice(0, i), h.slice(i + 1)]; }
+  function dijeloviAdrese() { var h; try { h = decodeURIComponent((location.hash || (!dobrodoslica && vlastitiPredmet() ? (ocjena().pravila_unesena ? "#pregled" : "#izvjesce") : "#pocetak")).slice(1)); } catch (err) { h = "pregled"; } var i = h.indexOf("-"); return i < 0 ? [h] : [h.slice(0, i), h.slice(i + 1)]; }
   function trenutni() { var h = dijeloviAdrese()[0]; return ZASLONI.some(function (z) { return z[0] === h; }) ? h : "pregled"; }
   function statusPohrane() {
     if (!pohrana.radi) return "Spremanje nije dostupno. Izmjene vrijede dok je kartica otvorena.";
@@ -357,13 +374,13 @@
     var zadnja = kopije().filter(function (k) { return k.razlog === "Prije vraćanja izvornog predmeta"; })[0];
     return '<nav class="nav" aria-label="Glavna navigacija">' +
       '<a class="znak-rijec" href="#pregled"><svg aria-hidden="true" width="46" height="14" viewBox="0 0 46 14"><circle cx="7" cy="7" r="7" fill="#1D4E9E"/><rect x="16" y="0" width="14" height="14" fill="#C4331C"/><path d="M39 0 L46 14 L32 14 Z" fill="#E2A400"/></svg>zvanje</a>' +
-      '<div class="nav-predmet"><span class="oznaka">Predmet</span><b>' + (dobrodoslica ? "Novi predmet" : e(p.ime)) + '</b><span class="tekst">' + e(razina(po.sadasnje).naziv) + " → " + e(razina(po.ciljno).naziv) + '</span><span class="sitno">Revizija ' + e(predmet.revizija == null ? "bez oznake" : predmet.revizija) + " · " + M.hrDatum(predmet.stanje_na_dan) + "</span>" + izbor + "</div>" +
+      (dobrodoslica && (t === "pocetak" || t === "kako") ? "" : '<div class="nav-predmet"><span class="oznaka">Predmet</span><b>' + (dobrodoslica || p.ime === "Ime i prezime" ? "Novi predmet" : e(p.ime)) + '</b><span class="tekst">' + e(razina(po.sadasnje).naziv) + " → " + e(razina(po.ciljno).naziv) + '</span><span class="sitno">Revizija ' + e(predmet.revizija == null ? "bez oznake" : predmet.revizija) + " · " + M.hrDatum(predmet.stanje_na_dan) + "</span>" + izbor + "</div>") +
       '<div class="nav-veze">' + ZASLONI.map(function (z) { return '<a href="#' + z[0] + '"' + (z[0] === t ? ' aria-current="page"' : "") + ">" + z[1] + "</a>"; }).join("") + "</div>" +
       (racun ? '<div class="stupac g8 racun-veza"><button class="gumb" type="button" data-racun-otvori>' +
         (korisnik ? "Račun i kopija" : "Prijavi se") + '</button><span class="sitno">' +
         (korisnik ? e(korisnik) + " · spremanje na zahtjev" : "Lokalni rad bez prijave") + "</span></div>" : "") +
       '<div class="nav-dno"><span class="nav-status" role="status">' + e(statusPohrane()) + "</span>" +
-      (brojIzmjena() ? '<button type="button" class="gumb mali" data-a="vrati-izvorno" title="Sprema sadašnji predmet među kopije i otvara izmišljeni primjer">Vrati izvorni predmet</button>' : (zadnja ? '<button type="button" class="gumb mali" data-a="ponisti-vracanje">Poništi vraćanje</button>' : "")) +
+      (brojIzmjena() ? '<button type="button" class="gumb mali" data-a="vrati-izvorno" title="Sprema sadašnji predmet među kopije i otvara izmišljeni primjer">Otvori primjer</button>' : (zadnja ? '<button type="button" class="gumb mali" data-a="ponisti-vracanje">Vrati prethodni predmet</button>' : "")) +
       '<span class="nav-gradnja" title="Inačica aplikacije i pravila kojima je izrađen prikaz">' + e(GRADNJA.kratko) + "</span>" +
       '<span class="nav-pravila">Pravila na snazi<br>Zakon NN 119/22 i 110/26<br>Kriteriji NN 42/26<br>Stanje propisa ' + M.hrDatum(pravila.stanje_propisa) +
       (IZ_MAPE || racun ? "" : "<br><br>Objavljena inačica<br>Učitane isprave ostaju u ovom pregledniku") + "</span></div></nav>";
@@ -389,10 +406,13 @@
     }).join("") + "</div>";
   }
   function bezPuta(o, oznaka) {
-    var tekst = !o.pravila_unesena
-      ? "Za vrstu radnog mjesta, područje i polje upisane u predmetu pravila nisu unesena. Aplikacija zasad računa znanstveno-nastavna mjesta u ovim poljima: " + (REG.unesena().map(function (x) { return x.naziv.toLowerCase(); }).join(", ") || "nijedno") + ". Zato ovom predmetu ne dodjeljuje bodove."
-      : "Za sadašnje i ciljno radno mjesto upisano u predmetu nema otvorenog puta.";
-    return zaglavlje(oznaka, "Nema puta za ocjenu", e(tekst)) + '<p class="tekst16">Odgovore možete promijeniti na zaslonu <a href="#putovi">Putovi</a>.</p>' + (o.pravila_unesena ? "" : '<div class="gumbi"><a href="#izvjesce" class="gumb">Izradi nacrt bez bodovanja</a>' + vezaObavijesti() + "</div>");
+    if (!o.pravila_unesena) {
+      return zaglavlje(oznaka, "Nacrt bez bodovanja", "Za odabrano polje ili radno mjesto nema automatskog izračuna. Priložite isprave, provjerite podatke i uredite tekst izvješća.") +
+        '<div class="gumbi"><a href="#izvjesce" class="gumb puni">Otvori nacrt</a><a href="#izvjesce-isprave" class="gumb">Učitaj isprave</a><a href="#pocetak-podaci" class="gumb">Podaci o pristupniku</a></div>' +
+        '<p class="tekst16">Polje i radno mjesto možete promijeniti na zaslonu <a href="#putovi">Putovi</a>.</p>' + vezaObavijesti();
+    }
+    return zaglavlje(oznaka, "Nema puta za ocjenu", "Za sadašnje i ciljno radno mjesto upisano u predmetu nema otvorenog puta.") +
+      '<p class="tekst16">Odgovore možete promijeniti na zaslonu <a href="#putovi">Putovi</a>.</p>';
   }
   function biljeskePuta(p) {
     var b = [];
@@ -808,40 +828,67 @@
       Z.dopisi.render(predmet, o, pravila);
   }
 
-  function postavkeIzvjesca() {
-    return '<div class="stupac g8 ev-izbor"><label class="polje">Opseg izvješća<select data-a="opseg" id="opseg-izvjesca">' +
-      '<option value="osnovno">Standardno izvješće</option><option value="opsirno"' + (predmet.odbor?.opsirno ? " selected" : "") + '>Opširno izvješće s obrazloženjima</option></select></label>' +
-      '<p class="tekst">Obje inačice uključuju radnu evidenciju isprava i predaja. U opširnu možete dodati analizu radova, kriterija i dokaza. Broj stranica ovisi o sadržaju. Prije službene predaje odvojite radni list.</p>' +
-      '<div class="gumbi"><button type="button" class="gumb" data-a="ispis-izvjesca">Ispis i PDF</button><a href="#dopune">Pregledaj isprave i sastavi dopise</a></div>' +
-      (korisnik && racun.ai ? '<div class="gumbi"><button type="button" class="gumb" data-pisanje-otvori>Pripremi odlomak uz AI</button></div><p class="tekst">Prije slanja usluzi OpenAI pregledajte i uredite izvadak. Odlomak se upisuje tek nakon vaše potvrde.</p>' : "") + '</div>';
-  }
-
   /* ---------- 7. Izvješće ---------- */
-  function izvjesce() {
-    var o = ocjena(), po = predmet.postupak, p = o.odabrani;
-    if (!p && !o.pravila_unesena) return zaglavlje("Izvješće", "Nacrt bez bodovanja", "Za odabrano polje nema ugrađenog izračuna. Upišite tekst i priložite isprave za četiri dijela izvješća. Kriterije provjerava povjerenstvo.") + postavkeIzvjesca() +
-      '<section class="stupac g16"><div class="gumbi"><button type="button" class="gumb puni" data-a="izradi-izvjesce">Izradi izvješće u Wordu</button><button type="button" class="gumb" data-a="paket-izvjesca">Word i prilozi u ZIP-u</button></div><p class="tekst" id="izvjesce-poruka" role="status"></p>' +
-      '<div class="dva">' + poljePristupnika("podrucje", "Znanstveno područje") + poljePristupnika("polje", "Polje") + '</div><label class="polje">Vrsta postupka i ciljno radno mjesto<input data-odbor="postupak" value="' + e(predmet.odbor?.postupak) + '"></label><p class="tekst">Ime i ustanovu upišite na zaslonu <a href="#pocetak">Početak</a>.</p></section>' + Z.list.render(predmet,true);
-    if (!p) return bezPuta(o, "Izvješće");
-    var otvoreno = p.uvjeti.filter(function (u) { return u.stanje !== "dokumentirano"; });
+  function kopijeIzvjesca() {
     var kop = kopije();
     var kopijeHtml = kop.length ? '<section class="stupac g16"><h2>Sačuvane kopije</h2><p class="tekst16" style="max-width:720px">Preglednik čuva do ' + P.NAJVISE_KOPIJA + ' ranijih stanja predmeta. Vraćanje kopije zamjenjuje sadašnje izmjene, a sadašnje stanje pritom se i samo sačuva kao kopija.</p><div class="stavke">' + kop.map(function (k, i) {
       var mozeVratiti = !!k.predmet && (k.izvor_otisak === OTISAK || !!citajPohranu(KLJUC + ":izvor:" + k.izvor_otisak));
       return '<article class="stavka"><span class="sifra" style="flex-basis:28px">' + znak(k.predmet ? "za_potvrdu" : "otvoreno", 14, k.predmet ? "Kopija" : "Nečitljiva kopija") + '</span><div class="opis"><h3>' + e(k.razlog) + '</h3><span class="tekst">' + e(M.hrDatum(String(k.vrijeme).slice(0, 10)) + " u " + sat(k.vrijeme)) + (k.predmet && k.izvor_otisak !== OTISAK ? ". Spremljeno uz drugu inačicu datoteke predmeta" + (mozeVratiti ? ", pa se pri vraćanju izmjene prenose na sadašnju inačicu." : ". Može se samo preuzeti.") : ".") + '</span></div><div class="radnje">' + (mozeVratiti ? '<button type="button" class="gumb mali" data-a="vrati-kopiju" data-i="' + i + '">' + (k.izvor_otisak === OTISAK ? "Vrati" : "Prenesi izmjene") + "</button>" : "") + '<button type="button" class="gumb mali" data-a="preuzmi-spremljenu-kopiju" data-i="' + i + '">Preuzmi</button></div></article>';
     }).join("") + "</div></section>" : "";
-    return zaglavlje("Izvješće", "Nacrt izvješća stručnog povjerenstva", "Četiri dijela izvješća, obrasci radova i 17 priloga. Nacrt možete preuzeti odmah. Nepotvrđene podatke i isprave koje čekate provjerite na radnom listu prije potpisa.") +
-      biljeskePuta(p) + postavkeIzvjesca() +
-      '<section class="stupac g24"><div class="cetiri" style="align-items:end"><label class="polje">Put i kriteriji u izvješću' + izbornik("odabrani-put", po.odabrani_put, o.putovi.map(function (x) { return [x.oznaka, x.naziv]; })).replace('class="mali"', "") + '</label><div class="gumbi"><button type="button" class="gumb puni" data-a="izradi-izvjesce">Izradi izvješće u Wordu</button><button type="button" class="gumb" data-a="paket-izvjesca">Word i prilozi u ZIP-u</button></div></div>' +
-      '<p class="tekst16" id="izvjesce-put"><b>' + e(p.naziv) + ".</b> " + e(pravila.rezimi[p.rezim].naziv + ", " + pravila.rezimi[p.rezim].izvor) + " Predmet revizija " + e(predmet.revizija == null ? "bez oznake" : predmet.revizija) + " od " + M.hrDatum(predmet.stanje_na_dan) + "." + ' Isti postupak vrijedi za izvješće i dopise. ' + e(GRADNJA.tekst) + "</p>" +
-      '<p class="tekst" id="izvjesce-poruka" role="status">ZIP sadrži Word, podatke predmeta i učitane isprave. Prije dijeljenja provjerite sadržaj.</p></section>' +
-      Z.list.render(predmet,false) +
+    return (
+      '<section class="stupac g8"><h2>Podaci o pristupniku i arhiva</h2><p class="tekst16" style="max-width:720px">Ime, ustanova i arhiva predmeta sa svim učitanim ispravama nalaze se na zaslonu <a href="#pocetak">Početak</a>. Sigurnosna kopija niže sadrži predmet bez učitanih datoteka.</p></section>' +
+      '<section class="stupac g16"><h2>Predmet i sigurnosne kopije</h2><p class="tekst16" style="max-width:720px">Sigurnosna kopija u JSON-u čuva podatke bez isprava. Za potpunu kopiju odaberite Word i prilozi u ZIP-u.</p><div class="gumbi">' + (IZ_MAPE ? '<button type="button" class="gumb" data-a="preuzmi-predmet">Preuzmi predmet</button>' : "") + '<button type="button" class="gumb" data-a="preuzmi-kopiju">Preuzmi sigurnosnu kopiju</button><label class="gumb" style="cursor:pointer">Učitaj sigurnosnu kopiju<input type="file" accept=".json,application/json" data-a="uvoz-kopije" class="vh"></label></div><p class="tekst" id="kopija-poruka" role="status">' + e(pogled.napomene.kopija || "") + "</p></section>" + kopijeHtml +
+      '<section class="stupac g8"><h2>Paket za matični odbor</h2><p class="tekst16">U <a href="#dopune-obrazac">popisu za ustanovu</a> provjerite obrazac, odluke i numerirane dokaze. Arhiva aplikacije služi za čuvanje i prijenos predmeta. Službeni paket priprema ustanova.</p></section>');
+  }
+
+  /* Ista datoteka može biti povezana s ispravom i radom. U arhivu ulazi jednom. */
+  function jedinstveniPrilozi(prilozi) {
+    var datoteke = new Map();
+    prilozi.forEach(function (x) {
+      if (!datoteke.has(x.id)) datoteke.set(x.id, x);
+    });
+    return Array.from(datoteke.values());
+  }
+
+  function postavkeIzvjesca(o) {
+    var p = o.odabrani, po = predmet.postupak, pr = predmet.pristupnik;
+    var odabir = p ? '<label class="polje">Put i kriteriji u izvješću' + izbornik("odabrani-put", po.odabrani_put, o.putovi.map(function (x) { return [x.oznaka, x.naziv]; })).replace('class="mali"', "") + '</label>' : "";
+    var podaciPuta = p ? '<details class="rl-detalji"><summary>Izvor kriterija i inačica predmeta</summary>' +
+      '<p class="tekst16" id="izvjesce-put"><b>' + e(p.naziv) + ".</b> " + e(pravila.rezimi[p.rezim].naziv + ", " + pravila.rezimi[p.rezim].izvor) + " Predmet revizija " + e(predmet.revizija == null ? "bez oznake" : predmet.revizija) + " od " + M.hrDatum(predmet.stanje_na_dan) + "." + ' Isti postupak vrijedi za izvješće i dopise. ' + e(GRADNJA.tekst) + "</p>" + '</details>' : "";
+    var nedostaje = pr.ime === "Ime i prezime" || !pr.ime || !pr.ustanova;
+    var upozorenje = ' <a id="izvoz-podaci" href="' + (p ? '#pocetak-podaci' : '#izvjesce-podaci') + '"' + (nedostaje ? "" : " hidden") + '>Dopunite ime i ustanovu za naslovnicu.</a>';
+    return '<section class="stupac g16" id="izvjesce-izvoz" tabindex="-1" aria-labelledby="izvoz-naslov">' +
+      '<div class="stupac g8"><h2 id="izvoz-naslov">Preuzmite nacrt</h2>' +
+      '<p class="tekst16">Upisano radova: ' + predmet.radovi.length + ' · Učitano datoteka: ' + (D ? jedinstveniPrilozi(D.priloziPredmeta(predmet)).length : 0) + '.' + upozorenje + '</p></div>' +
+      '<div class="dva ev-izbor"><label class="polje">Opseg izvješća<select data-a="opseg" id="opseg-izvjesca">' +
+      '<option value="osnovno">Standardno izvješće</option><option value="opsirno"' + (predmet.odbor?.opsirno ? " selected" : "") + '>Opširno izvješće s obrazloženjima</option></select></label>' + odabir + '</div>' +
+      '<p class="tekst">U opširnu inačicu možete dodati analizu radova, kriterija i dokaza. Prije službene predaje odvojite radni list i provjerite sve navode.</p>' +
+      '<div class="gumbi"><button type="button" class="gumb puni" data-a="izradi-izvjesce">Izradi izvješće u Wordu</button><button type="button" class="gumb" data-a="ispis-izvjesca">Ispis i PDF</button><button type="button" class="gumb" data-a="paket-izvjesca">Word i prilozi u ZIP-u</button></div>' +
+      '<p class="tekst" id="izvjesce-poruka" role="status">ZIP sadrži Word, podatke predmeta i učitane isprave. Prije dijeljenja provjerite sadržaj.</p>' +
+      podaciPuta + '</section>';
+  }
+
+  function izvjesce() {
+    var o = ocjena(), p = o.odabrani, rucno = !o.pravila_unesena;
+    if (!p && !rucno) return bezPuta(o, "Izvješće") + kopijeIzvjesca();
+    var naslov = rucno ? "Nacrt bez bodovanja" : "Nacrt izvješća stručnog povjerenstva";
+    var uvod = rucno ? "Upišite podatke za naslovnicu pa priložite isprave. Za ovaj odabir kriterije provjerava povjerenstvo." :
+      "Priložite isprave i provjerite predložene podatke prije uvoza. Nacrt možete preuzeti u bilo kojem trenutku.";
+    var identitet = rucno ? '<div id="izvjesce-podaci" class="stupac g16">' + osnovniPodaci() +
+      '<div class="dva">' + poljePristupnika("podrucje", "Znanstveno područje") + poljePristupnika("polje", "Polje") + '</div>' +
+      '<label class="polje">Vrsta postupka i ciljno radno mjesto<input data-odbor="postupak" value="' + e(predmet.odbor?.postupak) + '"></label></div>' : "";
+    var uvodniDio = '<div class="stupac g24">' + zaglavlje("Izvješće", naslov, uvod) + identitet +
+      '<div class="gumbi"><a class="gumb puni" href="#izvjesce-isprave">Učitaj isprave</a><a class="gumb" href="#izvjesce-tekst">Uredi tekst</a><a class="gumb" href="#izvjesce-izvoz">Preuzmi nacrt</a></div>' +
+      (korisnik && racun.ai ? '<div class="gumbi"><button type="button" class="gumb" data-pisanje-otvori>Pripremi odlomak uz AI</button></div><p class="tekst">Prije slanja usluzi OpenAI pregledajte i uredite izvadak. Odlomak se upisuje tek nakon vaše potvrde.</p>' : "") +
+      '<div class="gumbi"><a href="#dopune">Pregledaj isprave i sastavi dopise</a>' + (p ? '<a href="#izvjesce-pregled">Pregled nacrta</a>' : "") + '</div></div>';
+    var pocetniDio = uvodniDio + (p ? biljeskePuta(p) : "") + postavkeIzvjesca(o) + Z.list.render(predmet, rucno);
+    if (rucno) return pocetniDio + kopijeIzvjesca();
+    var otvoreno = p.uvjeti.filter(function (u) { return u.stanje !== "dokumentirano"; });
+    return pocetniDio +
       pregledNacrta(o) +
       '<section class="stupac g16"><h2>Što u nacrtu još nije dokumentirano</h2>' + (otvoreno.length ? '<div class="stavke">' + otvoreno.map(function (u) {
         return '<article class="stavka"><span class="sifra" style="flex-basis:28px">' + znak(u.stanje, 14) + '</span><div class="opis"><h3>' + e(u.naziv) + '</h3><span class="tekst">Potrebno ' + e(u.potrebno) + ", ostvareno " + e(u.ostvareno || "bez podatka") + ". " + e(u.napomena || "") + ' <span class="sitno">' + e(u.izvor) + "</span></span></div><div class=\"radnje\">" + dopunaTag(u.dopuna) + "</div></article>";
-      }).join("") + "</div>" : '<p class="tekst16">Svi uvjeti na odabranom putu su dokumentirani.</p>') + "</section>" +
-      '<section class="stupac g8"><h2>Podaci o pristupniku i arhiva</h2><p class="tekst16" style="max-width:720px">Ime, ustanova i arhiva predmeta sa svim učitanim ispravama nalaze se na zaslonu <a href="#pocetak">Početak</a>. Sigurnosna kopija niže sadrži predmet bez učitanih datoteka.</p></section>' +
-      '<section class="stupac g16"><h2>Predmet i sigurnosne kopije</h2><p class="tekst16" style="max-width:720px">Sigurnosna kopija u JSON-u čuva podatke bez isprava. Za potpunu kopiju odaberite Word i prilozi u ZIP-u.</p><div class="gumbi">' + (IZ_MAPE ? '<button type="button" class="gumb" data-a="preuzmi-predmet">Preuzmi predmet</button>' : "") + '<button type="button" class="gumb" data-a="preuzmi-kopiju">Preuzmi sigurnosnu kopiju</button><label class="gumb" style="cursor:pointer">Učitaj sigurnosnu kopiju<input type="file" accept=".json,application/json" data-a="uvoz-kopije" class="vh"></label></div><p class="tekst" id="kopija-poruka" role="status">' + e(pogled.napomene.kopija || "") + "</p></section>" + kopijeHtml +
-      '<section class="stupac g8"><h2>Paket za matični odbor</h2><p class="tekst16">U <a href="#dopune-obrazac">popisu za ustanovu</a> provjerite obrazac, odluke i numerirane dokaze. Arhiva aplikacije služi za čuvanje i prijenos predmeta. Službeni paket priprema ustanova.</p></section>';
+      }).join("") + "</div>" : '<p class="tekst16">Svi uvjeti na odabranom putu su dokumentirani.</p>') + "</section>" + kopijeIzvjesca();
   }
 
   /* ---------- 8. Kako radi ---------- */
@@ -852,7 +899,7 @@
         (rucno ? 'U <a href="#izvjesce">Izvješću</a> provjerite polje, postupak i ciljno radno mjesto.'
           : 'U odjeljku <a href="#putovi">Putovi</a> provjerite radno mjesto, polje, datume i kriterije.')
       : 'U <a href="#pocetak-brza">Brzoj provjeri</a> odaberite radno mjesto i polje. Upišite datum ako ste već birani. Za ekonomiju kliknite <b>Nastavi s ovim odgovorima</b>, a za ostala polja <b>Nacrt bez bodovanja</b>.';
-    const dokazi = (aktivan ? '' : 'Na Početku upišite ime i ustanovu. ') +
+    const dokazi = (aktivan ? '' : 'Upišite ime i ustanovu. ') +
       (aktivan ? 'U <a href="#izvjesce-isprave">Ispravama i dopunama</a>' : 'U odjeljku <b>Izvješće → Isprave i dopune</b>') +
       ' odaberite stavku pa <b>Učitaj isprave</b>. Za skenirane stranice uključite prepoznavanje teksta (OCR).';
     const provjera = 'Odaberite <b>Pregledaj sve isprave</b>. Usporedite prijedloge s izvornicima pa odaberite <b>Uvezi odabrano</b>. ' +
@@ -1090,14 +1137,23 @@
     }
     var mozeNastaviti = res.pravila_unesena && (prvi || imaDatum);
     var imaRokova = M.kalendar({ postupak: res.postupak }, pr, danas).dogadjaji.length > 0;
-    return '<section class="stupac g24" id="brza"><div class="stupac g8"><h2 id="pocetak-brza" tabindex="-1">Brza provjera</h2><p class="tekst16" style="max-width:720px">Odaberite sadašnje radno mjesto i polje. Ako ste već birani, upišite datum posljednjeg izbora za izračun rokova. Za prijenos odgovora u predmet nastavite gumbom ispod rezultata.</p></div>' +
-      obrazac + rokovi + uvjeti +
-      '<div class="stupac g8"><div class="gumbi"><button type="button" class="gumb puni" data-a="brza-nastavi"' + (mozeNastaviti ? "" : " disabled") + ">Nastavi s ovim odgovorima</button>"  + (!res.pravila_unesena ? '<button type="button" class="gumb puni" data-a="brza-rucno">Nacrt bez bodovanja</button>' : "") + (imaRokova ? '<button type="button" class="gumb" data-a="kalendar-brza">Preuzmi rokove za kalendar</button>' : "") + vezaKriterija(z, "Svi kriteriji za polje " + (z ? z.naziv.toLowerCase() : "")) +
-      '</div><p class="tekst" role="status" id="brza-poruka">' + e(pogled.napomene.brza || (mozeNastaviti ? "Nastavak otvara prazan predmet s ovim odgovorima, u koji upisujete radove i doprinose." : (res.pravila_unesena ? "Za nastavak upišite datum posljednjeg izbora." : ""))) + "</p></div></section>";
+    return '<section class="stupac g24" id="brza"><div class="stupac g8"><h2 id="pocetak-brza" tabindex="-1">Brza provjera</h2><p class="tekst16" style="max-width:720px">Odaberite sadašnje radno mjesto i polje. Ako ste već birani, upišite datum posljednjeg izbora za izračun rokova. Za prijenos odgovora u predmet odaberite gumb ispod obrasca.</p></div>' +
+      obrazac +
+      '<div class="stupac g8"><div class="gumbi">' +
+      (res.pravila_unesena ? '<button type="button" class="gumb puni" data-a="brza-nastavi"' + (mozeNastaviti ? "" : " disabled") + ">Nastavi s ovim odgovorima</button>" :
+        '<button type="button" class="gumb puni" data-a="brza-rucno"' + (!prvi && pogled.greske["brza:datum"] ? " disabled" : "") + '>Nacrt bez bodovanja</button>') + (imaRokova ? '<button type="button" class="gumb" data-a="kalendar-brza">Preuzmi rokove za kalendar</button>' : "") + vezaKriterija(z, "Svi kriteriji za polje " + (z ? z.naziv.toLowerCase() : "")) +
+      '</div><p class="tekst" role="status" id="brza-poruka">' + e(pogled.napomene.brza || (mozeNastaviti ? "Nastavak otvara prazan predmet s ovim odgovorima, u koji upisujete radove i doprinose." : (res.pravila_unesena ? "Za nastavak upišite datum posljednjeg izbora." : "Možete priložiti isprave i urediti tekst izvješća. Kriterije provjerava povjerenstvo."))) + "</p></div>" + rokovi + uvjeti + "</section>";
   }
   /* Prazan predmet za vlastiti unos, sam ili s odgovorima brze provjere. Sadašnje stanje prvo se čuva među kopijama.
      Ako se ne može sačuvati, ništa se ne mijenja. */
   function zapocniPredmet(od) {
+    /* Obavijest o promjeni pohrane može kasniti iza klika u drugoj kartici. */
+    var zapis = procitajPohranu();
+    if (zapis.stanje === "u_redu" && (dobrodoslica || !P.jednako(zapis.omotnica.predmet, baza))) {
+      preuzmiIzPohrane();
+      return;
+    }
+    if (vlastitiPredmet() && !dobrodoslica && !window.confirm("Isprazniti predmet? Sadašnje stanje sačuvat će se među kopijama na zaslonu Izvješće.")) return;
     var prazan = prazanPredmet(od);
     var nedostaciPraznog = provjeri(prazan);
     if (!nedostaciPraznog.length) nedostaciPraznog = probniPrikaz(prazan);
@@ -1107,14 +1163,14 @@
     predmet = prazan; pogled.odgovori = null; pogled.uredi_rad = null; pogled.greske = {}; pogled.napomene = {}; pogled.brza = null;
     osigurajPut();
     var prazanSpremljen = spremi();
-    pogled.napomene.pristupnik = (od ? "Prazan predmet je spreman, s odgovorima iz brze provjere." : "Prazan predmet je spreman.") + " Upišite ime i ustanovu, a zatim slijedite korake." + (prazanSpremljen || !pohrana.radi ? "" : " Promjena se nije mogla upisati u preglednik, pa vrijedi samo dok je kartica otvorena.");
+    pogled.napomene.pristupnik = (od ? "Prazan predmet je spreman, s odgovorima iz brze provjere." : "Prazan predmet je spreman.") + " Upišite ime i ustanovu pa priložite isprave." + (prazanSpremljen || !pohrana.radi ? "" : " Promjena se nije mogla upisati u preglednik, pa vrijedi samo dok je kartica otvorena.");
     if (location.hash === "#pocetak") { crtaj(true); window.scrollTo(0, 0); } else location.hash = "#pocetak";
   }
   /* Pregled nacrta izvješća na zaslonu: početak dokumenta i popis odjeljaka, složeni istim kodom koji slaže Word. */
   function pregledNacrta(o) {
     if (!Z.izvjesce || !Z.izvjesce.pregled || !window.docx || !o.odabrani) return "";
     var pg; try { pg = Z.izvjesce.pregled(predmet, o, pravila, { izmjena: vlastitiPredmet() ? 0 : brojIzmjena(), otisak: OTISAK, danas: danas }); } catch (err) { return ""; }
-    return '<section class="stupac g16" id="pregled-nacrta"><div class="stupac g8"><h2>Pregled nacrta</h2><p class="tekst16" style="max-width:720px">Ovo je pregled podataka. Cjeloviti nacrt s obrascima radova i prilozima preuzmite u Wordu.</p></div>' +
+    return '<section class="stupac g16" id="pregled-nacrta" tabindex="-1"><div class="stupac g8"><h2>Pregled nacrta</h2><p class="tekst16" style="max-width:720px">Ovo je pregled podataka. Cjeloviti nacrt s obrascima radova i prilozima preuzmite u Wordu.</p></div>' +
       '<div class="nacrt"><span class="oznaka">Izvješće stručnog povjerenstva · nacrt</span><h3 class="nacrt-naslov">' + e(pg.naslov) + '</h3><p class="tekst16">' + e(pg.pristupnik + " · " + pg.kriteriji) + '</p>' +
       '<span class="oznaka">Podaci o predmetu</span><dl class="popis">' + pg.podaci.map(function (x) { return '<div><dt class="oznaka">' + e(x[0]) + '</dt><dd class="serif">' + e(x[1]) + "</dd></div>"; }).join("") + "</dl>" +
       '<span class="oznaka">Sažeti prikaz sadržaja</span><ol class="kazalo">' + pg.kazalo.map(function (k) { return '<li class="' + (k.razina === 1 ? "glavni" : "podnaslov") + '">' + e(k.naslov) + "</li>"; }).join("") + "</ol><div class=\"gumbi\"><button type=\"button\" class=\"gumb mali\" data-a=\"kratki-nacrt\">Preuzmi sažeti prikaz u Wordu</button></div></div></section>";
@@ -1165,9 +1221,49 @@
       (racun?.ai ? "Za nacrt uz AI odabrani odjeljak, polje, naslov i pregledani tekst nakon potvrde šalju se putem poslužitelja usluzi OpenAI. " : "") +
       "Na dijeljenom računalu koristite privatan prozor i preuzmite arhivu prije zatvaranja. Arhiva nije šifrirana.";
   }
+  function koraciPredmeta(o) {
+    var p = predmet.pristupnik, po = predmet.postupak;
+    var popunjeno = p.ime && p.ime !== "Ime i prezime" && !!p.ustanova;
+    var uZbroju = predmet.radovi.filter(function (r) { return r.ubrojen && r.skupina; }).length;
+    var rb = predmet.raniji_bodovi || {}, ranijiUpisani = ["a1", "a2", "a3"].every(function (g) { return rb[g] != null && rb[g] !== ""; });
+    var rezimPuta = o.odabrani ? o.odabrani.rezim : "redovni";
+    var kriterija = predmet.doprinosi.filter(function (d) { return d.rezim === rezimPuta && d.ubrojen; }).length;
+    var opciUpisani = Object.keys(predmet.opci_uvjeti || {}).filter(function (k) { return (predmet.opci_uvjeti[k] || {}).stanje && predmet.opci_uvjeti[k].stanje !== "otvoreno"; }).length;
+    var prviIzbor = po.sadasnje === "nema";
+    function korak(n, naslov, adresa, gotovo, opis) { return '<li class="korak' + (gotovo ? " gotov" : "") + '"><span class="redni">' + n + '</span><div class="stupac" style="gap:2px;min-width:0"><a href="' + adresa + '">' + e(naslov) + '</a><span class="tekst">' + e(opis) + '</span></div><span class="sitno stanje-koraka">' + (gotovo ? "upisano" : n === 6 ? "nacrt" : "čeka") + "</span></li>"; }
+    var koraci = '<ol class="koraci">' +
+      korak(1, "Podaci o pristupniku", "#pocetak-podaci", popunjeno, popunjeno ? p.ime + ", " + p.ustanova : "Upišite ime i ustanovu za naslovnicu izvješća.") +
+      korak(2, "Odgovori i datumi", "#putovi", prviIzbor || !!po.datum_posljednjeg_izbora, razina(po.sadasnje).naziv + " → " + razina(po.ciljno).naziv + (prviIzbor ? ", prvi izbor" : (po.datum_posljednjeg_izbora ? ", posljednji izbor " + M.hrDatum(po.datum_posljednjeg_izbora) : ". Nedostaje datum posljednjeg izbora."))) +
+      korak(3, "Radovi", "#radovi", predmet.radovi.length > 0 && (prviIzbor || ranijiUpisani), "Upisano radova: " + predmet.radovi.length + ", u zbroju " + uZbroju + "." + (prviIzbor ? "" : (ranijiUpisani ? " Raniji bodovi su upisani." : " Nedostaju bodovi iz prethodnih izbora."))) +
+      korak(4, "Posebni kriteriji", "#doprinosi", kriterija > 0, "Odabrano kriterija: " + kriterija + ". Dodaju se iz popisa u propisu.") +
+      korak(5, "Nastava i opći uvjeti", "#opci", opciUpisani > 0, "Uvjeta s upisanim stanjem: " + opciUpisani + ". Ovdje su i obrane pod mentorstvom.") +
+      korak(6, "Izvješće", "#izvjesce", false, "Nacrt izvješća u Wordu, s onim što je do tada upisano.") + "</ol>";
+    var sazetak = o.odabrani ? '<div class="obavijest" style="border-top:0;padding:0">' + znak(o.odabrani.stanje, 14) + '<p class="tekst16">' + e("Put " + o.odabrani.naziv + ". " + (o.odabrani.stanje === "dokumentirano" ? "Svi uvjeti su dokumentirani." : (o.odabrani.stanje === "za_potvrdu" ? "Svi uvjeti su ispunjeni na temelju tvrdnji koje čekaju potvrdu." : "Neki uvjeti još nisu ispunjeni."))) + ' <a href="#pregled">Otvori pregled</a></p></div>' : "";
+    return "<h2>Koraci</h2>" + koraci + (popunjeno ? sazetak : "");
+  }
+
+  /* Odlazak iz polja može biti početak klika na poveznicu za učitavanje.
+     Promijeni samo sažetak kako bi gumb, fokus i otvoreni pregled isprava ostali na mjestu. */
+  function spremiPristupnika() {
+    var prije = predmet, podaci = document.getElementById("pocetak-poruka");
+    if (!spremi() || prije !== predmet || !podaci) { nacrtajUskoro(); return; }
+    var p = predmet.pristupnik, ime = p.ime === "Ime i prezime" ? "Novi predmet" : p.ime;
+    var status = document.querySelector(".nav-status"), naziv = document.querySelector(".nav-predmet b");
+    if (status) status.textContent = statusPohrane();
+    if (naziv) naziv.textContent = ime;
+    if (trenutni() === "pocetak") document.getElementById("naslov").textContent = ime;
+    var koraci = document.getElementById("koraci-predmeta");
+    if (koraci) koraci.innerHTML = koraciPredmeta(ocjena());
+    var upozorenje = document.getElementById("izvoz-podaci");
+    if (upozorenje) upozorenje.hidden = !!(p.ime && p.ime !== "Ime i prezime" && p.ustanova);
+    var uputa = document.getElementById("analiza-ime");
+    if (uputa) uputa.hidden = !!(p.ime && p.ime !== "Ime i prezime");
+    podaci.textContent = "";
+  }
+
   function pocetak() {
     var o = ocjena(), p = predmet.pristupnik, po = predmet.postupak, vl = vlastitiPredmet();
-    var prilozi = D ? D.priloziPredmeta(predmet) : [], velicina = prilozi.reduce(function (z, x) { return z + (+x.velicina || 0); }, 0);
+    var prilozi = D ? jedinstveniPrilozi(D.priloziPredmeta(predmet)) : [], velicina = prilozi.reduce(function (z, x) { return z + (+x.velicina || 0); }, 0);
     var poruka = '<p class="tekst" role="status" id="pocetak-poruka">' + e(pogled.napomene.pristupnik || "") + "</p>";
     var uvozGumb = '<label class="gumb ucitaj">Učitaj predmet iz arhive<input type="file" class="vh" accept=".zip,.json,application/zip,application/json" data-a="uvoz-arhive"></label>';
     var privatnost = '<section class="stupac g8"><h2>Gdje su vaši podaci</h2><p class="tekst16" style="max-width:720px">' + privatnostPodataka() + '</p></section>';
@@ -1181,28 +1277,16 @@
         '<ul class="tekst16 trebat-cete"><li>popis radova s časopisom, godinom i kvartilom</li><li>datum posljednjeg izbora i bodove iz usvojenog izvješća</li><li>potvrde za posebne kriterije, primjerice o mentorstvima, recenzijama i članstvima</li><li>potvrdu o nastavi i ostale isprave za opće uvjete</li></ul></section>' +
         privatnost;
     }
-    var popunjeno = p.ime && p.ime !== "Ime i prezime" && !!p.ustanova;
-    var uZbroju = predmet.radovi.filter(function (r) { return r.ubrojen && r.skupina; }).length;
-    var rb = predmet.raniji_bodovi || {}, ranijiUpisani = ["a1", "a2", "a3"].every(function (g) { return rb[g] != null && rb[g] !== ""; });
-    var rezimPuta = o.odabrani ? o.odabrani.rezim : "redovni";
-    var kriterija = predmet.doprinosi.filter(function (d) { return d.rezim === rezimPuta && d.ubrojen; }).length;
-    var opciUpisani = Object.keys(predmet.opci_uvjeti || {}).filter(function (k) { return (predmet.opci_uvjeti[k] || {}).stanje && predmet.opci_uvjeti[k].stanje !== "otvoreno"; }).length;
-    var prviIzbor = po.sadasnje === "nema";
-    function korak(n, naslov, adresa, gotovo, opis) { return '<li class="korak' + (gotovo ? " gotov" : "") + '"><span class="redni">' + n + '</span><div class="stupac" style="gap:2px;min-width:0"><a href="' + adresa + '">' + e(naslov) + '</a><span class="tekst">' + e(opis) + '</span></div><span class="sitno stanje-koraka">' + (gotovo ? "upisano" : "čeka") + "</span></li>"; }
-    var koraci = '<ol class="koraci">' +
-      korak(1, "Podaci o pristupniku", "#pocetak-podaci", popunjeno, popunjeno ? p.ime + ", " + p.ustanova : "Upišite ime i ustanovu, niže na ovom zaslonu.") +
-      korak(2, "Odgovori i datumi", "#putovi", prviIzbor || !!po.datum_posljednjeg_izbora, razina(po.sadasnje).naziv + " → " + razina(po.ciljno).naziv + (prviIzbor ? ", prvi izbor" : (po.datum_posljednjeg_izbora ? ", posljednji izbor " + M.hrDatum(po.datum_posljednjeg_izbora) : ". Nedostaje datum posljednjeg izbora."))) +
-      korak(3, "Radovi", "#radovi", predmet.radovi.length > 0 && (prviIzbor || ranijiUpisani), "Upisano radova: " + predmet.radovi.length + ", u zbroju " + uZbroju + "." + (prviIzbor ? "" : (ranijiUpisani ? " Raniji bodovi su upisani." : " Nedostaju bodovi iz prethodnih izbora."))) +
-      korak(4, "Posebni kriteriji", "#doprinosi", kriterija > 0, "Odabrano kriterija: " + kriterija + ". Dodaju se iz popisa u propisu.") +
-      korak(5, "Nastava i opći uvjeti", "#opci", opciUpisani > 0, "Uvjeta s upisanim stanjem: " + opciUpisani + ". Ovdje su i obrane pod mentorstvom.") +
-      korak(6, "Izvješće", "#izvjesce", false, "Nacrt izvješća u Wordu, s onim što je do tada upisano.") + "</ol>";
-    var sazetak = o.odabrani ? '<div class="obavijest" style="border-top:0;padding:0">' + znak(o.odabrani.stanje, 14) + '<p class="tekst16">' + e("Put " + o.odabrani.naziv + ". " + (o.odabrani.stanje === "dokumentirano" ? "Svi uvjeti su dokumentirani." : (o.odabrani.stanje === "za_potvrdu" ? "Svi uvjeti su ispunjeni na temelju tvrdnji koje čekaju potvrdu." : "Neki uvjeti još nisu ispunjeni."))) + ' <a href="#pregled">Otvori pregled</a></p></div>' : "";
-    return zaglavlje("Početak · vlastiti predmet", p.ime, (o.pravila_unesena ? "Korake možete proći bilo kojim redom." : "Nacrt za vaše polje pripremate bez automatskog bodovanja.") + ' Izmjene se spremaju u pregledniku. <a href="#kako">Kako radi</a>') + sazetak +
-      '<div class="gumbi"><a class="gumb puni" href="#izvjesce">Učitaj isprave i izradi izvješće</a><a class="gumb" href="#dopune">Popis isprava i dopisi</a><a class="gumb" href="#pocetak-podaci">Upiši osobne podatke</a></div>' +
-      (o.pravila_unesena ? '<section class="stupac g16"><h2>Koraci</h2>' + koraci + "</section>" : '<p class="tekst16">Nacrt bez automatskog bodovanja. Podatke o radovima i doprinosima unesite u <a href="#izvjesce">Izvješće</a>.</p>') +
-      '<section class="stupac g16" id="pocetak-podaci"><h2>Podaci o pristupniku</h2><p class="tekst16" style="max-width:720px">Ovi podaci ispisuju se na zaslonima, u dopisima i u izvješću.</p><div class="dva" style="gap:16px 48px;max-width:860px">' + poljePristupnika("ime", "Ime i prezime") + poljePristupnika("titula", "Titula") + poljePristupnika("ustanova", "Ustanova") + poljePristupnika("ustanova_genitiv", "Ustanova u genitivu, za dopise") + poljePristupnika("jedinica", "Sastavnica ili odjel") + poljePristupnika("mjesto", "Mjesto") + poljePristupnika("mbz", "Matični broj znanstvenika") + poljePristupnika("croris", "CroRIS") + '<label class="polje">Oblik u izvješću<select data-a="pristupnik" data-k="spol"><option value="">Opći oblik</option><option value="ž"' + (p.spol === "ž" ? " selected" : "") + '>Pristupnica</option><option value="m"' + (p.spol === "m" ? " selected" : "") + '>Pristupnik</option></select></label>'  + "</div>" + poruka + "</section>" +
+    var odabir = [p.polje || p.podrucje, razina(po.sadasnje).naziv + " → " + razina(po.ciljno).naziv].filter(Boolean).join(" · ");
+    return '<div class="pocetak-uvod">' + zaglavlje("Početak · vlastiti predmet", p.ime === "Ime i prezime" ? "Novi predmet" : p.ime,
+      e(veliko(odabir)) + ' · <a href="#putovi">Promijeni polje ili radno mjesto</a>') +
+      '<div class="stupac g16" id="pocetak-podaci">' + osnovniPodaci() + '</div>' +
+      '<div class="gumbi"><a class="gumb puni" href="#izvjesce-isprave">Učitaj isprave</a><a class="gumb" href="#izvjesce-izvoz">Preuzmi nacrt</a><a class="gumb" href="#dopune">Popis isprava i dopisi</a></div>' +
+      '<p class="tekst">Izmjene se spremaju u pregledniku. Korake možete proći bilo kojim redom. <a href="#kako">Kako radi</a></p></div>' +
+      (o.pravila_unesena ? '<section id="koraci-predmeta" class="stupac g16">' + koraciPredmeta(o) + "</section>" : '<p class="tekst16">Nacrt bez automatskog bodovanja. Podatke o radovima i doprinosima unesite u <a href="#izvjesce">Izvješće</a>.</p>') +
+      '<section class="stupac g16"><h2>Dodatni podaci o pristupniku</h2><p class="tekst16" style="max-width:720px">Ovi podaci ispisuju se na zaslonima, u dopisima i u izvješću.</p><div class="dva" style="gap:16px 48px;max-width:860px">' + poljePristupnika("titula", "Titula") + poljePristupnika("ustanova_genitiv", "Ustanova u genitivu, za dopise") + poljePristupnika("jedinica", "Sastavnica ili odjel") + poljePristupnika("mjesto", "Mjesto") + poljePristupnika("mbz", "Matični broj znanstvenika") + poljePristupnika("croris", "CroRIS") + '<label class="polje">Oblik u izvješću<select data-a="pristupnik" data-k="spol"><option value="">Opći oblik</option><option value="ž"' + (p.spol === "ž" ? " selected" : "") + '>Pristupnica</option><option value="m"' + (p.spol === "m" ? " selected" : "") + '>Pristupnik</option></select></label>'  + "</div></section>" +
       '<section class="stupac g16"><h2>Arhiva predmeta</h2><p class="tekst16" style="max-width:720px">Arhiva je jedna zip datoteka s predmetom i svim učitanim ispravama. Njome predmet selite na drugo računalo, čuvate ga ili predajete povjerenstvu. Učitanih datoteka: ' + prilozi.length + (prilozi.length ? ", ukupno " + e(D.velicinaTekst(velicina)) : "") + '.</p><div class="gumbi">' + (imaSpremiste() ? '<button type="button" class="gumb" data-a="preuzmi-arhivu">Preuzmi cijeli predmet s prilozima</button>' : "") + uvozGumb + '</div><p class="tekst" role="status" id="arhiva-poruka">' + e(pogled.napomene.arhiva || "") + "</p></section>" +
-      '<section class="stupac g16"><h2>Novi početak</h2><p class="tekst16" style="max-width:720px">Prazan predmet briše upisano. Sadašnje stanje prije toga se čuva među kopijama na zaslonu Izvješće. Izmišljeni primjer vraća gumb Vrati izvorni predmet u izborniku.</p><div class="gumbi"><button type="button" class="gumb" data-a="novi-predmet">Isprazni predmet</button></div></section>' + privatnost;
+      '<section class="stupac g16"><h2>Novi početak</h2><p class="tekst16" style="max-width:720px">Prazan predmet briše upisano. Sadašnje stanje prije toga se čuva među kopijama na zaslonu Izvješće. Za ogledni predmet odaberite Otvori primjer u izborniku.</p><div class="gumbi"><button type="button" class="gumb" data-a="novi-predmet">Isprazni predmet</button></div></section>' + privatnost;
   }
   /* Učitava predmet iz teksta sigurnosne kopije, istim provjerama kao i učitavanje kopije na zaslonu Izvješće. Vraća poruku o grešci ili prazan tekst. */
   function predmetIzKopije(tekst) {
@@ -1276,7 +1360,7 @@
   }
   function sloziArhivu(word, snimka, potpuna) {
     var zapisPredmeta = snimka || P.kopija(predmet);
-    var svi = D.priloziPredmeta(zapisPredmeta), vidjeno = Object.create(null), jedinstveni = svi.filter(function (x) { if (vidjeno[x.id]) return false; vidjeno[x.id] = true; return true; });
+    var svi = D.priloziPredmeta(zapisPredmeta), jedinstveni = jedinstveniPrilozi(svi);
     var stavke = [{ ime: "predmet.json", podaci: D.utf8(JSON.stringify(P.sigurnosnaKopija(zapisPredmeta, izvorniSirovi(), null, GRADNJA), null, 2)) }], nedostaje = [], imena = {};
     if (word) stavke.push({ ime: "Dokaz III izvjesce nacrt.docx", podaci: word });
     return jedinstveni.reduce(function (red, x) {
@@ -1579,14 +1663,14 @@
     else if (a === "odabrani-put" || a === "put") { if (!postaviPut(el.value)) return; }
     else if (a === "odgovor") {
       pogled.odgovori[d.k] = el.type === "checkbox" ? el.checked : el.value;
-      if (d.k === "podrucje") { var pod = REG.katalog.filter(function (x) { return x.sifra === el.value; })[0]; pogled.odgovori.polje = pod && pod.polja ? pod.polja[0].sifra : null; }
+      if (d.k === "podrucje") { var pod = REG.katalog.filter(function (x) { return x.sifra === el.value; })[0]; pogled.odgovori.polje = pod?.polja?.[0]?.sifra || ""; }
       /* Povratak s odgovora "bez prethodnog izbora" nudi datum koji je bio upisan prije. */
       if (d.k === "sadasnje" && el.value !== "nema" && !pogled.odgovori.datum_posljednjeg_izbora) pogled.odgovori.datum_posljednjeg_izbora = M.sacuvanaPovijest(predmet.postupak).datum || "";
       delete pogled.greske["odgovor:datum_posljednjeg_izbora"]; delete pogled.greske.odgovori;
       nacrtajUskoro(); return;
     }
     else if (a === "brza") {
-      /* Odgovori brze provjere žive samo na zaslonu. U predmet ulaze tek gumbom Nastavi s ovim odgovorima. */
+      /* Odgovori brze provjere žive samo na zaslonu. U novi predmet ulaze tek na zahtjev korisnika. */
       var bz = brza();
       if (d.k === "datum") {
         if (el.value && !M.jeDatum(el.value)) pogled.greske["brza:datum"] = "Datum nije ispravan.";
@@ -1596,6 +1680,7 @@
       }
       else if (d.k === "sadasnje" && MJESTA_BRZE.some(function (m) { return m[0] === el.value; })) bz.sadasnje = el.value;
       else if (d.k === "polje" && REG.polja().some(function (x) { return x.podrucje + "|" + x.sifra === el.value; })) bz.polje = el.value;
+      bz.promjena = true;
       pogled.napomene.brza = "";
       nacrtajUskoro(); return;
     }
@@ -1604,7 +1689,8 @@
       if (POLJA_PRISTUPNIKA.indexOf(d.k) < 0) return;
       var vrP = String(el.value == null ? "" : el.value).replace(/\s+/g, " ").trim();
       if (d.k === "ime" && !vrP) { pogled.napomene.pristupnik = "Ime i prezime ne može ostati prazno. Podatak nije promijenjen."; crtaj(true); return; }
-      predmet.pristupnik[d.k] = vrP; pogled.napomene.pristupnik = "";
+      predmet.pristupnik[d.k] = vrP; el.value = vrP; pogled.napomene.pristupnik = "";
+      spremiPristupnika(); return;
     }
     else if (a === "ucitaj-prilog" || a === "fotografiraj-prilog") {
       var odabrane = Array.prototype.slice.call(el.files || []); if (!odabrane.length || !imaSpremiste()) return;
@@ -1712,7 +1798,14 @@
       spremi(); (mU.dokazi || []).forEach(function (x) { ocistiPrilog(x.prilog); }); crtaj(true);
     }
     else if (a === "preuzmi-arhivu") { if (imaSpremiste()) preuzmiArhivu(); }
-    else if (a === "novi-predmet") { zapocniPredmet(null); }
+    else if (a === "novi-predmet") {
+      var zadrziOdgovore = dobrodoslica && pogled.brza?.promjena;
+      if (zadrziOdgovore && brza().sadasnje !== "nema" && pogled.greske["brza:datum"]) {
+        nakonAdrese(["pocetak", "brza"]);
+        return;
+      }
+      zapocniPredmet(zadrziOdgovore ? odgovoriBrze() : null);
+    }
     else if (a === "primjer" && dobrodoslica) {
       predmet = izvorniPredmet(); dobrodoslica = false; pogled.odgovori = null;
       location.hash = "#pregled";
@@ -1801,7 +1894,7 @@
       var zapis = zapisPolja(od.podrucje, od.polje);
       if (po.polje_sifra !== od.polje || po.podrucje_sifra !== od.podrucje) {
         predmet.pristupnik.podrucje = zapis ? zapis.podrucje_naziv.toLowerCase() : "";
-        predmet.pristupnik.polje = zapis ? zapis.naziv.toLowerCase() : "";
+        predmet.pristupnik.polje = zapis?.sifra ? zapis.naziv.toLowerCase() : "";
       }
       po.vrsta_mjesta = od.vrsta_mjesta; po.sadasnje = od.sadasnje; po.ciljno = od.ciljno; po.podrucje_sifra = od.podrucje; po.polje_sifra = od.polje; po.zaposlenik = od.zaposlenik; po.natjecaj_otvoren = od.natjecaj_otvoren;
       if (od.sadasnje !== "nema") {
@@ -1911,6 +2004,7 @@
     if (d[0] === "radovi" && d[1] && rad(d[1])) pogled.uredi_rad = d[1];
     return d;
   }
+  var sekcijeIzvjesca = { isprave: "#rl-odabir", tekst: '[data-odbor="zivotopis"]', izvoz: "#izvjesce-izvoz", podaci: "#izvjesce-podaci input", pregled: "#pregled-nacrta" };
   function nakonAdrese(d) {
     if (d[0] === "pocetak" && (d[1] === "brza" || d[1] === "podaci")) {
       const odjeljak = document.getElementById("pocetak-" + d[1]);
@@ -1921,9 +2015,30 @@
       }
       return;
     }
+    if (d[0] === "izvjesce" && Object.hasOwn(sekcijeIzvjesca, d[1])) {
+      var fokusIzvjesca = document.querySelector(sekcijeIzvjesca[d[1]]);
+      if (fokusIzvjesca) {
+        var detalji = fokusIzvjesca.closest("details");
+        if (detalji) detalji.open = true;
+        fokusIzvjesca.focus({preventScroll:true});
+        var odjeljakIzvjesca = d[1] === "isprave" ? document.getElementById("radni-list") : detalji || fokusIzvjesca;
+        odjeljakIzvjesca.scrollIntoView({block:"start"});
+      }
+      return;
+    }
     var cilj = d[0] === "dopune" && d[1] ? document.getElementById("ev-detalji") : (d[0] === "izvjesce" && d[1]) ? document.getElementById("radni-list") : (d[0] === "radovi" && d[1] ? document.getElementById("uredjivac") : null);
     if (cilj) cilj.scrollIntoView({ block: "start" });
   }
+  /* Unutar istog izvješća sačuvaj otvoreni prijepis i nepotvrđeni odabir pri skoku. */
+  document.addEventListener("click", function (ev) {
+    if (ev.defaultPrevented || ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
+    var veza = ev.target.closest('a[href^="#izvjesce-"]');
+    if (!veza || trenutni() !== "izvjesce") return;
+    var dio = veza.hash.slice("#izvjesce-".length);
+    if (!Object.hasOwn(sekcijeIzvjesca, dio)) return;
+    ev.preventDefault();
+    nakonAdrese(["izvjesce", dio]);
+  });
   window.addEventListener("hashchange", function () { var d = primijeniAdresu(); crtaj(false, true); nakonAdrese(d); });
   var dobrodoslica = !pohrana.redni && !predmet.vlastiti && !nesacuvano;
   if (dobrodoslica) { predmet = prazanPredmet(); P.dopuniIdentitete(predmet); }

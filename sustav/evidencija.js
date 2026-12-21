@@ -6,6 +6,25 @@
   const katalog=node?require("./zahtjevi.js"):root.ZVANJE.zahtjevi;
   const stanja={provjeriti:"Provjeriti primjenjivost",otvoreno:"Za pribaviti",zatrazeno:"Zatraženo",zaprimljeno:"Zaprimljeno",provjera:"Za provjeru",spremno:"Spremno",ne:"Nije primjenjivo"};
   const stare={D01:"6",D02:"8",D03:"11",D04:"14"};
+  // Ručni nacrt zadržava oznake stavki, isprave i predaje. Mijenja se samo uputa.
+  const manualGuidance={
+    "6":{sto:"Usporedite ranija izvješća i označite prethodno vrednovane radove.",kada:"Ako već postoji ranije vrednovanje."},
+    radovi:{sto:"Pripremite popis radova, dostupne tekstove i opis doprinosa polju.",kada:"Provjerite koje se vrste radova i razdoblja uzimaju u obzir."},
+    "8":{sto:"Zabilježite izvor, datum pretraživanja i bibliometrijske podatke koje potvrđuje knjižnica.",kada:"Ako se za vaše polje traže podaci o indeksiranosti ili citiranosti."},
+    "9":{kada:"Za zajedničke radove provjerite kako se dokazuje pojedinačni doprinos."},
+    suautori:{kada:"Ako se za zajednički rad traži izjava koautora."},
+    "10":{kada:"Provjerite može li se prihvaćeni rukopis uključiti prije objave."},
+    ekonomija:{naziv:"Posebnosti vrednovanja radova u odabranom polju",sto:"Provjerite koja se izdanja, autorske uloge i dokazi priznaju u vašem polju.",kada:"Pri odabiru kriterija za radno mjesto i vrstu postupka."},
+    doprinosi:{kada:"Provjerite tražene skupine doprinosa i razdoblje vrednovanja."},
+    "11":{kada:"Provjerite traženo nastavno opterećenje i mjerodavno razdoblje."},
+    "15":{kada:"Ako prijavljujete recenzije, provjerite traženi broj radova i razdoblje."},
+    urednistvo:{kada:"Ako prijavljujete urednički rad, provjerite trajanje i vrstu uloge."},
+    horizontalni:{sto:"Povežite odabrane kriterije s dokazima.",kada:"Provjerite primjenjuju li se na vaše radno mjesto i postupak."}
+  };
+  function guidance(item,o){
+    if(!item||!o||o.pravila_unesena||o.odabrani||!Object.hasOwn(manualGuidance,item.id))return item;
+    return {...item,...manualGuidance[item.id],temelj:"Nacionalni kriteriji, NN 42/26 · provjeriti odredbe za odabrano polje i postupak"};
+  }
   const opci={"5":"doktorat","7":"upisnik","11":"nastava","12":"anketa","13":"croris","14":"dodatni_uvjeti",nastupno:"nastupno_predavanje"};
   const list=a=>Array.isArray(a)?a:[];
   const clean=x=>typeof x==="string"?x.trim():"";
@@ -63,7 +82,8 @@
     }
   }
   function pregled(p,o){
-    return katalog.map(d=>{
+    return katalog.map(item=>{
+      const d=guidance(item,o);
       const id=d.id,data=p.evidencija?.[id]||{}, {row,files}=izvor(p,id);
       const put=o?.odabrani,prim=primjena(p,put,id);
       const previous=legacy(p,id);
@@ -113,7 +133,7 @@
     return [];
   }
   function dopis(p,o,pravila,id,selected){
-    const item=katalog.find(d=>d.id===id);
+    const item=guidance(katalog.find(d=>d.id===id),o);
     if(!item)throw Error("Odaberite ispravu.");
     const put=o?.odabrani, po=p.postupak, pr=p.pristupnik, papers=list(p.radovi);
     const name=pr.ime&&pr.ime!=="Ime i prezime"?[pr.titula,pr.ime].filter(Boolean).join(" "):"[ime i prezime]";

@@ -54,6 +54,15 @@
   }
   const yn = v => v == null ? "—" : (v ? "DA" : "NE");
   const missing = t => "[" + t + "]";
+  // Datum iz obrasca ne zamjenjuje zapis odluke niti datum izbora u zvanje.
+  const posts = {docent:"docent",izvanredni:"izvanredni profesor",redoviti:"redoviti profesor",
+    trajni:"redoviti profesor u trajnom izboru"};
+  const postName = key => Object.hasOwn(posts,key) ? posts[key] : "";
+  function lastElection(po, earlier) {
+    const date = M.djelatniIzbor(po);
+    if (!date || earlier.some(a=>a.datum===date)) return "";
+    return join(["Posljednji izbor na radno mjesto prema unosu",postName(po.sadasnje),M.hrDatum(date)]," · ");
+  }
   const txt = (x, opt = {}) => new D.TextRun({font:FONT, color:"000000", size:24, language:{value:"hr-HR"}, text:clean(x), ...opt});
   const paragraph = (children, opt = {}) => new D.Paragraph({
     children, spacing:{before:0, after:100, line:360}, widowControl:true, ...opt
@@ -348,8 +357,9 @@
     }
     const center = (s, before, size, bold = false) => write(line(s,
       {alignment:D.AlignmentType.CENTER,spacing:{before,after:140,line:365}},{size,bold}));
-    const priorSummary = previous.map(a=>join([M.hrDatum(a.datum), a.klasa ? "KLASA " + clean(a.klasa) : "",
-      a.urbroj ? "URBROJ " + clean(a.urbroj) : "",a.klasa || a.urbroj ? "" : a.opis]," ")).join("\n");
+    const last = lastElection(po,previous);
+    const priorSummary = join([...previous.map(a=>join([M.hrDatum(a.datum), a.klasa ? "KLASA " + clean(a.klasa) : "",
+      a.urbroj ? "URBROJ " + clean(a.urbroj) : "",a.klasa || a.urbroj ? "" : a.opis]," ")),last]);
     const procedure = p.vrsta === "reizbor" ? "REIZBOR NA" : "IZBOR NA";
     center(clean(pr.ustanova).toUpperCase() || missing("Ustanova"), 700, 28);
     center("IZVJEŠĆE", 2350, 28);
@@ -400,8 +410,11 @@
     inline("4","16");
     heading(1,"2. ANALIZA I OCJENA ZNANSTVENE DJELATNOSTI",true,"znanost");
     heading(2,"2.1. Prethodni izbori u zvanja");
-    if (!previous.length) body(factsOf("izbor","mjesto").length?"U ispravama su pronađene odluke. Datume treba potvrditi za obračun razdoblja na zaslonima Putovi i Radovi.":"Nema evidentiranih prethodnih izbora.");
+    if (!previous.length && factsOf("izbor","mjesto").length)
+      body("U ispravama su pronađene odluke. Datume treba potvrditi za obračun razdoblja na zaslonima Putovi i Radovi.");
+    else if (!previous.length && !last) body("Nema evidentiranih prethodnih izbora.");
     previous.forEach(a=>body(join([M.hrDatum(a.datum),a.opis]," ")));
+    if (last) body(last);
     ref(15);
     heading(2,"2.2. Doktorski rad");
     body(c.doktorat || (ou.doktorat || {}).vrijednost || factsOf("doktorat")[0]?.opis,"Unijeti podatke o doktorskom radu.");
@@ -1050,6 +1063,11 @@
     const {name,who,request,senate,dates,members,roles} = identity(pr,c);
     const papers = list(subject.radovi).filter(Boolean), contributions = list(subject.doprinosi).filter(Boolean);
     const general = subject.opci_uvjeti || {};
+    const earlier = M.aktivniIzbori(po), last = lastElection(po,earlier);
+    const target = postName(po.ciljno);
+    const procedure = clean(c.postupak) || clean(po.naziv) ||
+      (target ? join(["Ciljno radno mjesto prema unosu – " + target,missing("Upisati vrstu postupka.")]) :
+        missing("Upisati postupak i radno mjesto."));
     const out = [], centered = {alignment:D.AlignmentType.CENTER};
     function title(level,text,page = false) {
       out.push(line(text,{heading:D.HeadingLevel["HEADING_" + level],keepNext:true,pageBreakBefore:page,
@@ -1076,7 +1094,7 @@
         ["Ime i prezime",name],
         ["Ustanova",join([pr.ustanova,pr.jedinica],", ") || missing("Ustanova i sastavnica")],
         ["Područje i polje",join([pr.podrucje,pr.polje],", ") || missing("Upisati područje i polje.")],
-        ["Postupak",join([c.postupak,po.naziv,M.hrDatum(po.datum_pokretanja)]) || missing("Upisati postupak i radno mjesto.")],
+        ["Postupak",join([procedure,M.hrDatum(po.datum_pokretanja)])],
         ["Zahtjev",request || missing("Dopuniti prema zahtjevu.")],
         ["Odluka o pokretanju postupka",senate || missing("Dopuniti prema odluci.")],
         ["Mišljenje i prihvaćanje",dates || missing("Upisati datume.")],
@@ -1091,7 +1109,11 @@
     discuss(4,16);
     title(1,"2. ANALIZA I OCJENA ZNANSTVENE DJELATNOSTI",true);
     title(2,"2.1. Prethodni izbori i doktorski rad");
-    for (const a of M.aktivniIzbori(po)) body(join([M.hrDatum(a.datum),a.opis,a.klasa,a.urbroj]," "));
+    if (po.sadasnje==="nema") body("U predmetu je označen prvi izbor na radno mjesto.");
+    for (const a of earlier) body(join([M.hrDatum(a.datum),a.opis,a.klasa,a.urbroj]," "));
+    if (last) body(last);
+    if (!last && !earlier.length && postName(po.sadasnje))
+      body(join(["Sadašnje radno mjesto prema unosu – "+postName(po.sadasnje),missing("Provjeriti datum posljednjeg izbora.")]));
     body(c.doktorat || (general.doktorat || {}).vrijednost);
     body(c.obrana);
     discuss(5,6,7);
@@ -1110,14 +1132,34 @@
       ],false,[],expanded));
       if (expanded) paperNarrative(r,body,out);
     }
+    const citations = list(subject.citiranost).filter(Boolean);
+    if (citations.length) out.push(subhead("Citiranost prema bazama"), table([3816,3500,1700],[
+      ["Izvor","Citati","h-indeks"],...citations.map(r=>[r.baza,r.citati,r.h_indeks])
+    ],true,[2]));
     body(c.citati);
     discuss(8,9,10,13);
     body(analysis.znanost);
     body(c.misljenje2,"Upisati mišljenje o znanstvenoj djelatnosti.");
     title(1,"3. ANALIZA I OCJENA OSTALIH DOPRINOSA",true);
+    const hours = list(general.nastava?.redovi).filter(Boolean);
+    const grades = list(general.anketa?.redovi).filter(Boolean);
+    const theses = list(subject.mentorstva).filter(Boolean);
+    const decimal = value => Number.isFinite(value) ? M.broj(value) : clean(value);
+    if (hours.length) out.push(subhead("Nastavno opterećenje prema ispravama"), table([2050,4266,1350,1350],[
+      ["Ustanova i godina","Kolegij","Norma-sati","Radni sati"],
+      ...hours.map(h=>[join([h.ustanova,h.godina]),h.kolegij,decimal(h.norma_sati),decimal(h.radni_sati)])
+    ],true,[2,3]));
     body(c.nastava || (general.nastava || {}).napomena);
+    if (grades.length) out.push(subhead("Studentsko vrednovanje nastave"), table([1850,2946,1910,1050,1260],[
+      ["Ustanova i semestar","Kolegij","Oblik i studij","Ocjena","Broj odgovora"],
+      ...grades.map(h=>[join([h.ustanova,h.semestar]),h.kolegij,join([h.oblik,h.studij]),decimal(h.ocjena),h.odgovora])
+    ],true,[3,4]));
     body(c.ankete || (general.anketa || {}).vrijednost);
     body(analysis.nastava);
+    if (theses.length) out.push(subhead("Obrane pod mentorstvom i komentorstvom"), table([2780,4740,1496],[
+      ["Datum i ustanova","Student, naslov i vrsta rada","Uloga"],
+      ...theses.map(m=>[join([M.hrDatum(m.datum),m.ustanova]),join([m.student,m.naslov,m.vrsta]),m.uloga])
+    ],true));
     discuss(11,12,14,15);
     explanations([...Object.values(general),...list(subject.horizontalni)]);
     body(c.doprinosi,contributions.length ? "" : "Opisati doprinose i navesti priložene dokaze.");

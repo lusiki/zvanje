@@ -1,5 +1,9 @@
 # Checks through 21 December 2026
 
+## Build 2.10.2 · from first use to export
+
+Browser checks follow fictional cases through document review and Word export. They cover broad subject areas with a custom field, a manual Law case, Economics with a previous appointment date, repeated imports, editing a draft and restoring a saved copy. A three-tab test checks that a stale welcome screen cannot replace a newer case.
+
 ## Build 2.10.1 · first-use guide
 
 The opening guide expands in place. Browser checks cover keyboard use, mobile layout, quick-check answers, the manual draft, links to the live case and the separation between local and server features.

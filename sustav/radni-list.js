@@ -60,6 +60,63 @@
     11:{title:"Nastavno opterećenje",cols:["Ustanova","Godina","Kolegij","Norma-sati","Radni sati"],keys:["ustanova","godina","kolegij","norma_sati","radni_sati"],numeric:[3,4]},
     12:{title:"Rezultati anketa",cols:["Ustanova","Semestar","Kolegij","Oblik","Studij","Ocjena","Odgovori"],keys:["ustanova","semestar","kolegij","oblik","studij","ocjena","odgovora"],numeric:[5,6]}
   };
+  // Ručni nacrt nema zasebne zaslone za radove i nastavu. Mijenja se pojedino polje,
+  // tako da privici i ostali podaci uvezenog retka ostanu uz taj redak.
+  const manualGroups={
+    citiranost:formats[8],nastava:formats[11],anketa:formats[12],
+    mentorstva:{title:"Mentorstva i komentorstva",cols:["Student","Naslov rada","Vrsta rada","Obrana","Ustanova","Uloga"],
+      keys:["student","naslov","vrsta","datum","ustanova","uloga"],numeric:[]}
+  };
+  function manualRows(p,type){
+    const data=type==="nastava"||type==="anketa"?p.opci_uvjeti?.[type]?.redovi:p[type];
+    return Array.isArray(data)?data:[];
+  }
+  function manualReview(p){
+    const groups=[];
+    function add(type,label,rows,renderRow){
+      if(rows.length)groups.push('<details class="rl-detalji" data-rucno="'+type+'"><summary>'+label+' ('+rows.length+')</summary>'+
+      '<div class="stupac g16">'+rows.map((r,i)=>r&&typeof r==="object"?renderRow(r,i):"").join("")+'</div></details>');
+    }
+    const proseFields={opis:paper.opis,doprinos_polju:paper.doprinos_polju,doprinos_pristupnika:paper.doprinos_pristupnika,dokaz:paper.dokaz};
+    add("radovi","Radovi i doprinosi autora",p.radovi,(r,i)=>
+      '<details class="rl-detalji" data-rad="'+e(r.oznaka)+'"><summary>'+e([r.oznaka||i+1,r.naslov||r.kratki_naslov].filter(Boolean).join(" · "))+
+      '</summary><p class="tekst">'+e([r.autori?.join(", "),r.izdanje||r.casopis].filter(Boolean).join(" · "))+'</p>'+
+      '<div class="dva">'+textFields(proseFields,r.prikaz,"data-prikaz",true)+'</div></details>');
+    for(const [type,fmt] of Object.entries(manualGroups)){
+      add(type,fmt.title,manualRows(p,type),(row,i)=>
+        '<div class="dva" data-red="'+i+'">'+fmt.keys.map((key,j)=>{
+          const value=row[key]??"",attr=' data-kljuc="'+key+'"';
+          const control=key==="uloga"?'<select'+attr+'>'+options({"":"Odaberite ulogu",mentor:"Mentor",komentor:"Komentor"},value)+'</select>':
+            '<input'+attr+(key==="datum"?' type="date"':fmt.numeric.includes(j)?' inputmode="decimal"':"")+' value="'+e(value)+'">';
+          return '<label class="polje">'+(i+1)+'. '+fmt.cols[j]+control+'</label>';
+        }).join("")+'</div>');
+    }
+    if(!groups.length)return "";
+    return '<div id="rl-rucni" class="stupac g8"><h3>Provjerite podatke za izvješće</h3>'+
+      '<p class="tekst">Otvorite skupinu i usporedite zapise s ispravama. Dopunite opise radova. Polja bez potvrđenih podataka ostavite prazna.</p>'+
+      groups.join("")+'<p class="tekst" role="status" id="rl-rucni-poruka"></p></div>';
+  }
+  function editManual(p,el){
+    const type=el.closest("[data-rucno]")?.dataset.rucno,key=el.dataset.kljuc;
+    if(!api.free()||!Object.hasOwn(manualGroups,type))return;
+    const fmt=manualGroups[type],col=fmt.keys.indexOf(key),index=Number(el.closest("[data-red]")?.dataset.red);
+    const row=manualRows(p,type)[index],msg=document.getElementById("rl-rucni-poruka");
+    if(col<0||!row)return;
+    let value=el.value.trim();
+    if(fmt.numeric.includes(col)){
+      const integer=key==="h_indeks"||key==="odgovora";
+      const number=Number(value.replace(",","."));
+      const invalid=value&&(!/^\d+([.,]\d+)?$/.test(value)||!Number.isFinite(number)||(integer&&!Number.isSafeInteger(number)));
+      if(invalid){
+        el.value=row[key]??"";
+        msg.textContent=fmt.cols[col]+" · unesite "+(integer?"nenegativan cijeli broj.":"nenegativan broj.")+" Zadržana je prijašnja vrijednost.";
+        return;
+      }
+      value=value?number:null;
+    }
+    row[key]=value;
+    msg.textContent=api.save()?"":"Preglednik nije spremio izmjenu. Preuzmite ZIP prije zatvaranja stranice.";
+  }
   function source(p){
     return (id==="8"?p.citiranost:p.opci_uvjeti[id==="11"?"nastava":"anketa"]?.redovi)||[];
   }
@@ -126,16 +183,18 @@
   function render(p,free) {
     const all=rows(p),s=all.find(r=>r.id===id),c=p.odbor||{},count=all.reduce((a,r)=>a+r.dokazi.length,0);
     return '<section class="stupac g16" id="radni-list"><div class="stupac g8"><h2>Isprave i dopune</h2>'+
-      '<p class="tekst16">Odaberite stavku i učitajte isprave. Iz PDF-a, DOCX-a ili TXT-a možete prenijeti provjereni tekst u nacrt. Za slike i skenirane stranice odaberite OCR pa provjerite prijepis. Najviše 25 MB po datoteci.</p>'+
+      '<p class="tekst16">Odaberite stavku i učitajte isprave. Popis radova iz CroRIS-a priložite pod 13, a pojedinačne radove pod 16. Zatim odaberite <b>Pregledaj sve isprave</b> i provjerite prijedloge.</p>'+
+      '<p class="tekst">Za prijenos teksta upotrijebite PDF, DOCX ili TXT. Za slike i skenirane stranice odaberite OCR pa provjerite prijepis. Najviše 25 MB po datoteci.</p>'+
       '<p class="sitno">Isprave se obrađuju u pregledniku. Ovdje priloženo datoteka '+count+' · '+all.filter(r=>r.stanje==="dokumentirano").length+' dokumentiranih stavki</p></div>'+
-      Z.analiza.render(count)+
       '<div class="dva"><label class="polje">Stavka izvješća<select id="rl-odabir">'+options(Object.fromEntries(all.map(r=>[r.id,r.id+". "+r.naziv+" · "+statuses[r.stanje]+(r.dokazi.length?" ("+r.dokazi.length+")":"")])),id)+'</select></label>'+
       '<label class="polje">Stanje isprave<select id="rl-stanje">'+options(statuses,s.stanje)+'</select></label></div>'+
       '<div class="gumbi">'+api.upload("odbor",id,"Učitaj isprave")+'</div>'+api.note("odbor",id)+
       api.list(s.dokazi,"odbor",id)+
       (s.dokazi.length?'<div class="dva">'+s.dokazi.map(d=>'<label class="polje">Stanje na dan · '+e(d.naziv)+'<input type="date" data-presjek="'+e(d.prilog)+'" value="'+e(d.presjek||"")+'"></label>').join("")+'</div>':"")+
       (Z.odbor.provjeraDatuma(s,p)?'<p class="tekst16" role="status">'+e(Z.odbor.provjeraDatuma(s,p))+'</p>':"")+'<div id="rl-prijepis" class="stupac g12" aria-live="polite"></div>'+
-      (free?"":editor(p))+
+      Z.analiza.render(count,free,p.pristupnik.ime)+
+      (count?'<p class="tekst"><a href="#izvjesce-izvoz">Idi na preuzimanje izvješća</a></p>':"")+
+      (free?manualReview(p):editor(p))+
       (fields[id]?'<div class="dva">'+textFields(fields[id],c,"data-odbor",false)+'</div>':"")+
       '<label class="polje">Bilješka za radni list<textarea id="rl-biljeska" rows="3" maxlength="16000" placeholder="Što se još čeka ili što treba provjeriti?">'+e(s.tekst)+'</textarea></label>'+
       (free?'<div class="dva">'+textFields(manual,c,"data-odbor",true)+'</div>':'<p class="tekst">Bodove i uvjete provjerite zasebno u odjeljcima <a href="#radovi">Radovi</a>, <a href="#doprinosi">Doprinosi</a> i <a href="#opci">Nastava i opći uvjeti</a>. Učitavanje isprave samo po sebi ne mijenja bodove.</p>')+
@@ -247,6 +306,7 @@
     api=a;
     document.addEventListener("change",ev=>{
       const el=ev.target, p=api.get(),key=el.dataset.odbor,detail=el.dataset.prikaz;
+      if(el.dataset.kljuc && el.closest("#rl-rucni")){editManual(p,el);return;}
       if(el.id==="rl-odabir"){id=el.value;api.draw();return;}
       if(el.dataset.presjek) {
         const s=target(p,id),d=s.dokazi.find(x=>x.prilog===el.dataset.presjek);

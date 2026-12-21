@@ -83,7 +83,27 @@ def run(browser, url):
         expect(field).to_have_value("5|5.02")
         expect(guide.locator("#vodic li").last).to_be_visible()
         assert before == guide.evaluate("JSON.stringify(localStorage)")
+        if width == 390:
+            guide.locator('[data-a="novi-predmet"]').click()
+            expect(guide.locator("main")).to_contain_text("Pravo")
+            expect(guide.locator(".koraci")).to_have_count(0)
         guide.close()
+
+    for width in (390, 1280):
+        case = open_case(width)
+        case.locator('[data-a="novi-predmet"]').click()
+        expect(case.locator("h1")).to_have_text("Novi predmet")
+        name = case.locator('[data-a="pristupnik"][data-k="ime"]')
+        expect(name).to_have_value("")
+        expect(name).to_be_in_viewport()
+        name.fill("Testni Predmet")
+        case.locator('[data-a="pristupnik"][data-k="ustanova"]').fill("Testna ustanova")
+        # A normal pointer click after typing must survive the field's change event.
+        case.locator('main a[href="#izvjesce-isprave"]').click(delay=120)
+        expect(case.locator("#rl-odabir")).to_be_focused()
+        expect(case.locator("#rl-odabir")).to_be_in_viewport()
+        expect(case.locator("#izvoz-podaci")).to_be_hidden()
+        case.close()
 
     blank = browser.new_page()
     blank.set_content("<p>KLASA: 30-42/11-55</p><p>URBROJ: 15-33-01</p>")

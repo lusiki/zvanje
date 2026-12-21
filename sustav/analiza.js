@@ -5,13 +5,16 @@
   const labels={opis:"Činjenice za nacrt iz isprava",rad:"Znanstveni radovi prema ispisu",ostalo:"Ostala bibliografija",mentor:"Obrane pod mentorstvom",
     citiranost:"Citiranost",nastava:"Nastavno opterećenje",anketa:"Studentske ankete"};
   const e=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  function render(count){
+  function render(count,free,name){
     if(!count)return "";
     return '<div id="analiza" class="stupac g8"><h3>Iz isprava u nacrt</h3>'+
-      '<p class="tekst">Upišite ime na <a href="#pocetak">Početku</a>. Priložite ispis CroRIS-a, potvrde o citiranosti (8), nastavi (11) ili anketama (12) te zapise MODS (.xml) o obranama. Pregled uključuje sve stavke izvješća. Učitajte i cjelovite radove u stavku 16. Obrada se odvija u pregledniku.</p>'+
+      '<p class="tekst"><span id="analiza-ime"'+(name&&name!=="Ime i prezime"?" hidden":"")+'><a href="'+(free?'#izvjesce-podaci':'#pocetak-podaci')+'">Upišite ime i prezime</a> prije pregleda. </span>Za uvoz radova priložite ispis radova iz CroRIS-a (13). '+
+      (free?'Radove i doprinose opisujete ručno. ':'Prije prvog uvoza dodajte bibliometrijske potvrde (8) i cjelovite radove (16) kako biste dobili prijedloge bodovanja i opisa. ')+
+      'Pregled čita priloge svih stavki ovog izvješća u pregledniku. Ponovni uvoz ne mijenja postojeće zapise.</p>'+
+      '<p class="sitno">Možete dodati i potvrde o citiranosti (8), nastavi (11) ili anketama (12) te zapise MODS (.xml) o obranama.</p>'+
       '<div class="analiza-izbori"><label><input id="analiza-ocr" type="checkbox" checked> Prepoznaj tekst na skenovima (OCR)</label>'+
-      '<label><input id="analiza-bodovi" type="checkbox" checked> Predloži bodove za ekonomiju</label>'+
-      '<label><input id="analiza-tekst" type="checkbox" checked> Napiši nacrte ocjena iz izvora</label></div>'+
+      (free?'':'<label><input id="analiza-bodovi" type="checkbox" checked> Predloži bodove za ekonomiju</label>')+
+      '<label><input id="analiza-tekst" type="checkbox" checked> '+(free?'Predloži činjenice iz isprava':'Napiši nacrte ocjena iz izvora')+'</label></div>'+
       '<p class="sitno">Do 80 000 znakova po tekstu. Pregled obuhvaća prvih 12 stranica PDF-a, uz OCR do 24 za nastavu i ankete. Radovima provjeravamo početne 3 stranice skena. Za dulji prijepis odaberite OCR uz pojedinu ispravu. Provjerite imena, iznose i ocjene prije uvoza.</p>'+
       '<div class="gumbi"><button type="button" class="gumb" id="analiza-start">Pregledaj sve isprave ('+count+')</button><button type="button" class="gumb mali" id="analiza-stop" hidden>Prekini pregled</button></div>'+
       '<div id="analiza-rezultat" role="status"></div><div class="stupac g12" id="analiza-izbor"></div></div>';
@@ -124,7 +127,8 @@
       if(row)facts.push({type:"opis",row,file:d.file,note:d.ocr?"OCR · provjeriti prema izvorniku.":""});
     }
     if(mode.draft)entries.push(...facts);
-    const period=mode.score?Z.isprave.period(p,facts):null;
+    let conflict="";
+    const period=mode.score?Z.isprave.period(p,facts,message=>{conflict=message;}):null;
     const records=mode.draft?Z.prosudba.index(docs):[];
     const ids=new Set(bibliographies.map(b=>b.list.mbz).filter(Boolean));
     for(const {file,list,incomplete} of bibliographies){
@@ -154,7 +158,7 @@
         !(item.type==="nastava"&&imported.get(id)===item.file.sha256)));
       if(!item.duplicate)ids.forEach(id=>imported.set(id,item.file.sha256));
     }
-    return {entries,notes,period};
+    return {entries,notes,period,conflict,free:mode.free};
   }
   function presentation(item){
     const score=item.score,draft=item.essay;
@@ -165,10 +169,13 @@
       (draft?'<details><summary>Nacrt ocjene · '+(draft.hasAbstract?'sažetak i bibliografija':'bibliografija')+'</summary>'+
         [draft.opis,draft.doprinos_polju,draft.doprinos_pristupnika,draft.evidence].filter(Boolean).map(s=>'<p>'+e(s)+'</p>').join("")+'</details>':"")+'</div>';
   }
-  function review(panel,{entries,notes,period},status,accept,preview){
+  function review(panel,{entries,notes,period,conflict,free},status,accept,preview){
     const available=entries.filter(x=>!x.duplicate);
+    const skipped=entries.filter(x=>x.duplicate);
     status.textContent="Za pregled "+available.length+" · preskočeno zbog podudaranja "+(entries.length-available.length)+".";
-    let view='<details><summary>Što je pročitano ('+notes.length+')</summary><ul>'+notes.map(n=>'<li>'+e(n.slot)+' · '+e(n.file)+' — '+e(n.msg)+'</li>').join("")+'</ul></details>';
+    if(!entries.length)status.textContent="Nema prijedloga za uvoz. Provjerite što je pročitano, stavku i ime na ispravi. Za uvoz radova priložite ispis iz CroRIS-a u stavku 13. Ostale podatke možete unijeti ručno.";
+    let view='<details'+(!entries.length?' open':'')+'><summary>Što je pročitano ('+notes.length+')</summary><ul>'+notes.map(n=>'<li>'+e(n.slot)+' · '+e(n.file)+' — '+e(n.msg)+'</li>').join("")+'</ul></details>';
+    if(conflict)view+='<p class="tekst" role="alert">'+e(conflict)+'</p>';
     if(available.length){
       view+='<p class="tekst">Provjerite odabrane retke. Uvoz ne potvrđuje uvjete ni bodove. Provjerite i neoznačene retke, posebno razlike među izvorima. Za radove provjerite razdoblje, ranije bodovanje, autore, status objave i vrstu rada. Sažeci, neobjavljena izlaganja i ocjenski radovi ostaju u izvornom ispisu.</p>';
       if(period){
@@ -188,7 +195,12 @@
       }
       view+='<div class="analiza-sazetak" id="analiza-sazetak" aria-live="polite"></div><div class="gumbi"><button type="button" class="gumb" id="analiza-potvrdi"></button></div><p role="status" id="analiza-poruka"></p>';
     }
-    if(entries.some(i=>i.duplicate))view+='<details><summary>Podudaranja za ručnu usporedbu</summary><ul>'+entries.filter(i=>i.duplicate).map(i=>'<li>'+e(i.file.naziv+" · "+description(i.type,i.row).filter(Boolean).join(" · "))+'</li>').join("")+'</ul></details>';
+    if(skipped.length){
+      view+='<p class="tekst">Preskočeni retci podudaraju se s postojećim zapisima ili drugim retcima u ovom pregledu. Uvoz ih neće zamijeniti. '+
+        (!free&&skipped.some(i=>i.type==="rad")?'Ako ste dodali nove dokaze za postojeći rad, usporedite prijedloge pa ga ručno dopunite u odjeljku <a href="#radovi">Radovi</a>.':'')+'</p>'+
+        '<details'+(!available.length?' open':'')+'><summary>Podudaranja za ručnu usporedbu</summary><ul>'+skipped.map(i=>
+          '<li>'+e(i.file.naziv+" · "+description(i.type,i.row).filter(Boolean).join(" · "))+presentation(i)+'</li>').join("")+'</ul></details>';
+    }
     panel.innerHTML=view;
     if(!available.length)return;
     const commit=panel.querySelector("#analiza-potvrdi");
@@ -273,9 +285,14 @@
       if(button.id!=="analiza-start")return;
       const p=P.kopija(api.get()),status=document.querySelector("#analiza-rezultat"),panel=document.querySelector("#analiza-izbor");
       panel.replaceChildren();
-      if(!p.pristupnik.ime||p.pristupnik.ime==="Ime i prezime"){status.textContent="Najprije upišite ime i prezime na zaslonu Početak.";return;}
+      if(!p.pristupnik.ime||p.pristupnik.ime==="Ime i prezime"){
+        status.textContent="Za povezivanje isprava s pristupnikom prvo upišite ime i prezime.";
+        document.querySelector("#analiza-ime a")?.focus();
+        return;
+      }
       const stop=document.querySelector("#analiza-stop");
-      const mode={ocr:document.querySelector("#analiza-ocr").checked,score:document.querySelector("#analiza-bodovi").checked,
+      const score=document.querySelector("#analiza-bodovi");
+      const mode={ocr:document.querySelector("#analiza-ocr").checked,score:!!score?.checked,free:!score,
         draft:document.querySelector("#analiza-tekst").checked};
       const controls=[...document.querySelectorAll(".analiza-izbori input")];
       controls.forEach(c=>c.disabled=true);
@@ -290,7 +307,8 @@
           const saved=api.apply(insert(P.kopija(p),items,mode,procedure));
           const msg=document.querySelector("#analiza-rezultat");
           msg.textContent="Uvezeno u nacrt · "+Object.entries(labels).map(([k,t])=>[t,items.filter(i=>i.type===k).length]).filter(x=>x[1]).map(x=>x.join(" ")).join(" · ")+
-            ". Provjerite podatke u Radovima i tablicama izvješća."+(saved?"":" Izmjene vrijede samo u ovoj kartici. Preuzmite kopiju.");
+            (mode.free?". Provjerite uvezene retke ispod odjeljka Pregledaj sve isprave.":". Provjerite podatke u Radovima i tablicama izvješća.")+
+            (saved?"":" Izmjene vrijede samo u ovoj kartici. Preuzmite kopiju.");
           msg.scrollIntoView({block:"center"});
         },(items,procedure)=>{
           if(!mode.score||!items.some(i=>i.type==="rad"))return "";

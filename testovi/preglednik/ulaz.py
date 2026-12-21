@@ -125,7 +125,7 @@ with sync_playwright() as p:
         tekst = brza.inner_text()
         veza = brza.locator('a[target="_blank"]')
         ocekuj("još nisu unesena" in tekst and "14 (7 / 4 / 3)" not in tekst and "15. 3. 2027." in tekst, "polje bez pravila ne dobiva uvjete ni bodove, a rokove dobiva")
-        ocekuj(nastavi.is_disabled() and veza.count() == 1 and veza.get_attribute("href").startswith("https://") and "noopener" in veza.get_attribute("rel"), "uz polje bez pravila stoji poveznica za javljanje, a nastavka nema")
+        ocekuj(nastavi.count() == 0 and page.locator('[data-a="brza-rucno"]').is_enabled() and veza.count() == 1 and veza.get_attribute("href").startswith("https://") and "noopener" in veza.get_attribute("rel"), "uz polje bez pravila stoji poveznica za javljanje i dostupan je samo nacrt bez bodovanja")
         odaberi(page, "polje", "1|")
         ocekuj("još nisu unesena" in brza.inner_text(), "područje bez popisanih polja također kaže da pravila nisu unesena")
         odaberi(page, "polje", "5|5.01")

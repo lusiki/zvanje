@@ -272,7 +272,7 @@ with sync_playwright() as p:
         p2.locator('input[data-a="uvoz-arhive"]').first.set_input_files(losa_arhiva)
         p2.wait_for_timeout(600)
         ocekuj("Arhiva nije učitana" in p2.inner_text("main") and "Ivana Proba" in p2.inner_text("body"), "datoteka koja nije arhiva se odbija, a predmet ostaje")
-        vrati = p2.get_by_role("button", name="Vrati izvorni predmet")
+        vrati = p2.get_by_role("button", name="Otvori primjer")
         vrati.first.click()
         p2.wait_for_timeout(400)
         ocekuj("Ana Primjer" in p2.inner_text("body"), "izmišljeni primjer se uvijek može vratiti")

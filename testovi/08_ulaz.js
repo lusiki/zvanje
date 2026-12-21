@@ -236,7 +236,10 @@ provjera("stranica · sve datoteke koje index.html i manifest navode postoje", (
   const html = fs.readFileSync(path.join(KORIJEN, "index.html"), "utf8");
   const veze = (html.match(/(?:src|href)="([^"#:]+)"/g) || []).map((x) => x.replace(/^.*="/, "").replace(/"$/, ""));
   ocekuj(veze.length >= 12, "premalo veza: " + veze.length);
-  veze.forEach((v) => ocekuj(fs.existsSync(path.join(KORIJEN, v)), "index.html navodi " + v + ", a datoteke nema"));
+  veze.forEach((v) => ocekuj(fs.existsSync(path.join(KORIJEN, v.split("?")[0])), "index.html navodi " + v + ", a datoteke nema"));
+  for (const ime of ["motor", "sucelje"]) {
+    ocekuj(veze.includes("sustav/" + ime + ".js?v=" + M.INACICA.oznaka), "Neusklađena inačica za " + ime);
+  }
   ocekuj(!/(?:src|href)="https?:/.test(html), "index.html ne smije ništa učitavati s drugog poslužitelja");
   const man = JSON.parse(fs.readFileSync(path.join(KORIJEN, "manifest.webmanifest"), "utf8"));
   ocekuj(man.name && man.start_url && man.display === "standalone" && man.icons.length >= 2, "manifest");

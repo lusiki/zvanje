@@ -106,6 +106,9 @@ with sync_playwright() as p:
         page.wait_for_timeout(500)
 
         # Brza provjera
+        ocekuj(page.locator(".nav-predmet b").inner_text() == "Ana Primjer" and
+               page.get_by_role("link", name="Otvori pregled primjera", exact=True).get_attribute("href") == "#pregled" and
+               page.locator("#vodic .vodic-koraci").is_hidden(), "na Početku se nudi pregled primjera uz sklopljen vodič")
         brza = page.locator("#brza")
         ocekuj(brza.count() == 1 and "Brza provjera" in brza.inner_text(), "prvi zaslon nudi brzu provjeru")
         nastavi = page.get_by_role("button", name="Nastavi s ovim odgovorima")
@@ -262,8 +265,8 @@ with sync_playwright() as p:
     page = ctx.new_page()
     prati(page)
     page.goto(adresa)
-    page.locator('[data-a="primjer"]').click()
-    page.locator(".nav-predmet").get_by_text("Ana Primjer", exact=True).wait_for(state="attached")
+    page.get_by_role("link", name="Otvori pregled primjera", exact=True).click()
+    page.wait_for_url("**#pregled")
     page.locator('nav a[href="#doprinosi"]').click()
     page.wait_for_timeout(500)
     foto = page.locator('input[data-a="fotografiraj-prilog"]')

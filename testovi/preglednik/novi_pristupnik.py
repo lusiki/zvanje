@@ -112,11 +112,14 @@ with sync_playwright() as p:
         page.goto(adresa)
         page.wait_for_timeout(500)
         ocekuj("Izračunajte svoj izbor" in page.inner_text("h1"), "prvi zaslon je Početak, s pozivom na vlastiti predmet")
-        ocekuj("Ana Primjer" not in page.inner_text("body"), "početni zaslon je prazan")
-        page.locator('[data-a="primjer"]').click()
-        page.locator(".nav-predmet").get_by_text("Ana Primjer", exact=True).wait_for(state="attached")
+        primjer = page.get_by_role("link", name="Otvori pregled primjera", exact=True)
+        ocekuj(page.locator(".nav-predmet b").inner_text() == "Ana Primjer" and
+               primjer.get_attribute("href") == "#pregled" and page.locator("#vodic .vodic-koraci").is_hidden(),
+               "na Početku je Ana Primjer, poveznica na pregled i sklopljen vodič")
+        primjer.click()
         page.wait_for_url("**#pregled")
-        ocekuj("Ana Primjer" in page.inner_text("body"), "primjer se otvara na zahtjev")
+        page.locator('nav [href="#pregled"][aria-current="page"]').wait_for(state="attached")
+        ocekuj("Ana Primjer" in page.inner_text("main"), "poveznica otvara pregled primjera")
         for z in ZASLONI:
             otvori(page, z)
             ocekuj("nije mogao prikazati" not in page.inner_text("main") and len(page.inner_text("main")) > 200, f"primjer: zaslon {z} se prikazuje")
@@ -125,6 +128,9 @@ with sync_playwright() as p:
         page.get_by_role("button", name="Započni svoj predmet").click()
         page.wait_for_timeout(400)
         ocekuj("Prazan predmet je spreman" in page.inner_text("main") and page.locator(".koraci .korak").count() == 6, "vlastiti predmet započinje jednim klikom i pokazuje šest koraka")
+        ocekuj("Ana Primjer" not in page.inner_text("body") and
+               all(page.locator(f'input[data-a="pristupnik"][data-k="{k}"]').input_value() == "" for k in ("ime", "ustanova")),
+               "vlastiti predmet nema ime ni ustanovu iz primjera")
         for k, v in [("ime", "Ivana Proba"), ("titula", "doc. dr. sc."), ("ustanova", "Sveučilište Proba"), ("ustanova_genitiv", "Sveučilišta Proba"), ("jedinica", "Odjel za ekonomiju"), ("mjesto", "Zagreb")]:
             upisi(page, f'input[data-a="pristupnik"][data-k="{k}"]', v)
         ocekuj("Ivana Proba" in page.inner_text("h1") and "Ana Primjer" not in page.inner_text("body"), "ime je u naslovu i u izborniku")
@@ -137,6 +143,7 @@ with sync_playwright() as p:
         page.wait_for_timeout(400)
 
         otvori(page, "Radovi")
+        ocekuj(page.locator('[data-a="ubroji-rad"]').count() == 0, "vlastiti predmet ne preuzima radove iz primjera")
         for k, v in [("a1", "5"), ("a2", "3"), ("a3", "2"), ("glavni_autor", "1")]:
             upisi(page, f'input[data-a="raniji"][data-k="{k}"]', v)
         n1 = dodaj_rad(page, "Prvi rad o tržištu rada", "Časopis za ekonomiju", "Q1", "2023-05-10", mapa, True)
@@ -250,7 +257,9 @@ with sync_playwright() as p:
         prati(p2)
         p2.goto(adresa)
         p2.wait_for_timeout(500)
-        ocekuj("Ana Primjer" not in p2.inner_text("body") and "Započni svoj predmet" in p2.inner_text("body"), "novi preglednik otvara prazan predmet")
+        ocekuj(p2.locator(".nav-predmet b").inner_text() == "Ana Primjer" and
+               p2.get_by_role("link", name="Otvori pregled primjera", exact=True).is_visible(),
+               "novi preglednik prikazuje primjer prije učitavanja arhive")
         p2.locator('input[data-a="uvoz-arhive"]').first.set_input_files(arhiva)
         p2.wait_for_timeout(1200)
         ocekuj("Ivana Proba" in p2.inner_text("body") and "Predmet je učitan" in p2.inner_text("main"), "arhiva se učitava u novom pregledniku: " + p2.inner_text("#arhiva-poruka")[:90])

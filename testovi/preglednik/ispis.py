@@ -9,7 +9,10 @@ def run(browser):
     requests = []
     page.on("request", lambda r: requests.append(r.url) if r.url.startswith(("http:", "https:")) else None)
     page.goto((Path(__file__).resolve().parents[2] / "index.html").as_uri())
-    page.locator('[data-a="primjer"]').click()
+    expect(page.locator(".nav-predmet b")).to_have_text("Ana Primjer")
+    expect(page.locator("#vodic .vodic-koraci")).to_be_hidden()
+    page.get_by_role("link", name="Otvori pregled primjera", exact=True).click()
+    page.wait_for_url("**#pregled")
     page.locator('nav [href="#izvjesce"]').click()
     page.locator("#opseg-izvjesca").select_option("opsirno")
     page.locator('[data-a="ispis-izvjesca"]').click()

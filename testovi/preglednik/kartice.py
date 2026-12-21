@@ -7,7 +7,7 @@ def run(browser):
     root = Path(__file__).resolve().parents[2]
     url = "https://zvanje.test/"
     ctx = browser.new_context()
-    ctx.route("**/*", lambda r: r.fulfill(path=root / (r.request.url[len(url):] or "index.html"))
+    ctx.route("**/*", lambda r: r.fulfill(path=root / (r.request.url[len(url):].split("?", 1)[0] or "index.html"))
               if r.request.url.startswith(url) else r.abort())
     first, second, stale = (ctx.new_page() for _ in range(3))
     # U trećoj kartici klik će stići prije obavijesti o promjeni pohrane.
@@ -16,7 +16,12 @@ def run(browser):
     name = '[data-a="pristupnik"][data-k="ime"]'
     for page in (first, second, stale):
         page.goto(url)
+        expect(page.locator(".nav-predmet b")).to_have_text("Ana Primjer")
         expect(page.locator(start)).to_have_text("Započni svoj predmet")
+    first.get_by_role("link", name="Otvori pregled primjera").click()
+    expect(first.locator("main")).to_contain_text("Ovo je izmišljeni primjer.")
+    first.locator('nav a[href="#pocetak"]').click()
+    assert first.evaluate("localStorage.length") == 0
     second.locator('[data-a="brza"][data-k="datum"]').focus()
     first.locator(start).click()
     expect(second.locator(name)).to_be_visible()
@@ -35,6 +40,10 @@ def run(browser):
     first.reload()
     expect(first.locator(name)).to_have_value("Ivana Proba")
     expect(first.locator("input[data-k=ustanova]")).to_have_value("Sveučilište Proba")
+    reopened = ctx.new_page()
+    reopened.goto(url)
+    expect(reopened.locator(".nav-predmet b")).to_have_text("Ivana Proba")
+    expect(reopened.locator("body")).not_to_contain_text("Ana Primjer")
     ctx.close()
     print("Preglednik · otvaranje predmeta u više kartica · prošlo")
 

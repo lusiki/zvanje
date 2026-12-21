@@ -52,7 +52,11 @@ def run(browser, url):
         p.on("request", lambda r: requests.append(r.url) if not r.url.startswith(
             ("file:", "data:", "blob:", url.split("index.html")[0])) else None)
         p.goto(url)
-        expect(p.locator("[data-a=primjer]")).to_be_visible()
+        expect(p.locator(".nav-predmet b")).to_have_text("Ana Primjer")
+        example = p.get_by_role("link", name="Otvori pregled primjera", exact=True)
+        expect(example).to_be_visible()
+        expect(example).to_have_attribute("href", "#pregled")
+        expect(p.locator("#vodic .vodic-koraci")).to_be_hidden()
         return p
 
     # Guide navigation is optional and cannot create or change the case.
@@ -91,18 +95,33 @@ def run(browser, url):
 
     for width in (390, 1280):
         case = open_case(width)
-        case.locator('[data-a="novi-predmet"]').click()
+        start = case.get_by_role("button", name="Započni svoj predmet", exact=True)
+        start.click()
         expect(case.locator("h1")).to_have_text("Novi predmet")
         name = case.locator('[data-a="pristupnik"][data-k="ime"]')
+        institution = case.locator('[data-a="pristupnik"][data-k="ustanova"]')
+        expect(case.locator("body")).not_to_contain_text("Ana Primjer")
         expect(name).to_have_value("")
+        expect(institution).to_have_value("")
         expect(name).to_be_in_viewport()
         name.fill("Testni Predmet")
-        case.locator('[data-a="pristupnik"][data-k="ustanova"]').fill("Testna ustanova")
+        institution.fill("Testna ustanova")
         # A normal pointer click after typing must survive the field's change event.
         case.locator('main a[href="#izvjesce-isprave"]').click(delay=120)
         expect(case.locator("#rl-odabir")).to_be_focused()
         expect(case.locator("#rl-odabir")).to_be_in_viewport()
         expect(case.locator("#izvoz-podaci")).to_be_hidden()
+        # The top button also uses quick-check choices after returning to the sample.
+        case.locator('nav a[href="#pocetak"]').click()
+        case.get_by_role("button", name="Otvori primjer", exact=True).first.click()
+        expect(case.locator(".nav-predmet b")).to_have_text("Ana Primjer")
+        case.locator('[data-a="brza"][data-k="polje"]').select_option("5|5.02")
+        expect(case.locator('[data-a="brza-rucno"]')).to_be_visible()
+        start.click()
+        expect(case.locator("main")).to_contain_text("Pravo")
+        expect(case.locator(".koraci")).to_have_count(0)
+        expect(name).to_have_value("")
+        expect(institution).to_have_value("")
         case.close()
 
     blank = browser.new_page()

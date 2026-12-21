@@ -1,5 +1,9 @@
 # Checks through 21 December 2026
 
+## Build 2.10.3 · example on the opening screen
+
+The first visit opens **Početak** with the fictional Ana Primjer case and the four-step guide available under **Kako početi**. Checks cover browsing the example, starting a separate case, keeping quick-check answers and reopening saved work in the same browser.
+
 ## Build 2.10.2 · from first use to export
 
 Browser checks follow fictional cases through document review and Word export. They cover broad subject areas with a custom field, a manual Law case, Economics with a previous appointment date, repeated imports, editing a draft and restoring a saved copy. A three-tab test checks that a stale welcome screen cannot replace a newer case.

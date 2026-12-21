@@ -210,7 +210,7 @@
     var r = procitajPohranu();
     var njihovo = r.stanje === "u_redu" ? r.omotnica.predmet : (r.stanje === "nema" ? izvorniPredmet() : null);
     if (dobrodoslica) {
-      /* Prazan obrazac nije izmjena. Prvi zapis iz druge kartice otvara već započeti predmet. */
+      /* Pregled primjera ne stvara vlastiti predmet. Ako ga korisnik započne u drugoj kartici, prikaži ga i ovdje. */
       if (r.stanje !== "u_redu") return;
       if (njihovo.vlastiti && trenutni() === "pocetak") location.hash = "#pocetak";
       dobrodoslica = false;
@@ -364,9 +364,9 @@
     if (!pohrana.radi) return "Spremanje nije dostupno. Izmjene vrijede dok je kartica otvorena.";
     var n = brojIzmjena();
     if (nesacuvano) return "Ranije izmjene čekaju u pregledniku i nisu sačuvane kao kopija. Nove izmjene ne spremaju se dok ih ne preuzmete." + (n ? " U ovoj kartici: " + hrBroj(n, "izmjena", "izmjene", "izmjena") + "." : "");
-    if (!n) return (dobrodoslica ? "Prazan predmet" : "Izmišljeni primjer") + (pohrana.poruka ? " " + pohrana.poruka : "");
+    if (!n) return "Izmišljeni primjer" + (pohrana.poruka ? " " + pohrana.poruka : "");
     if (vlastitiPredmet()) return "Spremljeno u pregledniku u " + sat(pohrana.spremljeno) + "." + (pohrana.poruka ? " " + pohrana.poruka : "");
-    return hrBroj(n, "izmjena", "izmjene", "izmjena") + " u pregledniku, spremljeno u " + sat(pohrana.spremljeno) + "." + (pohrana.poruka ? " " + pohrana.poruka : "");
+    return "Izmišljeni primjer · " + hrBroj(n, "izmjena", "izmjene", "izmjena") + " u pregledniku, spremljeno u " + sat(pohrana.spremljeno) + "." + (pohrana.poruka ? " " + pohrana.poruka : "");
   }
   function nav(t, o) {
     var p = predmet.pristupnik, po = predmet.postupak;
@@ -374,7 +374,7 @@
     var zadnja = kopije().filter(function (k) { return k.razlog === "Prije vraćanja izvornog predmeta"; })[0];
     return '<nav class="nav" aria-label="Glavna navigacija">' +
       '<a class="znak-rijec" href="#pregled"><svg aria-hidden="true" width="46" height="14" viewBox="0 0 46 14"><circle cx="7" cy="7" r="7" fill="#1D4E9E"/><rect x="16" y="0" width="14" height="14" fill="#C4331C"/><path d="M39 0 L46 14 L32 14 Z" fill="#E2A400"/></svg>zvanje</a>' +
-      (dobrodoslica && (t === "pocetak" || t === "kako") ? "" : '<div class="nav-predmet"><span class="oznaka">Predmet</span><b>' + (dobrodoslica || p.ime === "Ime i prezime" ? "Novi predmet" : e(p.ime)) + '</b><span class="tekst">' + e(razina(po.sadasnje).naziv) + " → " + e(razina(po.ciljno).naziv) + '</span><span class="sitno">Revizija ' + e(predmet.revizija == null ? "bez oznake" : predmet.revizija) + " · " + M.hrDatum(predmet.stanje_na_dan) + "</span>" + izbor + "</div>") +
+      '<div class="nav-predmet"><span class="oznaka">Predmet</span><b>' + (p.ime === "Ime i prezime" ? "Novi predmet" : e(p.ime)) + '</b><span class="tekst">' + e(razina(po.sadasnje).naziv) + " → " + e(razina(po.ciljno).naziv) + '</span><span class="sitno">Revizija ' + e(predmet.revizija == null ? "bez oznake" : predmet.revizija) + " · " + M.hrDatum(predmet.stanje_na_dan) + "</span>" + izbor + "</div>" +
       '<div class="nav-veze">' + ZASLONI.map(function (z) { return '<a href="#' + z[0] + '"' + (z[0] === t ? ' aria-current="page"' : "") + ">" + z[1] + "</a>"; }).join("") + "</div>" +
       (racun ? '<div class="stupac g8 racun-veza"><button class="gumb" type="button" data-racun-otvori>' +
         (korisnik ? "Račun i kopija" : "Prijavi se") + '</button><span class="sitno">' +
@@ -923,7 +923,7 @@
     const rucno = aktivan && !ocjena().pravila_unesena;
     return zaglavlje("Kako radi", "Od isprava do izvješća", "Zvanje vam pomaže pripremiti nacrt izvješća stručnog povjerenstva. Učitavanjem isprava ništa ne predajete ustanovi. Izvorne dokaze i zaključke provjerava povjerenstvo.") +
       '<section class="stupac g16"><h2>' + (aktivan ? 'Rad na otvorenom predmetu' : 'Prvi koraci') + '</h2>' + koraciVodica(aktivan,rucno) + '</section>' +
-      (aktivan ? '' : '<section class="stupac g8"><h2>Kako isprobati aplikaciju</h2><p class="tekst16">Na zaslonu <a href="#pocetak">Početak</a> otvorite izmišljeni primjer. Pogledajte što nedostaje u <b>Pregledu</b> i kako izgleda nacrt u <b>Izvješću</b>. Za vlastiti predmet vratite se na Početak. Gumb <b>Započni svoj predmet</b> otvara prazan obrazac bez odgovora iz Brze provjere.</p></section>') +
+      (aktivan ? '' : '<section class="stupac g8"><h2>Kako isprobati aplikaciju</h2><p class="tekst16">Na zaslonu <a href="#pocetak">Početak</a> odaberite <b>Otvori pregled primjera</b>. Pogledajte što nedostaje u <b>Pregledu</b> i kako izgleda nacrt u <b>Izvješću</b>. Za vlastiti predmet vratite se na Početak. Gumb <b>Započni svoj predmet</b> otvara obrazac bez podataka iz primjera. Ako ste promijenili odgovore u Brzoj provjeri, prenijet će se u vaš predmet.</p></section>') +
       '<section class="stupac g8"><h2>Gdje priložiti isprave</h2><p class="tekst16">U Izvješću priložite bibliometrijsku potvrdu uz stavku 8, potvrdu o nastavi uz 11, studentske ankete uz 12, ispis iz CroRIS-a na dan pokretanja postupka uz 13, a cjelovite radove uz 16. Uz istu stavku možete dodati više datoteka.</p></section>' +
       '<section class="stupac g8"><h2>Što još treba provjeriti</h2>' +
       '<p class="tekst16">Za pojedinačnu ispravu odaberite <b>Pročitaj tekst</b>. Provjerite imena, datume i brojke prije prijenosa u nacrt. U odjeljku <a href="#dopune">Dopune</a> potražite izdavatelja potvrde i pripremite zahtjev.</p>' +
@@ -1269,7 +1269,7 @@
     var privatnost = '<section class="stupac g8"><h2>Gdje su vaši podaci</h2><p class="tekst16" style="max-width:720px">' + privatnostPodataka() + '</p></section>';
     if (!vl || dobrodoslica) {
       return '<div class="pocetak-uvod">' + zaglavlje("Početak", "Izračunajte svoj izbor na radno mjesto", 'Zvanje vam pomaže prikupiti isprave i sastaviti nacrt izvješća stručnog povjerenstva. Odaberite polje u <a href="#pocetak-brza">brzoj provjeri</a>. Automatsko bodovanje dostupno je za ekonomiju.') +
-        '<div class="gumbi"><button type="button" class="gumb puni" data-a="novi-predmet">Započni svoj predmet</button>' + uvozGumb + (dobrodoslica ? '<button type="button" class="gumb" data-a="primjer">Pogledaj primjer</button>' : '<a class="gumb" href="#pregled">Otvori pregled primjera</a>') + '</div>' + poruka +
+        '<div class="gumbi"><button type="button" class="gumb puni" data-a="novi-predmet">Započni svoj predmet</button>' + uvozGumb + '<a class="gumb" href="#pregled">Otvori pregled primjera</a></div>' + poruka +
         '<p class="tekst">Predmet se čuva u ovom pregledniku. ' + (racun && !korisnik ? 'Ako imate račun, prijavite se prije početka rada.' : 'Za prijenos na drugi uređaj preuzmite ZIP.') + '</p>' +
         kratkiVodic() + '</div>' +
         brzaProvjeraHtml() +
@@ -1413,6 +1413,9 @@
       /* Zaslon se nije mogao nacrtati. Aplikacija ne ostaje u slijepoj ulici: nudi povratak i kopiju. */
       o = o || { putovi: [] };
       sadrzaj = zaglavlje("Greška", "Ovaj se zaslon nije mogao prikazati", e("Predmet sadrži podatak koji aplikacija ne zna prikazati. " + (err && err.message ? err.message : ""))) + '<div class="gumbi"><button type="button" class="gumb puni" data-a="vrati-izvorno">Vrati izvorni predmet</button><button type="button" class="gumb" data-a="preuzmi-kopiju">Preuzmi sigurnosnu kopiju</button></div><p class="tekst" id="kopija-poruka" role="status"></p>';
+    }
+    if (!vlastitiPredmet() && t !== "pocetak" && t !== "kako") {
+      sadrzaj = '<p class="tekst">Ovo je izmišljeni primjer. Prije unosa svojih podataka ili isprava <a href="#pocetak">započnite svoj predmet na Početku</a>.</p>' + sadrzaj;
     }
     document.getElementById("app").innerHTML = '<button type="button" class="preskoci" data-a="preskoci">Preskoči na sadržaj</button><div class="app">' + nav(t, o) + '<main class="main" id="sadrzaj"><div class="wrap">' + obavijestiHtml() + sadrzaj + "</div></main></div>";
     document.title = "Zvanje · " + ZASLONI.filter(function (z) { return z[0] === t; })[0][1];
@@ -1799,16 +1802,12 @@
     }
     else if (a === "preuzmi-arhivu") { if (imaSpremiste()) preuzmiArhivu(); }
     else if (a === "novi-predmet") {
-      var zadrziOdgovore = dobrodoslica && pogled.brza?.promjena;
+      var zadrziOdgovore = !vlastitiPredmet() && pogled.brza?.promjena;
       if (zadrziOdgovore && brza().sadasnje !== "nema" && pogled.greske["brza:datum"]) {
         nakonAdrese(["pocetak", "brza"]);
         return;
       }
       zapocniPredmet(zadrziOdgovore ? odgovoriBrze() : null);
-    }
-    else if (a === "primjer" && dobrodoslica) {
-      predmet = izvorniPredmet(); dobrodoslica = false; pogled.odgovori = null;
-      location.hash = "#pregled";
     }
     else if (a === "brza-rucno") {
       zapocniPredmet(odgovoriBrze());
@@ -2040,8 +2039,9 @@
     nakonAdrese(["izvjesce", dio]);
   });
   window.addEventListener("hashchange", function () { var d = primijeniAdresu(); crtaj(false, true); nakonAdrese(d); });
+  /* Bez spremljenog predmeta ucitaj() vraća izmišljeni primjer. Prazan obrazac
+     nastaje tek na zahtjev. Sam pregled primjera ne zapisujemo u pohranu. */
   var dobrodoslica = !pohrana.redni && !predmet.vlastiti && !nesacuvano;
-  if (dobrodoslica) { predmet = prazanPredmet(); P.dopuniIdentitete(predmet); }
   racun?.bind({
     get:()=>predmet, started:()=>vlastitiPredmet() && !dobrodoslica,
     manual:()=>!ocjena().pravila_unesena,

@@ -54,8 +54,17 @@ def run(browser, url, password):
         expect(p.locator("[data-racun-otvori]")).to_contain_text("Račun")
 
     first = tab(1280)
+    expect(first.locator(".pocetak-uvod")).to_contain_text("prijavite se prije početka rada")
+    first.locator("#vodic summary").click()
+    first.locator('#vodic a[href="#kako"]').click()
+    expect(first.locator("main")).to_contain_text("Račun i kopija")
+    expect(first.locator("main")).not_to_contain_text("Pripremi odlomak uz AI")
+    first.locator('nav [href="#pocetak"]').click()
     assert not requests
     login(first, "ana")
+    first.locator('nav [href="#kako"]').click()
+    expect(first.locator("main")).to_contain_text("Pripremi odlomak uz AI")
+    first.locator('nav [href="#pocetak"]').click()
     first.locator('[data-a="novi-predmet"]').click()
     enter(first, 'input[data-a="pristupnik"][data-k="ime"]', "Fiktivna Osoba")
     expect(first.locator("h1")).to_have_text("Fiktivna Osoba")

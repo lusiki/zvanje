@@ -1,5 +1,9 @@
 # Checks through 21 December 2026
 
+## Build 2.10.1 · first-use guide
+
+The opening guide expands in place. Browser checks cover keyboard use, mobile layout, quick-check answers, the manual draft, links to the live case and the separation between local and server features.
+
 ## Build 2.10.0 · optional server
 
 The Node server tests check private storage, account provisioning and revocation, conflict detection, static-only operation, origin checks, user isolation, draft limits, source validation and simulated provider failures. The browser tests use fictional records and a local stand-in for the model. They exercise explicit consent, editing and review, Word output, a second user, restoration in a fresh mobile profile, deletion, and OCR through the server.

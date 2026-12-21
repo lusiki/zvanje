@@ -2,6 +2,8 @@
 # treći prolazi aplikaciju u pregledniku.
 name: Provjere
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
   motor:
     runs-on: ubuntu-latest
@@ -11,6 +13,22 @@ jobs:
         with:
           node-version: 22
       - run: node testovi/pokreni.js
+      - run: node --test server/test/*.test.js
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and verify the unprivileged container without API credentials
+        run: |
+          docker build -t zvanje:test .
+          docker run -d --name zvanje-test --read-only -p 127.0.0.1:3080:3000 \
+            -e ZVANJE_ORIGIN=https://zvanje.example -e ZVANJE_DATA_DIR=/data \
+            -v zvanje-test:/data zvanje:test
+          trap 'docker logs zvanje-test; docker stop zvanje-test' EXIT
+          curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -H 'Host: zvanje.example' http://127.0.0.1:3080/healthz
+          curl -fsS -H 'Host: zvanje.example' http://127.0.0.1:3080/ | grep 'data-racun="" data-pisanje="false"'
+          curl -fsS -H 'Host: zvanje.example' http://127.0.0.1:3080/sustav/ocr/tesseract.js -o /dev/null
+          openssl rand -hex 24 | docker exec -i zvanje-test node server/user.js add primjer
   neovisno-bodovanje:
     runs-on: ubuntu-latest
     steps:
@@ -28,6 +46,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -39,3 +60,6 @@ jobs:
       - run: python3 testovi/preglednik/unos.py
       - run: python3 testovi/preglednik/ocr.py
       - run: python3 testovi/preglednik/procjena.py
+      - run: python3 testovi/preglednik/pisanje.py
+      - run: python3 testovi/preglednik/ispis.py
+      - run: python3 testovi/preglednik/posluzitelj.py

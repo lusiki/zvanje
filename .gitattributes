@@ -1,0 +1,2 @@
+# The generated criteria pages are compared byte-for-byte on every platform.
+kriteriji/*.html text eol=lf

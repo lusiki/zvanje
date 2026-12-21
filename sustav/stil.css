@@ -55,6 +55,10 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; colo
 .nav-veze a[aria-current="page"]::before { background: var(--tinta); }
 .nav-dno { font-size: 13px; line-height: 20px; color: var(--oznaka); }
 .nav-dno button { margin-top: 12px; }
+.racun-veza, #racun { overflow-wrap: anywhere; min-width: 0; }
+#racun { width: min(94vw, 520px); max-width: 94vw; max-height: 92dvh; padding: clamp(16px,4vw,32px); background: var(--list); color: var(--tinta); border: 1px solid var(--linija); }
+#racun::backdrop { background: rgb(20 30 45 / 38%); }
+#racun [role=status]:empty { display: none; }
 
 .rokovi { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); }
 .rokovi > div { border-top: 2px solid var(--tinta); padding: 16px 24px 0 0; display: flex; flex-direction: column; gap: 4px; }

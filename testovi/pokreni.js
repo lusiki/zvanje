@@ -21,10 +21,13 @@ if (sve) {
   koraci.push([python, [path.join(ovdje, "preglednik/unos.py")], "preglednik/unos.py"]);
   koraci.push([python, [path.join(ovdje, "preglednik/ocr.py")], "preglednik/ocr.py"]);
   koraci.push([python, [path.join(ovdje, "preglednik/procjena.py")], "preglednik/procjena.py"]);
+  for (const ime of ["pisanje", "ispis", "posluzitelj"]) {
+    koraci.push([python, [path.join(ovdje, "preglednik", ime + ".py")], "preglednik/" + ime + ".py"]);
+  }
 }
 let palo = 0;
 for (const [naredba, argumenti, naziv] of koraci) {
-  const r = spawnSync(naredba, argumenti, { encoding: "utf8", maxBuffer: 1 << 28 });
+  const r = spawnSync(naredba, argumenti, { encoding: "utf8", maxBuffer: 1 << 28, env: {...process.env, PYTHONIOENCODING:"utf-8"} });
   const izlaz = (r.stdout || "") + (r.stderr || "");
   const zadnje = izlaz.trim().split("\n").filter((l) => /prošlo|palo|sjeme|Preglednik/.test(l)).slice(-1)[0] || izlaz.trim().split("\n").slice(-1)[0] || "";
   console.log((r.status === 0 ? "✓ " : "✗ ") + naziv.padEnd(34) + zadnje.trim().slice(0, 160));

@@ -1,0 +1,11 @@
+{
+  "name": "zvanje",
+  "version": "2.10.0",
+  "private": true,
+  "engines": { "node": ">=22.14" },
+  "scripts": {
+    "start": "node server/app.js",
+    "test": "node testovi/pokreni.js && node --test server/test/*.test.js",
+    "test:server": "node --test server/test/*.test.js"
+  }
+}

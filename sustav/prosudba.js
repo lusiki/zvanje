@@ -109,7 +109,9 @@
     const main=sources[0],a=main?.a;
     const source=main?.d.file.naziv||"";
     const text=clean(a?.text);
-    const approach=approaches.find(([test])=>test.test(text));
+    // Izostavi rečenice s negacijom umjesto da odbijenu metodu pripišemo radu.
+    const methods=(a?.sentences||[]).filter(s=>!/(?:^|\s)(?:not|no|never|without|ne|nije|nisu|nismo|bez)(?:\s|[.,])|n['’]t\s/i.test(s));
+    const approach=approaches.find(([test])=>methods.some(sentence=>test.test(sentence)));
     const topic=topics.find(([test])=>test.test(r.naslov));
     const findings=a?.sentences.filter(s=>/\b(?:findings?|found|show[s]?|indicate[sd]?|suggest[s]?|evidence|reveal(?:ed|s)?|results?|estimated|conclude|utvrđ|pokaz|upućuj|rezultat|potvrđ|nalazi|zaključ|procijen)/i.test(s))||[];
     const result=findings.at(-1);

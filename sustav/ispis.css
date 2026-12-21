@@ -1,0 +1,46 @@
+#ispis {
+  width: min(940px,100%); max-width: 100%; max-height: 96dvh;
+  border: none; padding: 0; color: var(--tinta); background: var(--traka);
+  overscroll-behavior: contain;
+}
+#ispis::backdrop { background: rgb(21 21 21 / 48%); }
+#ispis header {
+  position: sticky; top: 0; background: var(--papir); padding: 16px 24px;
+  border-bottom: 1px solid var(--linija); display: flex; flex-wrap: wrap;
+  align-items: center; justify-content: space-between; gap: 12px;
+}
+#ispis header > div:first-child { flex: 1 1 310px; }
+#ispis-list {
+  color: #141414; background: white; margin: 20px auto; max-width: 210mm;
+  padding: clamp(16px,7vw,20mm); font: 12pt/1.4 "Times New Roman",serif;
+  overflow-wrap: anywhere;
+}
+#ispis-list p { margin: 0 0 6pt; white-space: pre-wrap; orphans: 2; widows: 2; }
+#ispis-list :is(h1,h2,h3,h4) { font: bold 12pt/1.25 "Times New Roman",serif; margin: 12pt 0 6pt; break-after: avoid; }
+#ispis-list h1 { font-size: 15pt; }
+#ispis-list h2 { font-size: 13pt; }
+#ispis-list .ispis-vezi { break-after: avoid; }
+#ispis-list .ispis-sadrzaj { font-size: 11pt; margin-bottom: 2pt; line-height: 1.25; }
+#ispis-list .ispis-dopuna { background: #fff0a8; }
+#ispis-list table { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 0 0 10pt; font-size: 10pt; line-height: 1.24; }
+#ispis-list :is(th,td) { text-align: left; vertical-align: top; border: 0.6pt solid #767676; padding: 3pt 4pt; }
+#ispis-list thead { background: #eee; }
+#ispis-list table p { margin: 0; }
+#ispis-list .ispis-cijeli { break-inside: avoid; }
+@media screen {
+  #ispis-list .ispis-nova { margin-top: 32px; border-top: 1px dashed var(--linija); padding-top: 32px; }
+}
+html:has(body > #ispis[open]) { page: izvjesce; }
+@page izvjesce {
+  size: A4; margin: 19mm 20mm 20mm;
+  @bottom-center { content: counter(page); font: 10pt "Times New Roman",serif; }
+}
+@media print {
+  body:has(> #ispis[open]) > :not(#ispis), #ispis header { display: none !important; }
+  #ispis[open], #ispis-list {
+    display: block; position: static; inset: auto; width: auto; height: auto; max-width: none; max-height: none;
+    padding: 0; margin: 0; overflow: visible; background: white;
+  }
+  #ispis::backdrop { display: none; }
+  #ispis-list .ispis-nova { break-before: page; margin-top: 0; }
+}

@@ -2,7 +2,7 @@
   DATOTEKE · učitani prilozi i arhiva predmeta
   ----------------------------------------------------------------------------
   Pristupnik uz rad, kriterij ili opći uvjet učitava rad, potvrdu ili fotografiju isprave.
-  Datoteka ostaje u pregledniku na ovom računalu (IndexedDB) i nikamo se ne šalje.
+  Datoteka se pohranjuje u pregledniku (IndexedDB). Slanje potpune kopije na račun zasebna je radnja.
   U predmetu se uz dokaz čuva samo njezin identifikator, naziv, vrsta i veličina.
 
   Arhiva predmeta je jedna zip datoteka: predmet.json i mapa prilozi sa svim učitanim datotekama.

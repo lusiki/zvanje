@@ -2,7 +2,9 @@
 
 A browser app that checks a promotion case at a Croatian university against the Act on Higher Education and Scientific Activity (NN 119/22 and 110/26) and the National University, Scientific and Artistic Criteria (NN 42/26), and drafts the report of the expert committee as a Word file.
 
-**Build 2.9.1 · 17 December 2026.** The app produces editable drafts. Automated checks cover scientific and teaching posts in Economics (5.01). Other fields can use the manual Word draft and evidence archive. A committee still needs to verify the evidence and conclusions.
+**Build 2.10.0 · 21 December 2026.** The app produces editable drafts. Automated checks cover scientific and teaching posts in Economics (5.01). Other fields can use the manual Word draft and evidence archive. A committee still needs to verify the evidence and conclusions.
+
+**[Deploy with Node.js or Docker](SERVER.md)** to enable optional accounts, private backups and reviewed AI drafting. The downloaded app and GitHub Pages keep working without a backend, account or key. Use **Ispis i PDF** on **Izvješće** for the local print view. Choose Save as PDF in the browser. Pagination can differ from Word.
 
 ## From documents to a reviewed draft
 
@@ -61,7 +63,7 @@ The app opens on **Početak**. Answer the quick check and choose **Nastavi s ovi
 5. Enter teaching, general conditions and supervised theses on **Nastava i opći uvjeti**, with their documents.
 6. Build the Word draft on **Izvješće**.
 
-Everything you type and upload stays in your browser. **Preuzmi cijeli predmet s prilozima** saves one zip archive with the case and every upload. **Učitaj predmet iz arhive** opens it on another computer. The invented case comes back with **Vrati izvorni predmet**.
+Local changes stay in your browser until you explicitly transfer them. **Preuzmi cijeli predmet s prilozima** saves one zip archive with the case and every upload. **Učitaj predmet iz arhive** opens it on another computer. The invented case comes back with **Vrati izvorni predmet**.
 
 ## How it works
 
@@ -100,9 +102,9 @@ The calculator, the screens and the report stay as they are. The checks fail if 
 
 ## Where your data goes
 
-Nowhere, with one exception that you start yourself. Everything runs in your browser. Your edits are kept in this browser on this computer only, and the Word file is created on your computer.
+The browser reads your documents and assembles the report locally. **Dohvati podatke po DOI-ju** sends the selected DOI to Crossref on request. The downloaded app and GitHub Pages have no accounts or server storage.
 
-The exception is **Dohvati podatke po DOI-ju** next to a paper. When you press it, the browser asks the public registry Crossref about that one DOI. The request carries the DOI and nothing else. It has no cookies, no address of the page it comes from and no data from your case. Without that button the app sends nothing. To keep or move your edits, use **Preuzmi sigurnosnu kopiju** on the Izvješće screen and load the file back with **Učitaj sigurnosnu kopiju**.
+On an [account-enabled server](SERVER.md), **Račun i kopija** lets you send a complete ZIP to the server, restore it elsewhere or delete the stored copy. **Pripremi odlomak uz AI**, when enabled, sends only the selected section, field, title and reviewed text through the server to OpenAI. Each action needs confirmation. Signing out leaves local files and records on the device. Use a private browser profile on shared devices.
 
 ## Run it on your own computer
 
@@ -114,11 +116,11 @@ Choose **Code** and then **Download ZIP** on this page, unpack the folder and do
 * Two routes are verified on a real case, promotion from docent to izvanredni profesor and reappointment of a docent. Other levels are copied from the same tables and are labelled neprovjereno on screen and in the report.
 * Where the regulation leaves room, the app applies a working interpretation and prints it next to the rule.
 * The result is a draft that helps prepare the procedure. The expert committee and the competent bodies decide.
-* Uploaded files live in the browser where they were added. Clearing the browser data removes them, so keep the archive file. There are no accounts and no server.
+* Clearing browser data removes local files. Keep a separate private ZIP even if you have a server backup.
 * The names and requirements in the list of special criteria are short summaries. The text of the regulation decides.
 * Horizontal criteria and the list of missing documents have no upload yet.
 * The quick check assumes an employee who asks for the next post, and a public competition for a first election. Other situations are entered on Putovi after the case is started.
-* Reminders are a calendar file. The app sends no email, because it has no server.
+* Reminders are a calendar file. The app sends no email.
 * The DOI lookup fills in bibliographic data only. It knows neither the group nor the quartile, so the paper stays a claim that you classify yourself. Data from CroRIS is not fetched.
 * The report preview shows the beginning of the draft and its sections. The whole draft is still built in the browser.
 * Nobody from the field has yet confirmed the rules. The app and the criteria pages say so.
@@ -126,7 +128,7 @@ Choose **Code** and then **Download ZIP** on this page, unpack the folder and do
 
 ## Checks
 
-The folder `testovi` holds the checks. They need Node only and install nothing.
+Run `npm test` with Node.js 22.14 or newer for the calculator, report and server tests. They install nothing and call no external AI service. To run just the original local application checks use the command below.
 
 ```
 node testovi/pokreni.js
@@ -159,11 +161,13 @@ Please report anything that looks wrong, unclear or missing under **Issues** in 
 
 ## Ukratko na hrvatskom
 
-Zvanje je aplikacija u pregledniku koja predmet izbora na znanstveno-nastavno radno mjesto provjerava prema Zakonu o visokom obrazovanju i znanstvenoj djelatnosti i Nacionalnim kriterijima (NN 42/26) te izrađuje nacrt izvješća stručnog povjerenstva u Wordu. Novi korisnik započinje praznim predmetom. Za polja bez pravila dostupan je ručni nacrt bez bodovanja. Isprave i podaci ostaju u pregledniku. Arhivu čuvajte privatno. Pravila su zasad unesena samo za polje ekonomija. Brza provjera na prvom zaslonu iz triju odgovora ispisuje uvjete za sljedeće radno mjesto i rokove, a zaslon Pregled što još nedostaje. Jedini upit prema van je dohvat podataka o radu po DOI-ju, i to samo kad ga sami zatražite. Rezultat je nacrt, a odluku donose nadležna tijela. Primjedbe su dobrodošle pod Issues.
+Zvanje priprema nacrt izvješća stručnog povjerenstva u Wordu i prikaz za ispis u PDF. Bodovanje je ugrađeno za polje ekonomije. Za ostala polja dostupan je ručni nacrt. Stručnu ocjenu i odluku donose nadležna tijela.
+
+Preuzeta inačica i GitHub Pages čuvaju predmet u pregledniku. Na zahtjev se DOI šalje registru Crossref. Na [posebno postavljenom poslužitelju](SERVER.md) nakon prijave možete spremiti ZIP s ispravama ili poslati pregledani izvadak usluzi OpenAI za pojedini odlomak. Slanje izvatka i spremanje kopije odvojene su radnje. Odjava ne briše podatke s računala. Arhivu čuvajte privatno.
 
 ## Rights
 
-Build 2.9.1 of 17 December 2026.
+Build 2.10.0 of 21 December 2026.
 
 All rights reserved. The code is published for testing and no licence for reuse is granted at this stage.
 

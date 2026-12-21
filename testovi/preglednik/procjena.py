@@ -12,6 +12,15 @@ def run(browser, url):
     page.on("request", lambda r: unexpected.append(r.url) if not r.url.startswith(
         ("file:", "data:", "blob:", url.split("index.html")[0])) or r.method != "GET" else None)
     page.goto(url)
+    method = page.evaluate("""() => {
+      const r={naslov:"Rail connections and tourism", autori:["A. Test"], doi:"10.1234/primjer", godina:2025};
+      const docs=[{slot:"16",file:{naziv:"primjer.pdf"},text:r.naslov+" "+r.doi+
+        "\\nAbstract\\nWe use interviews with local hotel managers to understand the length of stays. "+
+        "We do not use panel data because comparable annual records are unavailable."}];
+      const A=ZVANJE.prosudba;
+      return A.assess(r,A.index(docs),[r],{ime:"A. Test"}).method;
+    }""")
+    assert method == "kvalitativno istraživanje", method
     page.locator('[data-a="novi-predmet"]').click()
     enter(page, 'input[data-a="pristupnik"][data-k="ime"]', 'Primjer Test')
     expect(page.locator("h1")).to_have_text("Primjer Test")

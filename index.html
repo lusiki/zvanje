@@ -10,6 +10,8 @@
 <link rel="apple-touch-icon" href="sustav/ikone/ikona-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="sustav/stil.css">
+<link rel="stylesheet" href="sustav/pisanje.css">
+<link rel="stylesheet" href="sustav/ispis.css">
 </head>
 <body>
 <div id="app">
@@ -20,7 +22,7 @@
 </div>
 <!-- Probna inačica aplikacije Zvanje. Započinje praznim predmetom. Primjer se otvara na zahtjev.
      Pisma i knjižnica za Word priloženi su u mapi sustav, pa stranica ništa ne učitava s drugih poslužitelja.
-     Jedini upit prema van je dohvat podataka o radu po DOI-ju, i to samo kad ga posjetitelj sam zatraži gumbom. -->
+     Statična inačica može na zahtjev dohvatiti DOI. Dodatke za račun i pisanje aktivira isključivo poslužitelj. -->
 <!-- Redoslijed je važan: pravila i predmet su podaci, registar bira pravila za polje, motor računa, spremište i pohrana čuvaju izmjene,
      uvoz čita podatke o radu, izvješće slaže Word, sučelje crta. Novo polje dobiva svoj redak uz postojeća pravila. -->
 <script src="pravila/drustvene_ekonomija.js"></script>
@@ -50,6 +52,9 @@
 <script src="sustav/zahtjevi.js"></script>
 <script src="sustav/evidencija.js"></script>
 <script src="sustav/dopisi.js"></script>
+<script src="sustav/pisanje.js"></script>
+<script src="sustav/ispis.js"></script>
+<script src="sustav/racun.js"></script>
 <script src="sustav/sucelje.js"></script>
 </body>
 </html>

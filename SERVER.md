@@ -1,0 +1,106 @@
+# Running Zvanje on your own server
+
+Publish this repository alone on a dedicated origin such as `https://zvanje.example`. Never publish an applicant's folder, a parent directory, or the private data directory. Replace the example hostname throughout. The Node application serves the web assets itself. Keep GitHub Pages as a separate, local-only edition.
+
+| Deployment | Available features |
+| --- | --- |
+| Download, GitHub Pages, or Node with no data directory | Local evidence, OCR, Economics scoring, editable drafts, print/PDF and ZIP |
+| Node with a private data directory | All local features and optional sign-in with one server backup per account |
+| Accounts with AI explicitly enabled | An additional reviewed drafting tool in **Izvješće** |
+
+## Quick local check
+
+Use Node.js 22.14 or newer. No packages, build step, model or API key are needed.
+
+```sh
+node server/app.js
+```
+
+Open [the local app](http://127.0.0.1:3000). Use this exact host and port unless you change the public origin. Stop the process before enabling accounts.
+
+## Enable accounts on a single Linux host
+
+Run the following from the repository as a dedicated application user in Bash. Give that user a private persistent directory outside the checkout. Use a protected, encrypted volume for personal records. These commands create a test user with a password you enter at the prompt.
+
+```bash
+export ZVANJE_DATA_DIR="$HOME/.local/share/zvanje"
+install -d -m 700 "$ZVANJE_DATA_DIR"
+read -rsp 'Password for primjer: ' pw
+printf '%s\n' "$pw" | node server/user.js add primjer
+unset pw
+node server/app.js
+```
+
+Names use lowercase ASCII letters, numbers, underscores and hyphens, beginning with a letter or number, at most 64 characters. Use a unique password of 15 to 256 characters. The CLI reads one line from standard input. Use `reset` instead of `add` to change a password and revoke previous sessions. Assign a unique account to each person. There is no public registration or password recovery service.
+
+For deployment, set `ZVANJE_ORIGIN=https://zvanje.example` and run the process under a supervisor with the same data directory. Keep the default loopback listener behind the TLS proxy below. The origin must be exact, including any nonstandard port, without a path or trailing slash. The app expects the root of its own site. Plain HTTP is allowed for loopback development only.
+
+## Docker alternative
+
+Build from the public checkout. Configure the HTTPS reverse proxy before opening the site. The service runs as the image's unprivileged `node` user. The named volume must be writable by that user with directory permissions 0700. Keep it when replacing the container.
+
+```bash
+docker build -t zvanje:2.10.0 .
+docker run -d --name zvanje --restart unless-stopped \
+  --read-only --cap-drop=ALL --security-opt=no-new-privileges \
+  -p 127.0.0.1:3000:3000 -v zvanje-data:/data \
+  -e ZVANJE_DATA_DIR=/data -e ZVANJE_ORIGIN=https://zvanje.example \
+  zvanje:2.10.0
+
+read -rsp 'Password for primjer: ' pw
+printf '%s\n' "$pw" | docker exec -i zvanje node server/user.js add primjer
+unset pw
+```
+
+Use one replica with this volume. For Docker without accounts omit the data-directory variable and volume. To enable AI pass the extra environment variables below at runtime from the host's secret manager. Keep secrets out of image layers, Git, workflow files and frontend settings.
+
+## HTTPS and reverse proxy
+
+This example Caddy configuration forwards the original host and origin to Node. Keep port 3000 private. Point the domain at the proxy, terminate TLS there, and configure request limits for the expected audience. Do not cache HTML or API responses in a CDN. Disable request and response body logging, cookie logging and recording of user input. Do not rewrite unknown paths to index.html.
+
+```caddyfile
+zvanje.example {
+    request_body {
+        max_size 105MB
+    }
+    reverse_proxy 127.0.0.1:3000
+}
+```
+
+Allow up to 100 MiB per backup, three minutes for a transfer, and more than a minute for a draft. The Node server checks the Host, browser Origin, a custom request header and the authenticated account. It sets an HttpOnly, SameSite=Strict cookie with Secure on HTTPS. Sessions expire after eight hours or on restart. The server limits password verification and archive concurrency. Set additional per-client request limits at the reverse proxy for a public installation.
+
+## Optional AI writing
+
+Enable this only after the institution has approved the provider, data handling and budget. Supply all three runtime settings to the server process. A hosting secret manager can inject them. Leave `ZVANJE_AI` unset for local writing only.
+
+| Setting | Value |
+| --- | --- |
+| `ZVANJE_AI` | `on` enables the writing service for signed-in accounts |
+| `OPENAI_API_KEY` | A project credential managed by the operator |
+| `OPENAI_MODEL` | A Responses API model compatible with [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs) and the schema in `server/writer.js` |
+| `ZVANJE_DAILY_DRAFTS` | Optional per-account request limit, default 60 per 24-hour window. A separate 10 per minute limit applies. |
+
+The server also caps a draft at 2,400 output tokens, one concurrent request per account and six across the process. Quotas count attempts and reset on process restart. Set provider-side usage alerts and monitor actual costs separately. The app never asks a visitor for an API key.
+
+1. Choose **Prijavi se** before starting a case. In **Izvješće**, choose **Pripremi odlomak uz AI**.
+2. Select a section. Review the field, optional paper title and evidence excerpt of up to 12,000 characters. Remove names and confidential information. Send only material you are authorized to share.
+3. After confirmation the app sends only those fields and the section identifier to its own backend. The backend supplies writing instructions and forwards the request to OpenAI. Files, credentials, the rest of the case and scoring logic stay out of the model input. The request uses `store: false`. Review [OpenAI data controls](https://developers.openai.com/api/docs/guides/your-data) separately for provider retention and abuse monitoring.
+4. The app checks whether quoted evidence occurs in the submitted text. A person still checks the interpretation and factual accuracy. Edit the draft, confirm review and append it or explicitly replace earlier text. Unaccepted drafts do not enter the case.
+
+The seven options cover a paper description, contribution to the field, methods, evidenced personal contribution, scientific synthesis, teaching synthesis and factual notes for the conclusion. Field guidance is in `server/fields.js`. It does not award points or establish eligibility. Economics remains the only automated scoring field. Expert assessment, decisions and signatures remain with the committee.
+
+## Move or restore a case
+
+Browser storage is separate for GitHub Pages, the new domain, and each signed-in workspace. Before switching, choose **Preuzmi cijeli predmet s prilozima** on the old site. After signing in on the new site, choose **Početak → Učitaj predmet iz arhive**. Check the files, dates and calculations.
+
+**Račun i kopija → Spremi na poslužitelj** sends a complete ZIP including attachments only after confirmation. A newer save replaces the previous server copy. Check the displayed date first. The server rejects a change made against a version superseded while the dialog was open. **Otvori kopiju** restores into the current browser and **Izbriši kopiju** deletes only the server copy. There is no background synchronization. Local ZIPs may exceed the server limit. Keep an independent private backup.
+
+A local profile is still accessible on the device after sign-out. Use a private browser window on shared machines and close every private window when finished. Local and server archives are unencrypted at the application level. Limit administrator access, define retention and test encrypted storage and recovery before accepting sensitive records.
+
+## Operations and verification
+
+- `ZVANJE_DATA_DIR` holds private credential records and one versioned ZIP per account. The server never extracts the ZIP. Stop the service before a consistent filesystem backup or restore. Restore the complete directory with the original permissions and verify it with a test account.
+- Run a single Node process. Session state, throttles and write locks are in memory. Multiple workers or replicas require coordinated sessions, durable quotas and transactional backup storage.
+- Check `GET /healthz` through the public origin. Run `npm test` locally. The HTTP and provider tests use temporary accounts and simulated responses.
+- With Python Playwright and Chromium installed, run `python testovi/preglednik/posluzitelj.py`. This starts a disposable loopback server and exercises a fictional dossier, draft review, Word, restore on a fresh mobile profile, deletion, and OCR.
+- On the target host, repeat a test with fictional material before real users sign in. Check that the signed-out app can work locally, backups survive a restart and accounts are separate. If AI is enabled, verify one approved excerpt with the configured model and inspect the resulting usage. No production credentials are needed in CI.

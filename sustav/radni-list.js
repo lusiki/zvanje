@@ -127,7 +127,7 @@
     const all=rows(p),s=all.find(r=>r.id===id),c=p.odbor||{},count=all.reduce((a,r)=>a+r.dokazi.length,0);
     return '<section class="stupac g16" id="radni-list"><div class="stupac g8"><h2>Isprave i dopune</h2>'+
       '<p class="tekst16">Odaberite stavku i učitajte isprave. Iz PDF-a, DOCX-a ili TXT-a možete prenijeti provjereni tekst u nacrt. Za slike i skenirane stranice odaberite OCR pa provjerite prijepis. Najviše 25 MB po datoteci.</p>'+
-      '<p class="sitno">Isprave ostaju u pregledniku. Ovdje priloženo datoteka '+count+' · '+all.filter(r=>r.stanje==="dokumentirano").length+' dokumentiranih stavki</p></div>'+
+      '<p class="sitno">Isprave se obrađuju u pregledniku. Ovdje priloženo datoteka '+count+' · '+all.filter(r=>r.stanje==="dokumentirano").length+' dokumentiranih stavki</p></div>'+
       Z.analiza.render(count)+
       '<div class="dva"><label class="polje">Stavka izvješća<select id="rl-odabir">'+options(Object.fromEntries(all.map(r=>[r.id,r.id+". "+r.naziv+" · "+statuses[r.stanje]+(r.dokazi.length?" ("+r.dokazi.length+")":"")])),id)+'</select></label>'+
       '<label class="polje">Stanje isprave<select id="rl-stanje">'+options(statuses,s.stanje)+'</select></label></div>'+

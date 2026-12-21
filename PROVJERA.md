@@ -1,4 +1,10 @@
-# Checks through 17 December 2026
+# Checks through 21 December 2026
+
+## Build 2.10.0 · optional server
+
+The Node server tests check private storage, account provisioning and revocation, conflict detection, static-only operation, origin checks, user isolation, draft limits, source validation and simulated provider failures. The browser tests use fictional records and a local stand-in for the model. They exercise explicit consent, editing and review, Word output, a second user, restoration in a fresh mobile profile, deletion, and OCR through the server.
+
+The Docker check builds a read-only container and creates an ephemeral account. No check uses a real provider credential or claims to assess model quality. See [server setup](SERVER.md) for deployment checks.
 
 ## Build 2.9.1 · OCR, estimated scores and draft assessments
 

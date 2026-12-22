@@ -51,7 +51,7 @@
     return new Blob(parts);
   }
 
-  async function dohvati(input) {
+  async function dohvati(input, {izvorniPdf=false}={}) {
     const url=adresa(input), cfg=document.documentElement.dataset;
     const server=cfg.veze!==undefined;
     if (server && cfg.veze!=="true") throw Error("Dohvat stranica na ovom poslužitelju nije uključen. "+fallback);
@@ -74,6 +74,7 @@
       const type=response.headers.get(server?"X-Zvanje-Type":"Content-Type") || "";
       const file=await bytes(response);
       if (/^application\/pdf\b/i.test(type) || await file.slice(0,5).text()==="%PDF-") {
+        if (izvorniPdf) return {url:finalUrl,pdf:file};
         const text=await Z.citanje.readPdf(file,{maxPages:4}).catch(()=>"");
         if (!text.trim()) throw Error("Nije pronađen čitljiv tekst PDF-a. "+fallback);
         return {url:finalUrl, html:"<pre data-pdf>"+escape(text)+"</pre>"};

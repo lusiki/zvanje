@@ -4,6 +4,7 @@
   "use strict";
   const node = typeof module !== "undefined" && module.exports;
   const M = node ? require("./motor.js") : root.ZVANJE.motor;
+  const dokazIzvoz = node ? require("./dokaz-izvoz.js") : root.ZVANJE.dokazIzvoz;
   const D = node ? new Function(require("fs").readFileSync(require("path").join(__dirname, "docx.min.js"), "utf8") + "\nreturn docx;")() : root.docx;
   const FONT = "Times New Roman", W = 9016, COLS = [2405, 6611], GROUPS = ["a1", "a2", "a3"];
   const BORDER = { style:D.BorderStyle.SINGLE, size:4, color:"D9D9D9" };
@@ -68,6 +69,7 @@
     children, spacing:{before:0, after:100, line:360}, widowControl:true, ...opt
   });
   const line = (s, opt, style) => paragraph([txt(s, style)], opt);
+  const evidenceNotes = d => dokazIzvoz?.odlomci(d,D,FONT) || [];
   const note = (s, pending = false) => line(s, {spacing:{before:100, after:100, line:260}},
     {size:21, italics:true, ...(pending ? {highlight:"yellow"} : {})});
   const link = (id, text) => new D.InternalHyperlink({anchor:id, children:[txt(text, {size:22, underline:{}, color:"203F61"})]});
@@ -758,6 +760,7 @@
           if (attached.length) detail.push(["Dokazne isprave",join(attached)]);
           write(table(COLS,detail,false,[],true));
           body(d.obrazlozenje);
+          write(...evidenceNotes(d));
           if (attached.length) ref(proofAnnex(d));
           continue;
         }
@@ -767,6 +770,7 @@
         write(note(join([reason + ".",score.razlog,d.razdoblje_provjera ? "Provjeriti razdoblje tvrdnje." : "", d.napomena]," ")));
         const proofs = filesOf(d).map(proofName).filter(Boolean);
         if (proofs.length) write(note("Povezane isprave – " + proofs.join(", ")));
+        write(...evidenceNotes(d));
       }
       if (key === "B") inline("15");
       ref(...({A:[10],B:[11,12,13],C:[14]})[key]);
@@ -1166,6 +1170,7 @@
     if (contributions.length) out.push(table([1250,3270,4496],[["Oznaka","Doprinos","Opis"],
       ...contributions.map(d=>[d.oznaka,d.naziv,d.ostvareno])],true));
     explanations(contributions);
+    for (const d of contributions) out.push(...evidenceNotes(d));
     body(analysis.doprinosi);
     body(c.misljenje3,"Upisati mišljenje o ostalim doprinosima.");
     title(1,"4. ZAKLJUČAK, MIŠLJENJE I PRIJEDLOG STRUČNOG POVJERENSTVA");

@@ -4,7 +4,7 @@
 
 A browser app that checks a promotion case at a Croatian university against the Act on Higher Education and Scientific Activity (NN 119/22 and 110/26) and the National University, Scientific and Artistic Criteria (NN 42/26), and drafts the report of the expert committee as a Word file.
 
-**Build 2.11.0 · 22 December 2026.** Open **Kako početi** on the first screen for a four-step guide, or visit [Kako radi](https://lusiki.github.io/zvanje/#kako) at any time. The app produces editable drafts. Automated checks cover scientific and teaching posts in Economics (5.01). Other fields can use the manual Word draft and evidence archive. A committee still needs to verify the evidence and conclusions.
+**Build 2.12.0 · 22 December 2026.** Open **Kako početi** on the first screen for a four-step guide, or visit [Kako radi](https://lusiki.github.io/zvanje/#kako) at any time. The app produces editable drafts. Automated checks cover scientific and teaching posts in Economics (5.01). Other fields can use the manual Word draft and evidence archive. A committee still needs to verify the evidence and conclusions.
 
 On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose **Započni svoj predmet**. Enter your details or expand **Popuni podatke s osobne ili sveučilišne stranice** to import a public profile. Check every suggestion and select the fields to keep. Choose the procedure and criteria on the same screen. Open [Pregled](https://lusiki.github.io/zvanje/#pregled) for a timeline and upcoming deadlines. You can still export calendar reminders.
 
@@ -53,6 +53,15 @@ The app keeps files in IndexedDB and records in browser storage. Clearing site d
 6. **Pregled** shows outstanding requirements and the next date on the timeline. Enter the official start date when available to see the evidence deadline. The calendar export is optional.
 7. **Izvješće** assembles the editable report and evidence.
 8. **Kako radi** explains the app in Croatian.
+
+## Evidence for A, B and C
+
+Open [Doprinosi](https://lusiki.github.io/zvanje/#doprinosi) in a case with a supported procedure. **Provjeri dokaz** suggests a criterion from the current list. If you already know the code, search for it and choose **+ Dokaz** beside it.
+
+1. Paste a public HTTPS address or choose a PDF, DOCX, TXT, PNG, JPEG or WebP file. Use **Provjeri** to review an existing attachment. On GitHub Pages the source must allow direct browser access. If it blocks access, upload the document or paste a passage. The record identifies manually entered text and any unverified URL. Keep private access links out of reports.
+2. Compare the highlighted terms, the original passage and the criterion. You can switch criteria, select another passage and edit the explanation. The app matches Croatian terms, names and dates locally. It cannot certify eligibility or authenticity.
+3. Confirm that the passage supports your contribution. Mark the entire criterion as met only if all requirements are documented. **Ubroji** controls inclusion in the calculation. Requirements based on a list of individual activities still need that list.
+4. **Spremi dokaz i PDF** saves the author’s statement and the original file or a text snapshot of the webpage. Open the saved record under the criterion to review the source, explanation and PDF. The Word draft includes a short reference. Use **Preuzmi cijeli predmet s prilozima** on Početak to keep a private ZIP with the evidence. A JSON copy alone does not include attachments.
 
 ## Your own case
 
@@ -170,7 +179,7 @@ Preuzeta inačica i GitHub Pages čuvaju predmet u pregledniku. Na Početku odab
 
 ## Rights
 
-Build 2.11.0 of 22 December 2026.
+Build 2.12.0 of 22 December 2026.
 
 All rights reserved. The code is published for testing and no licence for reuse is granted at this stage.
 

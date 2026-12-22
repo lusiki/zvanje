@@ -1,5 +1,9 @@
 # Checks through 22 December 2026
 
+## Build 2.12.0 · evidence for contributions
+
+Synthetic examples cover all 41 regular and 31 transitional criteria. The browser test follows a webpage, a linked and uploaded PDF, manually entered text and an existing attachment through review, confirmation, Word export and ZIP restore. It checks that an editorial heading does not override the named reviewer's role. Further checks cover unconfirmed changes, duplicate sources, an unavailable link, phone layout, deletion, Croatian characters and working PDF links. These examples verify software behavior. An author and the committee must still evaluate the evidence.
+
 ## Build 2.11.0 · setup, deadlines and reviewed imports
 
 The desktop and phone tests cover procedure selection on Početak, the deadline timeline and optional calendar export. Public profile and publication page fixtures verify editable suggestions, deliberate confirmation, duplicate detection, blocked page recovery and isolation from embedded content. Local prior-report tests cover PDF, Word, text and scanned input, accepted titles and points, existing totals, and reopening a saved case. Recognition depends on document layout and text quality. Server checks cover account permissions, URL and destination checks, redirect validation and transfer limits.

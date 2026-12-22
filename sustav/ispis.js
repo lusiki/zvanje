@@ -24,7 +24,17 @@
     for (const run of xml.getElementsByTagNameNS(ns,"r")) {
       const text = Array.from(run.children, el => el.localName === "t" ? el.textContent : el.localName === "br" ? "\n" : "").join("");
       if (!text || text === "\t") continue;
-      const span = make("span");
+      // U pregledu otvaramo samo javnu HTTPS adresu ispisanu kao poveznicu u samom nacrtu.
+      const link = run.parentElement;
+      const url = link?.localName === "hyperlink" &&
+        link.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships","id") &&
+        Z.dokazIzvoz?.adresa(text);
+      const span = make(url ? "a" : "span");
+      if (url) {
+        span.href = url;
+        span.target = "_blank";
+        span.rel = "noopener noreferrer";
+      }
       span.textContent = text;
       if (on(first(run,"b"))) span.style.fontWeight = "bold";
       if (on(first(run,"i"))) span.style.fontStyle = "italic";

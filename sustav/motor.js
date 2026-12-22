@@ -58,7 +58,7 @@
   /* Oznaka koda mijenja se pri svakoj izmjeni aplikacije. Zajedno s oznakom pravila ispisuje se na zaslonu,
      u izvješću, u sigurnosnoj kopiji i u zapisu u pohrani, da se uz svaki rezultat zna čime je izrađen.
      Revizija predmeta govori samo o podacima i ne mijenja se kad se promijeni kod. */
-  M.INACICA = { oznaka: "2.11.0", datum: "2026-12-22", opis: "Postupak na Početku, pregled rokova, uvoz profila, radova i prethodnog izvješća" };
+  M.INACICA = { oznaka: "2.12.0", datum: "2026-12-22", opis: "Provjera izvora i potvrda autora uz doprinose A, B i C" };
   M.gradnja = function (pravila) {
     var pr = pravila || {};
     var g = { aplikacija: M.INACICA.oznaka, aplikacija_datum: M.INACICA.datum, pravila: pr.oznaka || null, pravila_inacica: pr.inacica || null, stanje_propisa: pr.stanje_propisa || null };
@@ -1635,6 +1635,19 @@
       if (!d.rezim || !tekst(d.rezim)) n.push(tko + " nema upisane kriterije (rezim).");
       if (!prazno(d.skupina) && !tekst(d.skupina)) n.push(tko + " ima neispravnu skupinu.");
       stanjeIli(d, tko, true); popisTeksta(d.dopune, tko, "dopune"); popisDokaza(d.dokazi, tko); provjeraRazdoblja(d, tko);
+      if (Array.isArray(d.dokazi)) d.dokazi.forEach(function (a) {
+        if (!jeZapis(a) || a.potvrda == null) return;
+        var z=a.potvrda;
+        if (!jeZapis(z) || z.verzija!==1 || z.potvrdjeno!==true || z.oznaka!==d.oznaka || z.rezim!==d.rezim ||
+            typeof z.potpun!=="boolean" || !tekst(z.isjecak) || !tekst(z.obrazlozenje) ||
+            !["web","pdf","datoteka","tekst"].includes(z.vrsta) || !tekst(z.naslov) || !tekst(z.url) ||
+            !tekst(z.dohvaceno) || !tekst(z.potvrdjeno_u) || !tekst(z.izvor_id) || !z.izvor_id ||
+            !a.id || !a.prilog || !/^[a-f0-9]{64}$/.test(a.sha256) || !/^[a-f0-9]{64}$/.test(z.sha256) ||
+            !d.dokazi.some(function (x) { return jeZapis(x) && !x.potvrda && x.id===z.izvor_id &&
+              x.prilog && x.prilog!==a.prilog && x.sha256===z.sha256; })) {
+          n.push(tko + " nema valjanu vezu između izvora i potvrde autora.");
+        }
+      });
     });
     popisZapisa(predmet.dopune, "Dopuna", function (d, i, tko) {
       if (!d.oznaka || !tekst(d.oznaka)) n.push("Dopuna na mjestu " + (i + 1) + " nema oznaku.");

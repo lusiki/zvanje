@@ -12,6 +12,7 @@
   var docx = uCvoru ? ucitajDocx() : root.docx;
   if (!docx) return;                                   // knjižnica se nije učitala, sučelje to javlja korisniku
   var M = uCvoru ? require("./motor.js") : root.ZVANJE.motor;
+  var dokazIzvoz = uCvoru ? require("./dokaz-izvoz.js") : root.ZVANJE.dokazIzvoz;
   var D = docx;
 
   var SANS = "Century Gothic", SERIF = "Cambria";
@@ -351,6 +352,7 @@
       out.push(prazno(160));
       out.push(P([R("Razmotreno, a nije ubrojeno. ", { bold: true }), R(neubrojeni.map(function (d) { return d.oznaka + " " + d.naziv + " (" + bezTocke(d.napomena || STANJE[d.stanje]) + ")"; }).join("; ") + ".")]));
     }
+    if (dokazIzvoz) dop.forEach(function (d) { out.push(...dokazIzvoz.odlomci(d,D,SERIF)); });
     /* Naslov tablice kaže na koje se razdoblje odnosi, pa u nju ulaze samo obrane iz tog razdoblja.
        Ostale se navode zasebno, da se ne pripišu razdoblju nakon izbora. */
     var mentorstva = predmet.mentorstva || [];

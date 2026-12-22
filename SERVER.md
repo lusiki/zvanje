@@ -40,12 +40,12 @@ For deployment, set `ZVANJE_ORIGIN=https://zvanje.example` and run the process u
 Build from the public checkout. Configure the HTTPS reverse proxy before opening the site. The service runs as the image's unprivileged `node` user. The named volume must be writable by that user with directory permissions 0700. Keep it when replacing the container.
 
 ```bash
-docker build -t zvanje:2.10.4 .
+docker build -t zvanje:2.11.0 .
 docker run -d --name zvanje --restart unless-stopped \
   --read-only --cap-drop=ALL --security-opt=no-new-privileges \
   -p 127.0.0.1:3000:3000 -v zvanje-data:/data \
   -e ZVANJE_DATA_DIR=/data -e ZVANJE_ORIGIN=https://zvanje.example \
-  zvanje:2.10.4
+  zvanje:2.11.0
 
 read -rsp 'Password for primjer: ' pw
 printf '%s\n' "$pw" | docker exec -i zvanje node server/user.js add primjer
@@ -68,6 +68,14 @@ zvanje.example {
 ```
 
 Allow up to 100 MiB per backup, three minutes for a transfer, and more than a minute for a draft. The Node server checks the Host, browser Origin, a custom request header and the authenticated account. It sets an HttpOnly, SameSite=Strict cookie with Secure on HTTPS. Sessions expire after eight hours or on restart. The server limits password verification and archive concurrency. Set additional per-client request limits at the reverse proxy for a public installation.
+
+## Optional public profile and paper links
+
+Set `ZVANJE_LINKS=on` on an account-enabled Node server and restart it. For Docker, pass `-e ZVANJE_LINKS=on` alongside `ZVANJE_DATA_DIR`. This feature needs no model and no API key. Without it, the Node app continues to support DOI, local document and pasted text imports. GitHub Pages and downloaded copies attempt a direct browser request, which the destination may block.
+
+A signed-in user can request one public HTTPS page at a time through the same-origin `POST /api/link` handler. It accepts a URL only. The reader checks the host and DNS results for each hop, connects to a checked address and accepts up to three redirects. It accepts HTML, PDF or plain text up to 6 MiB within 12 seconds. The limits are 12 requests per minute and 150 per 24 hours per account, with four concurrent requests across the process. It passes no account cookie to the destination. The source sees the server’s request. Avoid URLs with private tokens. Keep outbound network access limited to public destinations and exclude request bodies from proxy logs.
+
+These imports read public content. Sign-in pages, bot checks and content built entirely by JavaScript may prevent extraction. Use a DOI, local paper or pasted text in that case.
 
 ## Optional AI writing
 

@@ -68,3 +68,7 @@ jobs:
       - run: python3 testovi/preglednik/rucni.py
       - run: python3 testovi/preglednik/prvi_predmet.py
       - run: python3 testovi/preglednik/putovi.py
+      - run: python3 testovi/preglednik/veze.py
+      - run: python3 testovi/preglednik/rad_uvoz.py
+      - run: python3 testovi/preglednik/ranije.py
+      - run: python3 testovi/preglednik/profil.py

@@ -1,0 +1,73 @@
+/* Postavljanje predmeta i rokovi */
+#pocetak-podaci, #pocetak-postupak { scroll-margin-block: 20px; }
+#pocetak-podaci .red-izmedju { align-items: baseline; }
+.po-ime { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr); gap:16px 30px; }
+#pocetak-poruka:empty {display:none;}
+.po-pomoc, .kalendar-opcija {border-top:1px solid var(--linija);}
+.po-pomoc > summary, #profil summary, .kalendar-opcija summary {color:var(--plava); font-weight:500; cursor:pointer; padding:12px 0;}
+#profil {background:var(--list); border:1px solid var(--linija); padding:0 18px; min-width:0;}
+#profil[open] {padding-bottom:18px;}
+#profil > summary {font-size:17px;}
+.profil-adresa {display:flex; align-items:flex-end; flex-wrap:wrap; gap:12px 20px; margin-top:16px;}
+.profil-adresa label {flex:1 1 270px; min-width:0;}
+.profil-tekst textarea {margin-bottom:12px;}
+#profil fieldset {border:0; margin:16px 0 0; min-width:0; padding:0;}
+#profil legend {font-size:20px; font-weight:500; margin-bottom:12px;}
+.profil-red {display:flex;gap:12px;align-items:center;margin-bottom:12px;}
+.profil-red label {flex:1; min-width:0;}
+.profil-red input[type=checkbox] {width:18px;height:18px;accent-color:var(--plava);}
+#profil .gumbi, #profil [role=status]:not(:empty) {margin-top:16px;}
+#pocetak-postupak .putovi-izvori details:first-child {margin-top:8px;}
+#pocetak-postupak fieldset.pitanje {padding-block:16px 22px;}
+#pocetak-postupak fieldset.pitanje legend {width:32px;font-size:22px;}
+#pocetak-postupak .putovi-izvori summary {padding-block:12px;}
+.rok-plan {display:grid; gap:16px;min-width:0;}
+.rok-plan>.red-izmedju {align-items:baseline;}
+.rok-tijek {display:grid; grid-template-columns:minmax(185px, .75fr) minmax(0, 2fr); background:var(--list); border:1px solid var(--linija); border-top:2px solid var(--plava);}
+.rok-iduci {background:#e8effa;display:flex;flex-direction:column; padding:26px;gap:10px;overflow-wrap:anywhere;}
+.rok-iduci .oznaka,.rok-iduci time {color:var(--plava);}
+.rok-iduci strong {font-size:clamp(23px,2.2vw,32px);line-height:1.16;font-weight:500;letter-spacing:-.02em;}
+.rok-iduci time {font-variant-numeric:tabular-nums;font-weight:500;}
+.rok-datumi {padding:20px 24px;min-width:0;}
+.rok-datumi ol {list-style:none;padding:0;margin:0 0 12px;}
+.rok-datumi li {position:relative;display:grid;grid-template-columns:102px 1fr auto;align-items:baseline;gap:12px;padding:12px 0 12px 24px;}
+.rok-datumi li::before {content:"";position:absolute;top:18px;left:1px;width:8px;height:8px;background:var(--list);border:1.5px solid var(--plava);border-radius:50%;z-index:1;}
+.rok-datumi li:not(:last-child)::after {content:"";position:absolute;top:21px;left:6px;bottom:-21px;border-left:1px solid #9db4d4;}
+.rok-datumi time {font-variant-numeric:tabular-nums;font-weight:500;}
+.rok-datumi .prvi-rok {color:var(--plava);font-weight:500;}
+.rok-datumi .prvi-rok::before {background:var(--plava);box-shadow:0 0 0 4px #dae6f7;}
+.rok-datumi .prosli-rok {color:var(--tekst2);}
+.rok-datumi .prosli-rok::before {background:var(--oznaka);border-color:var(--oznaka);}
+.rok-unos {display:flex;gap:12px 24px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--linija);padding:16px 0;}
+.rok-unos:first-child {border-top:none;padding-top:0;}
+.rok-unos label {flex:1 1 168px;min-width:0;}
+.rok-unos p {flex:1 1 230px;}
+.kalendar-opcija {border:0;}
+.kalendar-opcija summary {padding:0 0 6px;font-size:15px;}
+.kalendar-opcija [role=status] {display:block;margin-top:8px;}
+@media (max-width:1160px) {
+  .rok-tijek {grid-template-columns: minmax(0,1fr);}
+  .rok-iduci {padding:18px 22px;gap:6px;}
+  .po-ime {grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));}
+}
+@media (max-width:920px) {
+  .rok-datumi {padding:14px 16px;}
+  .rok-datumi li {grid-template-columns:minmax(0,1fr) auto; gap:1px 8px;}
+  .rok-datumi li span {grid-row:2;grid-column:1/-1;}
+  #profil {padding-inline:12px;}
+}
+@media (max-width:720px) {
+  .po-ime {grid-template-columns:minmax(0,1fr);}
+  .po-ime label {min-width:0;}
+  .rok-datumi li {padding-left:20px;}
+  #pocetak-podaci .red-izmedju {gap:4px;}
+}
+
+@media (min-width:1180px) {
+  #brza > .cetiri, [aria-label="Bodovi"].cetiri {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;}
+}
+@media (min-width:620px) and (max-width:1179px) {
+  #brza > .cetiri, [aria-label="Bodovi"].cetiri {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;}
+}
+
+[aria-label="Bodovi"] .mjera .veliko.tiho {font-size:18px;line-height:22px;min-height:44px;display:flex;align-items:center;}

@@ -1,0 +1,259 @@
+/* Uvoz jednog rada. U predmet se upisuje samo sadržaj potvrđenog obrasca. */
+(function (Z) {
+  "use strict";
+  const U = Z.uvoz;
+  let ctx;
+  const e = v => String(v ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+  function panel() {
+    return '<section id="ru-uvoz" class="stupac g12" aria-label="Uvoz rada">' +
+      '<form class="ru-traka" id="ru-pretraga"><label class="polje">DOI ili poveznica na rad' +
+      '<input id="ru-url" type="text" autocomplete="off" placeholder="10.… ili https://…" required maxlength="2000"></label>' +
+      '<button class="gumb puni" type="submit">Dohvati podatke</button>' +
+      '<button class="gumb" type="button" data-ru="datoteka">Učitaj rad</button>' +
+      '<input hidden type="file" id="ru-datoteka" accept=".pdf,.docx,.txt,.html,.htm">' +
+      '<button class="gumb" type="button" data-a="dodaj-rad">Dodaj rad ručno</button></form>' +
+      '<p class="sitno">Dohvat otvara javnu poveznicu i šalje DOI registru Crossref. PDF, DOCX, TXT i spremljene HTML stranice čitaju se u pregledniku.</p>' +
+      '<p role="status" class="ru-status tekst"></p>' +
+      '<details class="ru-detalji"><summary>Zalijepi tekst rada</summary><label class="polje">Kopirajte početak rada s naslovom, autorima i sažetkom' +
+      '<textarea id="ru-tekst" rows="5" maxlength="32000"></textarea></label>' +
+      '<button class="gumb mali" type="button" data-ru="tekst">Prepoznaj podatke</button></details></section>';
+  }
+
+  async function registar(doi) {
+    const signal = AbortSignal.timeout(14000);
+    const response = await fetch(U.adresa(doi), { headers:{Accept:"application/json"},
+      credentials:"omit", referrerPolicy:"no-referrer", cache:"no-store", redirect:"error", signal });
+    if (response.status===404) throw Error("Crossref ne poznaje ovaj DOI. Provjerite oznaku ili učitajte rad.");
+    if (!response.ok) throw Error("Crossref nije dostupan. Učitajte rad ili pokušajte kasnije.");
+    const u = U.izCrossrefa(await response.json());
+    if (!u.ok) throw Error(u.poruka);
+    if (u.polja.doi && u.polja.doi.toLowerCase()!==doi.toLowerCase()) throw Error("DOI u registru ne odgovara upitu. Provjerite oznaku.");
+    return {...u.polja,doi};
+  }
+  async function izAdrese(value) {
+    const input = value.trim(), lokator = /^https?:\/\/(?:dx\.)?doi\.org\//i.test(input);
+    const doi = U.doi(input);
+    if (doi) return {polja:await registar(doi), izvor:"Crossref"};
+    if (lokator || !/^https:\/\//i.test(input)) throw Error("Upišite DOI ili javnu poveznicu koja počinje s https://. Ništa nije poslano.");
+    const url = Z.veze.adresa(input), izAdrese = U.doiIzPoveznice(url);
+    let podaci = {}, stranica = false, napomena = "";
+    try {
+      const zapis = await Z.veze.dohvati(url);
+      const page = Z.veze.procitaj(zapis.html,zapis.url);
+      podaci = /^<pre(?:\s|>)/i.test(zapis.html) ? U.izTeksta(page.text) : U.izStranice(page);
+      stranica = true;
+    } catch (err) {
+      if (!izAdrese) throw Error("Stranica nije dostupna aplikaciji. Unesite DOI, učitajte PDF ili spremljeni HTML ili zalijepite tekst rada.");
+      napomena = "Stranica se nije otvorila. Prikazani su podaci za DOI iz poveznice.";
+    }
+    const oznaka = podaci.doi || izAdrese;
+    if (izAdrese && podaci.doi && izAdrese.toLowerCase()!==podaci.doi.toLowerCase())
+      throw Error("DOI na stranici razlikuje se od onoga u adresi. Provjerite DOI i unesite ga izravno.");
+    let izvor = "Stranica izdavača";
+    if (oznaka) {
+      try {
+        const dopuna = await registar(oznaka);
+        const izdanje = podaci.izdanje;
+        podaci = {...podaci,...dopuna};
+        if (izdanje && izdanje.length > podaci.izdanje.length && (!podaci.godina || izdanje.includes(String(podaci.godina))))
+          podaci.izdanje = izdanje;
+        izvor = stranica ? "Stranica izdavača i Crossref" : "Crossref";
+      } catch (err) {
+        if (!stranica || !podaci.naslov) throw err;
+        napomena = "Crossref nije vratio podatke. Provjerite ono što je pronađeno na stranici.";
+      }
+    }
+    if (!podaci.naslov && !podaci.autori && !oznaka) throw Error("Na stranici nisu pronađeni podaci o radu. Pokušajte s DOI-jem ili PDF-om.");
+    return {polja:{...podaci,doi:oznaka,url},izvor,napomena};
+  }
+  async function izDatoteke(file, status) {
+    if (!/\.(pdf|docx|txt|html?)$/i.test(file.name) || file.size>30*1024*1024)
+      throw Error("Odaberite PDF, DOCX ili TXT do 30 MB ili HTML do 2 MB.");
+    if (/\.html?$/i.test(file.name)) {
+      if (file.size>2*1024*1024) throw Error("Za HTML odaberite datoteku do 2 MB.");
+      const polja = U.izStranice(Z.veze.procitaj(await file.text()));
+      if (!polja.naslov && !polja.doi) throw Error("Nije prepoznat rad. Zalijepite početak teksta ili dodajte rad ručno.");
+      return {polja,izvor:file.name,lokalno:true};
+    }
+    let source;
+    try {
+      source = /\.pdf$/i.test(file.name) ?
+        await Z.ocr.read(file,file.name,{maxPages:3,progress:s=>{status.textContent=s;}}) :
+        await Z.citanje.extract(file,file.name);
+    } catch { throw Error("Datoteku nije moguće pročitati. Provjerite je li zaštićena ili zalijepite tekst."); }
+    return izTeksta(source, file.name);
+  }
+  function izTeksta(value, izvor) {
+    const polja = U.izTeksta(value);
+    if (!polja.naslov && !polja.doi && !polja.autori) throw Error("Nije prepoznat početak rada. Upišite DOI ili dodajte rad ručno.");
+    return {polja, izvor, lokalno:true};
+  }
+  function objasni(err) {
+    return err instanceof TypeError || err instanceof DOMException || err instanceof SyntaxError ?
+      "Dohvat nije uspio. Provjerite vezu ili učitajte datoteku rada." : err.message;
+  }
+  async function pokreni(box, task, r) {
+    const stanje = box.querySelector(".ru-status");
+    if (box.getAttribute("aria-busy")==="true") return;
+    const predmet = ctx.get();
+    box.setAttribute("aria-busy","true");
+    stanje.textContent = "Tražim podatke o radu…";
+    const elementi = box.querySelectorAll("button,input,textarea");
+    elementi.forEach(el=>{el.disabled=true;});
+    try {
+      const prijedlog = await task(stanje);
+      if (!box.isConnected || ctx.get()!==predmet) return;
+      stanje.textContent = "";
+      prikazi(box,prijedlog,r);
+    } catch(err) { stanje.textContent = objasni(err); }
+    finally {
+      box.removeAttribute("aria-busy");
+      elementi.forEach(el=>{el.disabled=false;});
+    }
+  }
+  function dohvatiDoi(el,r) {
+    if (!r) return;
+    const box = el.closest(".uvoz-doi");
+    const doi = U.doi(r.doi);
+    pokreni(box,async()=>{
+      if (!doi) throw Error("U polje DOI upišite oznaku oblika 10.1234/primjer. Ništa nije poslano.");
+      return {polja:await registar(doi),izvor:"Crossref"};
+    },r);
+  }
+  function prikazi(box, prijedlog, r) {
+    const {polja,izvor,napomena,lokalno} = prijedlog;
+    const data = {...(r||{}),...polja};
+    if (!r?.naslov && !polja.godina) data.godina="";
+    const predmet = ctx.get();
+    const modal = document.createElement("dialog");
+    modal.id = "ru-pregled";
+    modal.setAttribute("aria-labelledby","ru-naslov");
+    function unos(k,naziv,tip="text",attr="") {
+      return '<label class="polje">'+naziv+'<input type="'+tip+'" name="'+k+'" value="'+e(data[k])+'" '+attr+'></label>';
+    }
+    function odabir(k,naziv,parovi,vrijednost) {
+      return '<label class="polje">'+naziv+'<select name="'+k+'" required>' +
+        '<option value="">Odaberite…</option>'+parovi.map(([v,t])=>'<option value="'+v+'"'+(vrijednost===v?" selected":"")+'>'+t+'</option>').join("")+'</select></label>';
+    }
+    function kvacica(k,naziv) {
+      return '<label class="kvacica"><input type="checkbox" name="'+k+'"'+(data[k]?" checked":"")+'>'+naziv+'</label>';
+    }
+    const bool = [["da","Da"],["ne","Ne"]];
+    const cl = r?.naslov ? r : null;
+    const daNe = v=>v==null?"":(v?"da":"ne");
+    const info = r?.naslov ? "Provjerite izmjene rada "+r.oznaka+". Nakon spremanja ponovno odaberite skupinu i kvartil." :
+      "Provjerite prepoznate podatke i dopunite prazna polja.";
+    modal.innerHTML = '<form class="stupac g16" autocomplete="off">' +
+      '<div class="red-izmedju"><h2 id="ru-naslov">Provjerite podatke o radu</h2><button class="gumb mali" type="button" data-ru="odustani">Odustani</button></div>' +
+      '<p class="tekst">'+e(izvor)+' · '+e(info)+' '+e(napomena)+(lokalno?" Datoteke se ovdje ne spremaju kao dokaz.":"")+'</p>' +
+      (lokalno ? '<div class="ru-dopuna"><button class="gumb mali" type="button" data-ru="dopuni">Dopuni iz Crossrefa</button>' +
+       '<span class="sitno">Registru se šalje samo DOI iz polja. Dopunit će se prazna polja.</span></div><p class="tekst ru-status" role="status"></p>' : "") +
+      '<div class="ru-grid">'+unos("doi","DOI")+unos("url","Javna poveznica na rad","url")+'</div>'+
+      '<label class="polje">Naslov rada<textarea name="naslov" rows="2" required maxlength="1200">'+e(data.naslov)+'</textarea></label>' +
+      '<div class="ru-grid"><label class="polje">Autori redoslijedom, svaki u svoj red<textarea name="autori" required rows="3">'+e((data.autori||[]).join("\n"))+'</textarea></label>' +
+      unos("broj_autora","Ukupan broj autora","number",'min="1" step="1" required') + '</div>' +
+      '<div class="ru-grid">'+unos("casopis","Časopis ili publikacija")+unos("izdanje","Izdanje i stranice")+
+      odabir("vrsta","Vrsta rada",ctx.vrste,polja.vrsta || cl?.vrsta) +
+      unos("godina","Godina","number",'min="1900" max="2100" required')+
+      unos("datum_objave","Datum objave, ako je poznat","date")+unos("datum_prihvata","Datum prihvata, ako je poznat","date")+'</div>' +
+      '<label class="polje">Sažetak<textarea name="sazetak" rows="4" maxlength="12000">'+e(data.sazetak)+'</textarea></label>' +
+      '<h3>Potvrdite prije spremanja</h3>' +
+      '<div class="ru-grid">'+odabir("status_objave","Status objave",ctx.statusi,cl?.status_objave)+
+      odabir("recenziran","Je li rad recenziran?",bool,daNe(cl?.recenziran))+
+      odabir("baza","Indeksiranost u godini objave",[["wos","Web of Science Core Collection"],["scopus","Scopus"],["obje","WoSCC i Scopus"],["ne","Ni u jednoj od tih baza"],["np","Nije primjenjivo ili nema potvrde"]],cl?.baza)+
+      odabir("uloga","Vaše autorstvo",[["samostalni","Samostalni autor"],["glavni","Glavni autor"],["koautor","Suautor"]],cl?.samostalni?"samostalni":cl?.glavni_autor?"glavni":"")+
+      odabir("ranije_bodovan","Je li rad već bodovan?",bool,daNe(cl?.ranije_bodovan))+'</div>' +
+      '<div class="kvacice">'+kvacica("hrvatski","Na hrvatskom jeziku")+kvacica("urednik","Urednička uloga pri objavi")+kvacica("zbornik","Rad u zborniku")+'</div>' +
+      '<p class="tekst" role="status" id="ru-upozorenje"></p>' +
+      '<div class="ru-spremi"><p class="tekst">'+(ctx.rucno()?"Rad će biti dostupan u nacrtu bez automatskog bodovanja.":"Rad se sprema bez bodova. Skupinu i kvartil odaberite u tablici radova prema potvrdi knjižnice.")+'</p>'+
+      '<button class="gumb puni" type="submit">Potvrdi i spremi rad</button></div></form>';
+    box.append(modal);
+    const form = modal.querySelector("form"), f = form.elements;
+    const upozorenje = modal.querySelector("#ru-upozorenje");
+    modal.querySelector('[data-ru="odustani"]').onclick = ()=>modal.close();
+    modal.addEventListener("close",()=>modal.remove(),{once:true});
+    const autori = ()=>f.autori.value.split(/[\n;]+/).map(s=>s.trim()).filter(Boolean);
+    f.autori.oninput = ()=>{ f.broj_autora.value=autori().length || ""; };
+    function povijest() {
+      const unos = {doi:f.doi.value,naslov:f.naslov.value.trim(),godina:f.godina.value};
+      const dupli = U.duplikat(unos,predmet.radovi,r);
+      const prije = Z.ranijeIzvjesce?.podudaranje(unos, predmet.raniji_radovi || []);
+      if (prije?.ubrojen===true) f.ranije_bodovan.value="da";
+      f.ranije_bodovan.disabled = prije?.ubrojen===true;
+      upozorenje.textContent = dupli ? "Rad već postoji pod oznakom "+dupli.oznaka+". Uredite postojeći zapis." :
+        prije?.ubrojen ? "Rad je već bodovan prema ranijem izvješću. Neće se ponovno bodovati." :
+        prije ? "Rad se spominje u ranijem izvješću. Provjerite je li bio bodovan." : "";
+      form.querySelector('button[type="submit"]').disabled = !!dupli;
+      return !dupli;
+    }
+    for (const ime of ["doi","naslov","godina"]) f[ime].addEventListener("input",povijest);
+    povijest();
+    if (lokalno) {
+      const gumb = modal.querySelector('[data-ru="dopuni"]'), status = modal.querySelector(".ru-status");
+      gumb.onclick = async ()=>{
+        const doi = U.doi(f.doi.value);
+        if (!doi) { status.textContent="Provjerite DOI u polju. Ništa nije poslano."; return; }
+        gumb.disabled=true;
+        status.textContent = "Tražim podatke…";
+        try {
+          const reg = await registar(doi);
+          if (!modal.open || U.doi(f.doi.value)!==doi) return;
+          for (const [k,v] of Object.entries(reg)) {
+            if (f[k] && !f[k].value) f[k].value = Array.isArray(v)?v.join("\n"):v;
+          }
+          status.textContent="Dopunjeno iz registra Crossref. Provjerite podatke.";
+          povijest();
+        } catch(err) { status.textContent=objasni(err); }
+        finally { gumb.disabled=false; }
+      };
+    }
+    form.onsubmit = ev=>{
+      ev.preventDefault();
+      if (predmet!==ctx.get() || !modal.open || !povijest()) return;
+      function greska(el,poruka) { el.setCustomValidity(poruka); el.reportValidity(); el.setCustomValidity(""); }
+      const broj = +f.broj_autora.value;
+      if (!f.naslov.value.trim()) return greska(f.naslov,"Upišite naslov rada.");
+      if (f.doi.value.trim()&&!U.doi(f.doi.value)) return greska(f.doi,"Provjerite DOI ili ostavite prazno.");
+      if (f.url.value&&!/^https?:\/\//i.test(f.url.value)) return greska(f.url,"Upišite javnu poveznicu na rad.");
+      if (!autori().length || autori().length>broj) return greska(f.autori,"Provjerite popis i ukupan broj autora.");
+      if ((broj===1)!==(f.uloga.value==="samostalni")) return greska(f.uloga,"Provjerite autorstvo i ukupan broj autora.");
+      if (f.datum_objave.value && f.status_objave.value!=="objavljen") return greska(f.datum_objave,"Uskladite datum i status objave.");
+      if (f.datum_objave.value && +f.datum_objave.value.slice(0,4)!==+f.godina.value) return greska(f.godina,"Uskladite godinu s datumom objave.");
+      const rezultat = {naslov:f.naslov.value.trim(),autori:autori(),broj_autora:broj,
+        godina:+f.godina.value,datum_objave:f.datum_objave.value||null,datum_prihvata:f.datum_prihvata.value||null,
+        casopis:f.casopis.value.trim(),izdanje:f.izdanje.value.trim(),vrsta:f.vrsta.value,
+        doi:U.doi(f.doi.value)||null,url:f.url.value.trim()||null,sazetak:f.sazetak.value.trim(),
+        status_objave:f.status_objave.value,recenziran:f.recenziran.value==="da",ranije_bodovan:f.ranije_bodovan.value==="da",
+        samostalni:f.uloga.value==="samostalni",glavni_autor:f.uloga.value==="glavni",
+        baza:f.baza.value,wos_scopus:["wos","scopus","obje"].includes(f.baza.value),
+        hrvatski:f.hrvatski.checked,zbornik:f.zbornik.checked,urednik:f.urednik.checked,
+        skupina:null,kvartil:null,ubrojen:false,stanje:"otvoreno",autorstvo_dokumentirano:false};
+      if (polja.svezak_kljuc) rezultat.svezak_kljuc = polja.svezak_kljuc;
+      modal.close();
+      ctx.potvrdi(rezultat,r,izvor);
+    };
+    modal.showModal();
+  }
+  function bind(context) {
+    ctx = context;
+    document.addEventListener("submit", ev=>{
+      if (ev.target.id!=="ru-pretraga") return;
+      ev.preventDefault();
+      const value = document.getElementById("ru-url").value;
+      pokreni(ev.target.closest("#ru-uvoz"),()=>izAdrese(value));
+    });
+    document.addEventListener("click", ev=>{
+      const g = ev.target.closest("#ru-uvoz [data-ru]");
+      if (!g) return;
+      if (g.dataset.ru==="datoteka") document.getElementById("ru-datoteka").click();
+      if (g.dataset.ru==="tekst") pokreni(g.closest("#ru-uvoz"),()=>izTeksta(document.getElementById("ru-tekst").value,"Zalijepljeni tekst"));
+    });
+    document.addEventListener("change", ev=>{
+      if (ev.target.id!=="ru-datoteka" || !ev.target.files.length) return;
+      const file = ev.target.files[0];
+      ev.target.value="";
+      pokreni(ev.target.closest("#ru-uvoz"),status=>izDatoteke(file,status));
+    });
+  }
+  Z.radUvoz = { bind, panel, dohvatiDoi };
+})(window.ZVANJE);

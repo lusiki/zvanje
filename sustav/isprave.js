@@ -82,7 +82,7 @@
     if(!a||!b||a.iso>=b.iso||b.iso>(po.datum_pokretanja||new Date().toISOString().slice(0,10)))return null;
     if(po.datum_posljednjeg_izbora && po.datum_posljednjeg_izbora!==b.iso){
       conflict?.("Datum sjednice za izbor na radno mjesto ("+Z.motor.hrDatum(b.iso)+") razlikuje se od upisanog datuma ("+
-        Z.motor.hrDatum(po.datum_posljednjeg_izbora)+"). Datumi su ostali nepromijenjeni. Provjerite ih u odjeljcima Putovi i Radovi.");
+        Z.motor.hrDatum(po.datum_posljednjeg_izbora)+"). Datumi su ostali nepromijenjeni. Provjerite ih na Početku i u Radovima.");
       return null;
     }
     const staged={...p,postupak:{...po,datum_posljednjeg_izbora:b.iso}};

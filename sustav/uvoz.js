@@ -19,7 +19,11 @@
 
   /* DOI iz onoga što je upisano: prihvaća i poveznicu i oblik s prefiksom doi. Vraća prazan tekst ako nije DOI. */
   U.doi = function (tekst) {
-    var t = String(tekst == null ? "" : tekst).trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i, "").replace(/^doi:\s*/i, "");
+    var t = String(tekst == null ? "" : tekst).trim().replace(/^doi:\s*/i, "");
+    if (/^https?:\/\/(?:dx\.)?doi\.org\//i.test(t)) {
+      try { t = decodeURIComponent(t.replace(/^https?:\/\/(?:dx\.)?doi\.org\//i,"").split(/[?#]/)[0]); }
+      catch { return ""; }
+    }
     if (!/^10\.\d{4,9}\/[^\s"<>]+$/.test(t) || t.length > 256) return "";
     /* Dio koji se sastoji samo od točaka u adresi bi značio drugu mapu, a u DOI-ju ne postoji. */
     return t.split("/").some(function (dio) { return /^\.*$/.test(dio); }) ? "" : t;
@@ -73,7 +77,7 @@
     var svezak = tekst(m.volume, 40), broj = tekst(m.issue, 40), stranice = tekst(m.page, 60).replace(/-/g, "–");
     var dijelovi = [(svezak || "") + (broj ? "(" + broj + ")" : ""), stranice, d ? String(d.godina) : ""].filter(Boolean);
     if (casopis && dijelovi.length) polja.izdanje = casopis + " " + dijelovi.join(", ") + ".";
-    var vrsta = VRSTE[tekst(m.type, 60)];
+    var vrsta = Object.hasOwn(VRSTE,tekst(m.type,60)) && VRSTE[tekst(m.type,60)];
     if (vrsta) polja.vrsta = vrsta;
     if (tekst(m.type, 60) === "proceedings-article") polja.zbornik = true;
     /* Naslov odjeljka (Abstract) u registru je zasebna oznaka i ne pripada tekstu sažetka. Riječ na početku samog teksta ostaje. */
@@ -86,6 +90,127 @@
     var doi = U.doi(m.DOI);
     if (doi) polja.doi = doi;
     return { ok: true, polja: polja, poruka: "" };
+  };
+
+  /* Na poveznici izdavača DOI može biti u putanji ili u parametru doi.
+     Ne šaljemo upitu za DOI proizvoljne dijelove adrese, posebno privremene tokene. */
+  U.doiIzPoveznice = function (value) {
+    try {
+      const url = new URL(value);
+      if (!/^https?:$/.test(url.protocol) || url.username || url.password) return "";
+      const path = decodeURIComponent(url.pathname);
+      return U.doi(url.searchParams.get("doi")) || U.doi(path.match(/\/(10\.\d{4,9}\/[^?#]+)$/i)?.[1]?.replace(/\.pdf$|\/(?:full|abstract|pdf)\/?$|\/$/i, ""));
+    } catch { return ""; }
+  };
+
+  function redak(t, re) { return t.match(re)?.[1]?.trim() || ""; }
+  function cisto(v, max=600) { return bezOznaka(tekst(v, max)); }
+  function godinaIDatum(v) {
+    const t = cisto(v, 120), m = t.match(/\b((?:19|20)\d{2})(?:[./-](\d{1,2})[./-](\d{1,2}))?/);
+    if (!m) return {};
+    const hr = t.match(/\b(\d{1,2})\.\s*(\d{1,2})\.\s*((?:19|20)\d{2})/);
+    const d = datum({"date-parts": [hr ? [hr[3],hr[2],hr[1]] : m.slice(1)]});
+    return d.datum ? { godina:d.godina, datum_objave:d.datum } : { godina:d.godina };
+  }
+  function izdanje(casopis, svezak, broj, stranice, godina) {
+    const brojevi = [svezak + (broj ? "(" + broj + ")" : ""), stranice, godina].filter(Boolean);
+    return brojevi.length && (casopis || svezak || broj || stranice) ?
+      [casopis, brojevi.join(", ")].filter(Boolean).join(" ") + "." : "";
+  }
+  function imena(autori) {
+    const niz = autori.flatMap(a => cisto(a).split(/\s*(?:;|\||\s+and\s+|\s+&\s+|\s+i\s+)\s*/))
+      .flatMap(a => {
+        const d = a.split(",").map(x=>x.trim()).filter(Boolean);
+        if (d.length===2 && !d[0].includes(" ")) return [d.reverse().join(" ")];
+        return d;
+      }).filter(Boolean);
+    return niz.length ? { autori:niz.slice(0,U.NAJVISE_AUTORA), broj_autora:niz.length } : {};
+  }
+  function vrstaRada(s) {
+    if (/bookchapter|chapter|poglavlje/i.test(s)) return "poglavlje";
+    if (/book|knjiga|monograph/i.test(s)) return "knjiga";
+    if (/report|preprint|radna inačica/i.test(s)) return "radni_rad";
+    if (/article|članak|journal|conference|znanstveni rad|stručni rad|izlaganje|paper/i.test(s)) return "clanak";
+  }
+  function popunjeno(data) {
+    return Object.fromEntries(Object.entries(data).filter(([,v])=>v !== "" && v != null));
+  }
+  /* U izvatku ili prvim stranicama rada traže se samo naslovni podaci.
+     DOI iz bibliografije i tekst nakon ključnih riječi ne pripisuju se radu. */
+  U.izTeksta = function (source) {
+    const t = String(source || "").slice(0,32000).replace(/\r\n?/g,"\n").replace(/[ \t]+/g," ")
+      .split(/^\s*(?:references|bibliography|literatura|popis literature|izvori)\s*[:.]?\s*$/im)[0];
+    const vrh = t.split(/(?:^|\n)\s*(?:sažetak|abstract)\b/i)[0].slice(0,4500);
+    const linije = vrh.split("\n").map(v=>v.trim()).filter(Boolean);
+    const naslov = redak(vrh,/^\s*(?:naslov(?: rada)?|title)\s*[:–-]\s*(.+)$/im) ||
+      linije.find(v=>v.length>=8 && v.length<450 && /\p{L}/u.test(v) &&
+        !/^(?:autori?|authors?|doi|UD[KČ]|ISSN|Vol\.|Published|received|č[aA]sopis|journal|izdanje|datum|godina|https?:|www\.|10\.\d+\/|copyright|©|sveučilište|university|[^\n]{0,80}(?:\bvol\.|\bdoi:|@)|(?:izvorni|pregledni|stručni|znanstveni) .*rad$)/i.test(v));
+    let autori = redak(vrh,/^\s*(?:autori?|authors?|by)\s*[:–-]\s*(.+)$/im);
+    if (!autori && naslov) {
+      const i = linije.findIndex(v=>v.endsWith(naslov));
+      const kandidati = [linije[i+1],linije[i-1]];
+      autori = kandidati.find(v=> v && v.length<400 && !/[0-9:@/]|university|sveučilište|fakultet|department|journal|sažetak|abstract/i.test(v) &&
+        /^(?:\p{Lu}[\p{L}.'’-]+[\s,;&¹²³*]+){1,6}\p{Lu}[\p{L}.'’-]+[¹²³*]*$/u.test(v)) || "";
+    }
+    const doi = U.doi(redak(vrh,/(?:\bdoi\s*[:=]?\s*|doi\.org\/|^\s*)(10\.\d{4,9}\/[^\s"'<>]+)/im).replace(/[.,;:]+$/,""));
+    const sazetak = redak(t,/(?:^|\n)\s*(?:sažetak|abstract)\b[.:–— -]*\s*([\s\S]{1,6500})/i)
+      .split(/(?:\n|\s)(?:key\s*words|ključne riječi|jel(?: classification)?|(?:1\.?\s+)?(?:uvod|introduction))\s*[:.–\n -]/i)[0];
+    const zaglavlje = linije.find(v=>/\b(?:vol(?:ume)?\.?|svezak)\s*\d+/i.test(v)) || "";
+    const casopis = redak(vrh,/^\s*(?:časopis|publikacija|journal(?: title)?)\s*[:–-]\s*(.+)$/im) ||
+      redak(zaglavlje,/^(.{3,100}?)[,\s·|]+(?:vol(?:ume)?\.?|svezak)\s*\d+/i);
+    const kada = godinaIDatum(redak(vrh,/^\s*(?:published(?: online)?|publication date|godina(?: objave)?|datum objave|objavljeno)\s*[:–-]?\s*(.+)$/im) || zaglavlje);
+    const svezak = redak(vrh,/(?:\bvol(?:ume)?\.?|\bsvezak)\s*[:.]?\s*([\w.-]+)/i);
+    const broj = redak(vrh,/(?:\bissue|\bno\.|\bbroj|\bbr\.)\s*[:.]?\s*([\w.-]+)/i);
+    const stranice = redak(vrh,/(?:\bstr\.|\bpp\.|\bpages)\s*[:.]?\s*(\d+\s*[-–]\s*\d+)/i);
+    return popunjeno({naslov:cisto(naslov), ...imena([autori.replace(/[¹²³*]/g,"")]),
+      doi, sazetak:cisto(sazetak,6000), casopis:cisto(casopis,300), ...kada,
+      izdanje:cisto(redak(vrh,/^\s*(?:izdanje|edition)\s*[:–-]\s*(.+)$/im)) || izdanje(casopis,svezak,broj,stranice,kada.godina),
+      vrsta:vrstaRada(redak(vrh,/^\s*(?:vrsta(?: rada)?|type)\s*[:–-]\s*(.+)$/im) ||
+        redak(vrh,/^\s*((?:(?:izvorni|pregledni|stručni|znanstveni) ){1,2}rad|(?:research|review) article)\s*$/im) || (casopis && "journal"))});
+  };
+
+  /* Metapodaci stranice imaju prednost pred slobodnim opisom. Ne uzimamo popis
+     autora ili DOI iz referenci, predloženih radova ili iz druge stavke u popisu. */
+  U.izStranice = function (page) {
+    const meta = (...keys) => cisto(keys.map(k=>page.meta(k)[0]).find(Boolean));
+    const tip = v => [].concat(v?.["@type"] || []).join(" ");
+    const zapisi = page.jsonld || [];
+    const rad = zapisi.find(x=>/ScholarlyArticle|JournalArticle|Chapter|MedicalScholarlyArticle/i.test(tip(x))) ||
+      zapisi.find(x=>/\b(?:Article|Book|Report|CreativeWork)\b/i.test(tip(x))) || {};
+    const ref = x => x?.["@id"] ? zapisi.find(a=>a?.["@id"]===x["@id"] && a.name) || x : x;
+    const dio = [ref(rad.isPartOf)];
+    for (let i=0;i<2;i++) dio.push(ref(dio[i]?.isPartOf));
+    const casopis = meta("citation_journal_title","citation_conference_title","citation_book_title","prism.publicationname","dc.source") ||
+      cisto(dio.find(x=>/Periodical|Journal|Book/i.test(tip(x)))?.name || dio[0]?.name);
+    const svezak = meta("citation_volume","prism.volume") || cisto(rad.volumeNumber || dio.find(x=>x?.volumeNumber)?.volumeNumber,40);
+    const broj = meta("citation_issue","prism.number") || cisto(rad.issueNumber || dio.find(x=>x?.issueNumber)?.issueNumber,40);
+    const od = meta("citation_firstpage","prism.startingpage") || cisto(rad.pageStart,40);
+    const doStr = meta("citation_lastpage","prism.endingpage") || cisto(rad.pageEnd,40);
+    const stranice = cisto(rad.pagination,60) || [od,doStr!==od && doStr].filter(Boolean).join("–");
+    const kada = godinaIDatum(meta("citation_publication_date","citation_date","citation_year","prism.publicationdate","dc.date","article:published_time","datepublished") || rad.datePublished);
+    const autori = ["citation_author","citation_authors","dc.creator","dcterms.creator"].map(k=>page.meta(k)).find(a=>a.length) ||
+      [].concat(rad.author || rad.creator || page.meta("author")).map(ref).map(x=>typeof x==="string"?x:x?.name || [x?.givenName,x?.familyName].filter(Boolean).join(" "));
+    const doi = [page.doi,meta("citation_doi","prism.doi","dc.identifier"),...[].concat(rad.identifier || []).map(x=>x?.value || x),rad.sameAs,page.url]
+      .map(x=>U.doi(x) || U.doiIzPoveznice(x)).find(Boolean);
+    const s = page.text || "";
+    const oznaka = meta("citation_article_type","citation_type","dc.type","og:type") || tip(rad);
+    const vrsta = vrstaRada(oznaka) || (meta("citation_journal_title","citation_conference_title") ? "clanak" : "");
+    const naslov = meta("citation_title","dc.title","dcterms.title") || cisto(rad.headline || rad.name) || meta("headline","og:title") || cisto(page.h1) || cisto(page.title);
+    const sazetak = cisto(["citation_abstract","dc.description","dcterms.abstract","abstract"].map(k=>page.meta(k)[0]).find(Boolean) ||
+      rad.abstract || redak(s,/(?:^|\n)\s*(?:sažetak|abstract)\b[.:\s–-]*([^\n]{30,6000})/i) ||
+      rad.description || (naslov && (doi||casopis||autori.length) ? page.meta("og:description")[0] || page.meta("description")[0] : ""), 6000);
+    const jezik = (meta("citation_language","dc.language") || cisto(rad.inLanguage)).toLowerCase();
+    return popunjeno({ naslov, ...imena(autori), doi, casopis, sazetak, ...kada,
+      izdanje:izdanje(casopis,svezak,broj,stranice,kada.godina), vrsta,
+      zbornik:meta("citation_conference_title") ? true : undefined,
+      hrvatski:jezik ? /^hr(?:v|-|$)/.test(jezik) : undefined });
+  };
+
+  U.duplikat = function (polja, radovi, izuzmi) {
+    const naslov = v => String(v || "").normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+    const doi = U.doi(polja.doi).toLowerCase(), n = naslov(polja.naslov);
+    return radovi.find(r=>r!==izuzmi && ((doi && doi===U.doi(r.doi).toLowerCase()) ||
+      (n && n===naslov(r.naslov) && (!r.godina || !polja.godina || +r.godina===+polja.godina))));
   };
 
   /* Popis preuzetih polja riječima, za poruku uz rad. */

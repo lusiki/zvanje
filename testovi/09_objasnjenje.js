@@ -50,7 +50,7 @@ reg.unesena().forEach((z) => provjera("stranica polja " + z.naziv + " nosi broje
   [1, 2, 3].forEach((L) => { const r = pr.rezimi.redovni.reizbor[L]; ocekuj(tekst.indexOf(zbroj(r.kumulativno) + " (" + tri(r.kumulativno) + ")") >= 0 && tekst.indexOf(zbroj(r.nakon) + " (" + tri(r.nakon) + ")") >= 0, "reizbor razine " + L); });
   ["redovni", "prijelazni"].forEach((rezim) => ["A", "B", "C"].forEach((s) => pr.rezimi[rezim].doprinosi.popis[s].forEach((k) => ocekuj(tekst.indexOf(k.oznaka + " " + k.naziv) >= 0, rezim + " kriterij " + k.oznaka))));
   ocekuj(tekst.indexOf(M.hrDatum(pr.prijelazno_do)) >= 0 && tekst.indexOf(M.hrDatum(pr.stanje_propisa)) >= 0, "datumi");
-  ocekuj(tekst.indexOf("Stručnjak iz polja još nije potvrdio pravila.") >= 0 === !pr.provjera.strucnjak_polja, "podatak o provjeri");
+  ocekuj(!/Tko je provjerio|Stranica je ispisana iz datoteke pravila|href="#provjera"/.test(tekst), "bez podataka o izradi stranice");
 }));
 
 process.exitCode = T.sazetak("Objašnjenje") ? 0 : 1;

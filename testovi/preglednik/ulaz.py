@@ -114,8 +114,9 @@ with sync_playwright() as p:
         nastavi = page.get_by_role("button", name="Nastavi s ovim odgovorima")
         ocekuj(nastavi.is_disabled() and "Upišite datum" in brza.inner_text(), "bez datuma izbora nema rokova ni nastavka")
         upisi(page, 'input[data-a="brza"][data-k="datum"]', "2022-03-15")
+        page.locator('#brza .po-pomoc summary').click()
         tekst = brza.inner_text()
-        ocekuj("15. 3. 2026." in tekst and "15. 3. 2027." in tekst and "Izvanredni profesor" in tekst, "datum izbora daje najraniji dan pokretanja i istek izbora")
+        ocekuj("15. 3. 2026." in tekst and "15. 3. 2027." in tekst and "izvanrednog profesora" in tekst, "datum izbora daje najraniji dan pokretanja i istek izbora")
         ocekuj("14 (7 / 4 / 3)" in tekst and "8 (4 / 2 / 2)" in tekst and "Redovni kriteriji" in tekst and "Prijelazni kriteriji" in tekst, "uvjeti za izvanrednog profesora ispisani su uz redovne i uz prijelazne kriterije")
         ocekuj(nastavi.is_enabled(), "s datumom se može nastaviti")
         bez_prelijevanja(page, "brza provjera")
@@ -133,12 +134,15 @@ with sync_playwright() as p:
         ocekuj("još nisu unesena" in brza.inner_text(), "područje bez popisanih polja također kaže da pravila nisu unesena")
         odaberi(page, "polje", "5|5.01")
         odaberi(page, "sadasnje", "nema")
+        page.locator('#brza .po-pomoc summary').click()
         tekst = brza.inner_text()
         ocekuj("Javni natječaj" in tekst and "Docent" in tekst and "6 (3 / 2 / 1)" in tekst and page.locator('input[data-a="brza"][data-k="datum"]').is_disabled(), "prvi izbor ide natječajem i ne traži datum")
         odaberi(page, "sadasnje", "docent")
         ocekuj("15. 3. 2027." in brza.inner_text(), "povratak na docenta vraća upisani datum")
 
-        # Rokovi za kalendar
+        # Rokovi su vidljivi bez preuzimanja, izvoz je neobvezan.
+        ocekuj(brza.locator(".rok-tijek").is_visible() and not brza.locator('[data-a="kalendar-brza"]').is_visible(), "rokovi se vide bez preuzimanja")
+        brza.locator(".kalendar-opcija summary").click()
         try:
             with page.expect_download(timeout=15000) as d:
                 page.get_by_role("button", name="Preuzmi rokove za kalendar").click()
@@ -146,7 +150,7 @@ with sync_playwright() as p:
             ocekuj(d.value.suggested_filename == "zvanje_rokovi.ics" and ics.startswith("BEGIN:VCALENDAR\r\n") and "DTSTART;VALUE=DATE:20270315" in ics and ics.count("BEGIN:VEVENT") == 2, "rokovi se preuzimaju kao datoteka za kalendar, s istekom izbora")
         except Exception as e:
             ocekuj(False, "rokovi se preuzimaju kao datoteka za kalendar: " + str(e)[:160])
-        ocekuj("zvanje_rokovi.ics je preuzeta" in page.inner_text("#brza-poruka"), "preuzimanje je potvrđeno porukom")
+        ocekuj("zvanje_rokovi.ics" in page.inner_text("#kalendar-brza-poruka"), "preuzimanje je potvrđeno porukom")
 
         # Stranica s kriterijima
         kriteriji = brza.locator('a[href$="ekonomija.html"]')
@@ -163,12 +167,13 @@ with sync_playwright() as p:
         page.get_by_role("link", name="Provjerite svoj predmet").first.click()
         page.wait_for_load_state()
         page.wait_for_timeout(400)
-        ocekuj("Izračunajte svoj izbor" in page.inner_text("h1"), "sa stranice s kriterijima vraća se u aplikaciju")
+        ocekuj("Pripremite izvješće za izbor" in page.inner_text("h1"), "sa stranice s kriterijima vraća se u aplikaciju")
 
         # Nastavak u vlastiti predmet
         upisi(page, 'input[data-a="brza"][data-k="datum"]', "2022-03-15")
         page.get_by_role("button", name="Nastavi s ovim odgovorima").click()
         page.wait_for_timeout(500)
+        page.locator('summary',has_text="Što još trebam unijeti").click()
         glavno = page.inner_text("main")
         ocekuj("s odgovorima iz brze provjere" in glavno and page.locator(".koraci .korak").count() == 6, "nastavak otvara prazan predmet sa šest koraka")
         ocekuj("posljednji izbor 15. 3. 2022." in glavno and page.locator(".korak.gotov").count() == 1, "odgovori iz brze provjere upisani su u predmet")
@@ -180,7 +185,9 @@ with sync_playwright() as p:
         # Pregled: što još nedostaje
         page.goto(adresa)
         page.wait_for_timeout(500)
-        ocekuj("Izbor na radno mjesto izvanrednog profesora" in page.inner_text("h1"), "s vlastitim predmetom aplikacija se otvara na Pregledu")
+        ocekuj("Ivana Proba" in page.inner_text("h1") and page.locator("#pocetak-postupak").is_visible(), "vlastiti predmet otvara se na Početku s odabirom postupka")
+        otvori(page,"Pregled")
+        ocekuj("Izbor na radno mjesto izvanrednog profesora" in page.inner_text("h1") and "revizija" not in page.inner_text("main").lower(), "Pregled prikazuje odabrani postupak bez interne revizije")
         nedostaje = page.locator("#nedostaje")
         ocekuj(nedostaje.count() == 1 and "Što još nedostaje" in nedostaje.inner_text() and nedostaje.locator(".stavka").count() >= 5, "Pregled ispisuje što još nedostaje, uvjet po uvjet")
         ocekuj("Bodovi nakon prethodnog izbora" in nedostaje.inner_text() and "Potrebno 4 (2 / 1 / 1)" in nedostaje.inner_text() and "Nedostaje 4,00 boda" in nedostaje.inner_text(), "uz bodove piše koliko se traži i koliko nedostaje")
@@ -188,6 +195,8 @@ with sync_playwright() as p:
         bez_prelijevanja(page, "Pregled vlastitog predmeta")
         if SLIKE:
             page.screenshot(path=os.path.join(SLIKE, f"ulaz_pregled_{naziv}.png"), full_page=True)
+        ocekuj(page.locator('.rok-tijek time[datetime="2027-03-15"]').count() >= 1, "Pregled prikazuje istek bez uvoza u kalendar")
+        page.locator(".kalendar-opcija summary").click()
         try:
             with page.expect_download(timeout=15000) as d:
                 page.get_by_role("button", name="Preuzmi rokove za kalendar").click()
@@ -216,6 +225,12 @@ with sync_playwright() as p:
         ocekuj("ne poznaje ovaj DOI" in page.inner_text("#uredjivac") and page.locator(f'#uredjivac input[data-k="naslov"]{o}').input_value() == "", "nepoznat DOI javlja se porukom i ne mijenja rad")
         upisi(page, f'#uredjivac input[data-k="doi"]{o}', "https://doi.org/" + DOI)
         dohvati.click()
+        pregled = page.locator("#ru-pregled")
+        pregled.wait_for()
+        ocekuj(page.locator(f'#uredjivac input[data-k="naslov"]{o}').input_value() == "", "podaci iz Crossrefa čekaju potvrdu")
+        for kljuc, vrijednost in [("status_objave","objavljen"), ("recenziran","da"), ("baza","wos"), ("uloga","glavni"), ("ranije_bodovan","ne")]:
+            pregled.locator(f'select[name="{kljuc}"]').select_option(vrijednost)
+        pregled.get_by_role("button", name="Potvrdi i spremi rad").click()
         page.wait_for_timeout(700)
         ur = page.locator("#uredjivac")
         ocekuj(page.locator(f'#uredjivac input[data-k="naslov"]{o}').input_value() == ODGOVOR["message"]["title"][0], "naslov je preuzet iz registra")
@@ -249,15 +264,15 @@ with sync_playwright() as p:
         except Exception as e:
             ocekuj(False, "cijeli nacrt i dalje se preuzima u Wordu: " + str(e)[:160])
 
-        # Tko je provjerio pravila, manifest
-        otvori(page, "Putovi")
+        # Područja su dostupna na zahtjev na Početku.
+        otvori(page, "Početak")
         pregled_podrucja = page.locator("#putovi-podrucja table")
         ocekuj(pregled_podrucja.count() == 1 and pregled_podrucja.is_hidden(), "usporedba područja početno je sklopljena")
-        bez_prelijevanja(page, "Putovi")
+        bez_prelijevanja(page, "Postupak")
         page.locator("#putovi-podrucja summary").click()
         ocekuj(pregled_podrucja.is_visible(), "usporedba područja otvara se na zahtjev")
-        ocekuj("Tko je provjerio pravila" in page.inner_text("main") and "Stručnjak iz polja još nije potvrdio pravila" in page.inner_text("main") and "Unesena: ekonomija" in page.inner_text("main"), "zaslon Putovi kaže tko je provjerio pravila i koja su polja unesena")
-        bez_prelijevanja(page, "Putovi s otvorenom usporedbom područja")
+        ocekuj("Tko je provjerio" not in page.inner_text("main") and "Unesena: ekonomija" in page.inner_text("main"), "usporedba pokazuje dostupna polja bez podataka o autoru")
+        bez_prelijevanja(page, "Postupak s otvorenom usporedbom područja")
         man = page.evaluate("() => fetch(document.querySelector('link[rel=manifest]').href).then(r => r.json())")
         ikone = page.evaluate("(popis) => Promise.all(popis.map(s => fetch(s).then(r => r.ok)))", [i["src"] for i in man["icons"]])
         ocekuj(man["name"] == "Zvanje" and man["display"] == "standalone" and all(ikone), "stranica nosi manifest i ikone, pa se može dodati na početni zaslon")

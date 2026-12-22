@@ -35,6 +35,7 @@ def run(browser):
     field.fill("Sveučilište Proba")
     field.blur()
     expect(first.locator("input[data-k=ustanova]")).to_have_value("Sveučilište Proba")
+    stale.locator("summary",has_text="Privatnost i novi početak").click()
     stale.locator(start).click()
     expect(stale.locator("input[data-k=ustanova]")).to_have_value("Sveučilište Proba")
     first.reload()

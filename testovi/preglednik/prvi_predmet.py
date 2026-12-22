@@ -46,6 +46,7 @@ def run(browser):
     expect(loc(field)).to_have_value("geofizika")
     loc('nav a[href="#pocetak"]').click()
     page.on("dialog", lambda dialog: dialog.accept())
+    loc("summary",has_text="Privatnost i novi početak").click()
     loc('[data-a="novi-predmet"]').click()
     expect(loc(name)).not_to_have_value("Nika Proba")
     loc('nav a[href="#izvjesce"]').click()

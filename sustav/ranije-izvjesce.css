@@ -1,0 +1,13 @@
+.ri-panel { min-width: 0; max-width: 100%; padding: 12px 0; border-top: 1px solid var(--linija); border-bottom: 1px solid var(--linija); }
+.ri-panel summary { cursor: pointer; color: var(--plava); font-weight: 500; padding: 4px 0; }
+.ri-panel[open] > summary { margin-bottom: 12px; }
+.ri-panel .polje, .ri-panel .stupac { min-width: 0; }
+.ri-panel input[type="file"] { border: 0; padding-block: 4px; max-width: 100%; height: auto; }
+.ri-panel input::file-selector-button { cursor: pointer; background: var(--list); border: 1px solid var(--tinta); font: inherit; margin-right: 12px; padding: 8px 14px; }
+.ri-panel [data-ri="status"]:empty, .ri-panel [data-ri="error"]:empty, .ri-panel [data-ri="preview"]:empty { display: none; }
+.ri-panel .ri-row { border-top: 1px solid var(--linija); padding: 12px 0; }
+.ri-panel .ri-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(150px,100%),1fr)); gap: 12px 24px; }
+.ri-panel blockquote { margin: 0; border-left: 2px solid var(--plava); padding: 4px 12px; overflow-wrap: anywhere; }
+.ri-panel .kvacica { line-height: 1.4; padding-block: 4px; }
+.ri-panel .ri-row > .kvacica { color: var(--plava); font-weight: 500; }
+.ri-panel [data-ri="matchNames"], .ri-panel .greska { overflow-wrap: anywhere; }

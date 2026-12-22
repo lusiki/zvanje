@@ -4,9 +4,9 @@
 
 A browser app that checks a promotion case at a Croatian university against the Act on Higher Education and Scientific Activity (NN 119/22 and 110/26) and the National University, Scientific and Artistic Criteria (NN 42/26), and drafts the report of the expert committee as a Word file.
 
-**Build 2.10.4 · 22 December 2026.** Open **Kako početi** on the first screen for a four-step guide, or visit [Kako radi](https://lusiki.github.io/zvanje/#kako) at any time. The app produces editable drafts. Automated checks cover scientific and teaching posts in Economics (5.01). Other fields can use the manual Word draft and evidence archive. A committee still needs to verify the evidence and conclusions.
+**Build 2.11.0 · 22 December 2026.** Open **Kako početi** on the first screen for a four-step guide, or visit [Kako radi](https://lusiki.github.io/zvanje/#kako) at any time. The app produces editable drafts. Automated checks cover scientific and teaching posts in Economics (5.01). Other fields can use the manual Word draft and evidence archive. A committee still needs to verify the evidence and conclusions.
 
-On [Putovi](https://lusiki.github.io/zvanje/#putovi), enter your institution and optional CroRIS profile ID or URL. Choose the procedure and the applicable criteria, then click **Primijeni na predmet** to save. The profile field does not fetch publications or confirm evidence. Expand the sections below the form for sources, exceptions and field coverage.
+On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose **Započni svoj predmet**. Enter your details or expand **Popuni podatke s osobne ili sveučilišne stranice** to import a public profile. Check every suggestion and select the fields to keep. Choose the procedure and criteria on the same screen. Open [Pregled](https://lusiki.github.io/zvanje/#pregled) for a timeline and upcoming deadlines. You can still export calendar reminders.
 
 **[Deploy with Node.js or Docker](SERVER.md)** to enable optional accounts, private backups and reviewed AI drafting. The downloaded app and GitHub Pages keep working without a backend, account or key. Use **Ispis i PDF** on **Izvješće** for the local print view. Choose Save as PDF in the browser. Pagination can differ from Word.
 
@@ -43,24 +43,24 @@ Choose **Opširno izvješće s obrazloženjima** on [Izvješće](https://lusiki.
 
 The app keeps files in IndexedDB and records in browser storage. Clearing site data can remove both. The optional DOI lookup sends the DOI to Crossref when requested. Never attach a real case or evidence to a public issue.
 
-What to try
+## What to try
 
-1. **Početak** opens with a quick check. Three answers (present post, field and date of the last election) show what the regulation asks for the next post, under regular and transitional criteria, and when the procedure can start.
-2. **Pregled** shows the routes the Act opens for the case, the deadlines and what the selected route still lacks, requirement by requirement. The deadlines can be saved as a calendar file with reminders.
-3. **Putovi** holds the five answers that decide the route. Change them and the routes change with them. It also says who checked the rules of each entered field.
-4. **Radovi** lets you tick papers, change their category, edit their details and add a paper. It shows how author shares and caps reduce the points. A paper can be filled in from its DOI.
-5. **Doprinosi** and **Nastava i opći uvjeti** hold the teaching, professional and general conditions.
-6. **Dopune** lists the documents still missing and drafts the request letters.
-7. **Izvješće** shows how the draft begins and which sections it holds, and builds the Word draft of the committee report for the selected route.
+1. **Početak** offers a quick check and a full form for your details, current position, field, procedure and criteria.
+2. **Radovi** accepts a DOI, a publication link, a document or pasted text. Review the title, ordered authors and count, publication, issue, type, dates, DOI and abstract. The source may omit some fields. Confirm publication status, peer review, indexing in the publication year, your role and any previous evaluation. Check the category and quartile separately before counting the paper.
+3. **Uvezi radove iz prethodnog izbora** on **Radovi** reads a prior decision or approved report. Review the excerpts and correct the suggested titles, groups and points. Select the records to keep. Transferring totals and attaching the original are separate choices. The reader recognizes common layouts and Croatian wording, including a1, a2 and a3. Verify the period, caps and totals against the signed report. It may miss records in scanned or irregular tables.
+4. **Doprinosi** and **Nastava i opći uvjeti** hold the teaching, professional and general conditions.
+5. **Dopune** lists missing documents and drafts request letters.
+6. **Pregled** shows outstanding requirements and the next date on the timeline. Enter the official start date when available to see the evidence deadline. The calendar export is optional.
+7. **Izvješće** assembles the editable report and evidence.
 8. **Kako radi** explains the app in Croatian.
 
 ## Your own case
 
-The app opens on **Početak**. Answer the quick check and choose **Nastavi s ovim odgovorima**, or choose **Započni svoj predmet**, and follow the six steps. Once your own case exists the app opens on **Pregled**, where you see what is still missing.
+Start on **Početak**. The quick check carries your answers into a new case. **Započni svoj predmet** also works without a quick check. Your saved case reopens on Početak.
 
-1. Enter your name and institution.
-2. Answer the five questions on **Putovi** and enter the date of your last election.
-3. Add your papers on **Radovi**. Each paper takes its title, journal, abstract, a link and the uploaded paper. Type the DOI and choose **Dohvati podatke po DOI-ju** to have the title, authors, journal and date filled in. Use **Pročitaj rad** to review DOI and abstract suggestions from a document. Confirm the group and quartile for scoring.
+1. Enter your name, institution and optional CroRIS ID or profile URL. Entering a CroRIS identifier does not retrieve papers.
+2. Select your current and target positions, field, employment, date of the last appointment, procedure and criteria. Save changes with **Primijeni na predmet**.
+3. On **Radovi**, import the previous report if available. Add new publications from a DOI, paper URL or local file. Review each record before saving it.
 4. Tick your special criteria on **Doprinosi**, from the full list of the regulation. Describe each one and upload the confirmation as a PDF or a photo. On a phone or tablet a second button opens the camera, so a certificate can be photographed the day it arrives.
 5. Enter teaching, general conditions and supervised theses on **Nastava i opći uvjeti**, with their documents.
 6. Build the Word draft on **Izvješće**.
@@ -81,7 +81,8 @@ Think of three drawers and one calculator.
 | Registry | `sustav/registar.js` | Picks the rules file for the field of the case and knows which fields are entered and who checked them. |
 | Criteria pages | `alati/objasnjenje.js`, `kriteriji/` | Prints the criteria of every entered field as plain pages, from the rules file and the calculator. |
 | Storage | `sustav/spremiste.js` | The one place through which the app reads and writes its records. Today it is the browser. |
-| Import | `sustav/uvoz.js` | Reads the answer of the public Crossref registry for one DOI. |
+| Web and paper imports | `sustav/veze.js`, `sustav/profil.js`, `sustav/uvoz.js`, `sustav/rad-uvoz.js` | Public profile suggestions, Crossref and publication metadata with author review. |
+| Previous reports | `sustav/ranije-izvjesce.js` | Extracts proposed prior evaluations with source excerpts for review. |
 | Settings | `sustav/postavke.js` | Addresses that depend on where the app is published. |
 
 Every claim has one of three states. A blue circle means the document is in the file, a yellow triangle means a working assessment that waits for proof, and a red square means the proof is missing. Provisional claims can affect the working score. Check the evidence status separately.
@@ -104,7 +105,7 @@ The calculator, the screens and the report stay as they are. The checks fail if 
 
 ## Where your data goes
 
-The browser reads your documents and assembles the report locally. **Dohvati podatke po DOI-ju** sends the selected DOI to Crossref on request. The downloaded app and GitHub Pages have no accounts or server storage.
+The browser processes documents and assembles the report locally. When you request a public link, the website receives a request for that URL. For paper lookups, the DOI may also go to Crossref. GitHub Pages and the downloaded app can read only HTTPS pages that allow direct browser access. Use a final public URL without access tokens, or paste the relevant text, enter a DOI or upload the paper if the page blocks access. GitHub Pages has no accounts or server storage. [Server configuration](SERVER.md) describes the optional authenticated link reader.
 
 On an [account-enabled server](SERVER.md), **Račun i kopija** lets you send a complete ZIP to the server, restore it elsewhere or delete the stored copy. **Pripremi odlomak uz AI**, when enabled, sends only the selected section, field, title and reviewed text through the server to OpenAI. Each action needs confirmation. Signing out leaves local files and records on the device. Use a private browser profile on shared devices.
 
@@ -121,9 +122,9 @@ Choose **Code** and then **Download ZIP** on this page, unpack the folder and do
 * Clearing browser data removes local files. Keep a separate private ZIP even if you have a server backup.
 * The names and requirements in the list of special criteria are short summaries. The text of the regulation decides.
 * Horizontal criteria and the list of missing documents have no upload yet.
-* The quick check assumes an employee who asks for the next post, and a public competition for a first election. Other situations are entered on Putovi after the case is started.
-* Reminders are a calendar file. The app sends no email.
-* The DOI lookup fills in bibliographic data only. It knows neither the group nor the quartile, so the paper stays a claim that you classify yourself. Data from CroRIS is not fetched.
+* The quick check shows procedures for an employee or a first appointment. Set the exact position and employment on Početak.
+* The app displays deadlines and offers an optional calendar file. It sends no email.
+* Imports provide suggestions. A bibliographic record cannot establish the applicable category, quartile or verified evidence on its own.
 * The report preview shows the beginning of the draft and its sections. The whole draft is still built in the browser.
 * Nobody from the field has yet confirmed the rules. The app and the criteria pages say so.
 * The app lists the legal options it does not compute, each with its article, next to the routes it found.
@@ -165,11 +166,11 @@ Please report anything that looks wrong, unclear or missing under **Issues** in 
 
 Zvanje priprema nacrt izvješća stručnog povjerenstva u Wordu i prikaz za ispis u PDF. Bodovanje je ugrađeno za polje ekonomije. Za ostala polja dostupan je ručni nacrt. Stručnu ocjenu i odluku donose nadležna tijela.
 
-Preuzeta inačica i GitHub Pages čuvaju predmet u pregledniku. Na zahtjev se DOI šalje registru Crossref. Na [posebno postavljenom poslužitelju](SERVER.md) nakon prijave možete spremiti ZIP s ispravama ili poslati pregledani izvadak usluzi OpenAI za pojedini odlomak. Slanje izvatka i spremanje kopije odvojene su radnje. Odjava ne briše podatke s računala. Arhivu čuvajte privatno.
+Preuzeta inačica i GitHub Pages čuvaju predmet u pregledniku. Na Početku odaberite postupak i po želji preuzmite podatke s javnog profila. U Radovima možete učitati prethodno izvješće ili dodati rad iz dokumenta, poveznice ili DOI-ja. Provjerite svaki prijedlog. Dohvat poveznice kontaktira javnu stranicu, a DOI se može poslati registru Crossref. Ako stranica ne dopušta dohvat, zalijepite tekst ili učitajte dokument. Pregled prikazuje rokove. Na [posebno postavljenom poslužitelju](SERVER.md) nakon prijave možete spremiti ZIP s ispravama ili poslati pregledani izvadak usluzi OpenAI za pojedini odlomak. Slanje izvatka i spremanje kopije odvojene su radnje. Odjava ne briše podatke s računala. Arhivu čuvajte privatno.
 
 ## Rights
 
-Build 2.10.4 of 22 December 2026.
+Build 2.11.0 of 22 December 2026.
 
 All rights reserved. The code is published for testing and no licence for reuse is granted at this stage.
 

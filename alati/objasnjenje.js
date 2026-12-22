@@ -89,7 +89,7 @@ function stranicaPolja(zapis, reg) {
   const dijelovi = [];
 
   dijelovi.push('<header class="stupac g16"><span class="oznaka">Kriteriji · ' + e(zapis.podrucje_naziv) + " · " + e(zapis.sifra + " " + zapis.naziv) + "</span><h1>Što propis traži za izbor u polju " + e(polje) + '</h1><p class="uvod">Uvjeti za izbor na znanstveno-nastavno radno mjesto i za reizbor, ispisani iz istih tablica kojima računa aplikacija Zvanje. Izvori su ' + e(pr.izvori.zakon) + " i " + e(pr.izvori.kriteriji) + ". Stanje propisa " + M.hrDatum(dan) + ' Ovo je sažetak. Mjerodavan je tekst propisa, a ispunjenje utvrđuju stručno povjerenstvo i nadležna tijela.</p>' +
-    '<nav class="sadrzaj" aria-label="Sadržaj stranice"><a href="#kriteriji">Dva skupa kriterija</a><a href="#izbor">Izbor po radnim mjestima</a><a href="#reizbor">Reizbor</a><a href="#bodovi">Bodovanje radova</a><a href="#ogranicenja">Ograničenja</a><a href="#posebni">Posebni kriteriji</a><a href="#rokovi">Rokovi</a><a href="#provjera">Tko je provjerio</a></nav></header>');
+    '<nav class="sadrzaj" aria-label="Sadržaj stranice"><a href="#kriteriji">Dva skupa kriterija</a><a href="#izbor">Izbor po radnim mjestima</a><a href="#reizbor">Reizbor</a><a href="#bodovi">Bodovanje radova</a><a href="#ogranicenja">Ograničenja</a><a href="#posebni">Posebni kriteriji</a><a href="#rokovi">Rokovi</a></nav></header>');
 
   dijelovi.push(odjeljak("kriteriji", "Dva skupa kriterija", "Kriteriji vrijede od " + M.hrDatum(pr.vrijedi_od) + " Postupak pokrenut do " + M.hrDatum(pr.prijelazno_do) + " može se, na zahtjev pristupnika, voditi prema prijelaznim kriterijima. Zato su uvjeti niže ispisani dvaput, jedni do drugih.",
     tablica(["Kriteriji", "Izvor"], [[e(red.naziv), e(red.izvor)], [e(pri.naziv), e(pri.izvor)]], 480)));
@@ -130,8 +130,7 @@ function stranicaPolja(zapis, reg) {
     tablica(["Rok", "Trajanje"], ROKOVI.filter((x) => pr.rokovi[x[0]] != null).map((x) => [e(x[1]), pr.rokovi[x[0]] + " " + x[2]]), 420) +
     (pr.nije_uneseno && pr.nije_uneseno.length ? '<div class="stupac g8"><h3>Što aplikacija ne računa</h3><p class="tekst">Propis poznaje i ove mogućnosti. Aplikacija ih navodi, ali ih ne računa.</p><ul class="cisto">' + pr.nije_uneseno.map((n) => '<li><span class="tekst">' + e(n.naziv) + '</span><span class="sitno">' + e(n.izvor) + "</span></li>").join("") + "</ul></div>" : "")));
 
-  const pv = reg.provjera(zapis.sifra);
-  dijelovi.push(odjeljak("provjera", "Tko je provjerio ova pravila", "", '<p class="tekst16" style="max-width:760px">' + e("Provjerio " + (pv.tko || "nije navedeno") + (pv.datum ? ", " + M.hrDatum(pv.datum) : "") + " " + pv.opis + " " + (pv.strucnjak_polja ? "Pravila je potvrdio stručnjak iz polja: " + pv.strucnjak_polja + "." : "Stručnjak iz polja još nije potvrdio pravila.")) + '</p><p class="sitno">Stranica je ispisana iz datoteke pravila ' + e(pr.oznaka) + ", inačica " + M.hrDatum(pr.inacica) + ' Uočite li razliku prema propisu, javite je na <a href="https://github.com/lusiki/zvanje/issues">stranici za primjedbe</a>.</p><div class="gumbi"><a class="gumb puni" href="../index.html">Provjerite svoj predmet</a><a class="gumb" href="index.html">Sva polja</a></div>'));
+  dijelovi.push('<div class="gumbi"><a class="gumb puni" href="../index.html">Provjerite svoj predmet</a><a class="gumb" href="index.html">Sva polja</a></div>');
 
   return okvir("Kriteriji za izbor u polju " + polje, "Što propis traži za izbor na znanstveno-nastavno radno mjesto i reizbor u polju " + polje + ". Bodovi, pragovi, ograničenja, posebni kriteriji i rokovi, s člancima propisa.", dijelovi.join("\n"));
 }

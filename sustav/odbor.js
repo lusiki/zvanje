@@ -411,7 +411,7 @@
     heading(1,"2. ANALIZA I OCJENA ZNANSTVENE DJELATNOSTI",true,"znanost");
     heading(2,"2.1. Prethodni izbori u zvanja");
     if (!previous.length && factsOf("izbor","mjesto").length)
-      body("U ispravama su pronađene odluke. Datume treba potvrditi za obračun razdoblja na zaslonima Putovi i Radovi.");
+      body("U ispravama su pronađene odluke. Datume treba potvrditi za obračun razdoblja na Početku i u Radovima.");
     else if (!previous.length && !last) body("Nema evidentiranih prethodnih izbora.");
     previous.forEach(a=>body(join([M.hrDatum(a.datum),a.opis]," ")));
     if (last) body(last);

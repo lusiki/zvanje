@@ -16,6 +16,7 @@
 !server/accounts.js
 !server/app.js
 !server/fields.js
+!server/links.js
 !server/user.js
 !server/writer.js
 **/.env*

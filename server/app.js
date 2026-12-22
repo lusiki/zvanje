@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const {createAccounts, MAX_ARCHIVE, SESSION_SECONDS} = require("./accounts");
 const {createWriter, validateInput} = require("./writer");
+const {createLinkReader} = require("./links");
 
 const root = path.resolve(__dirname, "..");
 const mime = {
@@ -79,14 +80,15 @@ function checkOrigin(origin) {
   return url;
 }
 
-function buildServer({origin,accounts=null,writer=null,daily=60}) {
+function buildServer({origin,accounts=null,writer=null,links=null,daily=60}) {
   const site=checkOrigin(origin), secure=site.protocol==="https:";
   if (!Number.isSafeInteger(daily) || daily<1) throw Error("Invalid ZVANJE_DAILY_DRAFTS");
   if (writer && !accounts) throw Error("AI requires accounts");
+  if (links && !accounts) throw Error("Public link import requires accounts");
   const files=assets(), index=fs.readFileSync(path.join(root,"index.html"),"utf8");
   const cookie=secure?"__Host-zvanje":"zvanje-local";
   const setCookie=(token,age)=>cookie+"="+token+"; Path=/; Max-Age="+age+"; HttpOnly; SameSite=Strict"+(secure?"; Secure":"");
-  const limit=quota(), drafting=new Set();
+  const limit=quota(), drafting=new Set(), reading=new Set();
   let transfers=0, logins=0;
   async function serve(req,res) {
     res.setHeader("X-Content-Type-Options","nosniff");
@@ -105,7 +107,8 @@ function buildServer({origin,accounts=null,writer=null,daily=60}) {
       if (!["GET","HEAD"].includes(method)) fail(405);
       if (route==="/healthz") return json(res,{ok:true});
       if (route==="/" || route==="/index.html") {
-        const flags=accounts?' data-racun="'+user+'" data-pisanje="'+Boolean(writer)+'"':"";
+        const flags=(accounts?' data-racun="'+user+'" data-pisanje="'+Boolean(writer)+'"':"")+
+          ' data-veze="'+Boolean(links)+'"';
         res.setHeader("Content-Type",mime[".html"]);
         return res.end(index.replace('<html lang="hr">','<html lang="hr"'+flags+'>'));
       }
@@ -170,6 +173,23 @@ function buildServer({origin,accounts=null,writer=null,daily=60}) {
       }
       fail(405);
     }
+    if (route==="/api/link" && method==="POST" && links) {
+      const input=await readJSON(req,8192);
+      if (typeof input?.url!=="string" || Object.keys(input).length!==1) fail(400);
+      if (accounts.session(token)!==user) fail(401);
+      if (reading.has(user) || reading.size>=4) fail(429);
+      limit("links:"+user,12,60000);
+      limit("links-day:"+user,150,86400000);
+      const controller=new AbortController();
+      reading.add(user);
+      res.once("close",()=>{ controller.abort(); reading.delete(user); });
+      const result=await links(input.url,controller.signal);
+      if (accounts.session(token)!==user) fail(401);
+      // Never serve upstream markup as an executable page on this origin.
+      res.writeHead(200,{"Content-Type":"application/octet-stream","Content-Length":result.data.length,
+        "X-Zvanje-URL":result.url,"X-Zvanje-Type":result.type,"Content-Disposition":"attachment"});
+      return res.end(result.data);
+    }
     if (route==="/api/draft" && method==="POST" && writer) {
       const input=validateInput(await readJSON(req,80000));
       if (accounts.session(token)!==user) fail(401);
@@ -209,7 +229,8 @@ if (require.main===module) {
   }
   const accounts=env.ZVANJE_DATA_DIR?createAccounts({dataDir:env.ZVANJE_DATA_DIR}):null;
   const writer=env.ZVANJE_AI==="on"?createWriter({apiKey:env.OPENAI_API_KEY,model:env.OPENAI_MODEL}):null;
-  const app=buildServer({origin,accounts,writer,daily:Number(env.ZVANJE_DAILY_DRAFTS||60)});
+  const links=env.ZVANJE_LINKS==="on"?createLinkReader():null;
+  const app=buildServer({origin,accounts,writer,links,daily:Number(env.ZVANJE_DAILY_DRAFTS||60)});
   app.listen(port,host,()=>console.log("Zvanje "+origin+" | accounts "+!!accounts+" | AI "+!!writer));
   // Node also receives SIGTERM when running as PID 1 in the container.
   for (const signal of ["SIGTERM","SIGINT"]) process.once(signal,()=>app.close());

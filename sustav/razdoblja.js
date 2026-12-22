@@ -35,7 +35,7 @@
   function pripremi(predmet, unos) {
     const po = predmet.postupak, rb = predmet.raniji_bodovi;
     const mjesto = M.djelatniIzbor(po), zvanje = unos.zvanje || null;
-    if (!mjesto) throw new Error("Na zaslonu Putovi najprije upišite datum izbora na radno mjesto.");
+    if (!mjesto) throw new Error("Na Početku najprije upišite datum izbora na radno mjesto.");
     if (zvanje && (!M.jeDatum(zvanje) || zvanje >= mjesto))
       throw new Error("Zasebni datum izbora u zvanje mora biti prije izbora na radno mjesto.");
     const doIzbora = unos.granica || null;

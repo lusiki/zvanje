@@ -23,7 +23,7 @@ from playwright.sync_api import sync_playwright
 
 APP = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SLIKE = sys.argv[2] if len(sys.argv) > 2 else None
-ZASLONI = ["Početak", "Pregled", "Putovi", "Radovi", "Doprinosi", "Nastava i opći uvjeti", "Dopune", "Izvješće", "Kako radi"]
+ZASLONI = ["Početak", "Radovi", "Doprinosi", "Nastava i opći uvjeti", "Dopune", "Pregled", "Izvješće", "Kako radi"]
 PDF = b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Count 0/Kids[]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n" + b"x" * 3000
 PNG = bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000001e221bc330000000049454e44ae426082")
 nalazi, poruke, vanjski = [], [], []
@@ -111,7 +111,7 @@ with sync_playwright() as p:
         prati(page)
         page.goto(adresa)
         page.wait_for_timeout(500)
-        ocekuj("Izračunajte svoj izbor" in page.inner_text("h1"), "prvi zaslon je Početak, s pozivom na vlastiti predmet")
+        ocekuj("Pripremite izvješće za izbor" in page.inner_text("h1"), "prvi zaslon je Početak, s pozivom na vlastiti predmet")
         primjer = page.get_by_role("link", name="Otvori pregled primjera", exact=True)
         ocekuj(page.locator(".nav-predmet b").inner_text() == "Ana Primjer" and
                primjer.get_attribute("href") == "#pregled" and page.locator("#vodic .vodic-koraci").is_hidden(),
@@ -131,13 +131,14 @@ with sync_playwright() as p:
         ocekuj("Ana Primjer" not in page.inner_text("body") and
                all(page.locator(f'input[data-a="pristupnik"][data-k="{k}"]').input_value() == "" for k in ("ime", "ustanova")),
                "vlastiti predmet nema ime ni ustanovu iz primjera")
+        page.locator("#dodatni-podaci summary").click()
         for k, v in [("ime", "Ivana Proba"), ("titula", "doc. dr. sc."), ("ustanova", "Sveučilište Proba"), ("ustanova_genitiv", "Sveučilišta Proba"), ("jedinica", "Odjel za ekonomiju"), ("mjesto", "Zagreb")]:
             upisi(page, f'input[data-a="pristupnik"][data-k="{k}"]', v)
         ocekuj("Ivana Proba" in page.inner_text("h1") and "Ana Primjer" not in page.inner_text("body"), "ime je u naslovu i u izborniku")
         upisi(page, 'input[data-a="pristupnik"][data-k="ime"]', "")
         ocekuj("ne može ostati prazno" in page.inner_text("main") and "Ivana Proba" in page.inner_text("h1"), "prazno ime se odbija, a staro ostaje")
 
-        otvori(page, "Putovi")
+        otvori(page, "Početak")
         upisi(page, 'input[data-a="odgovor"][data-k="datum_posljednjeg_izbora"]', "2021-06-01")
         page.get_by_role("button", name="Primijeni na predmet").click()
         page.wait_for_timeout(400)

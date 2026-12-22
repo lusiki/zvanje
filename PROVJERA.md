@@ -1,5 +1,9 @@
 # Checks through 22 December 2026
 
+## Build 2.11.0 · setup, deadlines and reviewed imports
+
+The desktop and phone tests cover procedure selection on Početak, the deadline timeline and optional calendar export. Public profile and publication page fixtures verify editable suggestions, deliberate confirmation, duplicate detection, blocked page recovery and isolation from embedded content. Local prior-report tests cover PDF, Word, text and scanned input, accepted titles and points, existing totals, and reopening a saved case. Recognition depends on document layout and text quality. Server checks cover account permissions, URL and destination checks, redirect validation and transfer limits.
+
 ## Build 2.10.4 · Putovi and CroRIS
 
 The desktop and mobile checks cover typing and discarding a profile, applying an institution and a CroRIS ID or URL without an appointment date, and reopening the saved case. They check that the profile does not import papers or mark evidence as verified. They also cover reappointment under transitional criteria, a manual draft in Law and opening the field comparison on demand.

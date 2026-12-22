@@ -182,6 +182,33 @@ button:disabled, input:disabled, select:disabled { opacity: 0.45; cursor: not-al
 fieldset.pitanje { margin: 0; min-width: 0; border: 0; border-top: 1px solid var(--linija); padding: 24px 0 32px; display: flex; flex-wrap: wrap; gap: 16px 24px; }
 fieldset.pitanje.prvo { border-top: 2px solid var(--tinta); }
 fieldset.pitanje legend { float: left; width: 56px; padding: 0; font-size: 28px; line-height: 32px; font-weight: 500; }
+.putovi-raspored { display: flex; flex-wrap: wrap; gap: 24px 40px; align-items: flex-start; }
+#putovi-obrazac { flex: 3 1 460px; min-width: 0; }
+.putovi-odabir { flex: 2 1 344px; min-width: 0; padding: 24px; border-top: 2px solid var(--plava); }
+.put-izbor { margin: 0; padding: 0; min-width: 0; border: 0; }
+.put-izbor legend { padding: 0 0 8px; font-size: 20px; font-weight: 500; line-height: 28px; }
+.put-opcija { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; cursor: pointer; }
+.put-opcija span { display: block; }
+.put-opcija b { font-weight: 500; font-size: 17px; }
+.put-opcija input { margin: 3px 0 0; width: 18px; height: 18px; flex: none; accent-color: var(--plava); }
+.put-opcija input:checked + span b, .put-opcija:hover b { color: var(--plava); }
+.put-kriteriji .put-opcija { display: inline-flex; margin-right: 20px; }
+.put-sazetak { border-top: 1px solid var(--linija); padding-top: 20px; display: grid; gap: 4px; }
+.put-sazetak strong { font-weight: 500; font-size: 18px; }
+.put-upozorenje { border-left: 3px solid var(--zuta); padding-left: 12px; }
+#putovi-stanje:empty { display: none; }
+.putovi-izvori details { border-top: 1px solid var(--linija); }
+.putovi-izvori summary { cursor: pointer; font-weight: 500; padding: 16px 0; }
+.putovi-izvori summary:hover, .putovi-izvori details[open] summary { color: var(--plava); }
+.putovi-izvori details[open] { padding-bottom: 24px; }
+@media (min-width: 1220px) and (min-height: 740px) {
+  .putovi-odabir { position: sticky; top: 20px; }
+}
+@media (max-width: 720px) {
+  #putovi-obrazac fieldset.pitanje { padding: 16px 0 20px; gap: 12px; }
+  #putovi-obrazac fieldset.pitanje legend { width: 28px; font-size: 20px; }
+  .putovi-odabir { padding: 18px; }
+}
 
 .uredjivac { gap: 24px; }
 .uredjivac .kvacice { display: flex; flex-wrap: wrap; gap: 0 28px; }

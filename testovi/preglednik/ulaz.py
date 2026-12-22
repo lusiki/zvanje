@@ -251,8 +251,13 @@ with sync_playwright() as p:
 
         # Tko je provjerio pravila, manifest
         otvori(page, "Putovi")
-        ocekuj("Tko je provjerio pravila" in page.inner_text("main") and "Stručnjak iz polja još nije potvrdio pravila" in page.inner_text("main") and "Unesena: ekonomija" in page.inner_text("main"), "zaslon Putovi kaže tko je provjerio pravila i koja su polja unesena")
+        pregled_podrucja = page.locator("#putovi-podrucja table")
+        ocekuj(pregled_podrucja.count() == 1 and pregled_podrucja.is_hidden(), "usporedba područja početno je sklopljena")
         bez_prelijevanja(page, "Putovi")
+        page.locator("#putovi-podrucja summary").click()
+        ocekuj(pregled_podrucja.is_visible(), "usporedba područja otvara se na zahtjev")
+        ocekuj("Tko je provjerio pravila" in page.inner_text("main") and "Stručnjak iz polja još nije potvrdio pravila" in page.inner_text("main") and "Unesena: ekonomija" in page.inner_text("main"), "zaslon Putovi kaže tko je provjerio pravila i koja su polja unesena")
+        bez_prelijevanja(page, "Putovi s otvorenom usporedbom područja")
         man = page.evaluate("() => fetch(document.querySelector('link[rel=manifest]').href).then(r => r.json())")
         ikone = page.evaluate("(popis) => Promise.all(popis.map(s => fetch(s).then(r => r.ok)))", [i["src"] for i in man["icons"]])
         ocekuj(man["name"] == "Zvanje" and man["display"] == "standalone" and all(ikone), "stranica nosi manifest i ikone, pa se može dodati na početni zaslon")

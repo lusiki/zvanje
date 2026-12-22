@@ -229,10 +229,10 @@
   }
   window.addEventListener("storage", function (ev) {
     if (ev.key !== null && ev.key !== KLJUC) return;
-    if (!dobrodoslica && tipkaSe()) { cekaOsvjezenje = true; return; }
+    if (neprimijenjeniOdgovori() || (!dobrodoslica && tipkaSe())) { cekaOsvjezenje = true; return; }
     preuzmiIzPohrane();
   });
-  window.addEventListener("focus", function () { if (cekaOsvjezenje && !tipkaSe()) preuzmiIzPohrane(); });
+  window.addEventListener("focus", function () { if (cekaOsvjezenje && !tipkaSe() && !neprimijenjeniOdgovori()) preuzmiIzPohrane(); });
   function brojIzmjena() { return dobrodoslica ? 0 : P.brojRazlika(izvorniPredmet(), predmet); }
 
   /* ---------- Pomoćne funkcije ---------- */
@@ -345,6 +345,7 @@
     if (!o.putovi.length || o.odabrani) return false;
     var stari = predmet.postupak.odabrani_put, novi = o.putovi[0];
     predmet.postupak.odabrani_put = novi.oznaka;
+    if (pogled.odgovori && pogled.odgovori.odabrani_put === stari) pogled.odgovori.odabrani_put = novi.oznaka;
     dodajObavijest("put", "upozorenje", "Put " + (pravila.putovi[stari] ? pravila.putovi[stari].naziv : String(stari)) + " nije otvoren za ovaj predmet. Odabran je put " + novi.naziv + ". Možete ga promijeniti u izborniku Put.");
     return true;
   }
@@ -368,13 +369,17 @@
     if (vlastitiPredmet()) return "Spremljeno u pregledniku u " + sat(pohrana.spremljeno) + "." + (pohrana.poruka ? " " + pohrana.poruka : "");
     return "Izmišljeni primjer · " + hrBroj(n, "izmjena", "izmjene", "izmjena") + " u pregledniku, spremljeno u " + sat(pohrana.spremljeno) + "." + (pohrana.poruka ? " " + pohrana.poruka : "");
   }
+  function opisMjesta(po, put) {
+    return put?.vrsta === "reizbor" ? "Reizbor · " + razina(po.sadasnje).naziv :
+      razina(po.sadasnje).naziv + " → " + razina(po.ciljno).naziv;
+  }
   function nav(t, o) {
     var p = predmet.pristupnik, po = predmet.postupak;
-    var izbor = o.putovi.length ? '<label class="polje nav-put">Put<select data-a="put">' + o.putovi.map(function (x) { return '<option value="' + x.oznaka + '"' + (x.oznaka === po.odabrani_put ? " selected" : "") + ">" + e(x.naziv) + "</option>"; }).join("") + "</select></label>" : "";
+    var izbor = o.putovi.length && t !== "putovi" ? '<label class="polje nav-put">Put<select data-a="put">' + o.putovi.map(function (x) { return '<option value="' + x.oznaka + '"' + (x.oznaka === po.odabrani_put ? " selected" : "") + ">" + e(x.naziv) + "</option>"; }).join("") + "</select></label>" : "";
     var zadnja = kopije().filter(function (k) { return k.razlog === "Prije vraćanja izvornog predmeta"; })[0];
     return '<nav class="nav" aria-label="Glavna navigacija">' +
       '<a class="znak-rijec" href="#pregled"><svg aria-hidden="true" width="46" height="14" viewBox="0 0 46 14"><circle cx="7" cy="7" r="7" fill="#1D4E9E"/><rect x="16" y="0" width="14" height="14" fill="#C4331C"/><path d="M39 0 L46 14 L32 14 Z" fill="#E2A400"/></svg>zvanje</a>' +
-      '<div class="nav-predmet"><span class="oznaka">Predmet</span><b>' + (p.ime === "Ime i prezime" ? "Novi predmet" : e(p.ime)) + '</b><span class="tekst">' + e(razina(po.sadasnje).naziv) + " → " + e(razina(po.ciljno).naziv) + '</span><span class="sitno">Revizija ' + e(predmet.revizija == null ? "bez oznake" : predmet.revizija) + " · " + M.hrDatum(predmet.stanje_na_dan) + "</span>" + izbor + "</div>" +
+      '<div class="nav-predmet"><span class="oznaka">Predmet</span><b>' + (p.ime === "Ime i prezime" ? "Novi predmet" : e(p.ime)) + '</b><span class="tekst">' + e(opisMjesta(po, o.odabrani)) + '</span><span class="sitno">Revizija ' + e(predmet.revizija == null ? "bez oznake" : predmet.revizija) + " · " + M.hrDatum(predmet.stanje_na_dan) + "</span>" + izbor + "</div>" +
       '<div class="nav-veze">' + ZASLONI.map(function (z) { return '<a href="#' + z[0] + '"' + (z[0] === t ? ' aria-current="page"' : "") + ">" + z[1] + "</a>"; }).join("") + "</div>" +
       (racun ? '<div class="stupac g8 racun-veza"><button class="gumb" type="button" data-racun-otvori>' +
         (korisnik ? "Račun i kopija" : "Prijavi se") + '</button><span class="sitno">' +
@@ -432,7 +437,6 @@
     else if (p.stanje_uvjeta === "dokumentirano") t = "Svi uvjeti su dokumentirani.";
     else if (p.stanje_uvjeta === "za_potvrdu") t = "Uvjeti su ispunjeni na radnim tvrdnjama. Preostaje ih potvrditi ispravama.";
     else { var otv = p.uvjeti.filter(function (u) { return u.stanje === "otvoreno"; }).map(function (u) { return u.naziv; }); t = "Bodovi su dovoljni. Otvoreno: " + otv.slice(0, 3).join(", ") + (otv.length > 3 ? " i još " + (otv.length - 3) : "") + "."; }
-    if (p.vrsta === "reizbor") t = "Pričuvni put ako zahtjev za viši izbor izostane ili ne uspije. " + t;
     if (p.bez_natjecaja) t = "U predmetu nije zabilježen raspisan natječaj. Ocjena pokazuje stanje za slučaj da se raspiše. " + t;
     if (!p.provjereno) t += " Tablice za ovu razinu nisu provjerene na stvarnom predmetu.";
     return t;
@@ -462,12 +466,15 @@
   function pregled() {
     var o = ocjena(), r = o.rokovi, p = predmet.pristupnik, po = predmet.postupak;
     if (!o.putovi.length) return bezPuta(o, "Pregled predmeta");
-    var putovi = o.putovi.map(function (x) {
+    function prikazPuta(x) {
       var odabran = x.oznaka === po.odabrani_put;
       return '<article class="put' + (x.bez_natjecaja ? " mirno" : "") + (odabran ? " odabran" : "") + '"><span class="redni">' + x.redni + '</span><div class="naslov"><h3 style="font-size:20px">' + e(x.vrsta === "reizbor" ? "Reizbor na radno mjesto " + razina(po.sadasnje).naziv_genitiv + ", " + pravila.rezimi[x.rezim].naziv.toLowerCase() : x.naziv) + '</h3><span class="sitno">' + e(x.izvor) + '</span><p class="tekst16" style="margin-top:4px">' + e(sazetakPuta(x)) + "</p>" +
         (odabran ? '<span class="oznaka odabrano">Odabrani put, vrijedi za dopise i izvješće</span>' : '<button type="button" class="gumb mali" style="align-self:flex-start" data-a="odaberi-put" data-v="' + x.oznaka + '">Odaberi ovaj put</button>') + "</div>" +
         celijaRadovi(x) + celijaDoprinosi(x) + celijaOpci(x) + "</article>";
-    }).join("");
+    }
+    const ostali = o.putovi.filter(x => x.oznaka !== po.odabrani_put);
+    const usporedba = ostali.length ? '<details id="pregled-usporedba"><summary>Usporedi ostale postupke i kriterije</summary>' +
+      ostali.map(prikazPuta).join("") + '</details>' : "";
     var nijeUneseno = popisNeunesenog(o.nadjeno.nije_uneseno, "Propis poznaje i mogućnosti koje aplikacija ne računa. Provjerite odnosi li se koja na vaš predmet.");
     var kljucne = Z.evidencija.pregled(predmet,o).filter(d=>!d.logs.length && d.code==="otvoreno" && d.kategorija!=="Ustanova" && d.prim!==false)
       .slice(0,3).map(d=>({oznaka:d.id,naziv:d.naziv,rjesava:d.kada,izdaje:d.izdaje})).map(function (d) {
@@ -476,29 +483,123 @@
     var imaRokova = M.kalendar(predmet, pravila, danas).dogadjaji.length > 0;
     var rokovi = '<div class="stupac g16"><section class="rokovi" aria-label="Rokovi">' +
       (r.izbor ? "<div><b>" + M.hrDatum(r.izbor) + '</b><span class="tekst">Posljednji izbor, ' + e(razina(po.sadasnje).naziv) + "</span></div>" +
-        "<div><b>" + M.hrDatum(r.najranije_pokretanje) + '</b><span class="tekst">Najraniji datum pokretanja postupka</span></div>' : '<div><b>Prvi izbor</b><span class="tekst">Pristupnik nema prethodni izbor na znanstveno-nastavno mjesto' + (r.sacuvano.zapisa || r.sacuvano.datum ? ". Raniji zapisi o izborima sačuvani su u predmetu, ali se ne primjenjuju" : "") + "</span></div>") +
+        "<div><b>" + M.hrDatum(r.najranije_pokretanje) + '</b><span class="tekst">Najraniji datum pokretanja postupka</span></div>' : po.sadasnje !== "nema" ? '<div><b>Nedostaje datum izbora</b><span class="tekst"><a href="#putovi">Upišite datum posljednjeg izbora</a> za izračun rokova.</span></div>' : '<div><b>Prvi izbor</b><span class="tekst">Pristupnik nema prethodni izbor na znanstveno-nastavno mjesto' + (r.sacuvano.zapisa || r.sacuvano.datum ? ". Raniji zapisi o izborima sačuvani su u predmetu, ali se ne primjenjuju" : "") + "</span></div>") +
       "<div><b>" + (r.rok_za_dokaze ? M.hrDatum(r.rok_za_dokaze) : "+ " + pravila.rokovi.rok_za_dokaze_dana + " dana") + '</b><span class="tekst">Rok za dokaze i za izbor kriterija' + (r.rok_za_dokaze ? ", pokretanje " + M.hrDatum(r.pokretanje) : ", od pokretanja") + "</span></div>" +
       (r.istek ? '<div style="padding-right:0"><b>' + M.hrDatum(r.istek) + '</b><span class="tekst">Istek izbora, potvrditi u kadrovskoj službi</span></div>' : "") + "</section>" +
       (r.upozorenja.length ? '<div class="obavijest biljeska">' + znak("otvoreno", 14, "Upozorenje") + '<p class="tekst16">' + e(r.upozorenja.join(" ")) + "</p></div>" : "") +
       '<div class="gumbi">' + (imaRokova ? '<button type="button" class="gumb mali" data-a="kalendar">Preuzmi rokove za kalendar</button>' : "") + vezaKriterija(zapisPolja(po.podrucje_sifra, po.polje_sifra), "Svi kriteriji za polje " + p.polje) + '</div><p class="tekst" role="status" id="kalendar-poruka">' + e(pogled.napomene.kalendar || "") + "</p></div>";
     return zaglavlje("Pregled predmeta · revizija " + (predmet.revizija == null ? "bez oznake" : predmet.revizija) + " od " + M.hrDatum(predmet.stanje_na_dan), naslovPostupka(o.odabrani), e(p.titula + " " + p.ime + ", " + p.ustanova + ". Znanstveno područje " + p.podrucje + ", polje " + p.polje + " (" + po.polje_sifra + ").") + (predmet.revizija_opis ? '<br><span class="tekst">' + e(predmet.revizija_opis) + "</span>" : "")) +
       rokovi + nedostajeHtml(o.odabrani) +
-      '<section class="stupac g8"><div class="red-izmedju" style="padding-bottom:16px;align-items:baseline"><h2>Otvoreni putovi</h2>' + LEGENDA + "</div>" + putovi + nijeUneseno + "</section>" +
+      '<section class="stupac g8"><div class="red-izmedju" style="padding-bottom:16px;align-items:baseline"><h2>Odabrani postupak</h2>' + LEGENDA + "</div>" + prikazPuta(o.odabrani) +
+      '<div class="putovi-izvori">' + usporedba + (nijeUneseno ? '<details><summary>Što aplikacija ne računa za ove postupke</summary>' + nijeUneseno + '</details>' : "") + '</div></section>' +
       (kljucne ? '<section class="stupac g24"><div class="red-izmedju" style="align-items:baseline"><h2>Što još odlučuje</h2><a href="#dopune" style="font-size:15px">Sve dopune</a></div><div class="tri">' + kljucne + "</div></section>" : "") +
       (vlastitiPredmet() ? "" : '<section class="stupac g8"><h2>Vaš predmet</h2><p class="tekst16" style="max-width:720px">Ovo je izmišljeni predmet. Svoj predmet započinjete na zaslonu <a href="#pocetak">Početak</a>.</p></section>');
   }
 
   /* ---------- 2. Putovi ---------- */
   function odgovoriIzPredmeta() {
-    var po = predmet.postupak;
-    return { vrsta_mjesta: po.vrsta_mjesta, sadasnje: po.sadasnje, ciljno: po.ciljno, podrucje: po.podrucje_sifra, polje: po.polje_sifra, zaposlenik: !!po.zaposlenik, datum_posljednjeg_izbora: po.datum_posljednjeg_izbora || "", natjecaj_otvoren: !!po.natjecaj_otvoren };
+    var po = predmet.postupak, pr = predmet.pristupnik;
+    return {
+      ...M.odgovoriIzPredmeta(predmet),
+      datum_posljednjeg_izbora: po.datum_posljednjeg_izbora || "", natjecaj_otvoren: !!po.natjecaj_otvoren,
+      ustanova: String(pr.ustanova ?? ""), croris: String(pr.croris ?? ""), odabrani_put: po.odabrani_put || null
+    };
   }
+  /* Motor i dalje određuje dopuštene kombinacije. Obrazac ih prikazuje kao
+     dva odvojena izbora, a u predmet se sprema postojeća oznaka puta. */
+  function ponudaPutova(od) {
+    const propis = REG.zaPolje(od.polje) || REG.zadana;
+    const datum = predmet.postupak.datum_pokretanja;
+    const n = M.pronadjiPutove(od, propis, M.jeDatum(datum) ? datum : danas);
+    const putovi = n.pravila_unesena ? n.putovi.map(k => propis.putovi[k]) : [];
+    const odabrani = putovi.find(p => p.oznaka === od.odabrani_put) ||
+      putovi.find(p => p.oznaka === predmet.postupak.odabrani_put) || putovi[0];
+    return { propis, n, putovi, odabrani };
+  }
+  function promijeniPostupak(od, akcija, vrijednost) {
+    const {putovi, odabrani} = ponudaPutova(od);
+    if (!odabrani) return;
+    const vrsta = akcija === "vrsta-puta" ? vrijednost : odabrani.vrsta;
+    const rezim = akcija === "kriteriji-puta" ? vrijednost : odabrani.rezim;
+    const postupci = putovi.filter(p => p.vrsta === vrsta);
+    const izbor = postupci.find(p => p.rezim === rezim) || postupci[0];
+    if (izbor) od.odabrani_put = izbor.oznaka;
+  }
+  function odabirPostupka(od, ponuda) {
+    const {n, putovi, odabrani} = ponuda;
+    if (!n.pravila_unesena) {
+      const naziv = n.polje?.naziv || n.podrucje?.naziv;
+      return '<h2>Nacrt bez bodovanja</h2><p class="tekst16">' + e(naziv) +
+        ' · Za ovu kombinaciju polja i radnog mjesta nema automatskog bodovanja.</p>' +
+        '<p class="tekst">U izvješću možete dopuniti naziv polja i postupka, priložiti isprave i urediti tekst. Kriterije provjerava povjerenstvo.</p>';
+    }
+    if (!odabrani) return '<h2>Provjerite radna mjesta</h2><p class="tekst">Za ove odgovore nema dostupnog postupka. Provjerite sadašnje i ciljno mjesto te zaposlenje.</p>';
+    const opis = {
+      izbor: ["Napredovanje", "Prelazite na više radno mjesto u svojoj ustanovi."],
+      reizbor: ["Reizbor", "Ostajete na mjestu " + razina(od.sadasnje).naziv_genitiv + "."],
+      natjecaj: ["Natječaj", "Prijavljujete se za slobodno radno mjesto."]
+    };
+    const vrste = [...new Set(putovi.map(p => p.vrsta))];
+    const kriteriji = putovi.filter(p => p.vrsta === odabrani.vrsta);
+    function opcija(akcija, vrijednost, oznaceno, naslov, opis) {
+      return '<label class="put-opcija"><input type="radio" name="' + akcija + '" data-a="' + akcija + '" value="' +
+        e(vrijednost) + '"' + (oznaceno ? " checked" : "") + '><span><b>' + e(naslov) + '</b>' +
+        (opis ? '<span class="tekst">' + e(opis) + '</span>' : '') + '</span></label>';
+    }
+    const postupak = vrste.length > 1 ?
+      '<fieldset class="put-izbor"><legend>Što želite učiniti?</legend>' +
+      vrste.map(v => opcija("vrsta-puta", v, odabrani.vrsta === v, ...opis[v])).join("") + '</fieldset>' :
+      '<div class="stupac g8"><h2>' + e(opis[odabrani.vrsta][0]) + '</h2><p class="tekst16">' + e(opis[odabrani.vrsta][1]) + '</p></div>';
+    const upozorenje = odabrani.vrsta === "natjecaj" && !od.natjecaj_otvoren ?
+      '<p class="tekst put-upozorenje">Niste označili da je natječaj raspisan. Ovaj odabir služi za provjeru uvjeta.</p>' : "";
+    const odabir = kriteriji.length > 1 ?
+      '<fieldset class="put-izbor put-kriteriji"><legend>Koje kriterije primjenjujete?</legend>' +
+      kriteriji.map(p => opcija("kriteriji-puta", p.rezim, odabrani.rezim === p.rezim,
+        p.rezim === "prijelazni" ? "Prijelazni" : "Redovni")).join("") +
+      '<p class="tekst">Ako niste zatražili prijelazne kriterije, odaberite redovne.</p></fieldset>' :
+      '<p class="tekst16">Za ovaj postupak dostupni su samo redovni kriteriji.</p>';
+    const mjesto = odabrani.vrsta === "reizbor" ? od.sadasnje : od.ciljno;
+    return postupak + upozorenje + odabir +
+      '<div class="put-sazetak"><span class="oznaka">Za izvješće i dopise</span><strong>' +
+      e(opis[odabrani.vrsta][0] + " · " + razina(mjesto).naziv) + '</strong><span class="tekst">' +
+      e(n.polje.naziv + " · " + ponuda.propis.rezimi[odabrani.rezim].naziv.toLowerCase()) + '</span></div>';
+  }
+  function neprimijenjeniOdgovori() {
+    return pogled.odgovori && !P.jednako(pogled.odgovori, odgovoriIzPredmeta());
+  }
+  function primjenaPutova(ponuda) {
+    const promjena = neprimijenjeniOdgovori();
+    const rucno = !ponuda.n.pravila_unesena;
+    return '<div id="putovi-primjena" class="stupac g12">' +
+      '<div id="putovi-izmjene"' + (promjena ? "" : " hidden") + '><div class="gumbi">' +
+      '<button type="button" class="gumb puni" data-a="primijeni-odgovore"' + (rucno || ponuda.odabrani ? "" : " disabled") + '>Primijeni na predmet</button>' +
+      '<button type="button" class="gumb" data-a="odbaci-odgovore">Odbaci</button></div></div>' +
+      '<div id="putovi-dalje"' + (promjena ? " hidden" : "") + '>' +
+      (rucno ? '<a class="gumb puni" href="#izvjesce">Otvori nacrt</a>' : '<a class="gumb puni" href="#pregled">Nastavi na pregled</a>') +
+      '</div><p class="tekst" role="status" id="putovi-stanje">' + (promjena ? "Izmjene još nisu primijenjene." : "") +
+      '</p>' + greska("odgovori") + '</div>';
+  }
+  function izvoriPostupka(od, ponuda) {
+    const {propis, n, odabrani} = ponuda;
+    if (!odabrani) return "";
+    const red = propis.rezimi.redovni;
+    const datum = M.jeDatum(predmet.postupak.datum_pokretanja) ? "Datum pokretanja postupka" : "Datum pokretanja nije upisan pa se za provjeru koristi današnji datum";
+    const iznimke = n.nije_uneseno.filter(x => x.vrijedi_za == null || [].concat(x.vrijedi_za).includes(odabrani.oznaka));
+    return '<details><summary>Izvori i rokovi za odabrani postupak</summary><div class="stupac g12">' +
+      '<h3>' + e(odabrani.naziv) + '</h3><p class="tekst16">' + e(odabrani.izvor) + '</p>' +
+      '<p class="tekst">' + datum + ', ' + M.hrDatum(n.datum) + ' Prijelazno razdoblje traje od ' +
+      M.hrDatum(propis.vrijedi_od) + ' do ' + M.hrDatum(propis.prijelazno_do) + '</p>' +
+      (odabrani.rezim === "redovni" ? '<p class="tekst">Radovi · ' + e(red.izvor) + ' · skupine a1, a2 i a3<br>Doprinosi · ' +
+        e(red.doprinosi.izvor) + '</p>' : '<p class="tekst">Prijelazni kriteriji · Prilozi I. i II.</p>') +
+      vezaKriterija(zapisPolja(od.podrucje, od.polje), "Svi kriteriji za polje " + n.polje.naziv.toLowerCase()) +
+      '</div></details>' + (iznimke.length ? '<details><summary>Što aplikacija ne računa za ovaj postupak</summary>' +
+        popisNeunesenog(iznimke, "Provjerite s ustanovom odnosi li se neka od ovih iznimaka na vaš predmet.") + '</details>' : "");
+  }
+
   function putovi() {
     var po = predmet.postupak;
     var od = pogled.odgovori || (pogled.odgovori = odgovoriIzPredmeta());
-    var referentni = M.jeDatum(po.datum_pokretanja) ? po.datum_pokretanja : danas;
-    var n = M.pronadjiPutove(od, pravila, referentni);
-    var razlicito = !P.jednako(od, odgovoriIzPredmeta());
+    var ponuda = ponudaPutova(od);
     var podrucje = REG.katalog.filter(function (x) { return x.sifra === od.podrucje; })[0];
     function radio(v, naziv) { return '<label class="kvacica"><input type="radio" name="vrsta" data-a="odgovor" data-k="vrsta_mjesta" value="' + v + '"' + (od.vrsta_mjesta === v ? " checked" : "") + ">" + naziv + "</label>"; }
     function sel(k, opcije) { return '<select data-a="odgovor" data-k="' + k + '">' + opcije.map(function (o) { return '<option value="' + o[0] + '"' + (od[k] === o[0] ? " selected" : "") + ">" + e(o[1]) + "</option>"; }).join("") + "</select>"; }
@@ -510,27 +611,21 @@
     var bezIzbora = od.sadasnje === "nema";
     var povijest = bezIzbora ? { zapisa: (po.prethodni_izbori || []).length, datum: M.jeDatum(po.datum_posljednjeg_izbora) ? po.datum_posljednjeg_izbora : (po.sacuvani_datum_izbora || null) } : { zapisa: 0, datum: null };
     var povijestHtml = bezIzbora && (povijest.zapisa || povijest.datum) ? '<span class="tekst" role="status">U predmetu ' + (povijest.zapisa ? (povijest.zapisa === 1 ? "je zabilježen 1 raniji izbor" : "su zabilježena " + povijest.zapisa + " ranija izbora") : "") + (povijest.zapisa && povijest.datum ? " i " : "") + (povijest.datum ? "datum posljednjeg izbora" : "") + ". Uz odgovor bez prethodnog izbora ti se zapisi čuvaju, ali se ne primjenjuju: nema rokova koji teku od izbora, broje se svi radovi, a bodovi i radovi upisani iz ranijih izbora ne zbrajaju se. Sve se vraća kad ponovno odaberete sadašnje mjesto.</span>" : "";
-    var obrazac = '<form style="flex:3 1 460px;min-width:0;display:flex;flex-direction:column" onsubmit="return false">' +
+    var obrazac = '<form id="putovi-obrazac">' +
       pitanje("01", "Vrsta radnog mjesta", "<div " + dvaStupca.replace("16px 24px", "0 24px") + ">" + radio("znanstveno-nastavno", "Znanstveno-nastavno") + radio("znanstveno", "Znanstveno") + radio("umjetnicko-nastavno", "Umjetničko-nastavno") + radio("nastavno", "Nastavno") + "</div>", true) +
       pitanje("02", "Sadašnje i ciljno mjesto", "<div " + dvaStupca + '><label class="polje">Sadašnje' + sel("sadasnje", [["nema", "Bez prethodnog izbora"]].concat(mjesta)) + '</label><label class="polje">Ciljno' + sel("ciljno", mjesta) + "</label></div>") +
       pitanje("03", "Područje i polje", "<div " + dvaStupca + '><label class="polje">Područje' + sel("podrucje", REG.katalog.map(function (x) { return [x.sifra, (/^\d$/.test(x.sifra) ? x.sifra + ". " : "") + x.naziv]; })) + "</label>" +
         (podrucje && podrucje.polja ? '<label class="polje">Polje' + sel("polje", podrucje.polja.map(function (x) { return [x.sifra, x.sifra + ". " + x.naziv]; })) + "</label>" : '<span class="tekst" style="align-self:end;padding-bottom:10px">Polja ovog područja još nisu unesena.</span>') + "</div>") +
-      pitanje("04", "Ustanova, zaposlenje i natječaj", '<label class="polje">Ustanova koja provodi izbor<input type="text" value="' + e(predmet.pristupnik.ustanova) + '" readonly></label><label class="kvacica"><input type="checkbox" data-a="odgovor" data-k="zaposlenik"' + (od.zaposlenik ? " checked" : "") + '>Pristupnik je zaposlen na ovoj ustanovi</label><label class="kvacica"><input type="checkbox" data-a="odgovor" data-k="natjecaj_otvoren"' + (od.natjecaj_otvoren ? " checked" : "") + ">Raspisan je natječaj za ciljno mjesto</label>") +
-      pitanje("05", "Posljednji izbor i profil", "<div " + dvaStupca + '><label class="polje">Datum posljednjeg izbora<input type="date" data-a="odgovor" data-k="datum_posljednjeg_izbora" max="' + danas + '" value="' + e(bezIzbora ? "" : od.datum_posljednjeg_izbora) + '"' + (bezIzbora ? " disabled" : "") + ">" + greska("odgovor:datum_posljednjeg_izbora") + '</label><label class="polje">CroRIS profil<input type="text" value="' + e(predmet.pristupnik.croris) + '" readonly></label></div><span class="tekst">Kad se datum izbora promijeni, radovi se iznova razvrstavaju na one do izbora i one nakon njega. Obrane pod mentorstvom broje se iznova iz popisa s datumima. Ako se izbor pomakne na kasniji datum, ostale tvrdnje vezane uz razdoblje nakon izbora vraćaju se na potvrdu.</span>' + povijestHtml) + "</form>";
+      pitanje("04", "Ustanova, zaposlenje i natječaj", '<label class="polje">Ustanova koja provodi izbor<input type="text" data-a="odgovor" data-k="ustanova" autocomplete="organization" value="' + e(od.ustanova) + '"></label><label class="kvacica"><input type="checkbox" data-a="odgovor" data-k="zaposlenik"' + (od.zaposlenik ? " checked" : "") + '>Pristupnik je zaposlen na ovoj ustanovi</label><label class="kvacica"><input type="checkbox" data-a="odgovor" data-k="natjecaj_otvoren"' + (od.natjecaj_otvoren ? " checked" : "") + ">Raspisan je natječaj za ciljno mjesto</label>") +
+      pitanje("05", "Posljednji izbor i profil", "<div " + dvaStupca + '><label class="polje">Datum posljednjeg izbora<input type="date" data-a="odgovor" data-k="datum_posljednjeg_izbora" max="' + danas + '" value="' + e(bezIzbora ? "" : od.datum_posljednjeg_izbora) + '"' + (bezIzbora ? " disabled" : "") + ">" + greska("odgovor:datum_posljednjeg_izbora") + '</label><label class="polje">CroRIS profil<input type="text" data-a="odgovor" data-k="croris" aria-describedby="croris-uputa" placeholder="ID ili poveznica" autocomplete="off" value="' + e(od.croris) + '"></label></div>' +
+        '<span class="tekst" id="croris-uputa">CroRIS profil nije obvezan. Upisom profila ne uvozite radove. Ispis iz CroRIS-a možete priložiti u Izvješću.</span>' +
+        (!bezIzbora && od.datum_posljednjeg_izbora !== (po.datum_posljednjeg_izbora || "") ?
+          '<span class="tekst">Promjena datuma ponovno razvrstava radove i mentorstva. Ako pomaknete datum na kasnije, ponovno provjerite ostale podatke za razdoblje nakon izbora.</span>' : "") + povijestHtml) + "</form>";
 
-    var rijeci = ["Nema otvorenog puta", "Otvoren je jedan put", "Otvorena su dva puta", "Otvorena su tri puta", "Otvorena su četiri puta", "Otvoreno je pet putova", "Otvoreno je šest putova", "Otvoreno je sedam putova"];
-    var red = pravila.rezimi.redovni;
-    var ploca = '<aside class="ploca" style="flex:2 1 320px;min-width:0" aria-label="Rezultat"><div style="display:flex;align-items:center;gap:14px">' + znak(n.putovi.length ? "dokumentirano" : "otvoreno", 28, n.putovi.length ? "Ima otvorenih putova" : "Nema otvorenog puta") + "<h2>" + rijeci[n.putovi.length] + '</h2></div><dl class="popis">' +
-      n.putovi.map(function (k) { return '<div><dt class="oznaka">' + pravila.putovi[k].redni + "</dt><dd>" + e(pravila.putovi[k].naziv) + '</dd><dd class="sitno">' + e(pravila.putovi[k].izvor) + "</dd></div>"; }).join("") + "</dl>" +
-      '<p class="tekst">Prijelazni kriteriji provjeravaju se prema ' + (M.jeDatum(po.datum_pokretanja) ? "danu pokretanja postupka, " + M.hrDatum(referentni) : "današnjem danu, " + M.hrDatum(referentni) + ", jer datum pokretanja još nije upisan") + ". Vrijede za postupke od " + M.hrDatum(pravila.vrijedi_od) + " do " + M.hrDatum(pravila.prijelazno_do) + (od.natjecaj_otvoren ? "" : " Natječaj je put koji Zakon otvara, a u odgovorima nije označeno da je raspisan.") + "</p>" +
-      popisNeunesenog(n.nije_uneseno, "Aplikacija ne računa:") +
-      (n.pravila_unesena
-        ? '<dl class="popis"><div><dt class="oznaka">Radovi</dt><dd>' + e(red.izvor) + ", bodovi u skupinama a1, a2 i a3</dd></div><div><dt class=\"oznaka\">Doprinosi</dt><dd>" + e(red.doprinosi.izvor) + '</dd></div><div><dt class="oznaka">Prijelazno, na zahtjev</dt><dd>Prilozi I. i II., do ' + M.hrDatum(pravila.prijelazno_do) + "</dd></div></dl>" +
-          '<p class="tekst" role="status">' + (razlicito ? "Odgovori se razlikuju od predmeta. Primjenjuju se svi zajedno, tek pritiskom na gumb." : "Odgovori odgovaraju predmetu.") + "</p>" + greska("odgovori") +
-          '<div class="gumbi"><button type="button" class="gumb puni" data-a="primijeni-odgovore"' + (razlicito && n.putovi.length ? "" : " disabled") + '>Primijeni na predmet</button>' + (razlicito ? '<button type="button" class="gumb" data-a="odbaci-odgovore">Odbaci</button>' : "") + "</div>"
-        : '<div class="obavijest">' + znak("otvoreno") + '<p class="tekst16">Pravila za ovaj odabir još nisu unesena. Postupak i rokovi isti su za sva područja.</p></div><div class="gumbi">' + vezaObavijesti() + "</div>") + "</aside>";
+    var ploca = '<aside class="ploca putovi-odabir" aria-label="Odabir postupka">' +
+      odabirPostupka(od, ponuda) + primjenaPutova(ponuda) + '</aside>';
 
-    var tablica = '<section class="stupac g16"><h2>Isti model, druga mjera u svakom području</h2><div class="klizi" tabindex="0" role="region" aria-label="Područja i njihove mjere"><table class="tablica" style="min-width:640px"><thead><tr><th scope="col">Područje</th><th scope="col">Što se broji</th><th scope="col">Izvor u kriterijima</th><th scope="col">Pravila</th></tr></thead><tbody>' +
+    var tablica = '<section class="stupac g16"><h2>Usporedba znanstvenih područja</h2><div class="klizi" tabindex="0" role="region" aria-label="Područja i njihove mjere"><table class="tablica" style="min-width:640px"><thead><tr><th scope="col">Područje</th><th scope="col">Što se broji</th><th scope="col">Izvor u kriterijima</th><th scope="col">Pravila</th></tr></thead><tbody>' +
       REG.katalog.map(function (x) {
         var unesenaPolja = REG.unesena().filter(function (u) { return u.podrucje === x.sifra; }).map(function (u) { return u.naziv; });
         return "<tr" + (x.sifra === od.podrucje ? ' style="background:var(--list)"' : "") + '><td style="white-space:nowrap' + (x.sifra === od.podrucje ? ";font-weight:500" : "") + '">' + e(x.naziv) + '</td><td class="serif">' + e(x.mjera) + '</td><td class="serif">' + e(x.izvor) + "</td><td>" + stanje(unesenaPolja.length ? "dokumentirano" : "nije_primjenjivo", unesenaPolja.length ? "Unesena: " + unesenaPolja.join(", ").toLowerCase() : "Nisu unesena") + "</td></tr>";
@@ -541,8 +636,9 @@
       return '<div><dt class="oznaka">' + e(x.sifra + " " + x.naziv) + "</dt><dd>" + e("Provjerio " + (pv.tko || "nije navedeno") + (pv.datum ? ", " + M.hrDatum(pv.datum) : "") + " " + pv.opis) + '</dd><dd class="sitno">' + e(pv.strucnjak_polja ? "Pravila je potvrdio stručnjak iz polja: " + pv.strucnjak_polja + "." : "Stručnjak iz polja još nije potvrdio pravila.") + "</dd>" + "<dd>" + vezaKriterija(x, "Svi kriteriji za polje " + x.naziv.toLowerCase()) + "</dd></div>";
     }).join("") + '</dl><div class="gumbi">' + vezaObavijesti() + "</div></section>";
 
-    return zaglavlje("Pronalazak puta", "Pet odgovora određuje put", "Iz odgovora se biraju postupak, tablice i rokovi. Rezultat se odmah mijenja, a predmet tek kad odgovore primijenite.") +
-      '<div style="display:flex;flex-wrap:wrap;gap:56px 72px;align-items:flex-start">' + obrazac + ploca + "</div>" + tablica + provjere;
+    return zaglavlje("Putovi", "Postupak i kriteriji", "Provjerite podatke o radnom mjestu pa odaberite postupak i kriterije. Izmjene spremite gumbom <b>Primijeni na predmet</b>.") +
+      '<div class="putovi-raspored">' + obrazac + ploca + '</div><div class="putovi-izvori">' + izvoriPostupka(od, ponuda) +
+      '<details id="putovi-podrucja"><summary>Područja i provjera pravila</summary><div class="stupac g24">' + tablica + provjere + '</div></details></div>';
   }
 
   /* ---------- 3. Radovi ---------- */
@@ -1233,7 +1329,7 @@
     function korak(n, naslov, adresa, gotovo, opis) { return '<li class="korak' + (gotovo ? " gotov" : "") + '"><span class="redni">' + n + '</span><div class="stupac" style="gap:2px;min-width:0"><a href="' + adresa + '">' + e(naslov) + '</a><span class="tekst">' + e(opis) + '</span></div><span class="sitno stanje-koraka">' + (gotovo ? "upisano" : n === 6 ? "nacrt" : "čeka") + "</span></li>"; }
     var koraci = '<ol class="koraci">' +
       korak(1, "Podaci o pristupniku", "#pocetak-podaci", popunjeno, popunjeno ? p.ime + ", " + p.ustanova : "Upišite ime i ustanovu za naslovnicu izvješća.") +
-      korak(2, "Odgovori i datumi", "#putovi", prviIzbor || !!po.datum_posljednjeg_izbora, razina(po.sadasnje).naziv + " → " + razina(po.ciljno).naziv + (prviIzbor ? ", prvi izbor" : (po.datum_posljednjeg_izbora ? ", posljednji izbor " + M.hrDatum(po.datum_posljednjeg_izbora) : ". Nedostaje datum posljednjeg izbora."))) +
+      korak(2, "Odgovori i datumi", "#putovi", prviIzbor || !!po.datum_posljednjeg_izbora, opisMjesta(po, o.odabrani) + (prviIzbor ? ", prvi izbor" : (po.datum_posljednjeg_izbora ? ", posljednji izbor " + M.hrDatum(po.datum_posljednjeg_izbora) : ". Nedostaje datum posljednjeg izbora."))) +
       korak(3, "Radovi", "#radovi", predmet.radovi.length > 0 && (prviIzbor || ranijiUpisani), "Upisano radova: " + predmet.radovi.length + ", u zbroju " + uZbroju + "." + (prviIzbor ? "" : (ranijiUpisani ? " Raniji bodovi su upisani." : " Nedostaju bodovi iz prethodnih izbora."))) +
       korak(4, "Posebni kriteriji", "#doprinosi", kriterija > 0, "Odabrano kriterija: " + kriterija + ". Dodaju se iz popisa u propisu.") +
       korak(5, "Nastava i opći uvjeti", "#opci", opciUpisani > 0, "Uvjeta s upisanim stanjem: " + opciUpisani + ". Ovdje su i obrane pod mentorstvom.") +
@@ -1414,6 +1510,9 @@
       o = o || { putovi: [] };
       sadrzaj = zaglavlje("Greška", "Ovaj se zaslon nije mogao prikazati", e("Predmet sadrži podatak koji aplikacija ne zna prikazati. " + (err && err.message ? err.message : ""))) + '<div class="gumbi"><button type="button" class="gumb puni" data-a="vrati-izvorno">Vrati izvorni predmet</button><button type="button" class="gumb" data-a="preuzmi-kopiju">Preuzmi sigurnosnu kopiju</button></div><p class="tekst" id="kopija-poruka" role="status"></p>';
     }
+    if (t !== "putovi" && neprimijenjeniOdgovori()) {
+      sadrzaj = '<p class="obavijest biljeska" role="status"><span>Izmjene u odjeljku <a href="#putovi">Putovi</a> još nisu primijenjene. Vratite se na Putove da ih spremite ili odbacite.</span></p>' + sadrzaj;
+    }
     if (!vlastitiPredmet() && t !== "pocetak" && t !== "kako") {
       sadrzaj = '<p class="tekst">Ovo je izmišljeni primjer. Prije unosa svojih podataka ili isprava <a href="#pocetak">započnite svoj predmet na Početku</a>.</p>' + sadrzaj;
     }
@@ -1526,9 +1625,21 @@
   function postaviPut(oznaka) {
     if (!pravila.putovi[oznaka] || predmet.postupak.odabrani_put === oznaka) return false;
     predmet.postupak.odabrani_put = oznaka;
+    if (pogled.odgovori) pogled.odgovori.odabrani_put = oznaka;
     obavijesti = obavijesti.filter(function (x) { return x.id !== "put"; });
     return true;
   }
+
+  /* Ne zamjenjuj obrazac pri pisanju ili izlasku iz polja. To bi prekinulo klik na Primijeni. */
+  document.addEventListener("input", function (ev) {
+    const el = ev.target;
+    if (!pogled.odgovori || el.dataset?.a !== "odgovor" || el.type !== "text") return;
+    pogled.odgovori[el.dataset.k] = el.value;
+    const promjena = neprimijenjeniOdgovori();
+    document.getElementById("putovi-izmjene").hidden = !promjena;
+    document.getElementById("putovi-dalje").hidden = promjena;
+    document.getElementById("putovi-stanje").textContent = promjena ? "Izmjene još nisu primijenjene." : "";
+  });
 
   document.addEventListener("change", function (ev) {
     var el = ev.target, a = el.getAttribute && el.getAttribute("data-a"); if (!a) return;
@@ -1664,7 +1775,12 @@
     }
     else if (a === "stanje-dopune") predmet.dopune[+d.i].stanje = el.value;
     else if (a === "odabrani-put" || a === "put") { if (!postaviPut(el.value)) return; }
+    else if (a === "vrsta-puta" || a === "kriteriji-puta") {
+      promijeniPostupak(pogled.odgovori, a, el.value);
+      nacrtajUskoro(); return;
+    }
     else if (a === "odgovor") {
+      if (el.type === "text") return;
       pogled.odgovori[d.k] = el.type === "checkbox" ? el.checked : el.value;
       if (d.k === "podrucje") { var pod = REG.katalog.filter(function (x) { return x.sifra === el.value; })[0]; pogled.odgovori.polje = pod?.polja?.[0]?.sifra || ""; }
       /* Povratak s odgovora "bez prethodnog izbora" nudi datum koji je bio upisan prije. */
@@ -1693,6 +1809,7 @@
       var vrP = String(el.value == null ? "" : el.value).replace(/\s+/g, " ").trim();
       if (d.k === "ime" && !vrP) { pogled.napomene.pristupnik = "Ime i prezime ne može ostati prazno. Podatak nije promijenjen."; crtaj(true); return; }
       predmet.pristupnik[d.k] = vrP; el.value = vrP; pogled.napomene.pristupnik = "";
+      if (pogled.odgovori && (d.k === "croris" || d.k === "ustanova")) pogled.odgovori[d.k] = vrP;
       spremiPristupnika(); return;
     }
     else if (a === "ucitaj-prilog" || a === "fotografiraj-prilog") {
@@ -1885,36 +2002,55 @@
     }
     else if (a === "primijeni-odgovore") {
       var od = pogled.odgovori, po = predmet.postupak;
-      if (od.sadasnje !== "nema") {
-        var pdi = M.provjeriDatum("datum_posljednjeg_izbora", od.datum_posljednjeg_izbora, predmet, pravila, danas);
-        if (!pdi.ok) { pogled.greske["odgovor:datum_posljednjeg_izbora"] = pdi.poruka; pogled.greske.odgovori = "Odgovori nisu primijenjeni. Ispravite datum posljednjeg izbora."; crtaj(true); return; }
+      const ponuda = ponudaPutova(od), rucno = !ponuda.n.pravila_unesena;
+      if (!rucno && !ponuda.odabrani) return;
+      const samoProfil = P.jednako(od, { ...odgovoriIzPredmeta(), ustanova: od.ustanova, croris: od.croris });
+      if (!samoProfil && od.sadasnje !== "nema" && (!rucno || od.datum_posljednjeg_izbora)) {
+        const pdi = M.provjeriDatum("datum_posljednjeg_izbora", od.datum_posljednjeg_izbora, predmet, ponuda.propis, danas);
+        if (!pdi.ok) {
+          pogled.greske["odgovor:datum_posljednjeg_izbora"] = pdi.poruka;
+          pogled.greske.odgovori = "Odgovori nisu primijenjeni. Provjerite datum posljednjeg izbora u koraku 05.";
+          crtaj(true);
+          document.querySelector('[data-a="odgovor"][data-k="datum_posljednjeg_izbora"]').focus();
+          return;
+        }
       }
-      var izborPrije = M.djelatniIzbor(po);
-      var zapis = zapisPolja(od.podrucje, od.polje);
-      if (po.polje_sifra !== od.polje || po.podrucje_sifra !== od.podrucje) {
-        predmet.pristupnik.podrucje = zapis ? zapis.podrucje_naziv.toLowerCase() : "";
-        predmet.pristupnik.polje = zapis?.sifra ? zapis.naziv.toLowerCase() : "";
+      predmet.pristupnik.croris = od.croris.trim();
+      predmet.pristupnik.ustanova = od.ustanova.replace(/\s+/g, " ").trim();
+      if (!samoProfil) {
+        po.odabrani_put = rucno ? null : ponuda.odabrani.oznaka;
+        obavijesti = obavijesti.filter(x => x.id !== "put");
+        var izborPrije = M.djelatniIzbor(po);
+        var zapis = zapisPolja(od.podrucje, od.polje);
+        if (po.polje_sifra !== od.polje || po.podrucje_sifra !== od.podrucje) {
+          predmet.pristupnik.podrucje = zapis ? zapis.podrucje_naziv.toLowerCase() : "";
+          predmet.pristupnik.polje = zapis?.sifra ? zapis.naziv.toLowerCase() : "";
+        }
+        po.vrsta_mjesta = od.vrsta_mjesta; po.sadasnje = od.sadasnje; po.ciljno = od.ciljno; po.podrucje_sifra = od.podrucje; po.polje_sifra = od.polje; po.zaposlenik = od.zaposlenik; po.natjecaj_otvoren = od.natjecaj_otvoren;
+        if (od.sadasnje !== "nema") {
+          po.datum_posljednjeg_izbora = od.datum_posljednjeg_izbora || null;
+          delete po.sacuvani_datum_izbora;
+          po.prethodni_izbori.forEach(function (x) { delete x.neaktivan; });
+        } else {
+          /* Bez prethodnog izbora nema ni datuma posljednjeg izbora ni rokova koji iz njega slijede.
+             Zapisi se ne brišu: datum se čuva sa strane, a raniji izbori označavaju kao neaktivni. */
+          if (M.jeDatum(po.datum_posljednjeg_izbora)) po.sacuvani_datum_izbora = po.datum_posljednjeg_izbora;
+          po.datum_posljednjeg_izbora = null;
+          po.prethodni_izbori.forEach(function (x) { x.neaktivan = true; });
+        }
+        /* Promjena razdoblja mijenja više od radova. Radovi i tvrdnje s popisom datuma računaju se iznova u motoru,
+           bodovi iz ranijih izbora vrijede samo uz aktivnu povijest, a ostale tvrdnje vezane uz razdoblje vraćaju se na potvrdu. */
+        if (izborPrije !== M.djelatniIzbor(po)) razdobljeNaProvjeru(izborPrije, M.djelatniIzbor(po));
       }
-      po.vrsta_mjesta = od.vrsta_mjesta; po.sadasnje = od.sadasnje; po.ciljno = od.ciljno; po.podrucje_sifra = od.podrucje; po.polje_sifra = od.polje; po.zaposlenik = od.zaposlenik; po.natjecaj_otvoren = od.natjecaj_otvoren;
-      if (od.sadasnje !== "nema") {
-        po.datum_posljednjeg_izbora = od.datum_posljednjeg_izbora;
-        delete po.sacuvani_datum_izbora;
-        po.prethodni_izbori.forEach(function (x) { delete x.neaktivan; });
-      } else {
-        /* Bez prethodnog izbora nema ni datuma posljednjeg izbora ni rokova koji iz njega slijede.
-           Zapisi se ne brišu: datum se čuva sa strane, a raniji izbori označavaju kao neaktivni. */
-        if (M.jeDatum(po.datum_posljednjeg_izbora)) po.sacuvani_datum_izbora = po.datum_posljednjeg_izbora;
-        po.datum_posljednjeg_izbora = null;
-        po.prethodni_izbori.forEach(function (x) { x.neaktivan = true; });
-      }
-      /* Promjena razdoblja mijenja više od radova. Radovi i tvrdnje s popisom datuma računaju se iznova u motoru,
-         bodovi iz ranijih izbora vrijede samo uz aktivnu povijest, a ostale tvrdnje vezane uz razdoblje vraćaju se na potvrdu. */
-      if (izborPrije !== M.djelatniIzbor(po)) razdobljeNaProvjeru(izborPrije, M.djelatniIzbor(po));
       pogled.odgovori = null; pogled.greske = {};
-      osigurajPut(); spremi(); location.hash = "#pregled";
-      if (trenutni() === "pregled") crtaj(false, true);
+      osigurajPut(); spremi();
+      location.hash = rucno ? "#izvjesce" : "#pregled";
     }
-    else if (a === "odbaci-odgovore") { pogled.odgovori = null; pogled.greske = {}; crtaj(true); }
+    else if (a === "odbaci-odgovore") {
+      pogled.odgovori = null; pogled.greske = {};
+      if (cekaOsvjezenje) preuzmiIzPohrane();
+      crtaj(true);
+    }
     else if (a === "uredi-rad") { pogled.uredi_rad = d.o; crtaj(true); var ur = document.getElementById("uredjivac"); if (ur) { ur.scrollIntoView({ block: "start" }); var prvo = ur.querySelector("input"); if (prvo) prvo.focus({ preventScroll: true }); } }
     else if (a === "zatvori-uredjivanje") { var bio = pogled.uredi_rad; pogled.uredi_rad = null; crtaj(true); var g = [].slice.call(document.querySelectorAll('button[data-a="uredi-rad"]')).filter(function (x) { return x.getAttribute("data-o") === bio; })[0]; if (g) g.focus(); }
     else if (a === "dodaj-rad") {
@@ -2037,6 +2173,12 @@
     if (!Object.hasOwn(sekcijeIzvjesca, dio)) return;
     ev.preventDefault();
     nakonAdrese(["izvjesce", dio]);
+  });
+  window.addEventListener("beforeunload", function (ev) {
+    if (neprimijenjeniOdgovori()) {
+      ev.preventDefault();
+      ev.returnValue = true;
+    }
   });
   window.addEventListener("hashchange", function () { var d = primijeniAdresu(); crtaj(false, true); nakonAdrese(d); });
   /* Bez spremljenog predmeta ucitaj() vraća izmišljeni primjer. Prazan obrazac

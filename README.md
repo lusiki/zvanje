@@ -4,7 +4,9 @@
 
 A browser app that checks a promotion case at a Croatian university against the Act on Higher Education and Scientific Activity (NN 119/22 and 110/26) and the National University, Scientific and Artistic Criteria (NN 42/26), and drafts the report of the expert committee as a Word file.
 
-**Build 2.10.3 · 21 December 2026.** Open **Kako početi** on the first screen for a four-step guide, or visit [Kako radi](https://lusiki.github.io/zvanje/#kako) at any time. The app produces editable drafts. Automated checks cover scientific and teaching posts in Economics (5.01). Other fields can use the manual Word draft and evidence archive. A committee still needs to verify the evidence and conclusions.
+**Build 2.10.4 · 22 December 2026.** Open **Kako početi** on the first screen for a four-step guide, or visit [Kako radi](https://lusiki.github.io/zvanje/#kako) at any time. The app produces editable drafts. Automated checks cover scientific and teaching posts in Economics (5.01). Other fields can use the manual Word draft and evidence archive. A committee still needs to verify the evidence and conclusions.
+
+On [Putovi](https://lusiki.github.io/zvanje/#putovi), enter your institution and optional CroRIS profile ID or URL. Choose the procedure and the applicable criteria, then click **Primijeni na predmet** to save. The profile field does not fetch publications or confirm evidence. Expand the sections below the form for sources, exceptions and field coverage.
 
 **[Deploy with Node.js or Docker](SERVER.md)** to enable optional accounts, private backups and reviewed AI drafting. The downloaded app and GitHub Pages keep working without a backend, account or key. Use **Ispis i PDF** on **Izvješće** for the local print view. Choose Save as PDF in the browser. Pagination can differ from Word.
 
@@ -167,7 +169,7 @@ Preuzeta inačica i GitHub Pages čuvaju predmet u pregledniku. Na zahtjev se DO
 
 ## Rights
 
-Build 2.10.3 of 21 December 2026.
+Build 2.10.4 of 22 December 2026.
 
 All rights reserved. The code is published for testing and no licence for reuse is granted at this stage.
 

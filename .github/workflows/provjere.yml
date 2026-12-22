@@ -67,3 +67,4 @@ jobs:
       - run: python3 testovi/preglednik/kartice.py
       - run: python3 testovi/preglednik/rucni.py
       - run: python3 testovi/preglednik/prvi_predmet.py
+      - run: python3 testovi/preglednik/putovi.py

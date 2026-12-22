@@ -1,4 +1,8 @@
-# Checks through 21 December 2026
+# Checks through 22 December 2026
+
+## Build 2.10.4 · Putovi and CroRIS
+
+The desktop and mobile checks cover typing and discarding a profile, applying an institution and a CroRIS ID or URL without an appointment date, and reopening the saved case. They check that the profile does not import papers or mark evidence as verified. They also cover reappointment under transitional criteria, a manual draft in Law and opening the field comparison on demand.
 
 ## Build 2.10.3 · example on the opening screen
 

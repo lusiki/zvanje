@@ -54,3 +54,20 @@ body:has(.dk[open]) {overflow:hidden}
   .dk-url {display:grid;grid-template-columns:minmax(0,1fr)}
   .dk-zapis {padding:12px}
 }
+
+/* Pregled predloženih vrijednosti uz nastavu i opće uvjete */
+[data-uvjet] {scroll-margin-top:88px}
+.od-polja {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,198px),1fr));gap:16px;min-width:0}
+.od-polja .polje {position:relative;min-width:0;justify-content:start}
+.od-polja .polje:has(textarea) {grid-column:1 / -1}
+.od-polja .polje input,.od-polja .polje select {width:100%;margin:0}
+.od-polja .polje textarea {margin:0}
+.od-prijedlog,.od-spremljeno {color:var(--plava);font-weight:500}
+.od-zamjena {background:#fff5da;padding:8px 12px!important}
+.od-sadrzaj {white-space:pre-line}
+.dk .gumbi .gumb {height:auto;min-height:44px;white-space:normal;line-height:1.35;padding-block:6px}
+.red-mentorstva > .dk-zapis,.red-mentorstva > .gumbi {grid-column:1 / -1}
+[data-uvjet] .dk-gumb,#mentorstva .dk-gumb {color:var(--plava);border-color:#9bafd1}
+@media (max-width:520px) {
+  .dk-potvrda .gumbi > .gumb {width:100%}
+}

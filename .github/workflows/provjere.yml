@@ -74,3 +74,4 @@ jobs:
       - run: python3 testovi/preglednik/profil.py
       - run: python3 testovi/preglednik/dokaz_pdf.py
       - run: python3 testovi/preglednik/dokaz_kriterija.py
+      - run: python3 testovi/preglednik/opci_dokaz.py

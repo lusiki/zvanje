@@ -309,6 +309,7 @@
     if (ou.nastava && ou.nastava.napomena) out.push(P(ou.nastava.napomena));
     if (ou.anketa && ou.anketa.napomena && p.uvjet("anketa")) out.push(P(ou.anketa.napomena));
     out.push(uvjetiTablica(p.uvjeti.filter(function (u) { return u.podrucje === "opci"; })));
+    if (dokazIzvoz) out.push(...dokazIzvoz.opci(ou,p,D,SERIF));
     var hor = p.uvjet("horizontalni");
     if (hor) {
       out.push(H3("Horizontalni kriteriji"));
@@ -321,6 +322,7 @@
           return red([h.oznaka, [P([R(h.naziv || defH.naziv || "", { size: 20, bold: true })], { poslije: 40, prored: 264 }), P([R((defH.trazi && defH.trazi[p.razina]) || "", { size: 18, color: SIVA })], { poslije: 0, prored: 250 })], h.ostvareno || "Nije upisano.", (STANJE[h.stanje] || h.stanje) + (h.stanje === "otvoreno" ? ", ne ulazi u zbroj" : "")], sh, { sans: [0, 3] });
         }))));
       }
+      if (dokazIzvoz) out.push(...dokazIzvoz.horizontalni(predmet.horizontalni,p,D,SERIF));
     }
     out.push(H2("3.2. Posebni kriteriji"));
     var ud = p.uvjet("doprinosi");
@@ -369,6 +371,7 @@
         out.push(P([R("Obrane izvan tog razdoblja. ", { bold: true }), R("Do posljednjeg izbora, nakon pokretanja postupka ili bez upisanog datuma. Ne broje se u kriterije koji traže razdoblje nakon prethodnog izbora.")]));
         out.push(tablica(sm, [zaglavljeReda(["Obrana", "Student i naslov rada", "Ustanova", "Uloga"], sm)].concat(izvanRazdoblja.map(redMentorstva))));
       }
+      if (dokazIzvoz) out.push(...dokazIzvoz.mentorstva(mentorstva,D,SERIF));
     }
     out.push(H3("Mišljenje i zaključak"));
     out.push(rezervirano("Ocjenu nastavnog i znanstveno-stručnog doprinosa donosi stručno povjerenstvo."));

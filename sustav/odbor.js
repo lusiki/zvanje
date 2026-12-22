@@ -50,7 +50,7 @@
   }
   const proofKey = d => clean(d.sha256 || d.prilog || d.datoteka || d.url || d.id) || proofName(d);
   function filesOf(item) {
-    const all = [...list(item.datoteke),...list(item.dokazi)].filter(Boolean);
+    const all = [...list(item.datoteke),...list(item.dokazi)].filter(d=>d && !d.nepotpuno);
     return Array.from(new Map(all.map(d=>[proofKey(d),d])).values());
   }
   const yn = v => v == null ? "—" : (v ? "DA" : "NE");
@@ -684,6 +684,7 @@
     heading(3,"3.1.3. Ocjena ispunjavanja općih kriterija");
     criteria(conditions("opci"),"Opći kriteriji i upućivanja na dokaze");
     evaluateCriteria(conditions("opci"),ou);
+    if (dokazIzvoz) write(...dokazIzvoz.opci(ou,p,D,FONT));
     if (!expanded) for (const k of ["upisnik","croris","nastupno_predavanje","dodatni_uvjeti"]) {
       if (ou[k]) body(join([ou[k].vrijednost,ou[k].napomena]," "));
     }
@@ -699,6 +700,7 @@
           body(h.obrazlozenje);
         }
       }
+      if (dokazIzvoz) write(...dokazIzvoz.horizontalni(subject.horizontalni,p,D,FONT));
     }
     heading(2,"3.2. Posebni kriteriji",false,"posebni");
     criteria(conditions("doprinosi"),"Ukupan broj kriterija po skupinama");
@@ -992,6 +994,7 @@
         caption("Upisana mentorstva i komentorstva");
         write(table([1820,5376,1820],[["Obrana","Student i naslov rada","Uloga"],
           ...subject.mentorstva.map(m=>[join([M.hrDatum(m.datum),m.ustanova]),join([m.student,m.naslov]),m.uloga])],true));
+        if (dokazIzvoz) write(...dokazIzvoz.mentorstva(subject.mentorstva,D,FONT));
       }
     });
     heading(1,"RADNI LIST ZA DOPUNE",true,"radni_list");
@@ -1166,6 +1169,8 @@
     ],true));
     discuss(11,12,14,15);
     explanations([...Object.values(general),...list(subject.horizontalni)]);
+    if (dokazIzvoz) out.push(...dokazIzvoz.opci(general,null,D,FONT),
+      ...dokazIzvoz.horizontalni(subject.horizontalni,null,D,FONT),...dokazIzvoz.mentorstva(theses,D,FONT));
     body(c.doprinosi,contributions.length ? "" : "Opisati doprinose i navesti priložene dokaze.");
     if (contributions.length) out.push(table([1250,3270,4496],[["Oznaka","Doprinos","Opis"],
       ...contributions.map(d=>[d.oznaka,d.naziv,d.ostvareno])],true));

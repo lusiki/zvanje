@@ -46,7 +46,9 @@
 
   function layout(ctx,z) {
     const pages=[];
-    const code=text(z.oznaka);
+    const code=Z.dokazIzvoz.oznaka(z);
+    const group=({opci:"OPĆI UVJETI",mentorstvo:"MENTORSTVO",horizontalni:"HORIZONTALNI KRITERIJI"})[z.podrucje];
+    const coded=!group || z.podrucje==="horizontalni";
     const url=link(z.url);
     const file=text(z.datoteka).split(/[\\/]/).pop();
     const title=z.vrsta==="datoteka"?text(z.naslov).split(/[\\/]/).pop():text(z.naslov);
@@ -98,12 +100,12 @@
     }
 
     page();
-    paragraph(code+"   "+text(z.naziv),sans(20,500),25);
+    paragraph(coded?code+"   "+text(z.naziv):text(z.naziv)||code,sans(20,500),25);
     y+=2;
     const regime=z.rezim==="prijelazni"?"Prijelazni kriteriji":"Redovni kriteriji";
     paragraph([regime,text(z.propis)].filter(Boolean).join("  ·  "),sans(10.5),15,{color:blue});
     y+=10;
-    paragraph(z.trazi,body(12.5),16);
+    if (text(z.trazi)) paragraph(z.trazi,body(12.5),16);
     y+=10;
     row("Pristupnik", text(z.ime) || "Ime nije uneseno");
     row("Ustanova",text(z.ustanova));
@@ -117,24 +119,25 @@
     paragraph(z.isjecak,body(12.8),17,{x:LEFT+14,w:WIDTH-14,bar:true});
     if (z.veza) {y+=6; paragraph(z.veza,sans(10.5),15,{color:blue});}
     if (text(z.obrazlozenje).replace(/\s+/g," ")!==text(z.isjecak).replace(/\s+/g," ")) {
-      section("OBRAZLOŽENJE AUTORA");
+      section(group?"POTVRĐENI PODACI":"OBRAZLOŽENJE AUTORA");
       paragraph(z.obrazlozenje,body(12.5),16);
     }
     y+=12;
-    const statement=(z.potpun===true ? "Autor potvrđuje da dokaz podupire kriterij "+code+" i da je kriterij ispunjen u cijelosti." :
+    const statement=group ? Z.dokazIzvoz.izjava(z) :
+      (z.potpun===true ? "Autor potvrđuje da dokaz podupire kriterij "+code+" i da je kriterij ispunjen u cijelosti." :
       "Autor potvrđuje povezanost dokaza s kriterijem "+code+". Ispunjenost cijelog kriterija ostaje za provjeru.");
     const confirmation=lines(ctx,sans(10.8),statement,WIDTH-28);
     const status="Ostvareno nakon posljednjeg izbora · "+(z.nakon_izbora===true?"da":"nije označeno");
-    const boxHeight=69+confirmation.length*15;
+    const boxHeight=(group?54:69)+confirmation.length*15;
     space(boxHeight+(file || z.sha256 ? 52 : 2));
     rect(LEFT,y,WIDTH,boxHeight,"#EBF1FA");
     run("POTVRDA AUTORA",LEFT+14,y+19,sans(10,600),blue);
     run(time(z.potvrdjeno_u),RIGHT-14,y+19,sans(9.8),blue,true);
     y+=27;
     for (const line of confirmation) { run(line,LEFT+14,y+10,sans(10.8)); y+=15; }
-    run(status,LEFT+14,y+11,sans(10),grey);
-    run("Ispunjenost uvjeta provjerava stručno povjerenstvo.",LEFT+14,y+26,sans(10),grey);
-    y+=42;
+    if (!group) { run(status,LEFT+14,y+11,sans(10),grey); y+=15; }
+    run("Ispunjenost uvjeta provjerava stručno povjerenstvo.",LEFT+14,y+11,sans(10),grey);
+    y+=27;
     if (file || z.sha256) {
       y+=12; space(40);
       row("Spremljeni prilog",file);
@@ -144,7 +147,7 @@
     for (const [i,page] of pages.entries()) {
       p=page;
       run("zvanje",LEFT+45,51,sans(16,600));
-      run("DOKAZ O DOPRINOSU     /     "+code,RIGHT,51,sans(10,500),grey,true);
+      run(group?"DOKAZ     /     "+group:"DOKAZ O DOPRINOSU     /     "+code,RIGHT,51,sans(10,500),grey,true);
       rect(LEFT,62,WIDTH,1,ink);
       rect(LEFT,792,WIDTH,0.6,rule);
       run(code+"   ·   "+regime,LEFT,808,sans(9.5),grey);
@@ -226,7 +229,7 @@
   }
 
   async function izradi(z) {
-    if (z?.verzija!==1 || z.potvrdjeno!==true || !/^[ABC]\d{1,3}[a-z]?$/i.test(z.oznaka) ||
+    if (z?.verzija!==1 || z.potvrdjeno!==true || !Z.dokazIzvoz.oznaka(z) ||
         !["redovni","prijelazni"].includes(z.rezim) || !Object.hasOwn(sources,z.vrsta))
       throw Error("Prije izrade PDF-a potvrdite dokaz uz odabrani kriterij.");
     if (!text(z.isjecak) || !text(z.obrazlozenje)) throw Error("Za PDF odaberite izvadak i upišite obrazloženje.");
@@ -277,7 +280,8 @@
     canvas.width=canvas.height=0;
     objects[1]=["<< /Type /Catalog /Pages 2 0 R /Lang (hr-HR) >>"];
     objects[2]=["<< /Type /Pages /Count "+pages.length+" /Kids ["+kids.join(" ")+"] >>"];
-    const info=add("<< /Title <feff"+utf16("Dokaz o doprinosu "+z.oznaka)+"> /Creator (Zvanje) >>");
+    const title=z.podrucje ? "Dokaz · "+Z.dokazIzvoz.oznaka(z) : "Dokaz o doprinosu "+z.oznaka;
+    const info=add("<< /Title <feff"+utf16(title)+"> /Creator (Zvanje) >>");
 
     // Sve su naredbe ASCII. Korisnički se podaci upisuju samo heksadecimalno ili u sliku.
     const chunks=["%PDF-1.7\n",new Uint8Array([37,226,227,207,211,10])];

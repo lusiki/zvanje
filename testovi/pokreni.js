@@ -8,7 +8,7 @@
 const { spawnSync } = require("child_process");
 const path = require("path"), fs = require("fs"), os = require("os");
 const ovdje = __dirname, sve = process.argv.indexOf("--sve") >= 0;
-const koraci = ["01_pravila.js", "02_putovi.js", "03_granice.js", "04_svojstva.js", "05_pohrana.js", "06_izvjesce.js", "07_datoteke.js", "08_ulaz.js", "09_objasnjenje.js", "10_razdoblja.js", "11_odbor.js", "12_razdoblja_ui.js", "13_evidencija.js", "14_opsirno.js", "15_boduj.js", "16_tablice.js", "17_rad_uvoz.js", "18_ranije.js", "19_dokaz_analiza.js", "20_dokaz_izvoz.js"].map((f) => [process.execPath, [path.join(ovdje, f)], f]);
+const koraci = ["01_pravila.js", "02_putovi.js", "03_granice.js", "04_svojstva.js", "05_pohrana.js", "06_izvjesce.js", "07_datoteke.js", "08_ulaz.js", "09_objasnjenje.js", "10_razdoblja.js", "11_odbor.js", "12_razdoblja_ui.js", "13_evidencija.js", "14_opsirno.js", "15_boduj.js", "16_tablice.js", "17_rad_uvoz.js", "18_ranije.js", "19_dokaz_analiza.js", "20_dokaz_izvoz.js", "21_opci_analiza.js", "22_opci_dokazi.js"].map((f) => [process.execPath, [path.join(ovdje, f)], f]);
 if (sve) {
   const python = process.platform === "win32" ? "python" : "python3";
   const tmp = path.join(os.tmpdir(), "zvanje_slucajevi.json");
@@ -21,7 +21,7 @@ if (sve) {
   koraci.push([python, [path.join(ovdje, "preglednik/unos.py")], "preglednik/unos.py"]);
   koraci.push([python, [path.join(ovdje, "preglednik/ocr.py")], "preglednik/ocr.py"]);
   koraci.push([python, [path.join(ovdje, "preglednik/procjena.py")], "preglednik/procjena.py"]);
-  for (const ime of ["pisanje", "ispis", "posluzitelj", "kartice", "rucni", "prvi_predmet", "putovi", "veze", "rad_uvoz", "ranije", "profil", "dokaz_pdf", "dokaz_kriterija"]) {
+  for (const ime of ["pisanje", "ispis", "posluzitelj", "kartice", "rucni", "prvi_predmet", "putovi", "veze", "rad_uvoz", "ranije", "profil", "dokaz_pdf", "dokaz_kriterija", "opci_dokaz"]) {
     koraci.push([python, [path.join(ovdje, "preglednik", ime + ".py")], "preglednik/" + ime + ".py"]);
   }
 }

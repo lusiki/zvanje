@@ -1,4 +1,4 @@
-/* Dokazi uz posebne kriterije. U predmet se zapisuje tek pregledan i potvrđen izvor.
+/* Zajednički pregled i pohrana dokaza uz doprinose, nastavu, obrane i opće uvjete. U predmet se zapisuje tek pregledan i potvrđen izvor.
    Čuvamo izvorni dokument ili čisti tekst stranice i zaseban zapis o autorovoj potvrdi. */
 (function (Z) {
   "use strict";
@@ -86,7 +86,8 @@
 
   async function spremi(izvor,stavka,obrazac,ctx,aktivno) {
     const {predmet,rezim,dan}=ctx, k=stavka.kriterij;
-    const d=predmet.doprinosi.find(x=>x.rezim===rezim && x.oznaka===k.oznaka);
+    const promjena=obrazac.promjena;
+    const d=promjena?promjena.stara:predmet.doprinosi.find(x=>x.rezim===rezim && x.oznaka===k.oznaka);
     provjeriDuplikat(d,izvor);
     const provjeri=()=>{
       if (!aktivno() || app.predmet()!==predmet || app.rezim()!==rezim)
@@ -95,13 +96,16 @@
     provjeri();
     const id=P.noviId(), postoji=d?.dokazi?.find(x=>x.prilog && x.sha256===izvor.sha256 && !jePotvrda(x));
     const izvorId=postoji?.id || P.noviId();
-    const sufiks=k.oznaka+"-"+izvor.sha256.slice(0,8);
-    const imeIzvora=postoji?.naziv || (izvor.vrsta==="web"||izvor.vrsta==="tekst" ? "Izvadak-"+sufiks+".txt" : D.sigurnoIme(izvor.file.name));
-    const zapis={verzija:1,potvrdjeno:true,oznaka:k.oznaka,naziv:k.naziv,trazi:k.trazi,propis:k.izvor,rezim,
+    const sufiks=k.oznaka+"-"+izvor.sha256.slice(0,8)+(k.oznaka==="mentorstvo"?"-"+id.slice(-6):"");
+    // Kod uzastopnih potvrda iz istog dokumenta u arhivi je dovoljan jedan izvornik.
+    const zajednicki=!postoji && izvor.spremljen && D.priloziPredmeta(predmet).find(x=>x.id===izvor.spremljen && x.sha256===izvor.sha256);
+    const imeIzvora=postoji?.naziv || zajednicki?.naziv || (izvor.vrsta==="web"||izvor.vrsta==="tekst" ? "Izvadak-"+sufiks+".txt" : D.sigurnoIme(izvor.file.name));
+    const zapis={verzija:1,potvrdjeno:true,oznaka:k.oznaka,naziv:k.naziv,trazi:obrazac.trazi||k.trazi,propis:k.izvor,rezim,
       ime:ctx.ime,ustanova:predmet.pristupnik.ustanova || "",naslov:izvor.naslov,url:izvor.url,vrsta:izvor.vrsta,
       datoteka:imeIzvora,izvor_id:izvorId,sha256:izvor.sha256,dohvaceno:izvor.dohvaceno,potvrdjeno_u:sad(),
       isjecak:obrazac.isjecak,obrazlozenje:obrazac.obrazlozenje,potpun:obrazac.potpun,nakon_izbora:obrazac.nakon,
       veza:obrazac.veza,ocr:!!izvor.ocr,ograniceno:!!izvor.kratko};
+    if (promjena) zapis.podrucje=promjena.podrucje;
     const pdf=await Z.dokazPdf.izradi(zapis);
     const pdfIme="Dokaz-"+sufiks+".pdf", valid=D.provjeri(pdfIme,"application/pdf",pdf.size);
     if (!valid.ok) throw Error(valid.poruka);
@@ -114,10 +118,11 @@
     try {
       provjeri();
       const lista=[...(d?.dokazi || [])];
-      if (postoji) {
-        const orig=await D.dohvati(postoji.prilog);
+      if (postoji || zajednicki) {
+        const orig=await D.dohvati(postoji?.prilog || zajednicki.id);
         if (!orig || await Z.citanje.sha(orig.podaci)!==izvor.sha256) throw Error("Izvorni prilog nije dostupan. Uklonite neispravnu vezu ili vratite arhivu s prilozima.");
-        if (!postoji.id) lista[lista.indexOf(postoji)]={...postoji,id:izvorId};
+        if (zajednicki) lista.push({...privitak(orig,izvorId,izvor.sha256,dan),izvor_potvrde:id});
+        else if (!postoji.id) lista[lista.indexOf(postoji)]={...postoji,id:izvorId};
       } else {
         const z=await spremanje(imeIzvora,D.vrsta(imeIzvora,""),izvor.bajtovi);
         lista.push({...privitak(z,izvorId,izvor.sha256,dan),izvor_potvrde:id});
@@ -125,6 +130,12 @@
       const z=await spremanje(pdfIme,"application/pdf",sadrzaj);
       lista.push({...privitak(z,id,pdfHash,dan),potvrda:zapis});
       provjeri();
+      if (promjena) {
+        promjena.nova.dokazi=lista;
+        app.primijeni(d,promjena.nova,promjena);
+        izvor.spremljen=lista.find(x=>x.id===izvorId).prilog;
+        return;
+      }
       const nova={...(d || app.novi(stavka,rezim)),dokazi:lista};
       if (!sazet(nova.ostvareno)) {
         nova.ostvareno=sazet(obrazac.obrazlozenje);
@@ -152,17 +163,20 @@
         'aria-label="Dodaj poveznicu ili dokument za '+e(kod)+'">+ Dokaz')+'</button>';
   }
   function uvjet(k) {
-    return '<div class="dk-uvjet"><strong>'+e(k.oznaka)+' · '+e(k.naziv)+'</strong><p>'+e(k.trazi)+
+    return '<div class="dk-uvjet"><strong>'+(k.podrucje && k.podrucje!=="horizontalni"?"":e(k.oznaka)+' · ')+e(k.naziv)+'</strong><p>'+e(k.trazi)+
       '</p><span class="sitno">'+e(k.izvor)+'</span></div>';
   }
   const izvorInfo=z=>'<div class="dk-izvor"><span class="sitno">'+e(opis[z.vrsta])+
     (z.vrsta==="tekst" && z.url?" · poveznica nije provjerena":"")+' · '+e(oznakaDatuma(z.dohvaceno))+'</span><strong>'+
     e(z.naslov)+'</strong>'+link(z.url)+'</div>';
-  function otvori(opener) {
-    const ctx=app.kontekst();
+  function otvori(opener,ponovi) {
+    const opci=opener.hasAttribute("data-opci-dokaz");
+    const ctx=app.kontekst(opci);
     if (!ctx) return;
     const {predmet,rezim,katalog}=ctx;
-    const cilj=opener.dataset.dk, odabrani=katalog.find(k=>k.oznaka===cilj);
+    const cilj=opci?opener.dataset.opciDokaz:opener.dataset.dk;
+    const odabrani=katalog.find(k=>k.oznaka===cilj);
+    const indeks=opener.dataset.obrana==null?null:Number(opener.dataset.obrana);
     const dialog=document.createElement("dialog");
     dialog.className="dk"; dialog.setAttribute("aria-labelledby","dk-naslov");
     const trazi=s=>dialog.querySelector(s), polje=ime=>trazi('[name="'+ime+'"]');
@@ -183,7 +197,7 @@
     function pocetak() {
       javi("");
       trazi("h2").textContent="Provjeri dokaz";
-      korak.innerHTML=(odabrani?uvjet(odabrani):'<p>U tekstu ćemo potražiti izraze za kriterije A, B i C. Vi birate kriterij i potvrđujete izvadak.</p>')+
+      korak.innerHTML=(odabrani?uvjet(odabrani):opci?'<p>Potražit ćemo podatke o nastavi, općim uvjetima i obranama. Svaki uvjet potvrđujete zasebno.</p>':'<p>U tekstu ćemo potražiti izraze za kriterije A, B i C. Vi birate kriterij i potvrđujete izvadak.</p>')+
         '<fieldset><form class="dk-url"><label class="polje">Javna poveznica na stranicu ili PDF'+
         '<input type="text" inputmode="url" autocapitalize="off" spellcheck="false" required name="url" placeholder="https://…" autocomplete="off"></label>'+
         '<button class="gumb puni" type="submit">Provjeri poveznicu</button></form>'+
@@ -223,27 +237,34 @@
         javi(err.message,true);
       }
     }
-    const analiza=kriterij=>Z.dokazAnaliza.analiziraj({tekst:izvor.tekst,kriterij,katalog,
+    const analiza=kriterij=>opci?Z.opciAnaliza.analiziraj({tekst:izvor.tekst,katalog,kljuc:kriterij?.kljuc,
+      ime:ctx.ime,datumIzbora:predmet.postupak.datum_posljednjeg_izbora}):Z.dokazAnaliza.analiziraj({tekst:izvor.tekst,kriterij,katalog,
       ime:ctx.ime,datumIzbora:predmet.postupak.datum_posljednjeg_izbora});
     function pregled() {
       javi("");
-      trazi("h2").textContent="Pregled dokaza";
-      const najbolji=odabrani || analiza(null).alternative[0];
-      korak.innerHTML=izvorInfo(izvor)+
+      if (opci && izvor.vrsta==="web" && /^https:\/\/(?:www\.)?croris\.hr\//i.test(izvor.url) && !izvor.tekst.includes(izvor.url)) {
+        // Javna adresa nalazi se u zaglavlju spremljene tekstne snimke.
+        izvor.tekst=izvor.url+"\n\n"+izvor.tekst;
+      }
+      const prijedlozi=odabrani ? [] : analiza(null).alternative;
+      const najbolji=odabrani || prijedlozi.find(x=>!ponovi?.gotovi.includes(x.kljuc));
+      const oznaka=opci?"uvjet":"kriterij";
+      trazi("h2").textContent=opci?"Provjerite podatke":"Pregled dokaza";
+      korak.innerHTML=(ponovi?'<p class="od-spremljeno" role="note">Spremljeno · '+e(ponovi.naziv)+'. Odaberite sljedeći uvjet.</p>':"")+izvorInfo(izvor)+
         (izvor.kratko?'<p>Pročitan je samo dio izvora. Provjerite obuhvaća li relevantne stranice.</p>':"")+
         (izvor.ocr?'<p>Tekst je prepoznat sa slike. Usporedite ga s izvornikom.</p>':"")+
         '<fieldset><details class="dk-puni"><summary>Pročitaj tekst izvora i označi drugi izvadak</summary>'+
         '<textarea aria-label="Tekst izvora" readonly rows="7" name="izvor"></textarea>'+
         '<button type="button" class="gumb mali" data-odaberi>Upotrijebi označeni tekst</button></details>'+
-        '<label class="polje">'+(odabrani?"Odabrani kriterij":najbolji?"Predloženi kriterij":"Nema jasnog prijedloga. Odaberite kriterij")+
+        '<label class="polje">'+(odabrani?"Odabrani "+oznaka:najbolji?"Predloženi "+oznaka:"Odaberite "+oznaka)+
         (rezim==="redovni"?" · redovni":" · prijelazni")+
-        '<select name="kod"><option value="">Odaberite kriterij…</option>'+katalog.map(k=>'<option value="'+e(k.oznaka)+'">'+
-          e(k.oznaka)+' · '+e(k.naziv)+'</option>').join("")+'</select></label>'+
+        '<select name="kod"><option value="">Odaberite '+oznaka+'…</option>'+katalog.map(k=>'<option value="'+e(k.oznaka)+'">'+
+          (opci && k.podrucje!=="horizontalni"?"":e(k.oznaka)+' · ')+e(k.naziv)+'</option>').join("")+'</select></label>'+
         '<div class="dk-podaci"></div><button type="button" class="dk-natrag" data-natrag>Odaberi drugi izvor</button></fieldset>';
       polje("izvor").value=izvor.tekst;
-      polje("kod").value=najbolji?.oznaka||"";
+      polje("kod").value=najbolji?.oznaka||najbolji?.kljuc||"";
       polje("kod").onchange=prikaziKriterij;
-      trazi("[data-natrag]").onclick=pocetak;
+      trazi("[data-natrag]").onclick=()=>{ponovi=null; pocetak();};
       trazi("[data-odaberi]").onclick=()=>{
         const t=polje("izvor"), tekst=t.value.slice(t.selectionStart,t.selectionEnd).trim();
         if (!polje("isjecak")) {polje("kod").focus(); return;}
@@ -260,7 +281,31 @@
 
     function prikaziKriterij() {
       javi("");
-      const kod=polje("kod").value, okvir=trazi(".dk-podaci"), stavka=app.stavka(rezim,kod);
+      const kod=polje("kod").value, okvir=trazi(".dk-podaci");
+      if (opci) {
+        const odabir=katalog.find(x=>x.kljuc===kod);
+        if (!odabir) {okvir.innerHTML="";return;}
+        Z.opciDokaz.pregled({ctx,odabir,indeks,izvor,okvir,javi,
+          promijeni(kljuc) {polje("kod").value=kljuc; prikaziKriterij();},
+          async spremi(obrazac,nastavi) {
+            if (trazi("fieldset").disabled) return;
+            trazi("fieldset").disabled=true;
+            javi("Izrađujem PDF i spremam izvor…");
+            try {
+              await spremi(izvor,{kriterij:odabir},obrazac,ctx,aktivno);
+            } catch (err) {
+              trazi("fieldset").disabled=false;
+              throw err;
+            }
+            zatvori();
+            app.gotovo(kod,obrazac.promjena);
+            const gumb=document.querySelector('button[data-opci-dokaz=""]');
+            if (nastavi && gumb) otvori(gumb,{izvor,naziv:odabir.naziv,gotovi:[...(ponovi?.gotovi||[]),kod]});
+          }
+        });
+        return;
+      }
+      const stavka=app.stavka(rezim,kod);
       if (!stavka) {okvir.innerHTML=""; return;}
       const k=stavka.kriterij, a=analiza(k), d=predmet.doprinosi.find(x=>x.rezim===rezim && x.oznaka===kod);
       const mogucnosti=a.alternative.map(x=>'<button type="button" class="gumb mali" data-drugi="'+e(x.oznaka)+'" title="'+e(x.naziv)+'">'+e(x.oznaka)+'</button>');
@@ -329,6 +374,7 @@
       };
     }
     dialog.showModal();
+    if (ponovi) {izvor=ponovi.izvor; pregled(); return;}
     pocetak();
     if (opener.dataset.dkPostojeci) procitaj("prilog",opener.dataset.dkPostojeci);
   }
@@ -338,16 +384,18 @@
     const potvrde=lista.filter(jePotvrda);
     return lista.filter(x=>!jePotvrda(x) && !potvrde.some(p=>pripada(x,p)));
   }
-  function prikaz(d,i) {
-    const lista=d.dokazi||[];
+  function prikaz(d,i,podrucje="doprinos") {
+    const lista=d?.dokazi||[];
     return lista.filter(jePotvrda).map(p=>{
       const z=p.potvrda, x=lista.find(x=>pripada(x,p));
-      return '<div class="dk-zapis" data-dk-i="'+i+'" data-zapis="'+e(p.id)+'">'+
-        '<div class="dk-potpis">Potvrda autora · '+e(oznakaDatuma(z.potvrdjeno_u))+' · '+(z.potpun?"Cijeli kriterij":"Dio kriterija")+'</div>'+
+      const obrana=podrucje==="mentorstvo",opci=podrucje!=="doprinos";
+      const status=obrana?"Obrana":z.oznaka==="datum_pokretanja"?"Datum odluke":z.potpun?"Cijeli kriterij":"Dio kriterija";
+      return '<div class="dk-zapis" data-dk-grupa="'+e(podrucje)+'" data-dk-i="'+e(i)+'" data-zapis="'+e(p.id)+'">'+
+        '<div class="dk-potpis">Potvrda autora · '+e(oznakaDatuma(z.potvrdjeno_u))+' · '+status+'</div>'+
         izvorInfo(z)+(p.nepotpuno?'<p class="dk-greska">Nedostaje izvor ili PDF. Vratite cjelovitu ZIP arhivu ili uklonite zapis i ponovno dodajte dokaz.</p>':"")+
-        '<details><summary>Kako izvor podupire '+e(z.oznaka)+'?</summary>'+
+        '<details><summary>'+(opci?"Pogledajte izvadak i potvrđene podatke":"Kako izvor podupire "+e(z.oznaka)+"?")+'</summary>'+
         '<blockquote>'+e(z.isjecak)+'</blockquote>'+(z.veza?'<p class="sitno">'+e(z.veza)+'</p>':"")+
-        (sazet(z.obrazlozenje)===sazet(z.isjecak)?"":'<p>'+e(z.obrazlozenje)+'</p>')+
+        (sazet(z.obrazlozenje)===sazet(z.isjecak)?"":'<p class="od-sadrzaj">'+e(z.obrazlozenje)+'</p>')+
         (p.nepotpuno?"":'<div class="gumbi"><span class="sitno">Spremljeni izvor</span>'+(x?app.veza(x):"Nije priložen")+'</div>')+'</details>'+
         '<div class="gumbi">'+(p.nepotpuno?"":app.veza(p)+'<button type="button" class="gumb mali" data-dk-radnja="preuzmi">Preuzmi PDF</button>')+
         '<button type="button" class="dk-natrag" data-dk-radnja="ukloni">Ukloni zapis</button></div><p role="status"></p></div>';
@@ -355,7 +403,9 @@
   }
   async function radnja(b) {
     const red=b.closest(".dk-zapis");
-    const d=app.predmet().doprinosi[+red.dataset.dkI],p=d?.dokazi?.find(x=>x.id===red.dataset.zapis && jePotvrda(x));
+    const podrucje=red.dataset.dkGrupa, i=red.dataset.dkI, opci=podrucje!=="doprinos";
+    const d=opci?Z.opciDokaz.red(app.predmet(),podrucje,i,+i):app.predmet().doprinosi[+i];
+    const p=d?.dokazi?.find(x=>x.id===red.dataset.zapis && jePotvrda(x));
     if (!p) return;
     try {
       if (b.dataset.dkRadnja==="preuzmi") {
@@ -366,7 +416,8 @@
         return;
       }
       const x=d.dokazi.find(x=>pripada(x,p) && x.izvor_potvrde===p.id);
-      if (!confirm("Ukloniti potvrdu za "+d.oznaka+(x?" i pripadajući izvor":"")+"?")) return;
+      if (!confirm("Ukloniti potvrdu za "+(opci?p.potvrda.naziv:d.oznaka)+(x?" i pripadajući izvor":"")+"?"+
+          (opci?" Podaci ostaju u obrascu.":""))) return;
       const dokazi=d.dokazi.filter(q=>q!==p && q!==x);
       const nova={...d,dokazi};
       if (d.opis_iz_potvrde===p.id) {
@@ -377,20 +428,23 @@
           if (drugi) nova.opis_iz_potvrde=drugi.id;
         }
       }
-      if (!dokazi.length) {nova.stanje="otvoreno"; nova.ubrojen=false;}
-      else if (p.potvrda.potpun && !dokazi.some(q=>jePotvrda(q) && q.potvrda.potpun)) nova.stanje="za_potvrdu";
-      app.primijeni(d,nova);
+      if (podrucje!=="mentorstvo") {
+        if (!dokazi.length) {nova.stanje="otvoreno"; if (podrucje!=="opci") nova.ubrojen=false;}
+        else if (p.potvrda.potpun && !dokazi.some(q=>jePotvrda(q) && !q.nepotpuno && q.potvrda.potpun)) nova.stanje="za_potvrdu";
+      }
+      const promjena=opci?{podrucje,k:p.potvrda.oznaka,indeks:+i,stara:d,nova}:null;
+      app.primijeni(d,nova,promjena);
       app.ocisti(p.prilog);
       if (x) app.ocisti(x.prilog);
-      app.gotovo(d.oznaka);
+      app.gotovo(p.potvrda.oznaka,promjena);
     } catch (err) {red.querySelector('[role="status"]').textContent=err.message;}
   }
   function povezi(veze) {
     app=veze;
     document.addEventListener("click",ev=>{
-      const b=ev.target.closest("button[data-dk],button[data-dk-radnja]");
+      const b=ev.target.closest("button[data-dk],button[data-opci-dokaz],button[data-dk-radnja]");
       if (!b) return;
-      if (b.hasAttribute("data-dk")) otvori(b);
+      if (!b.hasAttribute("data-dk-radnja")) otvori(b);
       else radnja(b);
     });
     document.addEventListener("input",ev=>{
@@ -411,7 +465,8 @@
   }
   // JSON sadrži podatke o dokazu, ali ne i same datoteke. Iste mogu već biti na uređaju.
   async function provjeriUvoz(predmet,ids) {
-    for (const d of predmet.doprinosi) {
+    const svi=[...predmet.doprinosi,...Object.values(predmet.opci_uvjeti),...(predmet.horizontalni||[]),...predmet.mentorstva];
+    for (const d of svi.filter(Boolean)) {
       for (const p of (d.dokazi || []).filter(jePotvrda)) {
         const x=d.dokazi.find(x=>pripada(x,p));
         delete p.nepotpuno;
@@ -420,12 +475,15 @@
           const z=a && await D.dohvati(a.prilog).catch(()=>null);
           if (!z || await Z.citanje.sha(z.podaci)!==a.sha256) {
             p.nepotpuno=true;
-            d.ubrojen=false;
+            if ("ubrojen" in d) d.ubrojen=false;
             if (d.stanje==="dokumentirano") d.stanje="za_potvrdu";
             break;
           }
         }
       }
+    }
+    if (predmet.mentorstva.some(m=>m.dokazi?.some(x=>x.nepotpuno) && !m.dokazi.some(x=>jePotvrda(x) && !x.nepotpuno))) {
+      for (const d of predmet.doprinosi) if (d.oznaka==="A1" && d.stanje==="dokumentirano") d.stanje="za_potvrdu";
     }
   }
   Z.dokazKriterija={povezi,uvod,gumb,prikaz,ostali,provjeriUvoz};

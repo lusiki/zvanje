@@ -922,34 +922,35 @@
     if (!p) return bezPuta(o, "Opći kriteriji");
     var ou = predmet.opci_uvjeti, po = predmet.postupak, n = p.uvjet("nastava");
     var nas = ou.nastava || {};
-    function stavka(naslov, tekst, st, dodatno, radnje) {
-      return '<article class="stavka"><span class="sifra" style="flex-basis:28px">' + znak(st, 14) + '</span><div class="opis"><h3>' + e(naslov) + '</h3><span class="tekst16">' + tekst + "</span>" + (dodatno || "") + '</div><div class="radnje">' + (radnje || "") + "</div></article>";
+    function stavka(naslov, tekst, st, dodatno, radnje, kljuc) {
+      return '<article class="stavka" tabindex="-1" data-uvjet="' + e(kljuc) + '"><span class="sifra" style="flex-basis:28px">' + znak(st, 14) + '</span><div class="opis"><h3>' + e(naslov) + '</h3><span class="tekst16">' + tekst + "</span>" + (dodatno || "") + '</div><div class="radnje">' + (radnje || "") + "</div></article>";
     }
     function opciStavka(kljucUvjeta, kljuc) {
       var u = p.uvjet(kljucUvjeta), s = ou[kljuc] || {};
       if (!u) return "";
       var tekst = e((s.vrijednost ? s.vrijednost + ". " : "") + (s.napomena || (ou[kljuc] ? "" : "Nije uneseno u predmet.")));
-      return stavka(u.naziv, tekst + ' <span class="sitno">' + e(u.izvor) + "</span> " + dopunaTag(s.dopuna), u.stanje, provjeraRazdobljaHtml(s.razdoblje_provjera) + opciUnos(kljuc, s), izbornik("opci-stanje", u.stanje, OPCIJE_STANJA, 'data-k="' + kljuc + '" aria-label="Stanje, ' + e(u.naziv) + '"'));
+      return stavka(u.naziv, tekst + ' <span class="sitno">' + e(u.izvor) + "</span> " + dopunaTag(s.dopuna), u.stanje, provjeraRazdobljaHtml(s.razdoblje_provjera) + opciUnos(kljuc, s), izbornik("opci-stanje", u.stanje, OPCIJE_STANJA, 'data-k="' + kljuc + '" aria-label="Stanje, ' + e(u.naziv) + '"'),kljuc);
     }
-    var nastava = '<section class="stupac g24"><div class="stupac g8"><h2>Nastava</h2><p class="tekst16" style="max-width:720px">' + e(nas.napomena || "") + " " + dopunaTag(nas.dopuna) + '</p></div><div class="cetiri">' +
-      '<label class="polje">Norme kumulativno<input type="number" step="0.1" min="0" data-a="nastava" data-k="normi_kumulativno" value="' + (nas.normi_kumulativno == null ? "" : nas.normi_kumulativno) + '" placeholder="nije uneseno">' + greska("nastava:normi_kumulativno") + "</label>" +
-      '<label class="polje">Norme nakon posljednjeg izbora<input type="number" step="0.1" min="0" data-a="nastava" data-k="normi_nakon_izbora" value="' + (nas.normi_nakon_izbora == null ? "" : nas.normi_nakon_izbora) + '" placeholder="nije uneseno">' + greska("nastava:normi_nakon_izbora") + "</label>" +
-      '<label class="polje">Udio radnog vremena, postotak<input type="number" step="5" min="5" max="100" data-a="postupak-udio" value="' + Math.round((po.udio_radnog_vremena || 1) * 100) + '">' + greska("postupak:udio") + "</label>" +
+    var nastava = '<section class="stupac g24" tabindex="-1" data-uvjet="nastava"><div class="stupac g8"><h2>Nastava</h2><p class="tekst16" style="max-width:720px">' + e(nas.napomena || "") + " " + dopunaTag(nas.dopuna) + '</p></div><div class="cetiri">' +
+      '<label class="polje">Norme kumulativno<input type="number" step="any" min="0" data-a="nastava" data-k="normi_kumulativno" value="' + (nas.normi_kumulativno == null ? "" : nas.normi_kumulativno) + '" placeholder="nije uneseno">' + greska("nastava:normi_kumulativno") + "</label>" +
+      '<label class="polje">Norme nakon posljednjeg izbora<input type="number" step="any" min="0" data-a="nastava" data-k="normi_nakon_izbora" value="' + (nas.normi_nakon_izbora == null ? "" : nas.normi_nakon_izbora) + '" placeholder="nije uneseno">' + greska("nastava:normi_nakon_izbora") + "</label>" +
+      '<label class="polje">Udio radnog vremena, postotak<input type="number" step="any" min="5" max="100" data-a="postupak-udio" value="' + (Math.round((po.udio_radnog_vremena || 1) * 10000)/100) + '">' + greska("postupak:udio") + "</label>" +
       '<label class="polje">Stanje' + izbornik("nastava-stanje", nas.stanje, OPCIJE_STANJA, 'aria-label="Stanje, nastava"').replace('class="mali"', "") + "</label></div>" +
-      popisPriloga(nas.dokazi, "opci", "nastava") + '<div class="gumbi">' + ucitajGumb("opci", "nastava", "Učitaj potvrdu o nastavi") + "</div>" + napomenaPriloga("opci", "nastava") +
-      '<div class="obavijest" style="border-top:0;padding:0">' + znak(n ? n.stanje : "nije_primjenjivo", 14) + '<p class="tekst16">' + (n ? "Za " + (p.vrsta === "reizbor" ? "reizbor je potrebno " + e(n.potrebno) + " standardne godišnje norme nakon posljednjeg izbora" : "izbor je potrebno " + e(n.potrebno) + " standardne godišnje norme kumulativno") + " (" + e(n.izvor) + "), razmjerno udjelu radnog vremena. Ostvareno: " + e(n.ostvareno) + ". " + e(n.napomena) : "Na ovom putu nastavna norma nije uvjet. Ostvareno: " + e(nas.normi_kumulativno == null ? "nije uneseno" : M.broj(+nas.normi_kumulativno)) + ".") + dokazi(nas.dokazi) + "</p></div>" + provjeraRazdobljaHtml(nas.razdoblje_provjera) + "</section>";
+      dokazUvjeta("nastava",nas) +
+      '<div class="obavijest" style="border-top:0;padding:0">' + znak(n ? n.stanje : "nije_primjenjivo", 14) + '<p class="tekst16">' + (n ? "Za " + (p.vrsta === "reizbor" ? "reizbor je potrebno " + e(n.potrebno) + " standardne godišnje norme nakon posljednjeg izbora" : "izbor je potrebno " + e(n.potrebno) + " standardne godišnje norme kumulativno") + " (" + e(n.izvor) + "), razmjerno udjelu radnog vremena. Ostvareno: " + e(n.ostvareno) + ". " + e(n.napomena) : "Na ovom putu nastavna norma nije uvjet. Ostvareno: " + e(nas.normi_kumulativno == null ? "nije uneseno" : M.broj(+nas.normi_kumulativno)) + ".") + "</p></div>" + provjeraRazdobljaHtml(nas.razdoblje_provjera) + "</section>";
     var hor = p.uvjet("horizontalni"), horHtml = "";
     if (hor) {
       var ph = pravila.rezimi[p.rezim].horizontalni, upisani = predmet.horizontalni || [];
       horHtml = '<section class="stupac g16" id="horizontalni"><h2>Horizontalni kriteriji</h2><div class="obavijest" style="border-top:0;padding:0">' + znak(hor.stanje, 14) + '<p class="tekst16">' + e("Potrebno " + hor.potrebno + " (" + hor.izvor + "). Ubrojeno " + (hor.ostvareno_broj || 0) + ", od toga dokumentirano " + hor.dokumentirano_broj + ". " + (hor.otvoreno_broj ? "Označeno, a bez dokaza i izvan zbroja: " + hor.otvoreno_broj + ". " : "") + "Kriteriji se ispunjavaju kumulativno i ne vrednuju se u reizboru ni uz prijelazne kriterije.") + '</p></div><div class="stavke">' + ph.popis.map(function (k) {
         var h = upisani.filter(function (x) { return x.oznaka === k.oznaka; })[0] || { ubrojen: false, stanje: "otvoreno", ostvareno: "" };
-        return '<article class="stavka"><span class="sifra">' + e(k.oznaka) + '</span><div class="opis"><h3>' + e(k.naziv) + '</h3><span class="sitno">' + e((k.trazi && k.trazi[p.razina]) || "") + '</span><label class="polje">Što je ostvareno i koji je dokaz<input type="text" data-a="hor-opis" data-o="' + e(k.oznaka) + '" value="' + e(h.ostvareno || "") + '" placeholder="nije uneseno"></label>' + (h.ubrojen && h.stanje === "otvoreno" ? '<span class="tekst"><b>Označeno, ali bez dokaza. Ne ulazi u zbroj dok je stanje otvoreno.</b></span>' : "") + '</div><div class="radnje"><label class="kvacica" style="min-height:36px"><input type="checkbox" data-a="hor-ubroji" data-o="' + e(k.oznaka) + '"' + (h.ubrojen ? " checked" : "") + ' aria-label="Ubroji kriterij ' + e(k.oznaka) + '">Ubroji</label><span class="stanje">' + znak(h.stanje, 12, false) + izbornik("hor-stanje", h.stanje, OPCIJE_STANJA, 'data-o="' + e(k.oznaka) + '" aria-label="Stanje kriterija ' + e(k.oznaka) + '"') + "</span></div></article>";
+        return '<article class="stavka" tabindex="-1" data-uvjet="' + e(k.oznaka) + '"><span class="sifra">' + e(k.oznaka) + '</span><div class="opis"><h3>' + e(k.naziv) + '</h3><span class="sitno">' + e((k.trazi && k.trazi[p.razina]) || "") + '</span><label class="polje">Što je ostvareno i koji je dokaz<input type="text" data-a="hor-opis" data-o="' + e(k.oznaka) + '" value="' + e(h.ostvareno || "") + '" placeholder="nije uneseno"></label>' + (h.ubrojen && h.stanje === "otvoreno" ? '<span class="tekst"><b>Označeno, ali bez dokaza. Ne ulazi u zbroj dok je stanje otvoreno.</b></span>' : "") + dokazUvjeta(k.oznaka,h,"horizontalni") + '</div><div class="radnje"><label class="kvacica" style="min-height:36px"><input type="checkbox" data-a="hor-ubroji" data-o="' + e(k.oznaka) + '"' + (h.ubrojen ? " checked" : "") + ' aria-label="Ubroji kriterij ' + e(k.oznaka) + '">Ubroji</label><span class="stanje">' + znak(h.stanje, 12, false) + izbornik("hor-stanje", h.stanje, OPCIJE_STANJA, 'data-o="' + e(k.oznaka) + '" aria-label="Stanje kriterija ' + e(k.oznaka) + '"') + "</span></div></article>";
       }).join("") + "</div></section>";
     }
     var ostalo = '<section class="stupac g16"><h2>Ostali opći i zakonski uvjeti</h2><div class="stavke">' +
       opciStavka("doktorat", "doktorat") + opciStavka("upisnik", "upisnik") + opciStavka("nastupno", "nastupno_predavanje") + opciStavka("anketa", "anketa") + opciStavka("croris", "croris") + opciStavka("dodatni", "dodatni_uvjeti") +
       "</div>" + (po.prethodni_izbori.length ? '<p class="tekst">Prethodni izbori: ' + po.prethodni_izbori.map(function (x) { return e(M.hrDatum(x.datum) + " " + x.opis); }).join(". ") + ". " + dokazi(po.prethodni_izbori.filter(function (x) { return x.datoteka; }).map(function (x) { return { naziv: "Odluka od " + M.hrDatum(x.datum), datoteka: x.datoteka }; })) + "</p>" : "") + "</section>";
-    var rok = '<section class="stupac g16"><h2>Datum pokretanja postupka</h2><p class="tekst16" style="max-width:720px">Kad nadležno tijelo donese odluku, upišite datum. Od njega teče rok od ' + pravila.rokovi.rok_za_dokaze_dana + " dana za dokaze, a postignuća se utvrđuju do tog dana." + (o.rokovi.najranije_pokretanje ? " Najraniji mogući datum za izbor na više mjesto je " + M.hrDatum(o.rokovi.najranije_pokretanje) : "") + '</p><label class="polje" style="max-width:260px">Datum odluke o pokretanju<input type="date" data-a="postupak" data-k="datum_pokretanja" value="' + e(po.datum_pokretanja || "") + '"' + (o.rokovi.izbor ? ' min="' + M.dodajDane(o.rokovi.izbor, 1) + '"' : "") + ">" + greska("postupak:datum_pokretanja") + "</label>" +
+    var rok = '<section class="stupac g16" tabindex="-1" data-uvjet="datum_pokretanja"><h2>Datum pokretanja postupka</h2><p class="tekst16" style="max-width:720px">Kad nadležno tijelo donese odluku, upišite datum. Od njega teče rok od ' + pravila.rokovi.rok_za_dokaze_dana + " dana za dokaze, a postignuća se utvrđuju do tog dana." + (o.rokovi.najranije_pokretanje ? " Najraniji mogući datum za izbor na više mjesto je " + M.hrDatum(o.rokovi.najranije_pokretanje) : "") + '</p><label class="polje" style="max-width:260px">Datum odluke o pokretanju<input type="date" data-a="postupak" data-k="datum_pokretanja" value="' + e(po.datum_pokretanja || "") + '"' + (o.rokovi.izbor ? ' min="' + M.dodajDane(o.rokovi.izbor, 1) + '"' : "") + ">" + greska("postupak:datum_pokretanja") + "</label>" +
+      dokazUvjeta("datum_pokretanja",ou.datum_pokretanja || {}) +
       (o.rokovi.rok_za_dokaze ? '<p class="tekst16">Rok za dokaze istječe ' + M.hrDatum(o.rokovi.rok_za_dokaze) + "</p>" : "") +
       (o.rokovi.upozorenja.length ? '<div class="obavijest biljeska">' + znak("otvoreno", 14, "Upozorenje") + '<p class="tekst16">' + e(o.rokovi.upozorenja.join(" ")) + "</p></div>" : "") + "</section>";
     /* Uz svaku obranu piše pripada li razdoblju nakon posljednjeg izbora, jer se samo te broje u kriterije koji to razdoblje traže. */
@@ -957,7 +958,7 @@
     var brojNakon = (predmet.mentorstva || []).filter(function (m) { return M.razdobljeZapisa(m.datum, po) === "nakon"; }).length;
     var ment = (predmet.mentorstva || []).length ? '<section class="stupac g16"><h2>Obranjeni radovi pod mentorstvom</h2>' + (o.rokovi.izbor ? '<p class="tekst16" style="max-width:720px">Nakon posljednjeg izbora, ' + M.hrDatum(o.rokovi.izbor) + " Obrana u tom razdoblju: " + brojNakon + " od " + predmet.mentorstva.length + ". Kriterij mentorstva broji se iz ovog popisa, pa se mijenja čim se promijeni datum izbora.</p>" : "") + '<div class="klizi" tabindex="0" role="region" aria-label="Mentorstva"><table class="tablica" style="min-width:720px"><thead><tr><th scope="col">Obrana</th><th scope="col">Student i rad</th><th scope="col">Ustanova</th><th scope="col">Uloga</th><th scope="col">Razdoblje</th></tr></thead><tbody>' +
       predmet.mentorstva.map(function (m) { var rz = M.razdobljeZapisa(m.datum, po); return '<tr' + (rz === "nakon" ? "" : ' class="izvan"') + '><td class="broj" style="white-space:nowrap">' + (M.hrDatum(m.datum) || "bez datuma") + "</td><td><span style=\"font-weight:500\">" + e(m.student) + '</span><span class="tekst" style="display:block">' + e(m.naslov) + ", " + e(m.vrsta) + "</span></td><td>" + e(m.ustanova) + "</td><td>" + e(m.uloga) + "</td><td>" + e(NAZIV_RAZDOBLJA_ZAPISA[rz]) + "</td></tr>"; }).join("") + "</tbody></table></div></section>" : "";
-    return zaglavlje("Opći kriteriji · " + p.naziv, "Nastava i opći uvjeti", "Ovdje su uvjeti koji ne ovise o bodovima. Koji od njih vrijede, ovisi o odabranom putu.") + nastava + ostalo + horHtml + rok + ment + urediMentorstva();
+    return zaglavlje("Opći kriteriji · " + p.naziv, "Nastava i opći uvjeti", "") + Z.opciDokaz.uvod() + nastava + ostalo + horHtml + rok + ment + urediMentorstva();
   }
 
   /* ---------- 6. Dopune i dopisi ---------- */
@@ -1098,7 +1099,13 @@
     if (!lista || !lista.length) return "";
     return '<ul class="prilozi">' + lista.map(function (d) {
       if (!d.prilog) return "<li>" + dokazi([d]) + "</li>";
-      return "<li>" + vezaPriloga(d) + (cilj==="doprinos" && /\.(pdf|docx|txt|png|jpe?g|webp)$/i.test(d.naziv) ? Z.dokazKriterija.gumb(predmet.doprinosi[+kljuc].oznaka,d) : "") + (trenutni()==="izvjesce"?Z.list.readButton(d,cilj):"") + '<span class="sitno">' + e(D ? D.velicinaTekst(d.velicina) : "") + '</span><button type="button" class="gumb mali" data-a="ukloni-prilog" data-cilj="' + cilj + '" data-o="' + e(kljuc == null ? "" : kljuc) + '" data-id="' + e(d.id || "") + '" aria-label="Ukloni dokaz ' + e(d.naziv) + '">Ukloni</button></li>';
+      let provjera="";
+      if (trenutni()!=="izvjesce" && /\.(pdf|docx|txt|png|jpe?g|webp)$/i.test(d.naziv)) {
+        if (cilj==="doprinos") provjera=Z.dokazKriterija.gumb(predmet.doprinosi[+kljuc].oznaka,d);
+        else if (cilj==="opci" || cilj==="horizontalni") provjera=Z.opciDokaz.gumb(kljuc,null,d);
+        else if (cilj==="mentorstvo") provjera=Z.opciDokaz.gumb("mentorstvo",kljuc,d);
+      }
+      return "<li>" + vezaPriloga(d) + provjera + (trenutni()==="izvjesce"?Z.list.readButton(d,cilj):"") + '<span class="sitno">' + e(D ? D.velicinaTekst(d.velicina) : "") + '</span><button type="button" class="gumb mali" data-a="ukloni-prilog" data-cilj="' + cilj + '" data-o="' + e(kljuc == null ? "" : kljuc) + '" data-id="' + e(d.id || "") + '" aria-label="Ukloni dokaz ' + e(d.naziv) + '">Ukloni</button></li>';
     }).join("") + "</ul>";
   }
   /* Tvrdnja kojoj dokaz pripada. Popis dokaza nastaje pri prvom unosu. */
@@ -1108,6 +1115,7 @@
     else if (cilj === "evidencija") t = Z.evidencija.zapis(predmet, kljuc);
     else if (cilj === "odbor") t = Z.list.target(predmet,kljuc);
     else if (cilj === "doprinos") t = predmet.doprinosi[+kljuc];
+    else if (cilj === "horizontalni") t = (predmet.horizontalni || []).find(x=>x.oznaka===kljuc);
     else if (cilj === "mentorstvo") t = (predmet.mentorstva || [])[+kljuc];
     else if (cilj === "raniji") t = predmet.raniji_bodovi;
     else if (cilj === "opci" && /^[a-z_]+$/.test(String(kljuc))) { predmet.opci_uvjeti[kljuc] = predmet.opci_uvjeti[kljuc] || { stanje: "otvoreno", vrijednost: "", napomena: "", dokazi: [] }; t = predmet.opci_uvjeti[kljuc]; }
@@ -1191,9 +1199,15 @@
       }).join("") + "</section>";
   }
   /* Podatak i dokazi uz opći uvjet. U vlastitom predmetu podatak se upisuje ovdje, a isprava se može učitati u svakom. */
+  function dokazUvjeta(kljuc, s, cilj="opci") {
+    const ostalo=Z.dokazKriterija.ostali(s.dokazi || []);
+    return Z.dokazKriterija.prikaz(s,kljuc,cilj) + popisPriloga(ostalo,cilj,kljuc) +
+      '<div class="gumbi">' + Z.opciDokaz.gumb(kljuc) + (cilj==="opci" ? ucitajGumb(cilj,kljuc,"Priloži bez provjere") : "") +
+      '</div>' + napomenaPriloga(cilj,kljuc);
+  }
   function opciUnos(kljuc, s) {
     return (vlastitiPredmet() ? '<label class="polje">Podatak, npr. datum, broj ili ocjena<input type="text" data-a="opci-polje" data-k="' + kljuc + '" data-p="vrijednost" value="' + e(s.vrijednost || "") + '" placeholder="nije uneseno"></label>' : "") +
-      popisPriloga(s.dokazi, "opci", kljuc) + '<div class="gumbi">' + ucitajGumb("opci", kljuc, "Učitaj ispravu") + "</div>" + napomenaPriloga("opci", kljuc);
+      dokazUvjeta(kljuc,s);
   }
   var VRSTE_OBRANE = [["završni rad", "Završni rad"], ["diplomski rad", "Diplomski rad"], ["specijalistički rad", "Specijalistički rad"], ["doktorski rad", "Doktorski rad"]];
   /* Obrane upisane u aplikaciji uređuju se ovdje. Tablica iznad pokazuje sve obrane i razdoblje kojem pripadaju. */
@@ -1202,11 +1216,11 @@
     var redovi = lista.map(function (m, i) {
       if (!m.dodan_u_aplikaciji) return "";
       function polje(naziv, k, tip) { return '<label class="polje">' + naziv + '<input type="' + (tip || "text") + '" data-a="mentorstvo-polje" data-i="' + i + '" data-k="' + k + '" value="' + e(m[k] == null ? "" : m[k]) + '"></label>'; }
-      return '<div class="red-mentorstva">' + polje("Student", "student") + polje("Naslov rada", "naslov") + '<label class="polje">Vrsta' + izbornik("mentorstvo-polje", m.vrsta || "diplomski rad", VRSTE_OBRANE, 'data-i="' + i + '" data-k="vrsta"').replace('class="mali"', "") + "</label>" + polje("Datum obrane", "datum", "date") + polje("Ustanova", "ustanova") +
-        '<label class="polje">Uloga' + izbornik("mentorstvo-polje", m.uloga || "mentor", [["mentor", "Mentor"], ["komentor", "Komentor"]], 'data-i="' + i + '" data-k="uloga"').replace('class="mali"', "") + '</label><div class="gumbi" style="align-items:flex-end">' + ucitajGumb("mentorstvo", i, "Učitaj potvrdu") + '<button type="button" class="gumb mali" data-a="ukloni-mentorstvo" data-i="' + i + '">Ukloni</button></div>' + popisPriloga(m.dokazi, "mentorstvo", i) + napomenaPriloga("mentorstvo", i) + "</div>";
+      return '<div class="red-mentorstva" tabindex="-1" data-uvjet="mentorstvo-' + i + '">' + polje("Student", "student") + polje("Naslov rada", "naslov") + '<label class="polje">Vrsta' + izbornik("mentorstvo-polje", m.vrsta || "diplomski rad", VRSTE_OBRANE, 'data-i="' + i + '" data-k="vrsta"').replace('class="mali"', "") + "</label>" + polje("Datum obrane", "datum", "date") + polje("Ustanova", "ustanova") +
+        '<label class="polje">Uloga' + izbornik("mentorstvo-polje", m.uloga || "mentor", [["mentor", "Mentor"], ["komentor", "Komentor"]], 'data-i="' + i + '" data-k="uloga"').replace('class="mali"', "") + '</label><div class="gumbi" style="align-items:flex-end">' + Z.opciDokaz.gumb("mentorstvo",i) + ucitajGumb("mentorstvo", i, "Priloži bez provjere") + '<button type="button" class="gumb mali" data-a="ukloni-mentorstvo" data-i="' + i + '">Ukloni</button></div>' + Z.dokazKriterija.prikaz(m,i,"mentorstvo") + popisPriloga(Z.dokazKriterija.ostali(m.dokazi||[]), "mentorstvo", i) + napomenaPriloga("mentorstvo", i) + "</div>";
     }).join("");
     return '<section class="stupac g16" id="mentorstva">' + (lista.length ? "" : '<h2>Obranjeni radovi pod mentorstvom</h2><p class="tekst16" style="max-width:720px">Popis je prazan. Kriterij mentorstva broji se iz ovog popisa, prema datumu obrane.</p>') +
-      redovi + '<div class="gumbi"><button type="button" class="gumb mali" data-a="dodaj-mentorstvo">Dodaj obranu</button></div></section>';
+      '<div class="gumbi">' + Z.opciDokaz.gumb("mentorstvo") + '<button type="button" class="gumb mali" data-a="dodaj-mentorstvo">Dodaj obranu</button></div>' + redovi + '</section>';
   }
 
   /* ---------- Ulaz: brza provjera, što nedostaje, rokovi za kalendar, polja bez pravila ---------- */
@@ -1950,7 +1964,7 @@
       if (d.cilj === "odbor") tU.stanje = tU.dokazi.length ? "za_potvrdu" : "otvoreno";
       pogled.napomene[kljucPriloga(d.cilj, d.o)] = "";
       if (spremi()) ocistiPrilog(zaU.prilog);
-      else if (d.cilj==="doprinos") tU.dokazi.splice(polozajU,0,zaU);
+      else if (["doprinos","mentorstvo","opci","horizontalni"].includes(d.cilj)) tU.dokazi.splice(polozajU,0,zaU);
       crtaj(true);
     }
     else if (a === "dodaj-doprinos") {
@@ -1976,7 +1990,9 @@
     else if (a === "ukloni-mentorstvo") {
       var mU = (predmet.mentorstva || [])[+d.i]; if (!mU || !mU.dodan_u_aplikaciji) return;
       predmet.mentorstva.splice(+d.i, 1); pogled.napomene = {};
-      spremi(); (mU.dokazi || []).forEach(function (x) { ocistiPrilog(x.prilog); }); crtaj(true);
+      if (spremi()) (mU.dokazi || []).forEach(function (x) { ocistiPrilog(x.prilog); });
+      else predmet.mentorstva.splice(+d.i,0,mU);
+      crtaj(true);
     }
     else if (a === "preuzmi-arhivu") { if (imaSpremiste()) preuzmiArhivu(); }
     else if (a === "novi-predmet") {
@@ -2273,29 +2289,39 @@
   Z.dokazKriterija.povezi({
     predmet:()=>predmet, rezim:()=>ocjena().odabrani?.rezim,
     novi:noviDoprinos, stavka:izKataloga, ocisti:ocistiPrilog, veza:vezaPriloga, preuzmi,
-    kontekst() {
-      const rezim=ocjena().odabrani?.rezim;
+    kontekst(opci) {
+      const put=ocjena().odabrani, rezim=put?.rezim;
       if (!rezim) return null;
-      const pravilo=pravila.rezimi[rezim].doprinosi;
-      return {predmet,rezim,id:ID,dan:danas,ime:predmet.pristupnik.ime==="Ime i prezime"?"":predmet.pristupnik.ime,
-        katalog:Object.values(pravilo.popis || {}).flat(),izPopisa:pravilo.iz_popisa || {}};
+      const pr=pravila.rezimi[rezim], pravilo=pr.doprinosi;
+      const ctx={predmet,rezim,id:ID,dan:danas,ime:predmet.pristupnik.ime==="Ime i prezime"?"":predmet.pristupnik.ime};
+      if (opci) return {...ctx,pravila,vrste:VRSTE_OBRANE,katalog:Z.opciDokaz.katalog(put,pr)};
+      return {...ctx,katalog:Object.values(pravilo.popis || {}).flat(),izPopisa:pravilo.iz_popisa || {}};
     },
-    primijeni(stara,nova) {
+    primijeni(stara,nova,promjena) {
       const r=procitajPohranu(), sada=r.stanje==="u_redu"?r.omotnica.predmet:r.stanje==="nema"?izvorniPredmet():null;
-      const lista=predmet.doprinosi, i=lista.indexOf(stara);
+      const lista=predmet.doprinosi;
       if (!pohrana.radi) throw Error("Pohrana preglednika nije dostupna. Omogućite spremanje podataka pa pokušajte ponovno.");
-      if (!sada || !P.jednako(sada,baza) || (stara && i<0)) throw Error("Predmet se promijenio. Ponovno otvorite dokaz.");
-      predmet.doprinosi=stara ? lista.map(x=>x===stara?nova:x) : lista.concat(nova);
+      if (!sada || !P.jednako(sada,baza) || (!promjena && stara && !lista.includes(stara))) throw Error("Predmet se promijenio. Ponovno otvorite dokaz.");
+      const promjene=promjena?Z.opciDokaz.izmjene(predmet,promjena):
+        {doprinosi:stara ? lista.map(x=>x===stara?nova:x) : lista.concat(nova)};
+      const ranije=predmet;
+      predmet={...predmet,...promjene};
       try {
+        if (promjena?.k==="datum_pokretanja" && promjena.v && !ocjena().odabrani)
+          throw Error("Za ovaj datum odabrani postupak nije dostupan. Provjerite odabir na Početku.");
         if (!spremi()) throw Error(pohrana.poruka);
       } catch (err) {
-        predmet.doprinosi=lista;
+        predmet=ranije;
         throw err;
       }
+      if (promjena?.k==="nastava") ["nastava:normi_kumulativno","nastava:normi_nakon_izbora","postupak:udio"].forEach(x=>delete pogled.greske[x]);
+      if (promjena?.k==="datum_pokretanja") delete pogled.greske["postupak:datum_pokretanja"];
     },
-    gotovo(kod) {
+    gotovo(kod,promjena) {
       crtaj(true);
-      const red=Array.from(document.querySelectorAll("[data-kriterij]")).find(el=>el.dataset.kriterij===kod);
+      const attr=promjena?"data-uvjet":"data-kriterij";
+      if (promjena?.podrucje==="mentorstvo") kod="mentorstvo-"+predmet.mentorstva.indexOf(promjena.nova);
+      const red=Array.from(document.querySelectorAll("["+attr+"]")).find(el=>el.getAttribute(attr)===kod);
       if (red) {red.focus({preventScroll:true}); red.scrollIntoView({block:"start"});}
     }
   });

@@ -24,6 +24,53 @@ async function procitaj(buffer) {
   assert(!Object.keys(zip.files).some(p=>p.endsWith(".pdf")));
   return {xml,rels};
 }
+async function uvjeti() {
+  const p = T.predmet({postupak:{sadasnje:"izvanredni",ciljno:"redoviti"}});
+  const izvor = k => "https://primjer.example.org/isprave/"+k;
+  const potvrda = (podrucje,oznaka,izmjene={}) => zapis({oznaka,rezim:"redovni"},oznaka,
+    {podrucje,url:izvor(oznaka),...izmjene});
+  const opci = ["nastava","anketa","doktorat","upisnik","croris","dodatni_uvjeti","datum_pokretanja"];
+  for (const k of [...opci,"nastupno_predavanje"]) {
+    p.opci_uvjeti[k]={...p.opci_uvjeti[k],dokazi:[potvrda("opci",k)]};
+  }
+  p.opci_uvjeti.nastava.dokazi.push(
+    potvrda("opci","nastava"),
+    {...potvrda("opci","nastava",{isjecak:"ZABRANJENO"}),prilog:"prazno",nepotpuno:true},
+    potvrda("opci","upisnik",{isjecak:"ZABRANJENO"}),
+    potvrda("opci","nastava",{isjecak:"ZABRANJENO",potvrdjeno:false}),
+    potvrda("horizontalni","H4",{isjecak:"ZABRANJENO"})
+  );
+  p.horizontalni=[{oznaka:"H1",naziv:"Projektni tim",stanje:"dokumentirano",ubrojen:false,
+    dokazi:[potvrda("horizontalni","H1"),potvrda("horizontalni","H2",{isjecak:"ZABRANJENO"})]}];
+  p.mentorstva=[{student:"Iva Proba",naslov:"Primjer rada",datum:"2025-03-05",uloga:"mentor",
+    dokazi:[potvrda("mentorstvo","mentorstvo"),potvrda("opci","mentorstvo",{isjecak:"ZABRANJENO"})]}];
+  const prije=JSON.stringify(p), oc=T.ocijeni(p);
+  for (const doc of [
+    () => O.izradiMedjuspremnik(p,oc,T.pravila,meta),
+    () => O.izradiMedjuspremnik(p,oc,T.pravila,{...meta,opsirno:true}),
+    () => T.Izvjesce.izradiMedjuspremnik(p,oc,T.pravila,meta),
+    () => O.rucnoMedjuspremnik(p,meta)
+  ]) {
+    const {xml,rels}=await procitaj(doc());
+    for (const k of [...opci,"mentorstvo","H1"]) {
+      assert.equal(xml.split("Ogledni izvadak "+k).length,2,"Jedan izvadak uz "+k);
+      assert.equal(xml.split("Ogledno obrazloženje "+k).length,2,"Jedan podatak uz "+k);
+      assert(rels.includes(izvor(k)),"Nedostaje poveznica uz "+k);
+    }
+    assert.match(xml,/Autor potvrđuje podatke o obrani rada i svojoj ulozi\./);
+    assert.match(xml,/Autor potvrđuje datum pokretanja postupka/);
+    assert.match(xml,/Kriterij nije ubrojen/);
+  }
+  assert.equal(JSON.stringify(p),prije);
+  p.postupak.odabrani_put="visi_prijelazni";
+  const drugi=await procitaj(O.izradiMedjuspremnik(p,T.ocijeni(p),T.pravila,meta));
+  assert.match(drugi.xml,/Potvrda je dana prema drugim kriterijima/);
+  assert.doesNotMatch(drugi.xml,/Ogledni izvadak H1|Ogledni izvadak nastupno_predavanje/);
+  Object.assign(p.postupak,{sadasnje:"nema",ciljno:"docent",zaposlenik:false,odabrani_put:"natjecaj"});
+  const prvi=await procitaj(O.izradiMedjuspremnik(p,T.ocijeni(p),T.pravila,meta));
+  assert.match(prvi.xml,/Ogledni izvadak nastupno_predavanje/);
+  assert.doesNotMatch(prvi.xml,/Ogledni izvadak anketa|Ogledni izvadak croris/);
+}
 async function test() {
   assert.equal(Izvoz.adresa(url),url);
   for (const x of ["javascript:tekst","https://ime:lozinka@dokaz.example.org","file:///test","https://localhost","https://127.0.0.1"]) {
@@ -41,7 +88,7 @@ async function test() {
     ...[{potvrdjeno:false},{potvrdjeno:"true"},{oznaka:"B2"},{rezim:"prijelazni"},{verzija:2}]
       .map((o,i)=>zapis(a,"zanemari"+i,{...o,isjecak:"ZABRANJENO"}))
   ];
-  b.dokazi = [zapis(b,"casopis",{vrsta:"pdf",url:"https://dokaz.example.org/urednici.pdf",naslov:"Urednici"})];
+  b.dokazi = [zapis(b,"casopis",{podrucje:"doprinos",vrsta:"pdf",url:"https://dokaz.example.org/urednici.pdf",naslov:"Urednici"})];
   c.ubrojen = false;
   c.dokazi = [zapis(c,"prilog",{vrsta:"datoteka",url:"",naslov:"Doprinos.pdf",potpun:false})];
   prijelazni.dokazi = [zapis(prijelazni,"datoteka",{vrsta:"datoteka",url:"",naslov:"Odluka.pdf"})];
@@ -69,6 +116,7 @@ async function test() {
   assert.match(xml,/A1 \(prijelazni kriteriji\)/);
   assert.match(xml,/Ogledni izvadak datoteka/);
   assert.doesNotMatch(xml+rels,/Ogledni izvadak web|dokaz\.example\.org/);
-  console.log("Dokazi o doprinosima · izvješća i poveznice · prošlo");
+  await uvjeti();
+  console.log("Dokazi o doprinosima, nastavi, općim uvjetima i obranama · izvješća i poveznice · prošlo");
 }
 test().catch(error=>{console.error(error);process.exitCode=1;});

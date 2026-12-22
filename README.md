@@ -4,7 +4,7 @@
 
 A browser app that checks a promotion case at a Croatian university against the Act on Higher Education and Scientific Activity (NN 119/22 and 110/26) and the National University, Scientific and Artistic Criteria (NN 42/26), and drafts the report of the expert committee as a Word file.
 
-**Build 2.12.0 · 22 December 2026.** Open **Kako početi** on the first screen for a four-step guide, or visit [Kako radi](https://lusiki.github.io/zvanje/#kako) at any time. The app produces editable drafts. Automated checks cover scientific and teaching posts in Economics (5.01). Other fields can use the manual Word draft and evidence archive. A committee still needs to verify the evidence and conclusions.
+**Build 2.13.0 · 22 December 2026.** Open **Kako početi** on the first screen for a four-step guide, or visit [Kako radi](https://lusiki.github.io/zvanje/#kako) at any time. The app produces editable drafts. Automated checks cover scientific and teaching posts in Economics (5.01). Other fields can use the manual Word draft and evidence archive. A committee still needs to verify the evidence and conclusions.
 
 On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose **Započni svoj predmet**. Enter your details or expand **Popuni podatke s osobne ili sveučilišne stranice** to import a public profile. Check every suggestion and select the fields to keep. Choose the procedure and criteria on the same screen. Open [Pregled](https://lusiki.github.io/zvanje/#pregled) for a timeline and upcoming deadlines. You can still export calendar reminders.
 
@@ -62,6 +62,15 @@ Open [Doprinosi](https://lusiki.github.io/zvanje/#doprinosi) in a case with a su
 2. Compare the highlighted terms, the original passage and the criterion. You can switch criteria, select another passage and edit the explanation. The app matches Croatian terms, names and dates locally. It cannot certify eligibility or authenticity.
 3. Confirm that the passage supports your contribution. Mark the entire criterion as met only if all requirements are documented. **Ubroji** controls inclusion in the calculation. Requirements based on a list of individual activities still need that list.
 4. **Spremi dokaz i PDF** saves the author’s statement and the original file or a text snapshot of the webpage. Open the saved record under the criterion to review the source, explanation and PDF. The Word draft includes a short reference. Use **Preuzmi cijeli predmet s prilozima** on Početak to keep a private ZIP with the evidence. A JSON copy alone does not include attachments.
+
+## Teaching and general requirements
+
+Open [Nastava i opći uvjeti](https://lusiki.github.io/zvanje/#opci) and select **Provjeri dokaz**, or choose **+ Dokaz** for a specific condition. Paste a public link or upload a file. You can also review an attachment already on that row.
+
+* Compare the passage with the proposed values. The reader looks for explicitly stated annual teaching loads and employment percentages. It does not convert teaching hours into loads. Review cumulative and post-appointment totals separately.
+* Check the doctoral, registry, lecture, evaluation, CroRIS or institution-specific details that apply to your procedure. You can also copy a confirmed researcher ID or CroRIS profile to **Početak**. Horizontal criteria have a separate **Ubroji** choice. A confirmed formal start date updates the deadline calculation.
+* For supervised theses choose **Dodaj obranu iz isprave**. Confirm the student, title, degree type, role and actual defense date for one thesis at a time. If a document lists several defenses, select the relevant passage for each one.
+* Confirm the data, then use **Spremi dokaz i PDF** or **Spremi i nastavi s istim izvorom**. You can document another condition with the same source. Confirming a full requirement is a separate choice. Removing a proof keeps entered data. Remove a defense row itself to exclude it from the supervision list.
 
 ## Your own case
 
@@ -179,7 +188,7 @@ Preuzeta inačica i GitHub Pages čuvaju predmet u pregledniku. Na Početku odab
 
 ## Rights
 
-Build 2.12.0 of 22 December 2026.
+Build 2.13.0 of 22 December 2026.
 
 All rights reserved. The code is published for testing and no licence for reuse is granted at this stage.
 

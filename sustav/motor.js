@@ -58,7 +58,7 @@
   /* Oznaka koda mijenja se pri svakoj izmjeni aplikacije. Zajedno s oznakom pravila ispisuje se na zaslonu,
      u izvješću, u sigurnosnoj kopiji i u zapisu u pohrani, da se uz svaki rezultat zna čime je izrađen.
      Revizija predmeta govori samo o podacima i ne mijenja se kad se promijeni kod. */
-  M.INACICA = { oznaka: "2.12.0", datum: "2026-12-22", opis: "Provjera izvora i potvrda autora uz doprinose A, B i C" };
+  M.INACICA = { oznaka: "2.13.0", datum: "2026-12-22", opis: "Unos nastave, općih uvjeta i obrana iz poveznica i isprava uz potvrdu autora" };
   M.gradnja = function (pravila) {
     var pr = pravila || {};
     var g = { aplikacija: M.INACICA.oznaka, aplikacija_datum: M.INACICA.datum, pravila: pr.oznaka || null, pravila_inacica: pr.inacica || null, stanje_propisa: pr.stanje_propisa || null };
@@ -1591,13 +1591,43 @@
     /* Stanje smije izostati, ali upisano mora biti jedno od tri poznata. */
     function stanjeIli(x, tko) { if (!prazno(x.stanje) && STANJA.indexOf(x.stanje) < 0) n.push(tko + " nema ispravno stanje."); }
     function popisTeksta(v, tko, sto) { if (v != null && !(Array.isArray(v) && v.every(tekst))) n.push(tko + ": " + sto + " mora biti popis tekstova."); }
-    function popisDokaza(v, tko) {
+    /* Isti par izvora i potvrde mora ostati uz isti uvjet i nakon povrata arhive.
+       Prve potvrde doprinosa nisu imale polje podrucje. Izvor koji je korisnik
+       priložio prije potvrđivanja nema povratnu vezu i ostaje samostalan prilog. */
+    var otisciPriloga = new Map();
+    function valjanPrilog(a) {
+      if (!tekst(a.prilog) || !/^[\w-]{1,100}$/.test(a.prilog) || !tekst(a.sha256) || !/^[a-f0-9]{64}$/.test(a.sha256)) return false;
+      if (otisciPriloga.has(a.prilog) && otisciPriloga.get(a.prilog) !== a.sha256) return false;
+      otisciPriloga.set(a.prilog, a.sha256);
+      return true;
+    }
+    function popisDokaza(v, tko, podrucje, oznaka, rezim) {
       if (v == null) return;
       if (!(Array.isArray(v) && v.every(jeZapis))) { n.push(tko + ": dokazi moraju biti popis zapisa."); return; }
-      var vidjeni = {};
+      var poId = new Map();
       v.forEach(function (d) {
         ["id", "naziv", "url", "datoteka"].forEach(function (k) { if (d[k] != null && !tekst(d[k])) n.push(tko + ": polje " + k + " u dokazu mora biti tekst."); });
-        if (tekst(d.id) && d.id) { if (vidjeni["#" + d.id]) n.push(tko + ": dva dokaza imaju isti identifikator."); vidjeni["#" + d.id] = 1; }
+        if (tekst(d.id) && d.id) {
+          if (poId.has(d.id)) n.push(tko + ": dva dokaza imaju isti identifikator.");
+          poId.set(d.id, d);
+        }
+      });
+      v.forEach(function (a) {
+        var z = a.potvrda;
+        if (a.izvor_potvrde != null && (!a.id || z != null || poId.get(a.izvor_potvrde)?.potvrda?.izvor_id !== a.id))
+          n.push(tko + " nema odgovarajuću potvrdu autora za spremljeni izvor.");
+        if (z == null) return;
+        var x = poId.get(z.izvor_id);
+        if (!jeZapis(z) || z.verzija !== 1 || z.potvrdjeno !== true || (z.podrucje ?? "doprinos") !== podrucje ||
+            z.oznaka !== oznaka || !["redovni", "prijelazni"].includes(z.rezim) || (rezim && z.rezim !== rezim) ||
+            typeof z.potpun !== "boolean" || !tekst(z.isjecak) || !z.isjecak.trim() || !tekst(z.obrazlozenje) || !z.obrazlozenje.trim() ||
+            !["web", "pdf", "datoteka", "tekst"].includes(z.vrsta) || !tekst(z.naslov) || !tekst(z.url) ||
+            !tekst(z.dohvaceno) || !tekst(z.potvrdjeno_u) || !a.id || !valjanPrilog(a) ||
+            a.vrsta !== "application/pdf" || !tekst(a.naziv) || !/\.pdf$/i.test(a.naziv) ||
+            !x || x.potvrda != null || !valjanPrilog(x) || x.prilog === a.prilog || x.sha256 !== z.sha256 ||
+            (x.izvor_potvrde != null && x.izvor_potvrde !== a.id)) {
+          n.push(tko + " nema valjanu vezu između izvora i potvrde autora.");
+        }
       });
     }
     /* Oznaka da tvrdnju treba ponovno provjeriti jer je potvrđena za drugo razdoblje (sučelje je upisuje pri promjeni datuma izbora). */
@@ -1634,27 +1664,16 @@
       if (!d.oznaka || !tekst(d.oznaka)) n.push("Doprinos na mjestu " + (i + 1) + " nema oznaku.");
       if (!d.rezim || !tekst(d.rezim)) n.push(tko + " nema upisane kriterije (rezim).");
       if (!prazno(d.skupina) && !tekst(d.skupina)) n.push(tko + " ima neispravnu skupinu.");
-      stanjeIli(d, tko, true); popisTeksta(d.dopune, tko, "dopune"); popisDokaza(d.dokazi, tko); provjeraRazdoblja(d, tko);
-      if (Array.isArray(d.dokazi)) d.dokazi.forEach(function (a) {
-        if (!jeZapis(a) || a.potvrda == null) return;
-        var z=a.potvrda;
-        if (!jeZapis(z) || z.verzija!==1 || z.potvrdjeno!==true || z.oznaka!==d.oznaka || z.rezim!==d.rezim ||
-            typeof z.potpun!=="boolean" || !tekst(z.isjecak) || !tekst(z.obrazlozenje) ||
-            !["web","pdf","datoteka","tekst"].includes(z.vrsta) || !tekst(z.naslov) || !tekst(z.url) ||
-            !tekst(z.dohvaceno) || !tekst(z.potvrdjeno_u) || !tekst(z.izvor_id) || !z.izvor_id ||
-            !a.id || !a.prilog || !/^[a-f0-9]{64}$/.test(a.sha256) || !/^[a-f0-9]{64}$/.test(z.sha256) ||
-            !d.dokazi.some(function (x) { return jeZapis(x) && !x.potvrda && x.id===z.izvor_id &&
-              x.prilog && x.prilog!==a.prilog && x.sha256===z.sha256; })) {
-          n.push(tko + " nema valjanu vezu između izvora i potvrde autora.");
-        }
-      });
+      stanjeIli(d, tko, true); popisTeksta(d.dopune, tko, "dopune"); provjeraRazdoblja(d, tko);
+      popisDokaza(d.dokazi, tko, "doprinos", d.oznaka, d.rezim);
     });
     popisZapisa(predmet.dopune, "Dopuna", function (d, i, tko) {
       if (!d.oznaka || !tekst(d.oznaka)) n.push("Dopuna na mjestu " + (i + 1) + " nema oznaku.");
       stanjeIli(d, tko, true);
     });
-    popisZapisa(predmet.mentorstva, "Mentorstvo", function (m, i) {
+    popisZapisa(predmet.mentorstva, "Mentorstvo", function (m, i, tko) {
       if (!prazno(m.datum) && !M.jeDatum(m.datum)) n.push("Mentorstvo na mjestu " + (i + 1) + " nema ispravan datum obrane.");
+      popisDokaza(m.dokazi, tko, "mentorstvo", "mentorstvo");
     });
     popisZapisa(predmet.raniji_radovi, "Raniji rad", function (r, i, tko) {
       if (r.ubrojen != null && typeof r.ubrojen !== "boolean") n.push(tko + ": oznaka uključivanja u zbroj mora biti logička vrijednost.");
@@ -1670,6 +1689,7 @@
       else popisZapisa(predmet.horizontalni, "Horizontalni kriterij", function (h, i, tko) {
         if (!h.oznaka || !tekst(h.oznaka)) n.push("Horizontalni kriterij na mjestu " + (i + 1) + " nema oznaku.");
         stanjeIli(h, tko, true);
+        popisDokaza(h.dokazi, tko, "horizontalni", h.oznaka, "redovni");
       });
     }
     var rb = predmet.raniji_bodovi;
@@ -1680,7 +1700,7 @@
       var u = predmet.opci_uvjeti[k];
       if (u == null) return;
       if (!jeZapis(u)) { n.push("Opći uvjet " + k + " nije zapis."); return; }
-      stanjeIli(u, "Opći uvjet " + k, false); popisDokaza(u.dokazi, "Opći uvjet " + k); provjeraRazdoblja(u, "Opći uvjet " + k);
+      stanjeIli(u, "Opći uvjet " + k, false); popisDokaza(u.dokazi, "Opći uvjet " + k, "opci", k); provjeraRazdoblja(u, "Opći uvjet " + k);
       ["normi_kumulativno", "normi_nakon_izbora"].forEach(function (b) { if (!prazno(u[b]) && !broj(u[b])) n.push("Opći uvjet " + k + ": " + b + " mora biti broj."); });
     });
     if (n.length || !pravila) return n;

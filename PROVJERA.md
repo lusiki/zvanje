@@ -1,5 +1,9 @@
 # Checks through 22 December 2026
 
+## Build 2.13.0 · teaching and general requirements
+
+Tests use synthetic documents and profiles for annual teaching loads, working time, general requirements, horizontal criteria, the formal start date and thesis defenses. They check extracted values, author confirmation, reuse of sources, incomplete copies, recovery of attachments, and the evidence records in PDF and Word. Matching is local and depends on the text and layout of each source.
+
 ## Build 2.12.0 · evidence for contributions
 
 Synthetic examples cover all 41 regular and 31 transitional criteria. The browser test follows a webpage, a linked and uploaded PDF, manually entered text and an existing attachment through review, confirmation, Word export and ZIP restore. It checks that an editorial heading does not override the named reviewer's role. Further checks cover unconfirmed changes, duplicate sources, an unavailable link, phone layout, deletion, Croatian characters and working PDF links. These examples verify software behavior. An author and the committee must still evaluate the evidence.

@@ -1,4 +1,4 @@
-"""Dokaz o doprinosu mora biti čitljiv i bez mreže. Samo izmišljeni podaci."""
+"""Dokazi u PDF-u moraju biti čitljivi i bez mreže. Samo izmišljeni podaci."""
 from pathlib import Path
 import re
 from playwright.sync_api import sync_playwright
@@ -46,9 +46,23 @@ def provjeri(browser):
         datoteka:'privatno/potvrda.pdf',potpun:'false',nakon_izbora:false
       });
       const pdf=await izradi({vrsta:'pdf',oznaka:'C2',datoteka:'Potvrda-C2.pdf'});
+      const nastava=await izradi({podrucje:'opci',oznaka:'nastava',naziv:'Izvedena nastava',
+        isjecak:'Željka Čolić ostvarila je ukupno 3,5 godišnjih normi.',
+        obrazlozenje:'Kumulativno 3,5 normi. Nakon posljednjeg izbora 1,5 normi.'});
+      const odluka=await izradi({podrucje:'opci',oznaka:'datum_pokretanja',naziv:'Odluka o pokretanju',
+        isjecak:'Postupak je pokrenut 1. 9. 2026.',obrazlozenje:'1. 9. 2026.'});
+      const obrana=await izradi({podrucje:'mentorstvo',oznaka:'mentorstvo',naziv:'Obrana diplomskog rada',
+        obrazlozenje:'Studentica Đurđica Šarić, mentorica Željka Čolić.',potpun:true});
+      const projekt=await izradi({podrucje:'horizontalni',oznaka:'H1',naziv:'Članstvo u projektnom timu',
+        isjecak:'Željka Čolić bila je članica projekta.',obrazlozenje:'Članstvo u timu projekta.',potpun:true});
+      for (const [podrucje,oznaka] of [['mentorstvo','nastava'],['opci','A1'],['horizontalni','H9'],['drugo','H1']]) {
+        let odbijeno=false;
+        try { await izradi({podrucje,oznaka}); } catch (e) { odbijeno=e.message.includes('potvrdite'); }
+        if (!odbijeno) throw Error('Neispravan zapis '+oznaka);
+      }
       window.CompressionStream=undefined;
       const rucno=await izradi({ime:'',url:'javascript:alert(1)',vrsta:'tekst',rezim:'prijelazni'});
-      return {odbijeno,kratko,dugo,rucno,dokument,pdf};
+      return {odbijeno,kratko,dugo,rucno,dokument,pdf,nastava,odluka,obrana,projekt};
     }""")
     assert nalazi['odbijeno']
     kratko, dugo, rucno = nalazi['kratko'], nalazi['dugo'], nalazi['rucno']
@@ -71,6 +85,19 @@ def provjeri(browser):
     assert 'Priložena datoteka' in dokument['tekst'] and 'potvrda.pdf' in dokument['tekst']
     assert 'ostaje za provjeru' in dokument['tekst'] and 'nije označeno' in dokument['tekst']
     assert 'PDF s javne poveznice' in pdf['tekst'] and pdf['veze'] == kratko['veze']
+    for vrsta in ['nastava', 'odluka', 'obrana', 'projekt']:
+        rezultat = nalazi[vrsta]
+        assert rezultat['valjan'] and rezultat['stranica'] == 1
+        assert rezultat['veze'] == kratko['veze']
+        assert 'DOKAZ O DOPRINOSU' not in rezultat['tekst']
+        assert 'Ostvareno nakon posljednjeg izbora' not in rezultat['tekst']
+    assert 'Nakon posljednjeg izbora 1,5 normi' in nalazi['nastava']['tekst']
+    assert 'Ispunjenost ostaje za provjeru' in nalazi['nastava']['tekst']
+    assert 'potvrđuje datum pokretanja postupka' in nalazi['odluka']['tekst']
+    assert 'datum_pokretanja' not in nalazi['odluka']['tekst']
+    assert 'potvrđuje podatke o obrani rada' in nalazi['obrana']['tekst']
+    assert 'ispunjenje kriterija' not in nalazi['obrana']['tekst']
+    assert 'H1' in nalazi['projekt']['tekst'] and 'ispunjenje kriterija' in nalazi['projekt']['tekst']
     assert not mreza, mreza
 
 
@@ -82,6 +109,6 @@ if __name__ == '__main__':
             browser = pw.chromium.launch(headless=True)
         try:
             provjeri(browser)
-            print('Dokaz o doprinosu u PDF-u: u redu.')
+            print('Dokazi o doprinosima, nastavi, općim uvjetima i obranama u PDF-u · prošlo')
         finally:
             browser.close()

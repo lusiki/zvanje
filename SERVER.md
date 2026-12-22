@@ -40,12 +40,12 @@ For deployment, set `ZVANJE_ORIGIN=https://zvanje.example` and run the process u
 Build from the public checkout. Configure the HTTPS reverse proxy before opening the site. The service runs as the image's unprivileged `node` user. The named volume must be writable by that user with directory permissions 0700. Keep it when replacing the container.
 
 ```bash
-docker build -t zvanje:2.12.0 .
+docker build -t zvanje:2.13.0 .
 docker run -d --name zvanje --restart unless-stopped \
   --read-only --cap-drop=ALL --security-opt=no-new-privileges \
   -p 127.0.0.1:3000:3000 -v zvanje-data:/data \
   -e ZVANJE_DATA_DIR=/data -e ZVANJE_ORIGIN=https://zvanje.example \
-  zvanje:2.12.0
+  zvanje:2.13.0
 
 read -rsp 'Password for primjer: ' pw
 printf '%s\n' "$pw" | docker exec -i zvanje node server/user.js add primjer
@@ -77,7 +77,7 @@ A signed-in user can request one public HTTPS page at a time through the same-or
 
 These imports read public content. Sign-in pages, bot checks and content built entirely by JavaScript may prevent extraction. Use a DOI, local file or pasted text in that case.
 
-For **Doprinosi**, matching and PDF creation run in the browser. Confirmed records include the public address, a text copy of a page or the original document, the selected passage and the author's explanation. Both the source and the evidence PDF travel with the case ZIP, including when a user saves a backup to their account. Treat these backups as private.
+For **Doprinosi** and **Nastava i opći uvjeti**, matching and PDF creation run in the browser. Confirmed records include the public address, a text copy of a page or the original document, the selected passage and the author's explanation. Both the source and the evidence PDF travel with the case ZIP, including when a user saves a backup to their account. Treat these backups as private.
 
 ## Optional AI writing
 

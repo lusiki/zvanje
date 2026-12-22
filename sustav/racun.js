@@ -161,6 +161,12 @@
   window.addEventListener("pageshow",e=>{ if (e.persisted) location.reload(); });
   Z.racun={
     username, ai,
+    infoKopije:()=>request("backup/info"),
+    async izbrisiKopiju(version) {
+      if (!username || !version) throw Error("Ponovno provjerite kopiju na poslužitelju.");
+      await request("backup","DELETE",undefined,version);
+      Z.spremiste.trenutno.brisi("racun:"+username+":zadnja-kopija");
+    },
     bind(ctx) {
       document.addEventListener("click",event=>{
         if (event.target.closest("[data-racun-otvori]")) account(ctx);

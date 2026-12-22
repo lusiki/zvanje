@@ -9,6 +9,7 @@
     citaj(kljuc)          vraća tekst ili null
     pisi(kljuc, tekst)    vraća true samo ako je zapis stvarno upisan
     brisi(kljuc)          vraća true ako zapisa više nema
+    izbrisiPredmet(kljuc, kopije, stari)   neobavezno, provjerava brisanje zapisa i povijesti jednog predmeta
     dostupno(kljuc)       vraća true ako se u spremište može pisati (probni upis i brisanje)
     naziv                 kratak opis za poruke
   Sve je sinkrono, jer je takva i pohrana preglednika. Spremište s poslužiteljem zato radi kao lokalna
@@ -21,6 +22,22 @@
 (function (root) {
   var S = {};
 
+  /* Prefiks računa jednak je za predmet, njegove kopije i naslijeđeni zapis.
+     Prvo prikupimo sve otiske izvora jer se redoslijed ključeva mijenja brisanjem.
+     Aktivni zapis brišemo zadnji. Ne tražimo slobodno mjesto za probni upis. */
+  function izbrisiPredmet(kljuc, kopije, stari, popis, ukloni, procitaj) {
+    if (typeof kljuc !== "string" || kopije !== kljuc + ":kopije") return false;
+    var prefiks = kljuc.match(/^((?:racun:[^:]+:)?)zvanje_predmet_v2:.+$/);
+    if (!prefiks || stari !== prefiks[1] + "zvanje_predmet_v1") return false;
+    function izvori() { return popis().filter(function (k) { return k.startsWith(kljuc + ":izvor:"); }); }
+    var kljucevi = [stari, kljuc + ":v1"].concat(izvori(), kopije, kljuc);
+    for (var k of kljucevi) {
+      ukloni(k);
+      if (procitaj(k) !== null) return false;
+    }
+    return !izvori().length && kljucevi.every(function (k) { return procitaj(k) === null; });
+  }
+
   /* Spremište nad pohranom preglednika. daj je funkcija koja vraća localStorage, jer i sam pristup može baciti grešku. */
   S.lokalno = function (daj) {
     function ls() { return daj(); }
@@ -29,6 +46,13 @@
       citaj: function (k) { try { return ls().getItem(k); } catch (err) { return null; } },
       pisi: function (k, v) { try { ls().setItem(k, v); return true; } catch (err) { return false; } },
       brisi: function (k) { try { ls().removeItem(k); return true; } catch (err) { return false; } },
+      izbrisiPredmet: function (k, kopije, stari) {
+        try {
+          var s = ls();
+          function popis() { return Array.from({ length: s.length }, function (_, i) { return s.key(i); }); }
+          return izbrisiPredmet(k, kopije, stari, popis, x => s.removeItem(x), x => s.getItem(x));
+        } catch (err) { return false; }
+      },
       dostupno: function (k) { try { var p = (k || "zvanje") + ":proba"; ls().setItem(p, "1"); ls().removeItem(p); return true; } catch (err) { return false; } }
     };
   };
@@ -47,6 +71,9 @@
         return true;
       },
       brisi: function (k) { delete zapisi[k]; return true; },
+      izbrisiPredmet: function (k, kopije, stari) {
+        return izbrisiPredmet(k, kopije, stari, () => Object.keys(zapisi), x => delete zapisi[x], x => zapisi[x] ?? null);
+      },
       dostupno: function () { return true; }
     };
   };

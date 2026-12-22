@@ -26,6 +26,7 @@
     STARI_KLJUC = prefiks + STARI_KLJUC;
     Z.datoteke.BAZA += ":" + korisnik;
   }
+  const iznova=Z.iznova.postavi({sp:SP,id:ID,kljuc:KLJUC,kopije:KLJUC_KOPIJA,stari:STARI_KLJUC,racun});
   var OTISAK = P.otisak(izvorniTekst);
   /* Inačica koda i pravila. Upisuje se u zapis u pohrani, u sigurnosnu kopiju i u izvješće, a vidi se i u izborniku. */
   var GRADNJA = M.gradnja(pravila);
@@ -56,8 +57,8 @@
   function izvorniPredmet() { var p = JSON.parse(izvorniTekst); P.dopuniIdentitete(p); return p; }
   function izvorniSirovi() { return JSON.parse(izvorniTekst); }
   function citajPohranu(k) { return SP.citaj(k); }
-  function pisiPohranu(k, v) { return SP.pisi(k, v); }
-  function brisiPohranu(k) { return SP.brisi(k); }
+  function pisiPohranu(k, v) { return iznova.aktivno() && SP.pisi(k, v); }
+  function brisiPohranu(k) { return iznova.aktivno() && SP.brisi(k); }
   function pohranaDostupna() { return SP.dostupno(KLJUC); }
   /* Čita zapis predmeta iz pohrane. Dokazi u pročitanom predmetu dobivaju identifikatore kao i u izvornom. */
   function procitajPohranu() {
@@ -128,6 +129,7 @@
   /* Prije svakog spremanja čita se što je u pohrani. Ako je u međuvremenu spremala druga kartica,
      njezine se izmjene spajaju s mojima polje po polje, pa nijedna kartica ne gazi drugu. */
   function spremi() {
+    if (!iznova.aktivno()) return false;
     dobrodoslica = false;
     if (!pohrana.radi) { pohrana.poruka = "Izmjena nije spremljena. Vrijedi dok je kartica otvorena."; return false; }
     if (nesacuvano) {
@@ -206,6 +208,7 @@
     return el.tagName === "INPUT" && ["text", "number", "date", "url", "search"].indexOf(el.type) >= 0;
   }
   function preuzmiIzPohrane() {
+    if (!iznova.aktivno()) return;
     cekaOsvjezenje = false;
     var r = procitajPohranu();
     var njihovo = r.stanje === "u_redu" ? r.omotnica.predmet : (r.stanje === "nema" ? izvorniPredmet() : null);
@@ -382,7 +385,7 @@
     var zadnja = kopije().filter(function (k) { return k.razlog === "Prije vraćanja izvornog predmeta"; })[0];
     return '<nav class="nav" aria-label="Glavna navigacija">' +
       '<a class="znak-rijec" href="#pregled"><svg aria-hidden="true" width="46" height="14" viewBox="0 0 46 14"><circle cx="7" cy="7" r="7" fill="#1D4E9E"/><rect x="16" y="0" width="14" height="14" fill="#C4331C"/><path d="M39 0 L46 14 L32 14 Z" fill="#E2A400"/></svg>zvanje</a>' +
-      '<div class="nav-predmet"><span class="oznaka">Predmet</span><b>' + (p.ime === "Ime i prezime" ? "Novi predmet" : e(p.ime)) + '</b><span class="tekst">' + e(opisMjesta(po, o.odabrani)) + '</span></div>' +
+      '<div class="nav-predmet"><span class="oznaka">' + (vlastitiPredmet()?"Predmet":"Ogledni predmet") + '</span><b>' + (p.ime === "Ime i prezime" ? "Novi predmet" : e(p.ime)) + '</b><span class="tekst">' + e(opisMjesta(po, o.odabrani)) + '</span>' + iznova.gumb() + '</div>' +
       '<div class="nav-veze">' + ZASLONI.map(function (z) { return '<a href="#' + z[0] + '"' + (z[0] === t ? ' aria-current="page"' : "") + ">" + z[1] + "</a>"; }).join("") + "</div>" +
       (racun ? '<div class="stupac g8 racun-veza"><button class="gumb" type="button" data-racun-otvori>' +
         (korisnik ? "Račun i kopija" : "Prijavi se") + '</button><span class="sitno">' +
@@ -1125,7 +1128,7 @@
   }
   /* Datoteka se briše iz preglednika tek kad na nju ne pokazuje ni predmet ni ijedna sačuvana kopija, da se kopija može vratiti s prilozima. */
   function ocistiPrilog(id) {
-    if (!imaSpremiste() || !id) return;
+    if (!iznova.aktivno() || !imaSpremiste() || !id) return;
     var uPredmetu = D.priloziPredmeta(predmet).some(function (x) { return x.id === id; });
     var uKopijama = kopije().some(function (k) { return k.predmet && D.priloziPredmeta(k.predmet).some(function (x) { return x.id === id; }); });
     if (!uPredmetu && !uKopijama) D.obrisi(id).catch(function () { /* datoteka ostaje, što ne šteti */ });
@@ -1451,7 +1454,7 @@
       (o.pravila_unesena ? '<details class="po-pomoc"><summary>Što još trebam unijeti?</summary><div id="koraci-predmeta" class="stupac g16">' + koraciPredmeta(o) + "</div></details>" : "") + '</section>' +
       '<section class="stupac g16"><h2>Arhiva predmeta</h2><p class="tekst16" style="max-width:720px">Arhiva je jedna zip datoteka s predmetom i svim učitanim ispravama. Njome predmet selite na drugo računalo, čuvate ga ili predajete povjerenstvu. Učitanih datoteka: ' + prilozi.length + (prilozi.length ? ", ukupno " + e(D.velicinaTekst(velicina)) : "") + '.</p><div class="gumbi">' + (imaSpremiste() ? '<button type="button" class="gumb" data-a="preuzmi-arhivu">Preuzmi cijeli predmet s prilozima</button>' : "") + uvozGumb + '</div><p class="tekst" role="status" id="arhiva-poruka">' + e(pogled.napomene.arhiva || "") + "</p></section>" +
       '<details class="po-pomoc"><summary>Privatnost i novi početak</summary><div class="stupac g24">' + privatnost +
-      '<section class="stupac g16"><h2>Novi početak</h2><p class="tekst16" style="max-width:720px">Prazan predmet briše upisano. Sadašnje stanje prije toga se čuva među kopijama na zaslonu Izvješće. Za ogledni predmet odaberite Otvori primjer u izborniku.</p><div class="gumbi"><button type="button" class="gumb" data-a="novi-predmet">Isprazni predmet</button></div></section>' + '</div></details>';
+      '<section class="stupac g16"><h2>Novi predmet uz zadržavanje kopije</h2><p class="tekst16" style="max-width:720px">Sadašnji predmet možete vratiti iz kopija na zaslonu Izvješće. Za trajno brisanje podataka i priloga odaberite „Počni iznova” uz svoje ime.</p><div class="gumbi"><button type="button" class="gumb" data-a="novi-predmet">Započni prazan predmet uz kopiju</button></div></section>' + '</div></details>';
   }
   /* Učitava predmet iz teksta sigurnosne kopije, istim provjerama kao i učitavanje kopije na zaslonu Izvješće. Vraća poruku o grešci ili prazan tekst. */
   function predmetIzKopije(tekst) {
@@ -1994,6 +1997,15 @@
       else predmet.mentorstva.splice(+d.i,0,mU);
       crtaj(true);
     }
+    else if (a === "pocni-iznova") {
+      iznova.otvori({
+        ime:vlastitiPredmet() && predmet.pristupnik.ime!=="Ime i prezime" ? predmet.pristupnik.ime : "Zvanje · lokalni podaci",
+        preuzmi:brojIzmjena() && imaSpremiste() ? async()=>{
+          const paket=await sloziArhivu(null,null,true);
+          await preuzmi(paket.blob,paket.naziv);
+        }:null
+      });
+    }
     else if (a === "preuzmi-arhivu") { if (imaSpremiste()) preuzmiArhivu(); }
     else if (a === "novi-predmet") {
       var zadrziOdgovore = !vlastitiPredmet() && pogled.brza?.promjena;
@@ -2247,7 +2259,7 @@
     nakonAdrese(["izvjesce", dio]);
   });
   window.addEventListener("beforeunload", function (ev) {
-    if (neprimijenjeniOdgovori()) {
+    if (!iznova.odlazak() && neprimijenjeniOdgovori()) {
       ev.preventDefault();
       ev.returnValue = true;
     }

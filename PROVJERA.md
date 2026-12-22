@@ -1,5 +1,9 @@
 # Checks through 22 December 2026
 
+## Build 2.14.0 · starting over
+
+Isolated browser tests exercise cancellation, export before deletion, recovery copies, stored files, returning to Početak across tabs and account isolation. Server backup deletion requires a separate choice and a matching version. Storage tests use synthetic case keys.
+
 ## Build 2.13.0 · teaching and general requirements
 
 Tests use synthetic documents and profiles for annual teaching loads, working time, general requirements, horizontal criteria, the formal start date and thesis defenses. They check extracted values, author confirmation, reuse of sources, incomplete copies, recovery of attachments, and the evidence records in PDF and Word. Matching is local and depends on the text and layout of each source.

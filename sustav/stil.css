@@ -451,3 +451,27 @@ label.gumb:focus-within { outline: 2px solid var(--plava); outline-offset: 2px; 
 .analiza-sazetak:not(:empty) { background:#e9f2ee; color:#143f31; padding:14px 16px; border-left:3px solid #337858; line-height:1.5 }
 #analiza-stop[hidden] { display:none }
 @media(max-width:600px){ .analiza-opis { margin-left:0 } }
+
+/* Početak bez zadržavanja lokalne kopije */
+.iznova-gumb, .iznova-veza {
+  display:inline-flex; align-items:center; align-self:flex-start; gap:7px; cursor:pointer;
+  background:transparent; color:var(--plava); border:0; padding:0; font-size:15px; min-height:36px;
+}
+.iznova-gumb:hover, .iznova-veza {text-decoration:underline;text-underline-offset:3px}
+#iznova {width:min(94vw,540px);max-width:94vw;max-height:92dvh;border:1px solid var(--linija);
+  background:var(--list);color:var(--tinta);padding:clamp(18px,4vw,32px);overflow-wrap:anywhere}
+#iznova::backdrop {background:rgb(19 26 40 / 40%)}
+#iznova .gumbi {justify-content:flex-end; padding-top:16px;border-top:1px solid var(--linija)}
+#iznova [hidden],#iznova-poruka:empty {display:none}
+#iznova-poruka.iznova-greska {color:var(--crvena)}
+#iznova-potvrdi {background:#a22d1e;border-color:#a22d1e;color:white}
+#iznova-potvrdi:hover {background:#842416}
+#iznova-racun {padding:12px 14px;background:var(--papir)}
+#iznova-racun input {flex-shrink:0}
+body:has(#iznova[open]) {overflow:hidden}
+@media (max-width:720px) {
+  .nav-predmet .iznova-gumb {margin-left:auto;min-height:32px}
+}
+@media (max-width:460px) {
+  #iznova .gumbi .gumb {width:100%}
+}

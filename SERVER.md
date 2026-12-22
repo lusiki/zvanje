@@ -40,12 +40,12 @@ For deployment, set `ZVANJE_ORIGIN=https://zvanje.example` and run the process u
 Build from the public checkout. Configure the HTTPS reverse proxy before opening the site. The service runs as the image's unprivileged `node` user. The named volume must be writable by that user with directory permissions 0700. Keep it when replacing the container.
 
 ```bash
-docker build -t zvanje:2.13.0 .
+docker build -t zvanje:2.14.0 .
 docker run -d --name zvanje --restart unless-stopped \
   --read-only --cap-drop=ALL --security-opt=no-new-privileges \
   -p 127.0.0.1:3000:3000 -v zvanje-data:/data \
   -e ZVANJE_DATA_DIR=/data -e ZVANJE_ORIGIN=https://zvanje.example \
-  zvanje:2.13.0
+  zvanje:2.14.0
 
 read -rsp 'Password for primjer: ' pw
 printf '%s\n' "$pw" | docker exec -i zvanje node server/user.js add primjer
@@ -99,11 +99,21 @@ The server also caps a draft at 2,400 output tokens, one concurrent request per 
 
 The seven options cover a paper description, contribution to the field, methods, evidenced personal contribution, scientific synthesis, teaching synthesis and factual notes for the conclusion. Field guidance is in `server/fields.js`. It does not award points or establish eligibility. Economics remains the only automated scoring field. Expert assessment, decisions and signatures remain with the committee.
 
+## How AI could suggest fields from a link
+
+The current app uses import rules in the browser to suggest fields. The optional AI service drafts report paragraphs. Enabling both services still leaves form suggestions to the browser. AI-assisted extraction would need a separate step on the server.
+
+For example, a professor pastes a public teaching record. The link reader retrieves the page or PDF. The professor reviews the relevant text and approves sharing it. The server would send just that text and a list of allowed fields for **Nastava i opći uvjeti** to the model. The same setup could use a different list for publication details or a university profile. The server operator would keep the API key in the server's secret settings and pay for requests.
+
+The model would return each proposed value with a supporting quote. If the record says “120 sati nastave u akademskoj godini 2025./26.” the app could propose 120 hours and the academic year. It should leave the share of the annual teaching requirement blank unless the source supports it. The app should check each quote against the source, validate the values and show them beside the evidence. Only values the professor confirms should enter the case. If the page is inaccessible, the professor can upload the document or paste the text.
+
 ## Move or restore a case
 
 Browser storage is separate for GitHub Pages, the new domain, and each signed-in workspace. Before switching, choose **Preuzmi cijeli predmet s prilozima** on the old site. After signing in on the new site, choose **Početak → Učitaj predmet iz arhive**. Check the files, dates and calculations.
 
 **Račun i kopija → Spremi na poslužitelj** sends a complete ZIP including attachments only after confirmation. A newer save replaces the previous server copy. Check the displayed date first. The server rejects a change made against a version superseded while the dialog was open. **Otvori kopiju** restores into the current browser and **Izbriši kopiju** deletes only the server copy. There is no background synchronization. Local ZIPs may exceed the server limit. Keep an independent private backup.
+
+**Počni iznova** permanently clears the current workspace in this browser, including its recovery copies and uploaded files. The optional ZIP contains the current case and its attachments. A signed-in user can also choose to delete the displayed server backup. If that backup has changed, the app asks the user to check it again before deleting local data. Other devices, downloaded files and the account itself remain intact.
 
 A local profile is still accessible on the device after sign-out. Use a private browser window on shared machines and close every private window when finished. Local and server archives are unencrypted at the application level. Limit administrator access, define retention and test encrypted storage and recovery before accepting sensitive records.
 

@@ -148,14 +148,37 @@
     veza.catch(function () { veza = null; });
     return veza;
   }
-  function posao(nacin, radnja) {
+  var provjeriUpis = null;
+  D.postaviProvjeruUpisa = function (fn) {
+    if (typeof fn !== "function") throw new TypeError("Nedostaje provjera upisa.");
+    provjeriUpis = fn;
+  };
+  function provjeriZapis(zapis) {
+    if (zapis && provjeriUpis && provjeriUpis(zapis.predmet) !== true)
+      throw new Error("Predmet je obrisan ili promijenjen. Ponovno otvorite aplikaciju.");
+  }
+  function posao(nacin, radnja, zapisZaUpis) {
     return otvori().then(function (db) {
       return new Promise(function (ok, ne) {
-        var t = db.transaction(D.SPREMISTE, nacin), rezultat;
+        /* Dok čekamo otvaranje baze druga kartica može obrisati predmet. */
+        provjeriZapis(zapisZaUpis);
+        var t = db.transaction(D.SPREMISTE, nacin), rezultat, razlog;
+        function prekini(err) { razlog = err; t.abort(); }
         t.oncomplete = function () { ok(rezultat); };
-        t.onerror = t.onabort = function () { ne(t.error || new Error("Datoteka se nije mogla spremiti. Pohrana preglednika možda je puna.")); };
-        var z = radnja(t.objectStore(D.SPREMISTE));
-        if (z) z.onsuccess = function () { rezultat = z.result; };
+        t.onerror = t.onabort = function () { ne(razlog || t.error || new Error("Datoteka se nije mogla spremiti. Pohrana preglednika možda je puna.")); };
+        var s = t.objectStore(D.SPREMISTE);
+        function izvrsi() {
+          var z = radnja(s, prekini);
+          if (z) z.onsuccess = function () { rezultat = z.result; };
+        }
+        if (zapisZaUpis && provjeriUpis) {
+          /* Ranija transakcija brisanja možda još traje. Tek je nakon prve operacije
+             sigurno da se naša transakcija izvršava i da smijemo provjeriti stanje. */
+          s.getKey(zapisZaUpis.id).onsuccess = function () {
+            try { provjeriZapis(zapisZaUpis); izvrsi(); }
+            catch (err) { prekini(err); }
+          };
+        } else izvrsi();
       });
     });
   }
@@ -164,7 +187,30 @@
   /* Sprema bajtove datoteke. Vraća opis bez podataka: { id, naziv, vrsta, velicina }. */
   D.spremi = function (predmetId, naziv, vrsta, bajtovi, id) {
     var zapis = { id: id || noviId(), predmet: predmetId, naziv: String(naziv), vrsta: vrsta, velicina: bajtovi.byteLength, dodano: new Date().toISOString(), podaci: bajtovi };
-    return posao("readwrite", function (s) { return s.put(zapis); }).then(function () { return { id: zapis.id, naziv: zapis.naziv, vrsta: zapis.vrsta, velicina: zapis.velicina }; });
+    return posao("readwrite", function (s) { return s.put(zapis); }, zapis).then(function () { return { id: zapis.id, naziv: zapis.naziv, vrsta: zapis.vrsta, velicina: zapis.velicina }; });
+  };
+  /* Jedna transakcija obuhvaća i datoteke bez preostale veze u predmetu.
+     Prolaz pokazivačem izbjegava učitavanje svih isprava odjednom. Prije potvrde
+     transakcije zavrsi sinkrono briše zapis predmeta i mora prijaviti neuspjeh. */
+  D.izbrisiPredmet = function (predmetId, zavrsi) {
+    if (typeof predmetId !== "string" || !predmetId.trim()) return Promise.reject(new Error("Nedostaje oznaka predmeta."));
+    return posao("readwrite", function (s, prekini) {
+      var zahtjev = s.openCursor();
+      zahtjev.onsuccess = function () {
+        var red = zahtjev.result;
+        if (!red) {
+          if (zavrsi) {
+            try {
+              var potvrda = zavrsi();
+              if (potvrda === false || potvrda?.then) throw new Error("Zapis predmeta nije obrisan. Prilozi su sačuvani.");
+            } catch (err) { prekini(err); }
+          }
+          return;
+        }
+        if (red.value.predmet === predmetId) red.delete();
+        red.continue();
+      };
+    }).then(function () { return true; });
   };
   D.dohvati = function (id) { return posao("readonly", function (s) { return s.get(id); }).then(function (z) { return z || null; }); };
   D.obrisi = function (id) { return posao("readwrite", function (s) { return s.delete(id); }); };

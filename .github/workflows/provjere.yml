@@ -75,3 +75,5 @@ jobs:
       - run: python3 testovi/preglednik/dokaz_pdf.py
       - run: python3 testovi/preglednik/dokaz_kriterija.py
       - run: python3 testovi/preglednik/opci_dokaz.py
+      - run: python3 testovi/preglednik/iznova.py
+      - run: python3 testovi/preglednik/reset_racun.py

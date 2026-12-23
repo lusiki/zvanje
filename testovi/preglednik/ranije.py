@@ -49,13 +49,14 @@ def run(browser, width):
         get("file").set_input_files({"name": name, "mimeType": mime, "buffer": content})
         expect(get("save")).to_be_visible(timeout=30000)
 
-    panel.locator("summary").first.click()
+    expect(panel.locator("label.ucitaj")).to_be_visible()
+    expect(panel.locator("label.ucitaj")).to_contain_text("Učitaj izvješće")
     before = page.evaluate("JSON.stringify(localStorage)")
     upload("Odluka.docx", MIME, table_docx())
     expect(get("select")).to_have_count(2)
     expect(get("naslov").first).to_have_value("Cijene goriva")
     expect(get("autori").last).to_have_value("Ivan Primjer")
-    expect(get("datum")).to_have_value("2022-03-15")
+    expect(get("datum")).to_have_value("15/03/2022")
     expect(get("useDate")).not_to_be_checked()
     expect(get("transfer")).not_to_be_checked()
     expect(get("select").first).not_to_be_checked()
@@ -100,10 +101,13 @@ def run(browser, width):
     expect(get("error")).to_contain_text("datum")
     assert before == page.evaluate("JSON.stringify(localStorage)")
     get("useDate").check()
+    get("datum").fill("31/02/2022")
+    get("save").click()
+    expect(get("error")).to_contain_text("DD/MM/GGGG")
+    get("datum").fill("15/03/2022")
     get("save").click()
     expect(get("status")).to_contain_text("Spremljeno")
     page.reload()
-    panel.locator("summary").first.click()
     txt = "Rad „Cijene goriva“ vrednovan je u skupini a1 s 1,50 bodova."
     upload("Isti rad.txt", "text/plain", txt.encode("utf-8"))
     expect(get("transfer")).to_have_count(0)
@@ -118,6 +122,42 @@ def run(browser, width):
     assert case["raniji_radovi"][1]["naslov"] == "Model prijevoza u Hrvatskoj"
     assert case["raniji_radovi"][1]["iz_izvjesca"]["navod"].endswith("a2 0,75")
     assert [case["raniji_bodovi"][k] for k in ["a1", "a2", "a3", "stanje"]] == [1.50, 1, 0, "za_potvrdu"]
+    # Izmišljeni CroRIS zapis, izvješće s prelomljenim naslovom bez iznosa.
+    page.locator('.nav-veze a[href="#radovi"]').click()
+    page.evaluate("""() => {ZVANJE.veze.crosbi=async data=>data.publikacija?
+      {id:1234,naslov:"Model gradskog rasta",autori:"Primjer, Ivo",uloge:["autor"],godina:2021,
+        vrsta:"Rad u časopisu",status:"Objavljeno",doi:"10.0000/grad"}:
+      {id:123,ime:"Ivo Primjer",radovi:[{id:1234,godina:2021}]};}""")
+    page.locator("#cb-profil").fill("123")
+    page.locator("#cb-pokreni").click()
+    page.locator("#cb-dodaj").click()
+    expect(page.locator("#cb-rezultat")).to_contain_text("Dodano u Radove · 1")
+    before = page.evaluate("JSON.stringify(localStorage)")
+    upload("Dopuna.txt", "text/plain", "1. Model gradskog\nrasta\nSkupina: a2".encode())
+    expect(get("pair")).to_contain_text("CroRIS")
+    expect(get("naslov")).to_have_value("Model gradskog rasta")
+    expect(get("skupina")).to_have_value("a2")
+    expect(get("bodovi")).to_have_value("")
+    expect(get("select")).not_to_be_checked()
+    get("select").check()
+    get("save").click()
+    expect(get("error")).to_contain_text("priznate bodove")
+    get("bodovi").fill("1,25")
+    get("save").click()
+    expect(get("error")).to_contain_text("Potvrdite")
+    assert before == page.evaluate("JSON.stringify(localStorage)")
+    get("confirmMatch").check()
+    get("save").click()
+    expect(get("status")).to_contain_text("Spremljeno")
+    page.reload()
+    page.locator('.nav-veze a[href="#izvjesce"]').click()
+    after = json.loads(download(page, "preuzmi-kopiju"))["predmet"]
+    assert after["raniji_bodovi"] == case["raniji_bodovi"]
+    assert after["raniji_radovi"][:2] == case["raniji_radovi"]
+    assert after["raniji_radovi"][2]["bodovi"] == 1.25
+    assert after["raniji_radovi"][2]["skupina"] == "a2"
+    assert after["radovi"][0]["ranije_bodovan"] and not after["radovi"][0]["ubrojen"]
+    assert after["radovi"][0]["skupina"] is None
     assert not errors, errors
     assert not unexpected, unexpected
     page.close()

@@ -178,7 +178,9 @@
     const bool = [["da","Da"],["ne","Ne"]];
     const cl = r?.naslov ? r : null;
     const daNe = v=>v==null?"":(v?"da":"ne");
-    const info = r?.naslov ? "Provjerite izmjene rada "+r.oznaka+". Nakon spremanja ponovno odaberite skupinu i kvartil." :
+    const rezim=ctx.rezim();
+    const izbor=cl?.crosbi?.ceka?cl.crosbi.odabir:"";
+    const info = r?.naslov ? "Provjerite podatke rada "+r.oznaka+"." :
       "Provjerite prepoznate podatke i dopunite prazna polja.";
     modal.innerHTML = '<form class="stupac g16" autocomplete="off">' +
       '<div class="red-izmedju"><h2 id="ru-naslov">Provjerite podatke o radu</h2><button class="gumb mali" type="button" data-ru="odustani">Odustani</button></div>' +
@@ -205,7 +207,13 @@
       odabir("ranije_bodovan","Je li rad već bodovan?",bool,daNe(cl?.ranije_bodovan))+'</div>' +
       '<div class="kvacice">'+kvacica("hrvatski","Na hrvatskom jeziku")+kvacica("urednik","Urednička uloga pri objavi")+kvacica("zbornik","Rad u zborniku")+'</div>' +
       '<p class="tekst" role="status" id="ru-upozorenje"></p>' +
-      '<div class="ru-spremi"><p class="tekst">'+(ctx.rucno()?"Rad će biti dostupan u nacrtu bez automatskog bodovanja.":"Rad se sprema bez bodova. Skupinu i kvartil odaberite u tablici radova prema potvrdi knjižnice.")+'</p>'+
+      (rezim?'<section class="ru-bodovi stupac g8"><h3>Bodovanje</h3><div class="ru-grid">'+
+        '<label class="polje">Skupina i kvartil<select name="skupina">'+
+        [['|','Bez skupine'],...ctx.skupine.filter(([v])=>v!=="|")].map(([v,t])=>'<option value="'+v+'"'+(izbor===v?' selected':'')+'>'+e(t)+'</option>').join("")+
+        '</select></label><label class="kvacica"><input type="checkbox" name="ubrojen">Ubroji u zbroj</label></div>'+
+        '<p class="tekst" role="status" id="ru-bodovanje"></p></section>':
+        '<p class="tekst">Rad se sprema u nacrt. Za ovaj postupak nema automatskog bodovanja.</p>')+
+      '<div class="ru-spremi">'+
       '<button class="gumb puni" type="submit">Potvrdi i spremi rad</button></div></form>';
     box.append(modal);
     const form = modal.querySelector("form"), f = form.elements;
@@ -214,12 +222,29 @@
     modal.addEventListener("close",()=>modal.remove(),{once:true});
     const autori = ()=>f.autori.value.split(/[\n;]+/).map(s=>s.trim()).filter(Boolean);
     f.autori.oninput = ()=>{ f.broj_autora.value=autori().length || ""; };
+    function bodovanje() {
+      if (!rezim) return;
+      const [skupina,kvartil]=f.skupina.value.split("|");
+      const kandidat={...cl,skupina,kvartil,vrsta:f.vrsta.value,casopis:f.casopis.value,izdanje:f.izdanje.value,
+        crosbi:cl?.crosbi?{...cl.crosbi,ceka:false}:undefined,
+        recenziran:f.recenziran.value==="ne"?false:f.recenziran.value==="da"?true:null,
+        ranije_bodovan:f.ranije_bodovan.value==="da",status_objave:f.status_objave.value,
+        zbornik:f.zbornik.checked,svezak_kljuc:polja.svezak_kljuc||cl?.svezak_kljuc};
+      const provjera=Z.motor.prihvatljivost(kandidat,rezim);
+      f.ubrojen.disabled=!provjera.moze;
+      if(f.ubrojen.disabled)f.ubrojen.checked=false;
+      modal.querySelector("#ru-bodovanje").textContent=kandidat.ranije_bodovan?"Ranije bodovan rad ne ulazi ponovno u zbroj.":
+        !skupina?"Odaberite skupinu prema potvrdi knjižnice. Rad možete spremiti i bez bodovanja.":
+        !provjera.moze?provjera.razlog:f.ubrojen.checked?"Nakon spremanja aplikacija provjerava razdoblje i ograničenja.":"Skupina se sprema. Za bodovanje označite Ubroji u zbroj.";
+    }
+    form.addEventListener("change",bodovanje);
     function povijest() {
       const unos = {doi:f.doi.value,naslov:f.naslov.value.trim(),godina:f.godina.value};
       const dupli = U.duplikat(unos,predmet.radovi,r);
       const prije = Z.ranijeIzvjesce?.podudaranje(unos, predmet.raniji_radovi || []);
       if (prije?.ubrojen===true) f.ranije_bodovan.value="da";
       f.ranije_bodovan.disabled = prije?.ubrojen===true;
+      bodovanje();
       upozorenje.textContent = dupli ? "Rad već postoji pod oznakom "+dupli.oznaka+". Uredite postojeći zapis." :
         prije?.ubrojen ? "Rad je već bodovan prema ranijem izvješću. Neće se ponovno bodovati." :
         prije ? "Rad se spominje u ranijem izvješću. Provjerite je li bio bodovan." : "";
@@ -228,6 +253,7 @@
     }
     for (const ime of ["doi","naslov","godina"]) f[ime].addEventListener("input",povijest);
     povijest();
+    if(rezim && prijedlog.ubroji && !f.ubrojen.disabled) {f.ubrojen.checked=true;bodovanje();}
     if (lokalno) {
       const gumb = modal.querySelector('[data-ru="dopuni"]'), status = modal.querySelector(".ru-status");
       gumb.onclick = async ()=>{
@@ -269,6 +295,15 @@
         hrvatski:f.hrvatski.checked,zbornik:f.zbornik.checked,urednik:f.urednik.checked,
         skupina:null,kvartil:null,ubrojen:false,stanje:"otvoreno",autorstvo_dokumentirano:false};
       if (polja.svezak_kljuc) rezultat.svezak_kljuc = polja.svezak_kljuc;
+      if(rezim) {
+        const [grupa,kvartil]=f.skupina.value.split("|");
+        if(grupa && ctx.skupine.some(([v])=>v===f.skupina.value)) {
+          rezultat.skupina=grupa;
+          rezultat.kvartil=kvartil||null;
+          rezultat.stanje="za_potvrdu";
+          rezultat.ubrojen=f.ubrojen.checked && !f.ubrojen.disabled;
+        }
+      }
       modal.close();
       ctx.potvrdi(rezultat,r,izvor);
     };
@@ -303,10 +338,10 @@
       pokreni(ev.target.closest("#ru-uvoz"),status=>izDatoteke(file,status));
     });
   }
-  function provjeriCroRIS(r) {
+  function provjeriCroRIS(r,ubroji=false) {
     if (!r?.crosbi?.ceka || !ctx.get().radovi.includes(r)) return;
     const v=r.crosbi;
-    prikazi(document.getElementById("cb-panel"),{polja:{},izvor:"CroRIS · CROSBI "+v.id,napomena:v.opis},r);
+    prikazi(document.getElementById("cb-panel"),{polja:{},izvor:"CroRIS · CROSBI "+v.id,napomena:v.opis,ubroji},r);
     const form=document.querySelector("#ru-pregled form");
     const wos=/woscc|web of science core collection/i.test(v.indeksi), scopus=/\bscopus\b/i.test(v.indeksi);
     if(wos||scopus)form.elements.baza.value=wos&&scopus?"obje":wos?"wos":"scopus";

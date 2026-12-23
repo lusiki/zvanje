@@ -95,7 +95,9 @@
         '<p class="tekst">Na GitHub Pages potreban je <a target="_blank" rel="noopener noreferrer" href="https://github.com/lusiki/zvanje#local-profile-reader">lokalni čitač</a> i dopuštenje za pristup lokalnoj mreži.</p>':"")+
       '<p class="tekst">Za dohvat se šalju samo javne oznake osobe i publikacija. Zvanje ne mijenja postojeće radove.</p></details>'+
       '<p role="status" id="cb-rezultat">'+e(ishod)+'</p>'+
-      (count?'<div class="cb-red"><span>Za provjeru · '+count+'</span>'+potvrda(p.radovi.find(r=>r.crosbi?.ceka))+'</div>':"")+'</section>';
+      '<div class="cb-red"><span>Spremljeni radovi · '+p.radovi.length+(count?' &nbsp; Za provjeru · '+count:'')+'</span>'+
+      (p.radovi.length?'<button type="button" class="gumb mali" data-cb-popis>Prikaži moje radove</button>':'')+
+      (count?potvrda(p.radovi.find(r=>r.crosbi?.ceka)):'')+'</div></section>';
   };
   function pregled(redak) {
     const r=redak.r, izvor=r.crosbi;
@@ -180,7 +182,7 @@
       const postojeciBroj=redci.filter(x=>x.dupli).length;
       stanje.textContent=join([greska,"Dohvaćeno "+redci.length+" od "+autor.radovi.length+".",
         postojeciBroj?"Preskočeno zbog podudaranja: "+postojeciBroj+".":"",
-        "Označeni zapisi ulaze kao nacrti bez bodova."]," ");
+        redci.length>postojeciBroj?"Ovo je pregled. Za spremanje odaberite Dodaj u Radove.":"Nema novih zapisa za spremanje."]," ");
       lista.innerHTML=(neuspjelo.length?'<div class="cb-red"><span>Nedohvaćeno · '+neuspjelo.length+'</span><button type="button" class="gumb mali" id="cb-ponovi">Pokušaj ponovno</button></div>':"")+
         redci.map(pregled).join("");
       if(neuspjelo.length)el("#cb-ponovi").onclick=()=>{
@@ -250,6 +252,12 @@
   }
   document.addEventListener("click",ev=>{
     if(!ctx)return;
+    const cilj=ev.target.closest?.("[data-cb-popis],[data-izvjesce-radova]");
+    if(cilj){
+      const blok=document.getElementById(cilj.hasAttribute("data-cb-popis")?"radovi-popis":"ranije-izvjesce");
+      if(blok){blok.scrollIntoView({block:"start"});(blok.querySelector("[data-ri=file]")||blok).focus({preventScroll:true});}
+      return;
+    }
     const button=ev.target.closest?.("#cb-pokreni,[data-cb-rad]");
     if(!button)return;
     if(button.id==="cb-pokreni"){poruka="";pokreni(button.closest("#cb-panel"));return;}

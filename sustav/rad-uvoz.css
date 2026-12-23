@@ -1,4 +1,29 @@
 /* Poveznica i dokumenti dijele isti pregled prije upisa rada. */
+#radovi-popis { scroll-margin-block:24px; min-width:0; }
+.radovi-tablica { container-type:inline-size; }
+.radovi-tablica .tablica .kvacica { gap:6px; font-size:14px; white-space:nowrap; }
+.radovi-tablica .tablica td:nth-child(2) { min-width:190px; overflow-wrap:anywhere; }
+.radovi-tablica .tablica td:nth-child(3) select { width:100%; min-width:126px; }
+.rad-ranije { font-size:14px; line-height:1.35; color:var(--plava); }
+.ru-bodovi .ru-grid { align-items:end; }
+.ru-bodovi .kvacica { padding-bottom:4px; }
+@container (max-width: 840px) {
+  .radovi-tablica table.tablica, .radovi-tablica .tablica :is(tbody,caption) { display:block; }
+  .radovi-tablica thead { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; }
+  .radovi-tablica table.tablica tr { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; gap:10px 12px; padding-block:16px; }
+  .radovi-tablica table.tablica tr.zbroj { border-block:1px solid var(--tinta); }
+  .radovi-tablica table.tablica td { padding:0; min-width:0; overflow-wrap:anywhere; }
+  .radovi-tablica table.tablica td:nth-child(2) { grid-row:1; grid-column:1/-1; }
+  .radovi-tablica table.tablica td:nth-child(3) { grid-column:1; grid-row:2; }
+  .radovi-tablica table.tablica td:nth-child(3) .stupac { max-width:225px; }
+  .radovi-tablica table.tablica td:first-child { grid-column:2; grid-row:2; display:flex; flex-wrap:wrap; gap:5px 12px; align-items:center; }
+  .radovi-tablica table.tablica td:nth-child(6) { grid-column:1/-1; }
+  .radovi-tablica table.tablica td.desno { text-align:left; }
+  .radovi-tablica table.tablica td.desno::before { content:"Bodovi · "; }
+  .radovi-tablica table.tablica tr.zbroj td:empty {display:none;}
+  .radovi-tablica table.tablica .mali { max-width:100%; min-width:0; }
+  .radovi-tablica table.tablica td .stanje { max-width:100%; }
+}
 #cb-panel { padding-block: 12px; }
 #cb-panel .polje { margin-bottom: 12px; }
 #cb-panel .tekst { margin-top: 6px; }

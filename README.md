@@ -4,7 +4,7 @@
 
 A browser app that checks a promotion case at a Croatian university against the Act on Higher Education and Scientific Activity (NN 119/22 and 110/26) and the National University, Scientific and Artistic Criteria (NN 42/26), and drafts the report of the expert committee as a Word file.
 
-**Build 2.16.1 · 23 December 2026.** Open **Kako početi** on the first screen for a four-step guide, or visit [Kako radi](https://lusiki.github.io/zvanje/#kako) at any time. The app produces editable drafts. Automated checks cover scientific and teaching posts in Economics (5.01). Other fields can use the manual Word draft and evidence archive. A committee still needs to verify the evidence and conclusions.
+**Build 2.17.0 · 23 December 2026.** Open **Kako početi** on the first screen for a four-step guide, or visit [Kako radi](https://lusiki.github.io/zvanje/#kako) at any time. The app produces editable drafts. Automated checks cover scientific and teaching posts in Economics (5.01). Other fields can use the manual Word draft and evidence archive. A committee still needs to verify the evidence and conclusions.
 
 On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose **Započni svoj predmet**. Enter your details or expand **Popuni podatke s osobne ili sveučilišne stranice** to import a public profile. Check every suggestion and select the fields to keep. Choose the procedure and criteria on the same screen. Open [Pregled](https://lusiki.github.io/zvanje/#pregled) for a timeline and upcoming deadlines. You can still export calendar reminders.
 
@@ -21,10 +21,12 @@ On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose **Započni svoj 
 
 ## Import publications from CroRIS
 
-1. Save your CroRIS person link on **Početak**. For an existing case, go directly to [Radovi](https://lusiki.github.io/zvanje/?citac=lokalni&build=2.16.1#radovi). On GitHub Pages start the [local reader](#local-profile-reader) first. On an account server enable the reader once for the site.
+On **Početak**, enter the previous election date in day/month/year order or use the calendar. Click **Primijeni na predmet**. The saved date appears in **Radovi** next to **Promijeni datum**.
+
+1. Save your CroRIS person link on **Početak**. For an existing case, go directly to [Radovi](https://lusiki.github.io/zvanje/?citac=lokalni&build=2.17.0#radovi). On GitHub Pages start the [local reader](#local-profile-reader) first. On an account server enable the reader once for the site.
 2. Choose **Dohvati radove**. You can also enter a person URL or ID under **Profil i način dohvata**. Check the name and expand any title to inspect its source. Entries with an author role are preselected. Check other roles individually. Retry incomplete requests with **Pokušaj ponovno**.
 3. Use **Dodaj u Radove** to save selected drafts. Existing records matching the CROSBI ID, DOI or normalized title and year are left alone. Review close matches if two works share a title.
-4. Choose **Provjeri rad** on each draft. Confirm the bibliographic details, publication status, authorship, peer review, indexing in the year of publication and previous evaluation. Set the applicable group and quartile separately. The import itself awards no points.
+4. Choose **Provjeri rad** on each draft. Confirm the bibliographic details, publication status, authorship, peer review, indexing in the year of publication and previous evaluation. Choose **Skupina i kvartil** and tick **Ubroji u zbroj** to include the paper in the calculation. You can also choose the group in **Moji radovi** before opening the review. Unconfirmed drafts earn no points.
 
 The reader requests the person list and individual publication records from the [public CROSBI API](https://www.croris.hr/crosbi-api/swagger-ui/index.html) using numeric identifiers. The source may omit fields, include non-articles or contain outdated entries. It does not receive your case files. No API key or AI service is needed.
 
@@ -75,7 +77,7 @@ The app keeps files in IndexedDB and records in browser storage. Clearing site d
 
 1. **Početak** offers a quick check and a full form for your details, current position, field, procedure and criteria.
 2. **Radovi** accepts a DOI, a publication link, a document or pasted text. Review the title, ordered authors and count, publication, issue, type, dates, DOI and abstract. The source may omit some fields. Confirm publication status, peer review, indexing in the publication year, your role and any previous evaluation. Check the category and quartile separately before counting the paper.
-3. **Uvezi radove iz prethodnog izbora** on **Radovi** reads a prior decision or approved report. Review the excerpts and correct the suggested titles, groups and points. Select the records to keep. Transferring totals and attaching the original are separate choices. The reader recognizes common layouts and Croatian wording, including a1, a2 and a3. Verify the period, caps and totals against the signed report. It may miss records in scanned or irregular tables.
+3. **Učitaj izvješće** under **Radovi iz prethodnog izbora** reads a prior decision or approved report. Review the excerpts and correct the suggested titles, groups and points. Confirm matches to your CroRIS list before excluding earlier credits from the new total. A title or DOI alone can suggest a match. Fill in any missing group and awarded points before accepting it. Transferring totals and attaching the original are separate choices. The reader recognizes common layouts and Croatian wording, including a1, a2 and a3. Verify the period, caps and totals against the signed report. It may miss records in scanned or irregular tables.
 4. **Doprinosi** and **Nastava i opći uvjeti** hold the teaching, professional and general conditions.
 5. **Dopune** lists missing documents and drafts request letters.
 6. **Pregled** shows outstanding requirements and the next date on the timeline. Enter the official start date when available to see the evidence deadline. The calendar export is optional.
@@ -222,7 +224,7 @@ Preuzeta inačica i GitHub Pages čuvaju predmet u pregledniku. Na Početku odab
 
 ## Rights
 
-Build 2.16.1 of 23 December 2026.
+Build 2.17.0 of 23 December 2026.
 
 All rights reserved. The code is published for testing and no licence for reuse is granted at this stage.
 

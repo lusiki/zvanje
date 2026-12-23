@@ -1,4 +1,13 @@
 /* Postavljanje predmeta i rokovi */
+.datum-izbora { min-width: 0; }
+.izbor-unos { display:flex; gap:6px; align-items:center; }
+.izbor-unos input[type=text] { flex:1; min-width:0; }
+.izbor-unos input.izbor-kalendar { flex:0 0 40px; width:40px; min-width:0; padding:6px; position:relative; color:transparent; }
+.izbor-kalendar::-webkit-datetime-edit { display:none; }
+.izbor-kalendar::-webkit-calendar-picker-indicator { cursor:pointer; padding:5px; width:18px; height:18px; margin:0; }
+.izbor-uputa:empty {display:none;}
+.izbor-uputa { font-size:14px; color:var(--plava); }
+.izbor-unos:has([aria-invalid=true]) + .izbor-uputa { color:#a32a1a; }
 #pocetak-podaci, #pocetak-postupak { scroll-margin-block: 20px; }
 #pocetak-podaci .red-izmedju { align-items: baseline; }
 .po-ime { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr); gap:16px 30px; }

@@ -1,5 +1,9 @@
 # Checks through 23 December 2026
 
+## Build 2.17.0 · previous election and paper scoring
+
+The browser tests enter the election date one character at a time, apply the change and reopen the case. They cover invalid dates, selecting a group on a pending CroRIS draft, cancelling or completing the review, explicit inclusion and exclusion, and preserving those choices after a reload. Previous-report fixtures include a wrapped title, missing scores and ambiguous matches. Prior credit requires explicit confirmation.
+
 ## Build 2.16.1 · paper links and uploaded PDFs
 
 Fictional articles cover a journal footer before the title, a subtitle on several lines, author footnotes, an acceptance date distinct from the issue year, and a wrapped abstract. Browser checks cover the shared reader choice, the article and PDF links, a local PDF upload without external requests and a separate DOI lookup.

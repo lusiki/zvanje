@@ -1,5 +1,9 @@
 # Checks through 23 December 2026
 
+## Build 2.19.0 · point estimates and CroRIS review
+
+Tests cover prior articles, books and chapters under both sets of criteria, different author shares, missing quartiles, corrections, preserving recorded amounts and explicit career transfer. Desktop and mobile tests check that incomplete reviews identify the missing fields in Croatian, keep drafts through reload, and count only confirmed papers. Word exports identify working estimates.
+
 ## Build 2.18.0 · previous reports with grouped lists and scanned pages
 
 Synthetic reports cover category headings, wrapped citations, OCR punctuation, tables with and without points and unrelated mentions outside the list. Browser checks cover bulk selection, editing a group, highlighting a missing group, matching CroRIS, saving without points and reopening the case. Missing points stay distinct from zero and prevent an incomplete sum from being transferred. Additional tests read image-only and mixed PDFs, repeat OCR, download the text, import it again and verify that no document is sent away.

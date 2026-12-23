@@ -127,6 +127,32 @@ async function pokreni() {
     neSadrzi(popis,"Pojedinačni zapisi ranijih radova zajedno nose");
     sadrzi(kratko.tekst,"Ranija skupina a2 · bodovi nisu navedeni");
   });
+  const procijenjeno = T.predmet({raniji_bodovi:{a1:3.25,a2:0.75,a3:0,stanje:"za_potvrdu",izracun_iz_popisa:true}});
+  const ranijiRad = {godina:2019,ubrojen:true,skupina:"a1"};
+  const osnova = {rezim:"redovni",broj_autora:2,vrsta:"clanak"};
+  procijenjeno.raniji_radovi = [
+    {...ranijiRad,oznaka:"P1",naslov:"Model potrošnje",bodovi:1,procjena_bodova:{...osnova,donja:true,kvartil:null}},
+    {...ranijiRad,oznaka:"P2",naslov:"Cijene goriva",bodovi:2.25,procjena_bodova:{...osnova,prilagodjeno:true,kvartil:"Q1"}},
+    {...ranijiRad,oznaka:"P3",naslov:"Uvoz sirovina",skupina:"a2",bodovi:0.75}
+  ];
+  const izracun = T.ocijeni(procijenjeno);
+  const opsirno = await procitaj(await O.izradiMedjuspremnik(procijenjeno,izracun,T.pravila,{opsirno:true}));
+  const sazetak = await procitaj(await T.Izvjesce.izradiMedjuspremnik(procijenjeno,izracun,T.pravila,{izmjena:0,danas:T.DANAS}));
+  const samoPopis = T.kopija(procijenjeno);
+  samoPopis.raniji_bodovi = {stanje:"otvoreno",a1:null,a2:null,a3:null};
+  const bezPrijenosa = await procitaj(await T.Izvjesce.izradiMedjuspremnik(samoPopis,T.ocijeni(samoPopis),T.pravila,{izmjena:0,danas:T.DANAS}));
+  T.provjera("Procjena, ispravak i izvorni iznos ostaju različiti u oba Word izvješća",()=>{
+    for (const doc of [opsirno,sazetak]) {
+      sadrzi(doc.tekst,"Radna procjena ranijih bodova prema popisu radova","donja procjena","kvartil za provjeru","prilagođena procjena");
+      neSadrzi(doc.tekst,"Preuzeti bodovi:","priznati bodovi 1,00","priznati bodovi 2,25");
+    }
+    const popis=prilog(opsirno.tekst,4);
+    sadrzi(popis,"Radni zbroj s procjenama iznosi 4,00","a1 1,00 · donja procjena","a1 2,25 · prilagođena procjena · Q1","a2 0,75");
+    neSadrzi(popis,"U ranijem zbroju 1,00","U ranijem zbroju 2,25");
+    sadrzi(sazetak.tekst,"Ranija skupina a2 · priznati bodovi 0,75");
+    sadrzi(bezPrijenosa.tekst,"Radne procjene iz priloga 4 nisu prenesene u karijerni zbroj.");
+    neSadrzi(bezPrijenosa.tekst,"Ta izvješća još nisu u spisu.","Radna procjena ranijih bodova prema popisu radova");
+  });
   const izmjena = T.kopija(p);
   Object.assign(izmjena.radovi[0].prikaz,{vrijedi_za:"a1|Q2",dokaz:"Stara potvrda.",
     obrazlozenje:"Staro obrazloženje.",predmetna_kategorija:"Stara kategorija."});

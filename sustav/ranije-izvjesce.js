@@ -421,18 +421,21 @@
   const source=s=>s?'<blockquote class="tekst">'+e(s)+'</blockquote>':"";
   const get=(el,key)=>el.querySelector('[data-ri="'+key+'"]');
 
-  function prikaz(p,scored=true) {
+  function prikaz(p,scored=true,rezim) {
     if(p.postupak.sadasnje==="nema") return "";
     const imported=p.raniji_radovi.filter(r=>r.iz_izvjesca);
     const list=imported.length?'<details><summary>Radovi preuzeti iz izvješća ('+imported.length+')</summary>'+
-      '<div class="stupac g12">'+imported.map(r=>'<div class="stupac g8"><span>'+e(r.oznaka+" · "+r.naslov+" · "+r.skupina+" · "+(r.bodovi==null?"bodovi nisu navedeni":textPoints(r.bodovi)))+
+      '<div class="stupac g12">'+imported.map(r=>'<div class="stupac g8"><span>'+e(r.oznaka+" · "+r.naslov+" · "+r.skupina+" · "+(r.bodovi==null?"bodovi nisu navedeni":(r.procjena_bodova?"procjena ":"")+textPoints(M.zaokruzi(r.bodovi))))+
         '</span><span class="tekst">'+e(r.iz_izvjesca.naziv)+'</span>'+source(r.iz_izvjesca.navod)+'</div>').join("")+'</div></details>':"";
     return '<section class="ri-panel stupac g12" id="ranije-izvjesce" aria-labelledby="ri-title" data-scored="'+scored+'">'+
       '<div class="ri-intro"><div class="stupac g8"><h2 id="ri-title">Radovi iz prethodnog izbora</h2>'+
       '<p class="tekst">Učitajte izvješće ili odluku. Zvanje čita i skenirane stranice, predlaže skupine i uspoređuje radove s vašim popisom'+
-      (p.radovi.some(r=>r.crosbi)?' iz CroRIS-a':'')+'. Ako bodovi nisu navedeni, možete spremiti samo radove i skupine.</p></div>'+
+      (p.radovi.some(r=>r.crosbi)?' iz CroRIS-a':'')+'. '+
+      (scored && rezim?'Ako bodovi nisu navedeni, spremite radove sa skupinama pa odaberite „Provjeri bodove”.':
+        'Radove i skupine možete spremiti i bez bodova.')+'</p></div>'+
       '<div class="stupac g8"><label class="gumb ucitaj">Učitaj izvješće<input class="vh" type="file" data-ri="file" accept=".pdf,.docx,.txt,.png,.jpg,.jpeg"></label>'+
-      '<span class="sitno">PDF, DOCX, TXT ili slika · do 35 MB</span></div></div>'+list+
+      '<span class="sitno">PDF, DOCX, TXT ili slika · do 35 MB</span></div></div>'+
+      (scored && rezim ? Z.ranijiBodovi.prikaz(p,rezim):"")+list+
       '<p class="tekst16" data-ri="status" role="status"></p><div data-ri="preview"></div></section>';
   }
   function podudarnost(row,p) {
@@ -453,13 +456,13 @@
       groups.map(g=>'<option'+(row.skupina===g?" selected":"")+'>'+g+'</option>').join("")+'</select></label>'+
       field("godina","Godina",row.godina,'type="text" inputmode="numeric" maxlength="4"')+
       field("bodovi","Priznati bodovi",row.bodovi==null?"":textPoints(row.bodovi),'type="text" inputmode="decimal" maxlength="10" placeholder="Neobvezno"')+'</div>'+
-      '<p class="greska" data-ri="issue" role="alert"></p>'+
+      '<p class="tekst" data-ri="estimate"></p><p class="greska" data-ri="issue" role="alert"></p>'+
       '<details><summary>'+(row.navod?'Izvadak iz izvješća, autori i DOI':'Autori, izvor i DOI')+'</summary><div class="stupac g8">'+source(row.navod)+
       field("autori","Autori",row.autori,'type="text"')+field("izvor","Izvor",row.izvor,'type="text"')+
       field("doi","DOI",row.doi,'type="text"')+'</div></details></div>';
   }
   function preview(p,result,app,file,scored) {
-    const state={p,result,file};
+    const state={p,result,file,rezim:scored?app.rezim():null};
     const date=M.djelatniIzbor(p.postupak);
     const div=document.createElement("div");
     div.className="stupac g16";
@@ -515,8 +518,16 @@
     return ready;
   }
   function refresh(div) {
-    const {p}=formState.get(div),rows=selected(div);
+    const {p,rezim}=formState.get(div),rows=selected(div);
     const list=Array.from(get(div,"list").children,row=>readRow(div,row));
+    if(rezim) list.forEach((r,i)=>{
+      const el=get(get(div,"list").children[i],"estimate");
+      const d=Z.ranijiBodovi.podaci(r,p);
+      const suggestion=Z.ranijiBodovi.procijeni(d,rezim);
+      el.textContent=r.bodovi || !r.skupina ? "" : suggestion.bodovi==null?
+        "Nakon spremanja dopunite vrstu rada ili broj autora za izračun bodova.":
+        "Procjena · "+M.broj(suggestion.bodovi)+(suggestion.procjena_bodova.donja?" (donja vrijednost bez kvartila)":"")+". Provjerite je nakon spremanja.";
+    });
     const ready=eligible(div),all=get(div,"all");
     get(div,"overview").hidden=!list.length;
     get(div,"counts").textContent="Radovi u izvješću · "+list.length+(list.length?"   —   "+counts(list):"");
@@ -688,6 +699,14 @@
       const btn=ev.target.closest?.("button[data-ri]");
       if(!btn) return;
       const panel=btn.closest(".ri-panel"), area=get(panel,"preview");
+      if(btn.dataset.ri==="score") {
+        if(unsavedHistory(app.predmet()) || area.firstElementChild) {
+          get(panel,"status").textContent="Najprije spremite ili zatvorite otvoreni unos ranijih radova.";
+          return;
+        }
+        Z.ranijiBodovi.otvori(panel,app);
+        return;
+      }
       const div=area.querySelector(":scope > .stupac"),state=formState.get(div);
       if(!state) return;
       switch(btn.dataset.ri) {

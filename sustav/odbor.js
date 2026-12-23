@@ -15,6 +15,14 @@
     .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uD800-\uDFFF\uFFFE\uFFFF]/gu, "").trim();
   const join = (arr, sep = "\n") => arr.map(clean).filter(Boolean).join(sep);
   const number = x => Number.isFinite(x) ? M.fmt(x) : "—";
+  function priorPoints(r) {
+    if (r.ubrojen === false) return "izostavljen";
+    if (r.bodovi == null) return r.ubrojen ? "nisu navedeni" : "—";
+    const estimate = r.procjena_bodova;
+    if (!estimate) return number(r.bodovi);
+    const label = estimate.prilagodjeno ? "prilagođena procjena" : estimate.donja ? "donja procjena" : "procjena";
+    return join([number(r.bodovi),label,estimate.donja ? "kvartil za provjeru" : estimate.kvartil], " · ");
+  }
   const file = d => clean(d).split(/[\\/]/).pop();
   function web(value) {
     const text = clean(value);
@@ -244,6 +252,7 @@
     }
     const ou = subject.opci_uvjeti || {}, teaching = ou.nastava || {}, survey = ou.anketa || {};
     const previous = M.aktivniIzbori(po), earlier = list(subject.raniji_radovi);
+    const estimatedTotal = subject.raniji_bodovi?.izracun_iz_popisa === true;
     const after = p.uvjet("bodovi_nakon"), cumulative = p.uvjet("bodovi_kumulativno"), special = p.uvjet("doprinosi");
     const z = p.bodovi.radno, range = p.razdoblje_radova || p.razdoblje;
     const info = r => p.radovi[r.oznaka] || {};
@@ -429,7 +438,8 @@
       M.hrDatum(range.do) ? "Datum presjeka " + M.hrDatum(range.do) : "Datum pokretanja postupka još nije upisan u obračun."]," "));
     if (cumulative && cumulative.raniji_primjenjuju_se !== false) {
       const prev = cumulative.raniji_uneseno || {};
-      body("Raniji bodovi (" + state((subject.raniji_bodovi || {}).stanje) + ") " +
+      body((estimatedTotal ? "Radna procjena ranijih bodova prema popisu radova" : "Raniji bodovi") +
+        " (" + state((subject.raniji_bodovi || {}).stanje) + ") " +
         GROUPS.map(g=>g+" "+number(prev[g])).join(", ") + ".");
       body((subject.raniji_bodovi || {}).napomena);
     } else body("Raniji bodovi ne pribrajaju se u ovom obračunu.");
@@ -437,7 +447,7 @@
       const data = cumulative.sastav;
       caption("Sastav kumulativnog zbroja prema izvoru bodova");
       write(table([3400,1580,4036],[["Izvor","Bodovi","Osnova"],
-        ["Prethodna vrednovanja",number(data.raniji),state(subject.raniji_bodovi?.stanje)],
+        [estimatedTotal ? "Radna procjena ranijih bodova" : "Prethodna vrednovanja",number(data.raniji),state(subject.raniji_bodovi?.stanje)],
         ["Stariji radovi u evidenciji",number(data.stariji_radovi),
           papers.filter(r=>info(r).ulazi_kumulativno && !info(r).ulazi).map(r=>r.oznaka).join(", ")],
         ["Radovi u razdoblju",number(data.nakon_izbora),scored.map(r=>r.oznaka).join(", ")],
@@ -881,9 +891,11 @@
     }
     annex(4,"Radovi iz prethodnih vrednovanja","znanost");
     if (earlier.length) {
+      const estimates = earlier.some(r=>r.ubrojen && r.procjena_bodova && r.bodovi != null);
+      if (estimates) write(note("Za radove s oznakom procjene provjerite priznate bodove u usvojenom izvješću prethodnog izbora.",true));
       write(table([1040,4836,1550,1590],[["Oznaka","Referenca","Skupina","Bodovi"],
         ...earlier.map(r=>[r.oznaka,r.referenca || join([r.autori,r.naslov,r.izvor,r.godina],". "),
-          r.skupina, r.ubrojen === false ? "izostavljen" : r.ubrojen && r.bodovi == null ? "nisu navedeni" : number(r.bodovi)])],true,[3]));
+          r.skupina, priorPoints(r)])],true,[3]));
       const subtotal = M.bodoviRanijihRadova && M.bodoviRanijihRadova(earlier);
       if (expanded) {
         if (subtotal && cumulative?.raniji_primjenjuju_se!==false && cumulative) {
@@ -896,7 +908,7 @@
           const fields = [["Rad",join([r.naslov,r.godina],", ") || r.referenca],
             ["Autori",Array.isArray(r.autori) ? r.autori.map(clean).join(", ") : r.autori],
             ["Publikacija",join([r.vrsta_rada,r.izvor])],["Ranije vrednovanje",join([r.skupina,
-              r.ubrojen===true ? (r.bodovi == null ? "Bodovi nisu navedeni" : "U ranijem zbroju " + number(r.bodovi)) : r.ubrojen===false ?
+              r.ubrojen===true ? (r.bodovi == null ? "Bodovi nisu navedeni" : r.procjena_bodova ? priorPoints(r) : "U ranijem zbroju " + number(r.bodovi)) : r.ubrojen===false ?
               "Izvan ranijeg zbroja" : "Uvrštenje nije označeno",r.napomena])],
             ["Isprave",join([file(r.datoteka),...filesOf(r).map(proofName)])]].filter(row=>clean(row[1]));
           if (fields.length<3 && !clean(r.obrazlozenje)) continue;
@@ -906,7 +918,7 @@
       }
       if (subtotal && cumulative && cumulative.raniji_primjenjuju_se!==false) {
         const entered = cumulative.raniji_uneseno || {};
-        write(note("Pojedinačni zapisi ranijih radova zajedno nose " + number(subtotal.ukupno) + "."));
+        write(note((estimates ? "Radni zbroj s procjenama iznosi " : "Pojedinačni zapisi ranijih radova zajedno nose ") + number(subtotal.ukupno) + "."));
         if (GROUPS.some(g=>subtotal[g]!==entered[g]))
           write(note("Zbroj ranijih radova razlikuje se od upisanih vrijednosti skupina. Kumulativni obračun koristi upisane vrijednosti. Prije prihvaćanja uskladiti zapise.",true));
       }

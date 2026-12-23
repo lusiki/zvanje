@@ -253,8 +253,11 @@
     }
     var u = k.raniji_uneseno, oznakaDopune = rb.dopuna ? " [" + rb.dopuna + "]" : "";
     var uneseno = ["a1", "a2", "a3"].filter(function (g) { return u[g] != null; });
+    if (!uneseno.length && (predmet.raniji_radovi || []).some(function (r) { return r.ubrojen && r.procjena_bodova && r.bodovi != null; }))
+      return "Radne procjene iz priloga 4 nisu prenesene u karijerni zbroj." + oznakaDopune;
     if (!uneseno.length) return (p.bez_prethodnog && !M.aktivniIzbori(predmet.postupak).length) ? "" : "Ta izvješća još nisu u spisu." + oznakaDopune;
     var popis = ["a1", "a2", "a3"].map(function (g) { return g + " " + (u[g] == null ? "nije uneseno" : M.broj(u[g])); }).join(", ");
+    if (rb.izracun_iz_popisa === true) return "Radna procjena ranijih bodova prema popisu radova (" + popis + "). Iznose provjerite u usvojenom izvješću prethodnog izbora." + oznakaDopune;
     if (uneseno.length < 3) return "Raniji bodovi uneseni su djelomično (" + popis + "), pa karijerni zbroj nije izračunat." + oznakaDopune;
     return "Preuzeti bodovi: " + popis + "." + (rb.stanje === "dokumentirano" ? "" : " Brojevi još nisu potvrđeni usvojenim izvješćima." + oznakaDopune);
   }
@@ -435,8 +438,11 @@
     var s4 = [1000, 900, 4070, 3100];
     if ((predmet.raniji_radovi || []).length) {
       out.push(tablica(s4, [zaglavljeReda(["Oznaka", "Godina", "Rad i autori", "Izvor"], s4)].concat(predmet.raniji_radovi.map(function (r) {
+        var procjena = r.procjena_bodova;
+        var vrsta = !procjena ? "priznati bodovi" : procjena.prilagodjeno ? "prilagođena procjena" : procjena.donja ? "donja procjena" : "procjena";
+        var detalj = procjena && (procjena.donja ? "kvartil za provjeru" : procjena.kvartil);
         var ranije = r.ubrojen === true ? "Ranija skupina " + r.skupina + " · " +
-          (r.bodovi == null ? "bodovi nisu navedeni" : "priznati bodovi " + M.fmt(r.bodovi)) : "";
+          (r.bodovi == null ? "bodovi nisu navedeni" : vrsta + " " + M.fmt(r.bodovi) + (detalj ? " · " + detalj : "")) : "";
         return red([r.oznaka, String(r.godina || ""), [r.naslov,r.autori,ranije].filter(Boolean).join(". "), r.izvor || ""], s4, { sans: [0, 1] });
       }))));
     } else out.push(P("U predmetu nema radova objavljenih do posljednjeg izbora."));

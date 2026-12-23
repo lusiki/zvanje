@@ -58,7 +58,13 @@
         throw new Error("Odaberite skupinu za rad " + oznaka + ".");
       if (r.bodovi != null && (!Number.isFinite(r.bodovi) || r.bodovi < 0))
         throw new Error("Upišite nenegativan broj bodova za rad " + oznaka + ".");
-      return Object.assign({}, r, { oznaka, bodovi: r.bodovi ?? null });
+      const saved=Object.assign({}, r, { oznaka, bodovi: r.bodovi ?? null });
+      if(saved.procjena_bodova) {
+        const prior=predmet.raniji_radovi.find(x=>x.oznaka===oznaka);
+        if(!saved.ubrojen || saved.bodovi==null || !prior || prior.skupina!==saved.skupina ||
+            prior.bodovi!==saved.bodovi)delete saved.procjena_bodova;
+      }
+      return saved;
     });
     const raniji = Object.assign({}, rb, { datum_izbora: doIzbora });
     if (unos.prenesi) {
@@ -71,6 +77,10 @@
       if (doIzbora !== M.izborZaRadove(postupak))
         throw new Error("Prijenos čeka usklađivanje razdoblja. Popis možete spremiti zasebno.");
       skupine.forEach(k => { raniji[k] = z[k]; });
+      if(radovi.some(r=>r.ubrojen && r.procjena_bodova)) {
+        raniji.izracun_iz_popisa=true;
+        raniji.stanje="za_potvrdu";
+      } else delete raniji.izracun_iz_popisa;
     }
     if (granica(po, rb) !== doIzbora || skupine.some(k => raniji[k] !== rb[k])) raniji.stanje = "za_potvrdu";
     return { postupak, raniji_bodovi: raniji, raniji_radovi: radovi };
@@ -91,7 +101,7 @@
       opcije.map(([id, tekst]) => '<option value="' + id + '"' + (v === id ? ' selected' : '') + '>' + tekst + '</option>').join("") +
       '</select></label>';
     function redak(r, i) {
-      const bodovi = r.bodovi == null ? "bodovi nisu navedeni" : M.broj(r.bodovi);
+      const bodovi = r.bodovi == null ? "bodovi nisu navedeni" : (r.procjena_bodova?"procjena ":"")+M.broj(r.bodovi);
       const ime = [r.oznaka, r.naslov || r.referenca, r.ubrojen === true ? r.skupina + " · " + bodovi : r.ubrojen === false ? "izostavljen" : "čeka provjeru"];
       return '<details data-rz-redak="' + i + '"' + (i < 0 ? ' open' : '') + '><summary style="cursor:pointer;overflow-wrap:anywhere">' +
         e(i < 0 ? "Novi raniji rad" : ime.filter(Boolean).join(" · ")) + '</summary>' +
@@ -112,8 +122,9 @@
       provjera = "Zbroj s popisa iznosi " + M.broj(z.ukupno) + " (" + skupine.map(k => k + " · " + M.broj(z[k])).join(", ") + "). " +
         (razlike.length ? "Provjerite upis za " + razlike.join(", ") + "." : "Popis se slaže s upisanim bodovima.");
     } else if (radovi.some(r => r.ubrojen && r.bodovi == null)) {
-      provjera = "Popis možete spremiti bez bodova. Za prijenos zbroja otvorite radove kojima nedostaju bodovi i dopunite ih prema izvješću. Ako imate samo ukupne bodove po skupinama, upišite ih iznad.";
+      provjera = "Za izračun odaberite Provjeri bodove u odjeljku Radovi iz prethodnog izbora. Ako imate samo ukupne bodove po skupinama, upišite ih iznad.";
     }
+    if(rb.izracun_iz_popisa)provjera="Raniji bodovi uključuju radnu procjenu. Provjerite je prema odluci. "+provjera;
     return '<div class="stupac g16" data-rz>' +
       '<h3>Razdoblje za znanstvene radove</h3>' +
       '<p class="tekst16">Radovi se na odabranom putu računaju nakon ' + M.hrDatum(od) + ' Za nastavu i rokove vrijedi izbor na radno mjesto od ' + M.hrDatum(mjesto) + '</p>' +

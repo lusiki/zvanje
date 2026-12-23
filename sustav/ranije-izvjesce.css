@@ -4,6 +4,32 @@
 .ri-panel .ri-intro > :last-child { flex: 0 1 auto; }
 .ri-panel .ri-pair { font-weight: 500; overflow-wrap: anywhere; }
 .ri-panel .ri-pair:empty { display: none; }
+.ri-panel [data-ri="estimate"]:empty, #rb-dialog .greska:empty { display:none; }
+.rb-panel { padding: 14px 0 14px 16px; border-left: 3px solid var(--plava); }
+.rb-panel h3 { margin: 0; }
+#rb-dialog {
+  padding: 22px 24px 0; width: min(840px,96vw); max-height: 92vh; max-height: 92dvh;
+  background: var(--list); color: var(--tinta); border: 1px solid var(--linija);
+  overflow-wrap: anywhere; overscroll-behavior: contain; scroll-padding-bottom: 170px;
+}
+#rb-dialog::backdrop { background: rgb(21 21 21 / 48%); }
+#rb-dialog .rb-row { border-top: 1px solid var(--linija); padding-top: 14px; }
+#rb-dialog h4 { font-size: 16px; line-height: 1.4; font-weight: 500; margin: 0; }
+#rb-dialog .rb-fields { display: grid; grid-template-columns: 1fr 1.65fr 1fr 1.2fr 1fr; gap: 12px; }
+#rb-dialog .polje, #rb-dialog .polje :is(input,select) { width: 100%; min-width: 0; margin-bottom: 0; }
+#rb-dialog .rb-actions { position: sticky; bottom: 0; z-index: 1; background: var(--list); padding: 12px 0 16px; border-top: 1px solid var(--tinta); }
+#rb-dialog .rb-actions button { align-self: flex-start; }
+@media (max-width: 720px) {
+  #rb-dialog { padding: 16px 14px 0; scroll-padding-bottom: 225px; }
+  #rb-dialog .rb-fields { grid-template-columns: 1fr 1fr; }
+  #rb-dialog .rb-fields > :nth-child(2) { grid-row: 1; grid-column: 1 / -1; }
+  #rb-dialog .rb-actions { font-size: 14px; }
+  #rb-dialog .rb-actions button { width: 100%; }
+}
+@media (max-height: 620px) {
+  #rb-dialog .rb-actions { position: static; }
+  #rb-dialog { scroll-padding-bottom: 1rem; }
+}
 .ri-panel textarea[data-ri="naslov"] { min-height: 4.5em; field-sizing: content; }
 .ri-panel [hidden], .ri-panel [data-ri="issue"]:empty { display: none; }
 .ri-panel [aria-invalid="true"] { border-color: var(--crvena); }

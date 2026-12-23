@@ -1,6 +1,7 @@
 /* Poveznica i dokumenti dijele isti pregled prije upisa rada. */
 #radovi-popis { scroll-margin-block:24px; min-width:0; }
 .radovi-tablica { container-type:inline-size; }
+#radovi-popis:has([data-a="samo-provjera"]:checked) .radovi-tablica tbody tr:not(:has(.cb-potvrdi)) { display:none; }
 .radovi-tablica .tablica .kvacica { gap:6px; font-size:14px; white-space:nowrap; }
 .radovi-tablica .tablica td:nth-child(2) { min-width:190px; overflow-wrap:anywhere; }
 .radovi-tablica .tablica td:nth-child(3) select { width:100%; min-width:126px; }
@@ -69,12 +70,24 @@
 #ru-pregled::backdrop { background: rgb(21 21 21 / 48%); }
 #ru-pregled .ru-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(270px,100%),1fr)); gap: 16px 24px; }
 #ru-pregled .polje, #ru-pregled form { min-width: 0; }
+#ru-pregled .polje { margin-bottom: 0; }
+#ru-pregled .polje select { width: 100%; text-overflow: ellipsis; }
+#ru-pregled .ru-provjera {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
+  border-left: 3px solid var(--plava); padding-left: 12px;
+}
+#ru-pregled .ru-provjera[hidden], #ru-pregled .ru-pomoc:empty, #ru-poruka:empty { display: none; }
+#ru-nedostaje { flex: 1 1 240px; line-height: 1.4; }
+#ru-pregled .ru-pomoc { line-height: 1.4; font-size: 14px; color: var(--plava); }
+#ru-pregled [aria-invalid="true"] { border-color: var(--crvena); }
+#ru-pregled [aria-invalid="true"] + .ru-pomoc { color: var(--crvena); }
 #ru-pregled .polje textarea { min-height: 64px; }
 #ru-pregled h3, .ru-spremi { padding-top: 16px; border-top: 1px solid var(--linija); }
 #ru-upozorenje { border-left: 3px solid var(--zuta); padding-left: 12px; }
 .ru-dopuna, .ru-spremi { align-items: center; }
 @media (max-width: 720px) {
   #ru-pregled { padding: 16px; }
+  #ru-pregled .ru-spremi .gumb { width: 100%; }
   .ru-traka .polje { flex-basis: 100%; }
   .ru-traka .gumb { flex: 1 1 auto; }
 }

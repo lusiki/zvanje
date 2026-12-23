@@ -160,6 +160,7 @@ def run(browser, width):
     expect(get("naslov")).to_have_value("Model gradskog rasta")
     expect(get("skupina")).to_have_value("a2")
     expect(get("bodovi")).to_have_value("")
+    expect(get("estimate")).to_contain_text("0,75")
     expect(get("select")).not_to_be_checked()
     get("select").check()
     get("bodovi").fill("-1")
@@ -187,6 +188,37 @@ def run(browser, width):
     assert after["raniji_radovi"][2]["skupina"] == "a2"
     assert after["radovi"][0]["ranije_bodovan"] and not after["radovi"][0]["ubrojen"]
     assert after["radovi"][0]["skupina"] is None
+    page.locator('.nav-veze a[href="#radovi"]').click()
+    initial = page.evaluate("JSON.stringify(localStorage)")
+    get("score").click()
+    dialog = page.locator("#rb-dialog")
+    points = dialog.locator('[data-rb="points"]')
+    expect(points).to_have_count(1)
+    expect(points).to_have_value("0,75")
+    expect(dialog.locator('[data-rb="transfer"]')).to_have_count(0)
+    assert dialog.evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+    dialog.locator('[data-rb="skupina"]').select_option("a1")
+    expect(points).to_have_value("1")
+    expect(dialog.locator('[data-rb="rule"]')).to_contain_text("donja procjena")
+    dialog.locator('[data-rb="kvartil"]').select_option("Q2")
+    expect(points).to_have_value("2")
+    points.fill("1,25")
+    dialog.locator('[data-rb="reset"]').click()
+    expect(points).to_have_value("2")
+    dialog.locator('[data-rb="cancel"]').click()
+    assert initial == page.evaluate("JSON.stringify(localStorage)")
+    get("score").click()
+    points.fill("0,5")
+    dialog.locator('[type="submit"]').click()
+    page.reload()
+    expect(page.locator(".rad-ranije")).to_contain_text("procjena 0,50")
+    page.locator('.nav-veze a[href="#izvjesce"]').click()
+    saved = json.loads(download(page, "preuzmi-kopiju"))["predmet"]
+    assert saved["raniji_bodovi"] == case["raniji_bodovi"]
+    assert saved["raniji_radovi"][:2] == case["raniji_radovi"]
+    assert saved["raniji_radovi"][2]["procjena_bodova"]["prilagodjeno"]
+    assert saved["raniji_radovi"][2]["bodovi"] == 0.5
+    assert saved["radovi"] == after["radovi"]
     assert not errors, errors
     assert not unexpected, unexpected
     page.close()

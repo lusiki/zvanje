@@ -154,4 +154,51 @@ assert.equal(R.procitaj("Izvješće\nZeleni porezi u Europi nisu bodovani",[pape
 assert.equal(R.procitaj("Izvješće\n10.1234/GREEN\nSkupina a3",[paper]).radovi[0].naslov,paper.naslov);
 assert.throws(()=>R.pripremi({...p,radovi:[paper,newer]},{
   radovi:[{naslov:paper.naslov,skupina:"a2",bodovi:1}],potvrdiPodudaranje:true},danas),/Više radova/);
-console.log("Uvoz ranijih radova · tablice, odluka, navodi, provjera, prijenos i duplikati · prošlo");
+// Prijedlog se računa po trenutačno odabranim pravilima, odvojeno od povijesnog iznosa.
+const B=require(require("path").join(T.KORIJEN,"sustav/raniji-bodovi.js"));
+const {redovni,prijelazni}=T.pravila.rezimi;
+const d={skupina:"a1",vrsta:"clanak",broj_autora:4};
+assert.equal(B.procijeni(d,redovni).bodovi,1);
+assert.equal(B.procijeni(d,redovni).procjena_bodova.donja,true);
+assert.equal(B.procijeni(d,redovni).procjena_bodova.kvartil,null);
+assert.equal(B.procijeni({...d,kvartil:"Q1"},redovni).bodovi,2.5);
+assert.equal(B.procijeni({...d,kvartil:"Q1"},prijelazni).bodovi,1);
+assert.equal(B.procijeni({...d,vrsta:"knjiga"},redovni).bodovi,3);
+assert.equal(B.procijeni({...d,vrsta:"poglavlje"},redovni).procjena_bodova.donja,false);
+assert.equal(B.procijeni({...d,skupina:"a2"},redovni).bodovi,0.75);
+assert.equal(B.procijeni({...d,skupina:"a3"},redovni).bodovi,0.5);
+assert.equal(B.procijeni({...d,broj_autora:7},redovni).bodovi,1/7);
+assert.equal(B.procijeni({...d,broj_autora:null},redovni).bodovi,null);
+assert.equal(B.procijeni({...d,vrsta:"ostalo"},redovni).bodovi,null);
+assert.equal(B.procijeni({...d,ispravak:"0"},redovni).bodovi,0);
+assert.equal(B.procijeni({...d,ispravak:"-1"},redovni).bodovi,null);
+const work={...p,postupak:{...p.postupak,datum_posljednjeg_izbora:datum},
+  raniji_radovi:[{oznaka:"R1",naslov:paper.naslov,godina:paper.godina,skupina:"a1",bodovi:null,ubrojen:true},
+  {oznaka:"R2",naslov:"Službeno priznat iznos",skupina:"a2",bodovi:0.35,ubrojen:true}],
+  radovi:[{...paper,broj_autora:2,vrsta:"clanak",ranije_bodovan:true,ubrojen:false}]};
+const original=JSON.stringify(work);
+const items=B.prijedlozi(work,redovni);
+assert.equal(items[0].bodovi,1);
+assert.equal(items[1].bodovi,0.35);
+assert.equal(B.podaci({...work.raniji_radovi[0],navod:"a1 Q2"},work).kvartil,"Q2");
+assert.equal(B.podaci({...work.raniji_radovi[0],navod:"a1 Q1 ili Q2"},work).kvartil,null);
+const approved=new Map([[0,{...items[0].d,ispravak:"1,25"}],[1,d]]);
+const onlyList=B.pripremi(work,redovni,approved,false,true);
+assert.equal(onlyList.raniji_bodovi,undefined);
+assert.equal(onlyList.raniji_radovi[0].bodovi,1.25);
+assert.equal(onlyList.raniji_radovi[0].procjena_bodova.prilagodjeno,true);
+assert.deepEqual(onlyList.raniji_radovi[1],work.raniji_radovi[1]);
+const career=B.pripremi(work,redovni,approved,true,true);
+assert.equal(career.raniji_bodovi.a1,1.25);
+assert.equal(career.raniji_bodovi.a2,0.35);
+assert.equal(career.raniji_bodovi.stanje,"za_potvrdu");
+assert.equal(career.raniji_bodovi.izracun_iz_popisa,true);
+assert.equal(career.raniji_bodovi.datum_izbora,datum);
+const corrected={...work,...career,raniji_radovi:[{...career.raniji_radovi[0],bodovi:2},career.raniji_radovi[1]]};
+assert.equal(B.pripremi(corrected,redovni,approved,true,true).raniji_bodovi.a1,1.25);
+assert.throws(()=>B.pripremi({...corrected,raniji_bodovi:{...career.raniji_bodovi,stanje:"dokumentirano"}},redovni,approved,true,true),/sačuvan/);
+assert.throws(()=>B.pripremi(work,redovni,approved,true,false),/karijernog/);
+assert.throws(()=>B.pripremi({...work,raniji_bodovi:{a1:3}},redovni,approved,true,true),/sačuvan/);
+assert.throws(()=>B.pripremi({...work,postupak:p.postupak},redovni,approved,true,true),/datum/);
+assert.equal(original,JSON.stringify(work));
+console.log("Uvoz ranijih radova · tablice, izračun, ispravke, prijenos i duplikati · prošlo");

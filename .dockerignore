@@ -15,6 +15,7 @@
 !sustav/pisma/*.txt
 !server/accounts.js
 !server/app.js
+!server/crosbi.js
 !server/fields.js
 !server/links.js
 !server/user.js

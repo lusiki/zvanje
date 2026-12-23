@@ -54,7 +54,14 @@
   const stranicaProjekta=()=>location.origin==="https://lusiki.github.io" && location.pathname.startsWith("/zvanje/");
   let lokalniOdabir;
   const koristiLokalni=()=>stranicaProjekta() && (lokalniOdabir ?? (new URLSearchParams(location.search).get("citac")==="lokalni"));
-  function postaviLokalni(da){lokalniOdabir=!!da;}
+  function postaviLokalni(da){
+    lokalniOdabir=!!da;
+    for (const izbor of document.querySelectorAll(".profil-lokalno,#cb-lokalno,#ru-lokalno"))
+      izbor.checked=lokalniOdabir;
+  }
+  document.addEventListener("change",ev=>{
+    if(ev.target.matches?.("#cb-lokalno,#ru-lokalno"))postaviLokalni(ev.target.checked);
+  });
   function citac(lokalniCitac){
     const cfg=document.documentElement.dataset;
     const most=lokalniCitac && cfg.veze===undefined && stranicaProjekta();
@@ -97,7 +104,7 @@
         if (response.status===429) throw Error("Dosegnut je broj dopuštenih dohvata. Pokušajte kasnije ili zalijepite tekst.");
         if (server && response.status===401) throw Error("Prijava je istekla ili se račun promijenio. Ponovno se prijavite.");
         if (server && response.status===400) throw Error(invalid);
-        throw Error("Stranica nije dostupna za uvoz. "+fallback);
+        throw Object.assign(Error("Stranica nije dostupna za uvoz. "+fallback),{status:response.status});
       }
       const finalUrl=adresa(server?response.headers.get("X-Zvanje-URL"):(response.url||url));
       const type=response.headers.get(server?"X-Zvanje-Type":"Content-Type") || "";

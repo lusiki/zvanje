@@ -4,7 +4,7 @@
 
 A browser app that checks a promotion case at a Croatian university against the Act on Higher Education and Scientific Activity (NN 119/22 and 110/26) and the National University, Scientific and Artistic Criteria (NN 42/26), and drafts the report of the expert committee as a Word file.
 
-**Build 2.16.0 · 23 December 2026.** Open **Kako početi** on the first screen for a four-step guide, or visit [Kako radi](https://lusiki.github.io/zvanje/#kako) at any time. The app produces editable drafts. Automated checks cover scientific and teaching posts in Economics (5.01). Other fields can use the manual Word draft and evidence archive. A committee still needs to verify the evidence and conclusions.
+**Build 2.16.1 · 23 December 2026.** Open **Kako početi** on the first screen for a four-step guide, or visit [Kako radi](https://lusiki.github.io/zvanje/#kako) at any time. The app produces editable drafts. Automated checks cover scientific and teaching posts in Economics (5.01). Other fields can use the manual Word draft and evidence archive. A committee still needs to verify the evidence and conclusions.
 
 On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose **Započni svoj predmet**. Enter your details or expand **Popuni podatke s osobne ili sveučilišne stranice** to import a public profile. Check every suggestion and select the fields to keep. Choose the procedure and criteria on the same screen. Open [Pregled](https://lusiki.github.io/zvanje/#pregled) for a timeline and upcoming deadlines. You can still export calendar reminders.
 
@@ -21,12 +21,18 @@ On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose **Započni svoj 
 
 ## Import publications from CroRIS
 
-1. Save your CroRIS person link on **Početak**. For an existing case, go directly to [Radovi](https://lusiki.github.io/zvanje/?citac=lokalni&build=2.16.0#radovi). On GitHub Pages start the [local reader](#local-profile-reader) first. On an account server enable the reader once for the site.
+1. Save your CroRIS person link on **Početak**. For an existing case, go directly to [Radovi](https://lusiki.github.io/zvanje/?citac=lokalni&build=2.16.1#radovi). On GitHub Pages start the [local reader](#local-profile-reader) first. On an account server enable the reader once for the site.
 2. Choose **Dohvati radove**. You can also enter a person URL or ID under **Profil i način dohvata**. Check the name and expand any title to inspect its source. Entries with an author role are preselected. Check other roles individually. Retry incomplete requests with **Pokušaj ponovno**.
 3. Use **Dodaj u Radove** to save selected drafts. Existing records matching the CROSBI ID, DOI or normalized title and year are left alone. Review close matches if two works share a title.
 4. Choose **Provjeri rad** on each draft. Confirm the bibliographic details, publication status, authorship, peer review, indexing in the year of publication and previous evaluation. Set the applicable group and quartile separately. The import itself awards no points.
 
 The reader requests the person list and individual publication records from the [public CROSBI API](https://www.croris.hr/crosbi-api/swagger-ui/index.html) using numeric identifiers. The source may omit fields, include non-articles or contain outdated entries. It does not receive your case files. No API key or AI service is needed.
+
+## Import a single paper
+
+In **Radovi**, paste a DOI, a public article URL or a PDF URL and click **Dohvati podatke**. Pages such as Hrčak require the [local reader](#local-profile-reader) when you use GitHub Pages. The paper form shares its reader setting with the profile and CroRIS forms. On an enabled Node server, the server handles these requests.
+
+**Učitaj rad** reads a PDF, DOCX, TXT or saved HTML file in your browser. The PDF reader looks at the first three pages and can recognize journal details in a running header or footer. Check **Izdanje i stranice** and the author order. Where an uploaded paper includes a DOI, you can choose **Dopuni iz Crossrefa** to request missing metadata using only the DOI. Check the acceptance and publication dates separately.
 
 ## Local profile reader
 
@@ -216,7 +222,7 @@ Preuzeta inačica i GitHub Pages čuvaju predmet u pregledniku. Na Početku odab
 
 ## Rights
 
-Build 2.16.0 of 23 December 2026.
+Build 2.16.1 of 23 December 2026.
 
 All rights reserved. The code is published for testing and no licence for reuse is granted at this stage.
 

@@ -31,6 +31,9 @@
 .ru-traka, .ru-dopuna, .ru-spremi { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .ru-traka .polje, .ru-spremi .tekst { flex: 1 1 260px; min-width: 0; }
 .ru-status:empty, #ru-upozorenje:empty { display: none; }
+#ru-izbor[hidden] { display: none; }
+#ru-izbor { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
+#ru-pregled textarea[name="izdanje"] { min-height: 5.5em; }
 .ru-detalji summary { cursor: pointer; color: var(--plava); font-weight: 500; padding-block: 10px; }
 .ru-detalji[open] summary, .ru-detalji textarea { margin-bottom: 12px; }
 #ru-pregled {

@@ -34,7 +34,7 @@
       ops.paintImageXObjectRepeat,ops.paintInlineImageXObjectGroup,ops.paintImageMaskXObjectGroup];
     return (await pg.getOperatorList()).fnArray.some(op=>images.includes(op));
   }
-  // Pri čitanju duljeg izvješća sačuvaj razmake između stupaca i granice redaka.
+  // Položaji glifova razlikuju razmak između riječi od promjene fonta unutar riječi.
   const reportLimit=600000;
   function reportLines(items) {
     let result="", last;
@@ -54,7 +54,7 @@
     }
     return result;
   }
-  async function readPdf(file,{maxPages=12,scan,progress=()=>{},report=false}={}) {
+  async function readPdf(file,{maxPages=12,scan,progress=()=>{},report=false,layout=false}={}) {
     const lib=await (reader || (reader=pdfLib().catch(err=>{reader=null;throw err;})));
     const task=lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,useWorkerFetch:false,disableFontFace:true,useSystemFonts:true,stopAtErrors:false,verbosity:0});
     task.onPassword=()=>task.destroy();
@@ -69,7 +69,7 @@
           let text="";
           try {
             const items=(await pg.getTextContent()).items;
-            text=report?reportLines(items):items.map(r=>(r.str || "")+(r.hasEOL?"\n":" ")).join("");
+            text=report||layout?reportLines(items):items.map(r=>(r.str || "")+(r.hasEOL?"\n":" ")).join("");
           } catch(err) { if(!scan) throw err; }
           const invalid=garbled(text);
           if(invalid) text="";

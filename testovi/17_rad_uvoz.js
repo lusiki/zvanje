@@ -23,6 +23,10 @@ assert.equal(zapis.doi,"10.0000/ab");
 assert.equal(zapis.izdanje,"Primjer 42(2), 1–12, 2022.");
 assert.equal(zapis.autori[0],"Ime Prezime");
 assert.equal(zapis.sazetak,"Opis.");
+const prijelom=U.izStranice({meta:()=>[],text:"Sažetak\nPrvi redak sažetka.\nNastavak na novom retku.\nKljučne riječi\nprimjer"});
+assert.equal(prijelom.sazetak,"Prvi redak sažetka. Nastavak na novom retku.");
+assert.equal(U.izCrossrefa({title:["Naslov"],subtitle:["Podnaslov"]}).polja.naslov,"Naslov: Podnaslov");
+assert.equal(U.izCrossrefa({title:["Naslov: Podnaslov"],subtitle:["Podnaslov"]}).polja.naslov,"Naslov: Podnaslov");
 const doc=U.izTeksta([
   "Naslov rada: Fiktivni rad o turizmu","Autori: Ana Proba; Marko Primjer","Časopis: Pokus",
   "Vol. 9, br. 4, str. 20–30","Datum objave: 3. 4. 2025.","DOI: 10.0000/ana","Sažetak",
@@ -34,6 +38,35 @@ assert.equal(doc.sazetak,"Istraživanje lokalne turističke ponude.");
 assert.equal(doc.doi,"10.0000/ana");
 assert.equal(doc.datum_objave,"2025-04-03");
 assert.equal(doc.izdanje,"Pokus 9(4), 20–30, 2025.");
+// U izvornom redoslijedu objekata PDF-a podnožje može stajati na samom početku.
+const pdf=U.izTeksta([
+  "Probni vjesnik, 2024, 17(3), 101–120\t101","UDK 123.45:678.9","001.23","https://doi.org/10.0000/probni.17.3",
+  "Izvorni znanstveni rad","Primljeno: 8.9.2022.","Prihvaćeno: 9.10.2023.",
+  "Tržište rada i obrazovanje","Analiza ponude i potražnje za","novim zanimanjima",
+  "Žana Probić*, Ivo Primjer**, Ana Testić***","Sažetak","Rad opisuje zapo-","šljavanje mladih.",
+  "Ključne riječi: zanimanja","Uvod","U tekstu je drugi DOI: 10.0000/drugirad."
+].join("\n"));
+assert.deepEqual(pdf,{
+  naslov:"Tržište rada i obrazovanje: Analiza ponude i potražnje za novim zanimanjima",
+  autori:["Žana Probić","Ivo Primjer","Ana Testić"],broj_autora:3,casopis:"Probni vjesnik",
+  godina:2024,datum_prihvata:"2023-10-09",izdanje:"Probni vjesnik 17(3), 101–120, 2024.",
+  vrsta:"clanak",doi:"10.0000/probni.17.3",sazetak:"Rad opisuje zapošljavanje mladih."
+});
+const journal=U.izTeksta([
+  "Research Article","Trends in the public sector","Mary Example¹ and Peter Sample²",
+  "Abstract","A short summary.","Keywords: trends","Sample Review 8(2) (2021) 32 - 51"
+].join("\n"));
+assert.equal(journal.izdanje,"Sample Review 8(2), 32–51, 2021.");
+assert.equal(journal.naslov,"Trends in the public sector");
+assert.deepEqual(journal.autori,["Mary Example","Peter Sample"]);
+const potpisi=U.izTeksta("A study of university enrolment\nAna Testić\nIvo Primjer\nAbstract\nSample text.");
+assert.equal(potpisi.naslov,"A study of university enrolment");
+assert.deepEqual(potpisi.autori,["Ana Testić","Ivo Primjer"]);
+const bezGodine=U.izTeksta("Primljeno: 9.4.2025.\nPrihvaćeno: 30.2.2026.\nJoš neobjavljen rad\nAna Primjer\nSažetak\nTekst sažetka.");
+assert.equal(bezGodine.godina,undefined);
+assert.equal(bezGodine.datum_prihvata,undefined);
+assert.equal(bezGodine.naslov,"Još neobjavljen rad");
+assert.deepEqual(bezGodine.autori,["Ana Primjer"]);
 assert.equal(U.izTeksta("Naslov: Test\nLiteratura\nDOI: 10.1234/drugo").doi,undefined);
 assert.equal(U.duplikat({doi:"10.0000/ANA"},[doc]),doc);
 assert.equal(U.duplikat({naslov:"Fiktivni rad o turizmu!",godina:"2025"},[doc]),doc);

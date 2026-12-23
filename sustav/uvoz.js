@@ -64,6 +64,9 @@
     if (!m || Array.isArray(m)) return { ok: false, poruka: "Odgovor registra nije čitljiv." };
     var naslov = bezOznaka(tekst(m.title, 600));
     if (!naslov) return { ok: false, poruka: "Registar za ovaj DOI ne navodi naslov rada." };
+    const podnaslov=bezOznaka(tekst(m.subtitle,600));
+    if (podnaslov && !naslov.toLowerCase().endsWith(podnaslov.toLowerCase()))
+      naslov=naslov.replace(/[:\s]+$/,"")+": "+podnaslov;
     var polja = { naslov: naslov };
     var autori = (Array.isArray(m.author) ? m.author : []).slice(0, U.NAJVISE_AUTORA).map(function (a) {
       if (!a || typeof a !== "object") return "";
@@ -135,35 +138,83 @@
   function popunjeno(data) {
     return Object.fromEntries(Object.entries(data).filter(([,v])=>v !== "" && v != null));
   }
+  /* Podnožje prve stranice PDF može vratiti i prije naslova. Iza raspona
+     stranica katkad još jednom stoji broj trenutačne stranice. */
+  function zaglavljeRada(redci) {
+    for (const red of redci) {
+      if (red.length>220) continue;
+      const raspon = red.match(/[,;: ]+(?:str\.|pp\.)?\s*(\d{1,5})\s*[-–—]\s*(\d{1,5})\.?(?:\s+\d{1,5})?$/i);
+      if (!raspon || +raspon[1]>+raspon[2]) continue;
+      const izvor = red.slice(0,raspon.index);
+      const god = izvor.match(/[, ]+\(?((?:19|20)\d{2})\.?\)?(?=[, ]|$)/);
+      if (!god) continue;
+      const m = izvor.replace(god[0],"").match(/^(.{3,110}?)[, ]+(\d{1,3})(?:\s*\(([\d/–-]+)\))?$/);
+      if (!m || !/\p{L}/u.test(m[1])) continue;
+      return {red, casopis:m[1], godina:+god[1], svezak:m[2], broj:m[3], stranice:raspon[1]+"–"+raspon[2]};
+    }
+    return {};
+  }
+  function bezOznakaAutora(s) {
+    return s.replace(/[¹²³⁰⁴-⁹*†‡]+/g,"").replace(/(\p{L})\s*\d{1,2}(?=\s*[,;&]|$)/gu,"$1").trim();
+  }
+  function imenaIzRetka(s) {
+    if (s.length>450 || /[:@/]|university|sveučilište|fakultet|department|journal|sažetak|abstract/i.test(s)) return;
+    const niz = imena([bezOznakaAutora(s)]).autori;
+    if (niz?.every(a=>/^\p{Lu}[\p{L}.'’-]*(?: (?:van |von |de |da |del |di )?\p{Lu}[\p{L}.'’-]*){1,3}$/u.test(a))) return niz;
+  }
+  function naslovIAutori(linije, zaglavlje) {
+    const oznaka = /^(?:(?:autori?|authors?|by)\s*[:–-]|doi\b|UD[KČ]|UDC\b|ISSN|published|received|accepted|primljeno|prihvaćeno|zaprimljeno|časopis|journal|izdanje|datum|godina|objavljeno|https?:|www\.|10\.\d+\/|copyright|©|orcid)/i;
+    const vrsta = /^(?:(?:izvorni|pregledni|stručni|znanstveni) .*rad|prethodno priopćenje|(?:original |scientific |research |review )+(?:article|paper))$/i;
+    const ustanova = /^[\d¹²³* ]*(?:sveučilište|university|fakultet|faculty|department)\b/i;
+    const redci = linije.filter(v=>v!==zaglavlje && /\p{L}/u.test(v) && !oznaka.test(v) && !vrsta.test(v) &&
+      !ustanova.test(v) && !/(?:\bvol(?:ume)?\.? \d|\bdoi:|@)/i.test(v));
+    if (!redci.length) return {};
+    const prvi = redci[0];
+    let naslov = redci.find(v=>v.length>=8 && v.length<450), autori;
+    // Najjači znak potpisa je niz imena, osobito uz oznake afilijacija.
+    const potpisi = redci.slice(0,8).map(imenaIzRetka);
+    let i = potpisi.findIndex((a,k)=>a && (a.length>1 || /[¹²³*†‡]/.test(redci[k])));
+    if (i<0) i = potpisi.findLastIndex((a,k)=>k>0 && a && !/^\p{Lu}[\p{Lu} ]+$/u.test(redci[k]));
+    if (i<0 && potpisi[1] && !potpisi[0]) i=1;
+    if (i<0 && potpisi[0] && redci.length>1) i=0;
+    if (i>=0 && redci.length>1) {
+      while (i>1 && potpisi[i-1] && /^\p{Lu}\p{Ll}+ \p{Lu}\p{Ll}+$/u.test(redci[i-1])) i--;
+      autori = potpisi[i].slice();
+      if (i>0) for(let k=i+1;k<potpisi.length && potpisi[k];k++) autori.push(...potpisi[k]);
+      const dijelovi = i===0 ? [redci[1]] : redci.slice(0,i);
+      naslov = dijelovi.join(" ");
+      // U naslovu s podnaslovom druga cjelina često počinje velikim slovom.
+      if (i>1 && /\p{Ll}{3}$/u.test(prvi) && /^\p{Lu}\p{Ll}/u.test(redci[1]) &&
+          !prvi.includes(":") && !/\b(?:and|the|of|for|ili|prema)$/i.test(prvi))
+        naslov = prvi+": "+dijelovi.slice(1).join(" ");
+    }
+    return {naslov, autori};
+  }
   /* U izvatku ili prvim stranicama rada traže se samo naslovni podaci.
      DOI iz bibliografije i tekst nakon ključnih riječi ne pripisuju se radu. */
   U.izTeksta = function (source) {
-    const t = String(source || "").slice(0,32000).replace(/\r\n?/g,"\n").replace(/[ \t]+/g," ")
+    const t = String(source || "").slice(0,32000).normalize("NFC").replace(/\r\n?/g,"\n")
+      .replace(/(\p{Ll})- *\n *(?=\p{Ll})/gu,"$1").replace(/[ \t]+/g," ")
       .split(/^\s*(?:references|bibliography|literatura|popis literature|izvori)\s*[:.]?\s*$/im)[0];
     const vrh = t.split(/(?:^|\n)\s*(?:sažetak|abstract)\b/i)[0].slice(0,4500);
     const linije = vrh.split("\n").map(v=>v.trim()).filter(Boolean);
-    const naslov = redak(vrh,/^\s*(?:naslov(?: rada)?|title)\s*[:–-]\s*(.+)$/im) ||
-      linije.find(v=>v.length>=8 && v.length<450 && /\p{L}/u.test(v) &&
-        !/^(?:autori?|authors?|doi|UD[KČ]|ISSN|Vol\.|Published|received|č[aA]sopis|journal|izdanje|datum|godina|https?:|www\.|10\.\d+\/|copyright|©|sveučilište|university|[^\n]{0,80}(?:\bvol\.|\bdoi:|@)|(?:izvorni|pregledni|stručni|znanstveni) .*rad$)/i.test(v));
-    let autori = redak(vrh,/^\s*(?:autori?|authors?|by)\s*[:–-]\s*(.+)$/im);
-    if (!autori && naslov) {
-      const i = linije.findIndex(v=>v.endsWith(naslov));
-      const kandidati = [linije[i+1],linije[i-1]];
-      autori = kandidati.find(v=> v && v.length<400 && !/[0-9:@/]|university|sveučilište|fakultet|department|journal|sažetak|abstract/i.test(v) &&
-        /^(?:\p{Lu}[\p{L}.'’-]+[\s,;&¹²³*]+){1,6}\p{Lu}[\p{L}.'’-]+[¹²³*]*$/u.test(v)) || "";
-    }
+    const citat = zaglavljeRada(t.slice(0,6000).split("\n").map(v=>v.trim()));
+    const prijedlog = naslovIAutori(linije,citat.red);
+    const naslov = redak(vrh,/^\s*(?:naslov(?: rada)?|title)\s*[:–-]\s*(.+)$/im) || prijedlog.naslov;
+    const autori = redak(vrh,/^\s*(?:autori?|authors?|by)\s*[:–-]\s*(.+)$/im);
     const doi = U.doi(redak(vrh,/(?:\bdoi\s*[:=]?\s*|doi\.org\/|^\s*)(10\.\d{4,9}\/[^\s"'<>]+)/im).replace(/[.,;:]+$/,""));
     const sazetak = redak(t,/(?:^|\n)\s*(?:sažetak|abstract)\b[.:–— -]*\s*([\s\S]{1,6500})/i)
       .split(/(?:\n|\s)(?:key\s*words|ključne riječi|jel(?: classification)?|(?:1\.?\s+)?(?:uvod|introduction))\s*[:.–\n -]/i)[0];
     const zaglavlje = linije.find(v=>/\b(?:vol(?:ume)?\.?|svezak)\s*\d+/i.test(v)) || "";
     const casopis = redak(vrh,/^\s*(?:časopis|publikacija|journal(?: title)?)\s*[:–-]\s*(.+)$/im) ||
-      redak(zaglavlje,/^(.{3,100}?)[,\s·|]+(?:vol(?:ume)?\.?|svezak)\s*\d+/i);
-    const kada = godinaIDatum(redak(vrh,/^\s*(?:published(?: online)?|publication date|godina(?: objave)?|datum objave|objavljeno)\s*[:–-]?\s*(.+)$/im) || zaglavlje);
-    const svezak = redak(vrh,/(?:\bvol(?:ume)?\.?|\bsvezak)\s*[:.]?\s*([\w.-]+)/i);
-    const broj = redak(vrh,/(?:\bissue|\bno\.|\bbroj|\bbr\.)\s*[:.]?\s*([\w.-]+)/i);
-    const stranice = redak(vrh,/(?:\bstr\.|\bpp\.|\bpages)\s*[:.]?\s*(\d+\s*[-–]\s*\d+)/i);
-    return popunjeno({naslov:cisto(naslov), ...imena([autori.replace(/[¹²³*]/g,"")]),
-      doi, sazetak:cisto(sazetak,6000), casopis:cisto(casopis,300), ...kada,
+      citat.casopis || redak(zaglavlje,/^(.{3,100}?)[,\s·|]+(?:vol(?:ume)?\.?|svezak)\s*\d+/i);
+    const kada = godinaIDatum(redak(vrh,/^\s*(?:published(?: online)?|publication date|godina(?: objave)?|datum objave|objavljeno)\s*[:–-]?\s*(.+)$/im) || citat.godina || zaglavlje);
+    const prihvat = godinaIDatum(redak(vrh,/^\s*(?:accepted|prihvaćeno|datum prihvata)\s*[:–-]?\s*(.+)$/im));
+    const svezak = citat.svezak || redak(vrh,/(?:\bvol(?:ume)?\.?|\bsvezak)\s*[:.]?\s*([\w.-]+)/i);
+    const broj = citat.broj || redak(vrh,/(?:\bissue|\bno\.|\bbroj|\bbr\.)\s*[:.]?\s*([\w.-]+)/i);
+    const stranice = citat.stranice || redak(vrh,/(?:\bstr\.|\bpp\.|\bpages)\s*[:.]?\s*(\d+\s*[-–—]\s*\d+)/i).replace(/\s*[-–—]\s*/,"–");
+    return popunjeno({naslov:cisto(naslov), ...imena(autori ? [bezOznakaAutora(autori)] : prijedlog.autori || []),
+      doi, sazetak:cisto(sazetak,6000), casopis:cisto(casopis,300), ...kada, datum_prihvata:prihvat.datum_objave,
       izdanje:cisto(redak(vrh,/^\s*(?:izdanje|edition)\s*[:–-]\s*(.+)$/im)) || izdanje(casopis,svezak,broj,stranice,kada.godina),
       vrsta:vrstaRada(redak(vrh,/^\s*(?:vrsta(?: rada)?|type)\s*[:–-]\s*(.+)$/im) ||
         redak(vrh,/^\s*((?:(?:izvorni|pregledni|stručni|znanstveni) ){1,2}rad|(?:research|review) article)\s*$/im) || (casopis && "journal"))});
@@ -196,8 +247,10 @@
     const oznaka = meta("citation_article_type","citation_type","dc.type","og:type") || tip(rad);
     const vrsta = vrstaRada(oznaka) || (meta("citation_journal_title","citation_conference_title") ? "clanak" : "");
     const naslov = meta("citation_title","dc.title","dcterms.title") || cisto(rad.headline || rad.name) || meta("headline","og:title") || cisto(page.h1) || cisto(page.title);
+    // Hrčak i pojedini časopisi prelamaju sažetak elementima <br>.
+    const odlomak=redak(s,/(?:^|\n)[ \t]*(?:sažetak|abstract)\b[.:\s–-]*([\s\S]{1,6000}?)\n[ \t]*(?:ključne riječi|key\s*words|hrčak id|uvod|introduction|references|literatura)\b/i);
     const sazetak = cisto(["citation_abstract","dc.description","dcterms.abstract","abstract"].map(k=>page.meta(k)[0]).find(Boolean) ||
-      rad.abstract || redak(s,/(?:^|\n)\s*(?:sažetak|abstract)\b[.:\s–-]*([^\n]{30,6000})/i) ||
+      rad.abstract || odlomak || redak(s,/(?:^|\n)\s*(?:sažetak|abstract)\b[.:\s–-]*([^\n]{30,6000})/i) ||
       rad.description || (naslov && (doi||casopis||autori.length) ? page.meta("og:description")[0] || page.meta("description")[0] : ""), 6000);
     const jezik = (meta("citation_language","dc.language") || cisto(rad.inLanguage)).toLowerCase();
     return popunjeno({ naslov, ...imena(autori), doi, casopis, sazetak, ...kada,

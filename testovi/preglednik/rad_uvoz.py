@@ -129,6 +129,97 @@ def run(browser, width):
     context.close()
 
 
+def reader(browser, width):
+    root = Path(__file__).resolve().parents[2]
+    pages = "https://lusiki.github.io/zvanje/"
+    actor = "http://127.0.0.1:41763/api/link"
+    article = "https://hrcak.srce.hr/clanak/123456789"
+    file_url = "https://hrcak.srce.hr/file/123456789"
+    pdf_url = "https://casopis.example/test.pdf"
+    html = HTML.replace('<meta name="citation_abstract" content="Sažetak izdavača.">', f"""
+        <meta name="citation_firstpage" content="17"><meta name="citation_lastpage" content="32">
+        <meta name="citation_pdf_url" content="{file_url}">
+        <h6>Sažetak</h6><p>Ovo je početak sažetka.<br>Ovo je nastavak.</p>
+        <h6>Ključne riječi</h6><p>plaće</p>""")
+    ctx = browser.new_context(viewport={"width": width, "height": 860}, service_workers="block")
+    p = ctx.new_page()
+    p.set_default_timeout(8500)
+    calls, errors = [], []
+    p.on("pageerror", lambda e: errors.append(str(e)))
+    p.set_content("""<p>Probni vjesnik, 2024, 17(3), 101–120 &nbsp; 101</p>
+        <p>Izvorni znanstveni rad</p><p>Prihvaćeno: 10.1.2023.</p>
+        <p>Ponašanje mladih</p><p>Rezultati istraživanja u tri grada</p>
+        <p>Ana Primjer*, Ivan Probi<span style="font-style:italic">ć</span>**</p>
+        <p>Sažetak</p><p>Primjer sažetka.</p><p>Ključne riječi: primjer</p>""")
+    pdf = p.pdf()
+
+    def serve(route):
+        req = route.request
+        if req.url.startswith(pages) and req.method == "GET":
+            source = (root / (req.url[len(pages):].split("?")[0] or "index.html")).resolve()
+            return route.fulfill(path=source) if source.is_relative_to(root) and source.is_file() else route.abort()
+        if req.url == actor and req.method == "POST":
+            assert req.headers.get("x-zvanje-user") == "desktop" and "cookie" not in req.headers
+            data = req.post_data_json
+            assert data in ({"url": article}, {"url": pdf_url})
+            url = data["url"]
+            calls.append(url)
+            return route.fulfill(content_type="application/octet-stream", headers={
+                "Access-Control-Allow-Origin": "https://lusiki.github.io",
+                "Access-Control-Expose-Headers": "X-Zvanje-URL, X-Zvanje-Type",
+                "X-Zvanje-URL": url, "X-Zvanje-Type": "application/pdf" if url == pdf_url else "text/html"},
+                body=pdf if url == pdf_url else html)
+        if req.url == CROSSREF and req.method == "GET":
+            calls.append(req.url)
+            return route.fulfill(headers={"Access-Control-Allow-Origin": "*"}, json={
+                "message": {"DOI": DOI, "title": ["Kraći naslov"], "container-title": ["Kratica"], "type": "journal-article"}})
+        errors.append(req.url)
+        return route.abort()
+
+    ctx.route("**/*", serve)
+    p.goto(pages + ("?citac=lokalni" if width > 500 else "") + "#pocetak")
+    loc = p.locator
+    loc('[data-a="novi-predmet"]').click()
+    loc('nav [href="#radovi"]').click()
+    loc('#ru-url').fill(article)
+    if width <= 500:
+        expect(loc("#ru-lokalno")).not_to_be_checked()
+        loc("#ru-lokalno").check()
+        expect(loc("#cb-lokalno")).to_be_checked()
+    expect(loc("#ru-lokalno")).to_be_checked()
+    assert not calls
+    form = loc("#ru-pregled")
+    for url in (article, file_url):
+        loc("#ru-url").fill(url)
+        loc("#ru-pretraga [type=submit]").click()
+        expect(form.locator("[name=naslov]")).to_have_value("Rad o plaćama")
+        expect(form.locator("[name=autori]")).to_have_value("Ana Proba\nMarko Primjer")
+        expect(form.locator("[name=url]")).to_have_value(url)
+        expect(form.locator("[name=izdanje]")).to_have_value("Časopis test 2(3), 17–32, 2023.")
+        expect(form.locator("[name=sazetak]")).to_have_value("Ovo je početak sažetka. Ovo je nastavak.")
+        expect(form.locator('a')).to_have_attribute("href",article)
+        form.locator('[data-ru="odustani"]').click()
+    assert calls == [article, CROSSREF, article, CROSSREF]
+    for upload in (True, False):
+        if upload:
+            loc("#ru-datoteka").set_input_files({"name":"test.pdf","mimeType":"application/pdf","buffer":pdf})
+        else:
+            loc("#ru-url").fill(pdf_url)
+            loc("#ru-pretraga [type=submit]").click()
+        expect(form.locator("[name=naslov]")).to_have_value("Ponašanje mladih: Rezultati istraživanja u tri grada", timeout=14000)
+        expect(form.locator("[name=autori]")).to_have_value("Ana Primjer\nIvan Probić")
+        expect(form.locator("[name=broj_autora]")).to_have_value("2")
+        expect(form.locator("[name=izdanje]")).to_have_value("Probni vjesnik 17(3), 101–120, 2024.")
+        expect(form.locator("[name=godina]")).to_have_value("2024")
+        expect(form.locator("[name=datum_prihvata]")).to_have_value("2023-01-10")
+        expect(form.locator("[name=datum_objave]")).to_have_value("")
+        expect(form.locator("[name=recenziran]")).to_have_value("")
+        form.locator('[data-ru="odustani"]').click()
+        assert calls == [article, CROSSREF, article, CROSSREF] + ([] if upload else [pdf_url])
+    assert not errors, errors
+    ctx.close()
+
+
 if __name__ == "__main__":
     with sync_playwright() as pw:
         try:
@@ -138,6 +229,8 @@ if __name__ == "__main__":
         try:
             run(browser, 1280)
             run(browser, 390)
+            reader(browser, 1280)
+            reader(browser, 390)
             print("Preglednik · DOI, poveznica izdavača, PDF, potvrda, duplikati i privatnost · prošlo")
         finally:
             browser.close()

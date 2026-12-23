@@ -1,5 +1,9 @@
 # Checks through 23 December 2026
 
+## Build 2.16.1 · paper links and uploaded PDFs
+
+Fictional articles cover a journal footer before the title, a subtitle on several lines, author footnotes, an acceptance date distinct from the issue year, and a wrapped abstract. Browser checks cover the shared reader choice, the article and PDF links, a local PDF upload without external requests and a separate DOI lookup.
+
 ## Build 2.16.0 · CroRIS publications
 
 Fictional CROSBI responses cover profile matching, bibliographic metadata, selected roles, cancellation, retry, duplicate detection and individual confirmation. A draft cannot earn points while awaiting review. Server tests check allowed inputs, response filtering, size limits and reader access. No personal publication records are used as fixtures.

@@ -1,4 +1,8 @@
-# Checks through 22 December 2026
+# Checks through 23 December 2026
+
+## Build 2.14.1 · pasted staff profiles
+
+Fictional Croatian profiles cover long biographies, university navigation, contact cards, departments, postal addresses and project leaders. Browser checks cover pasting after a failed link, confirming selected values, preserving existing fields and keeping the source text out of storage.
 
 ## Build 2.14.0 · starting over
 

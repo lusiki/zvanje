@@ -1,6 +1,6 @@
 {
   "name": "zvanje",
-  "version": "2.14.0",
+  "version": "2.14.1",
   "private": true,
   "engines": { "node": ">=22.14" },
   "scripts": {

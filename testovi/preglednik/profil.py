@@ -72,6 +72,36 @@ def run(browser, width):
     expect(loc('#profil-prijedlog input[type="text"]').first).to_have_value("Eva Osoba")
     loc('[data-profil="odustani"]').click()
     expect(name).to_have_value("Iva Proba")
+    loc('#profil textarea').fill("Početna\nKontakt\nCroRIS")
+    loc('[data-profil="tekst"]').click()
+    expect(loc('#profil [role="status"]')).to_contain_text("ime s titulom")
+    expect(loc('#profil [role="status"]')).not_to_contain_text("Zalijepite tekst profila")
+    loc('#profil textarea').fill(
+        "Glavna navigacija\nHrvatski English\nPretraga\nŽana Školjić\n"
+        "Doc. dr. sc. Žana Školjić zaposlena je na Primjerskome tehničkom sveučilištu. "
+        "Doktorirala je na Sveučilištu u Primjeru. Prije toga radila je u inozemstvu.\n"
+        + "Kolegij iz statistike\n" * 27 +
+        "Projekti\nIstraživanje (voditelj: Ivan Test)\ndoc. dr. sc. Žana Školjić\n"
+        "Sveučilišni odjel/Fakultet\nSveučilišni odjel za statistiku\nE-pošta\nprimjer@example.org\n"
+        "Publikacije\nCroRIS\nPoveznice\nHR – 31 000 Osijek\n© 2026 | Primjersko tehničko sveučilište")
+    loc('[data-profil="tekst"]').click()
+    expect(loc('[data-prijedlog]')).to_have_count(6)
+    expect(name).to_have_value("Iva Proba")
+    for key, value in {"ime": "Žana Školjić", "titula": "dr. sc.", "ustanova": "Primjersko tehničko sveučilište",
+                       "jedinica": "Sveučilišni odjel za statistiku", "mjesto": "Osijek", "sadasnje": "docent"}.items():
+        check = loc(f'[data-prijedlog="{key}"]')
+        expect(check.locator('..').locator('label input, label select')).to_have_value(value)
+        if key != "titula":
+            expect(check).not_to_be_checked()
+    assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    loc('[data-prijedlog="ime"]').check()
+    loc('[data-prijedlog="jedinica"]').check()
+    loc('[data-profil="prihvati"]').click()
+    expect(name).to_have_value("Žana Školjić")
+    expect(loc('[data-a="pristupnik"][data-k="jedinica"]')).to_have_value("Sveučilišni odjel za statistiku")
+    expect(loc('[data-a="pristupnik"][data-k="ustanova"]')).to_have_value("Sveučilište Primjer")
+    expect(loc('[data-a="pristupnik"][data-k="croris"]')).to_have_value("https://www.croris.hr/crosbi/searchByContext/2/00123")
+    assert p.evaluate("!JSON.stringify(localStorage).includes('primjer@example.org')")
     assert zahtjevi == [url, url+"/blokirano"]
     p.close()
 

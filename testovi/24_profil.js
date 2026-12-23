@@ -1,0 +1,42 @@
+/* Izmišljeni profili bez mrežnih zahtjeva. */
+"use strict";
+const assert = require("node:assert/strict");
+const {izvor} = require("../sustav/profil.js").profil;
+const procitaj = text => izvor({text});
+
+const biografija = "Doc. dr. sc. Žana Školjić zaposlena je na Primjerskome tehničkom sveučilištu. "+
+  "Doktorirala je na Sveučilištu u Primjeru. Prije toga radila je na drugoj ustanovi. ".repeat(5);
+const kartica = "doc. dr. sc. Žana Školjić\nSveučilišni odjel/Fakultet\nSveučilišni odjel za statistiku";
+const stranica = [
+  "Skoči na sadržaj", "Glavna navigacija", "Odjeli i fakulteti", "Hrvatski English", "Pretraga", "Žana Školjić",
+  biografija, "Kolegiji", ...Array(31).fill("Osnove statistike"), "Projekti",
+  "Projekt (voditeljica: izv. prof. dr. sc. Nika Primjer)", kartica, "E-pošta", "primjer@example.org", "Telefon",
+  "Publikacije", "CroRIS", "Poveznice", "CroRIS", "Ulica 1", "HR – 31 000 Osijek",
+  "IBAN", "Kontakt", "© 2026 | Primjersko tehničko sveučilište", "Povećaj tekst"
+].join("\n");
+const osoba = {ime:"Žana Školjić",titula:"dr. sc.",sadasnje:"docent"};
+const zaposlena = {...osoba,ustanova:"Primjersko tehničko sveučilište"};
+const profil = {...zaposlena,jedinica:"Sveučilišni odjel za statistiku",mjesto:"Osijek"};
+for (const tekst of [stranica,stranica.replace(/\n/g," "),stranica.replace(/\n/g,"\\\r\n"),
+    stranica.normalize("NFD").replace(/ /g,"\u00a0"),stranica.replace(/\n/g,"\r")]) {
+  assert.deepEqual(procitaj(tekst),profil);
+}
+assert.deepEqual(procitaj(biografija),zaposlena);
+assert.deepEqual(procitaj("Doc. dr. sc. Žana Školjić\nPrimjersko tehničko sveučilište"),zaposlena);
+assert.equal(procitaj(stranica+"\nCroRIS profil: https://www.croris.hr/osobe/00041").croris,"https://www.croris.hr/osobe/00041");
+assert.equal(procitaj(stranica+"\nhttps://croris.hr/osobe/2\nhttps://croris.hr/osobe/3").croris,undefined);
+assert.deepEqual(procitaj("Izbornik\n".repeat(90)+kartica),{...osoba,jedinica:profil.jedinica});
+assert.deepEqual(procitaj("IZBORNIK\nDoc. dr. sc. Žana Školjić radi na Sveučilištu u Primjeru."),
+  {...osoba,ustanova:"Sveučilište u Primjeru"});
+assert.deepEqual(procitaj("Izv. prof. dr. sc. Ivan Test je zaposlen na Primjerskom fakultetu."),
+  {ime:"Ivan Test",titula:"dr. sc.",sadasnje:"izvanredni",ustanova:"Primjerski fakultet"});
+assert.deepEqual(procitaj("Žana Školjić\nDoc. dr. sc. Žana Školjić\nIzv. prof. dr. sc. Nika Primjer"),osoba);
+assert.deepEqual(procitaj("Doc. dr. sc. Žana Školjić\nIzv. prof. dr. sc. Nika Primjer"),{});
+assert.deepEqual(procitaj("Nastavnici\nGlavna navigacija\nSveučilišni odjel/Fakultet\nE-pošta\nHR-20000 Dubrovnik\nCroRIS"),{});
+assert.deepEqual(procitaj("Doc. dr. sc. Ivan Test bio je zaposlen na Sveučilištu u Primjeru.\n© 2026 | Sveučilište u Primjeru"),{});
+assert.equal(procitaj(stranica+"\nHR-10000 Zagreb").mjesto,undefined);
+assert.equal(procitaj(stranica+"\nUstanova: Druga ustanova").ustanova,"Druga ustanova");
+assert.equal(procitaj("Ime i prezime: Iva Proba\nIzvanredna profesorica").sadasnje,"izvanredni");
+assert.deepEqual(izvor({text:stranica,jsonld:[{"@type":"Person",name:"Nika Primjer",jobTitle:"Full Professor",
+  worksFor:{name:"Sveučilište Primjer",address:{addressLocality:"Pula"}}}]}).sadasnje,"redoviti");
+console.log("Uvoz profila · biografija, kartica, odjel, sjedište, višeznačni podaci i odabir osobe · prošlo");

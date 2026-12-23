@@ -4,7 +4,7 @@
 
 A browser app that checks a promotion case at a Croatian university against the Act on Higher Education and Scientific Activity (NN 119/22 and 110/26) and the National University, Scientific and Artistic Criteria (NN 42/26), and drafts the report of the expert committee as a Word file.
 
-**Build 2.14.0 · 22 December 2026.** Open **Kako početi** on the first screen for a four-step guide, or visit [Kako radi](https://lusiki.github.io/zvanje/#kako) at any time. The app produces editable drafts. Automated checks cover scientific and teaching posts in Economics (5.01). Other fields can use the manual Word draft and evidence archive. A committee still needs to verify the evidence and conclusions.
+**Build 2.14.1 · 23 December 2026.** Open **Kako početi** on the first screen for a four-step guide, or visit [Kako radi](https://lusiki.github.io/zvanje/#kako) at any time. The app produces editable drafts. Automated checks cover scientific and teaching posts in Economics (5.01). Other fields can use the manual Word draft and evidence archive. A committee still needs to verify the evidence and conclusions.
 
 On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose **Započni svoj predmet**. Enter your details or expand **Popuni podatke s osobne ili sveučilišne stranice** to import a public profile. Check every suggestion and select the fields to keep. Choose the procedure and criteria on the same screen. Open [Pregled](https://lusiki.github.io/zvanje/#pregled) for a timeline and upcoming deadlines. You can still export calendar reminders.
 
@@ -18,6 +18,8 @@ On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose **Započni svoj 
 4. **Preliminary scoring** covers supported Economics routes. The reader matches records by bibliographic identifiers and metadata. It proposes a category only where sufficient evidence is present. For an indexed work without an applicable quartile the preview displays a lower estimate and leaves the quartile unset. Confirm dates, classification, field relevance, authorship, peer review and earlier credits. Without the prior election date the total spans the entire selected bibliography. A historical case predating the rules needs a separate review.
 5. **Draft assessments** use local rules and short passages from matching abstracts. Source-language extracts, thematic interpretation and proposed scoring reasons stay identifiable. With no reliable abstract the draft states its limitations. The app does not infer a coauthor’s individual contribution or issue a committee decision. Review and edit the per-paper text under **Radovi**. User-written opinions take precedence over generated summary paragraphs.
 6. Supported layouts include citation certificates, itemized course hours, semester evaluations and single-record MODS XML for thesis supervision. Working hours stay separate from teaching norms. Response rates stay separate from counts. Uploading or importing never marks an item as formally submitted. Check duplicates and keep the original files.
+
+If a profile link cannot be read, open **Ili zalijepite tekst profila**, paste the biography or the whole staff page, then choose **Pročitaj tekst**. Check that the suggested employer is the institution conducting the election. Select the fields you want and choose **Preuzmi označeno**. If the copied text says only “CroRIS”, enter the actual profile link or ID separately.
 
 ## Try it
 
@@ -194,7 +196,7 @@ Preuzeta inačica i GitHub Pages čuvaju predmet u pregledniku. Na Početku odab
 
 ## Rights
 
-Build 2.14.0 of 22 December 2026.
+Build 2.14.1 of 23 December 2026.
 
 All rights reserved. The code is published for testing and no licence for reuse is granted at this stage.
 

@@ -83,6 +83,10 @@ def run(browser, url):
         guide.locator('#vodic a[href="#kako"]').click()
         expect(guide.locator("h1")).to_have_text("Od isprava do izvješća")
         expect(guide.locator("main")).not_to_contain_text("Pripremi odlomak uz AI")
+        imports = guide.locator("details").filter(has_text="Kako prenijeti podatke s profila")
+        imports.locator("summary").click()
+        for action in ("Učitaj izvješće", "Dodaj u Radove", "Provjeri rad", "Ubroji u zbroj", "Potvrdi i spremi rad"):
+            expect(imports.get_by_text(action, exact=True)).to_be_visible()
         guide.locator('main a[href="#pocetak-brza"]').click()
         expect(field).to_have_value("5|5.02")
         expect(guide.locator("#vodic li").last).to_be_visible()

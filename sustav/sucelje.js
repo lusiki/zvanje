@@ -1463,7 +1463,7 @@
       pogled.uredi_rad = izCrosbi ? null : r.oznaka;
       const automatski = !!ocjena().odabrani;
       napomenaRada(r, "uvoz", (izvor === "Crossref" ? "Preuzeto iz registra Crossref." : "Podaci su uneseni.") +
-        (automatski && !r.skupina ? " Skupinu i kvartil možete odabrati u popisu radova." : ""));
+        (automatski && !r.skupina ? " Provjerite podatke, a skupinu i kvartil odredite sami u popisu radova." : ""));
       spremi();
       crtaj(true);
       const uredjivac = document.getElementById("uredjivac");

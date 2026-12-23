@@ -145,6 +145,7 @@
   document.addEventListener("input",ev=>{
     if (!ev.target.matches?.("#profil input[type=url], #profil textarea, #profil .profil-lokalno")) return;
     const okvir=ev.target.closest("#profil");
+    if(ev.target.matches(".profil-lokalno")) Z.veze.postaviLokalni(ev.target.checked);
     okvir.querySelector("#profil-prijedlog").replaceChildren();
     okvir.querySelector('[role="status"]').textContent="";
   });
@@ -154,7 +155,7 @@
     '<div class="profil-adresa"><label class="polje">Poveznica na profil<input type="url" autocomplete="off" placeholder="https://…" maxlength="2048"></label>' +
     '<button class="gumb" type="button" data-profil="link">Dohvati podatke</button></div>' +
     (naGithubu()?'<label class="kvacica"><input type="checkbox" class="profil-lokalno"'+
-      (new URLSearchParams(location.search).get("citac")==="lokalni"?" checked":"")+'>Koristi čitač pokrenut na ovom računalu</label>'+
+      (Z.veze.koristiLokalni()?" checked":"")+'>Koristi čitač pokrenut na ovom računalu</label>'+
       '<p class="tekst profil-dozvola">Preglednik može zatražiti dopuštenje za pristup lokalnoj mreži radi povezivanja s čitačem.</p>'+
       '<details class="profil-upute"><summary>Kad stranica blokira izravni dohvat</summary><p class="tekst">Pokrenite <a href="https://github.com/lusiki/zvanje#local-profile-reader" target="_blank" rel="noopener noreferrer">lokalni čitač</a>, označite kućicu i ponovno odaberite Dohvati podatke. Predmet ostaje u ovom pregledniku. Ako preglednik blokira vezu s čitačem, <a href="http://127.0.0.1:41763/" target="_blank" rel="noopener noreferrer">lokalno Zvanje</a> ima zasebnu pohranu.</p></details>':"")+
     '<details class="profil-tekst"><summary>Ili zalijepite tekst profila</summary><label class="polje">Tekst sa stranice<textarea rows="5" maxlength="90000" placeholder="Zalijepite cijeli profil ili samo biografiju."></textarea></label>' +

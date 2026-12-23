@@ -58,7 +58,7 @@
   /* Oznaka koda mijenja se pri svakoj izmjeni aplikacije. Zajedno s oznakom pravila ispisuje se na zaslonu,
      u izvješću, u sigurnosnoj kopiji i u zapisu u pohrani, da se uz svaki rezultat zna čime je izrađen.
      Revizija predmeta govori samo o podacima i ne mijenja se kad se promijeni kod. */
-  M.INACICA = { oznaka: "2.15.0", datum: "2026-12-23", opis: "Uvoz javnog profila s poveznice i provjera adrese u CroRIS-u" };
+  M.INACICA = { oznaka: "2.16.0", datum: "2026-12-23", opis: "Uvoz radova iz CroRIS-a uz pojedinačnu provjeru" };
   M.gradnja = function (pravila) {
     var pr = pravila || {};
     var g = { aplikacija: M.INACICA.oznaka, aplikacija_datum: M.INACICA.datum, pravila: pr.oznaka || null, pravila_inacica: pr.inacica || null, stanje_propisa: pr.stanje_propisa || null };
@@ -175,6 +175,8 @@
 
   /* Smije li se rad uopće bodovati. Posjedovanje dokumenta nije isto što i pravo na bodove. */
   M.prihvatljivost = function (rad, rezim) {
+    if (rad.crosbi?.ceka) return { moze:false, razlog:"Potvrdite podatke preuzete iz CroRIS-a.", izvor:"" };
+    if (rad.vrsta==="ostalo" && rad.crosbi) return { moze:false, razlog:"Zapis je izvan bodovanja.", izvor:"" };
     var pr = rezim.rad || {};
     if (!rad.skupina) return { moze: false, razlog: "Rad nije razvrstan u skupinu.", izvor: "" };
     if (pr.recenzija_obvezna && rad.recenziran === false) return { moze: false, razlog: "Rad nije recenziran, pa se ne boduje.", izvor: pr.recenzija_izvor || "" };

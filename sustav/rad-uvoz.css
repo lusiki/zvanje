@@ -1,4 +1,32 @@
 /* Poveznica i dokumenti dijele isti pregled prije upisa rada. */
+#cb-panel { padding-block: 12px; }
+#cb-panel .polje { margin-bottom: 12px; }
+#cb-panel .tekst { margin-top: 6px; }
+.cb-izvori { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.cb-red { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+#cb-rezultat:empty, #cb-uvoz [hidden] { display: none; }
+#cb-uvoz {
+  width: min(840px, 96vw); max-height: 92vh; max-height: 92dvh; padding: 0;
+  background: var(--list); color: var(--tinta); border: 1px solid var(--linija);
+  overflow-wrap: anywhere; overscroll-behavior: contain;
+}
+#cb-uvoz[open] { display: grid; grid-template-rows: auto minmax(0,1fr) auto; }
+#cb-uvoz::backdrop { background: rgb(21 21 21 / 48%); }
+#cb-uvoz header, #cb-uvoz footer { position: static; padding: 18px 24px; }
+#cb-uvoz footer { border-top: 1px solid var(--linija); }
+#cb-uvoz progress { width: 100%; accent-color: var(--plava); }
+#cb-popis { overflow: auto; overscroll-behavior: contain; padding-inline: 24px; min-height: 0; }
+#cb-popis > .cb-red, #cb-osoba-potvrda { margin-bottom: 18px; }
+.cb-stavka { display: grid; grid-template-columns: 20px minmax(0,1fr); gap: 5px 12px; padding: 14px 0; border-top: 1px solid var(--linija); }
+.cb-stavka input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--plava); }
+.cb-stavka summary { cursor: pointer; font-weight: 500; color: var(--plava); }
+.cb-stavka small { grid-column: 2; }
+.cb-stavka p { margin-block: 8px; }
+@media (max-width: 560px) {
+  #cb-uvoz header, #cb-uvoz footer { padding: 12px 14px; }
+  #cb-popis { padding-inline: 14px; }
+  #cb-dodaj, #cb-pokreni { width: 100%; }
+}
 #ru-uvoz { border-top: 2px solid var(--tinta); padding-top: 20px; }
 .ru-traka, .ru-dopuna, .ru-spremi { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .ru-traka .polje, .ru-spremi .tekst { flex: 1 1 260px; min-width: 0; }

@@ -6,6 +6,7 @@ const path = require("node:path");
 const {createAccounts, MAX_ARCHIVE, SESSION_SECONDS} = require("./accounts");
 const {createWriter, validateInput} = require("./writer");
 const {createLinkReader} = require("./links");
+const {createCrosbi} = require("./crosbi");
 
 const root = path.resolve(__dirname, "..");
 const mime = {
@@ -82,7 +83,7 @@ function checkOrigin(origin) {
 
 const pagesOrigin="https://lusiki.github.io";
 const desktopOrigin="http://127.0.0.1:41763";
-function buildServer({origin,accounts=null,writer=null,links=null,daily=60,desktop=false}) {
+function buildServer({origin,accounts=null,writer=null,links=null,daily=60,desktop=false,crosbi=createCrosbi()}) {
   const site=checkOrigin(origin), secure=site.protocol==="https:";
   if (!Number.isSafeInteger(daily) || daily<1) throw Error("Invalid ZVANJE_DAILY_DRAFTS");
   if (writer && !accounts) throw Error("AI requires accounts");
@@ -93,16 +94,23 @@ function buildServer({origin,accounts=null,writer=null,links=null,daily=60,deskt
   const setCookie=(token,age)=>cookie+"="+token+"; Path=/; Max-Age="+age+"; HttpOnly; SameSite=Strict"+(secure?"; Secure":"");
   const limit=quota(), drafting=new Set(), reading=new Set();
   let transfers=0, logins=0;
-  async function sendLink(req,res,user,valid) {
+  async function sendLink(req,res,user,valid,bibliography) {
     const input=await readJSON(req,8192);
-    if (typeof input?.url!=="string" || Object.keys(input).length!==1) fail(400);
+    if (!bibliography && (typeof input?.url!=="string" || Object.keys(input).length!==1)) fail(400);
     if (!valid()) fail(401);
     if (reading.has(user) || reading.size>=4) fail(429);
-    limit("links:"+user,12,60000);
-    limit("links-day:"+user,150,86400000);
+    if (!bibliography) {
+      limit("links:"+user,12,60000);
+      limit("links-day:"+user,150,86400000);
+    }
     const controller=new AbortController();
     reading.add(user);
     res.once("close",()=>{ controller.abort(); reading.delete(user); });
+    if (bibliography) {
+      const record=await crosbi(input,controller.signal);
+      if (!valid()) fail(401);
+      return json(res,record);
+    }
     const result=await links(input.url,controller.signal);
     if (!valid()) fail(401);
     // Never serve upstream markup as an executable page on this origin.
@@ -143,8 +151,9 @@ function buildServer({origin,accounts=null,writer=null,links=null,daily=60,deskt
       return stream.pipe(res);
     }
     // The opt-in desktop process has no account, file, backup or AI endpoints.
-    // Only the link route may answer a request from the published Pages origin.
-    if (desktop && route==="/api/link") {
+    // Only public readers may answer a request from the published Pages origin.
+    const reader=route==="/api/link" || route==="/api/crosbi";
+    if (desktop && reader) {
       if (req.headers.origin===pagesOrigin) {
         res.setHeader("Access-Control-Allow-Origin",pagesOrigin);
         res.setHeader("Vary","Origin");
@@ -159,7 +168,7 @@ function buildServer({origin,accounts=null,writer=null,links=null,daily=60,deskt
         }
       } else if (req.headers.origin!==origin) fail(403);
       if (method!=="POST" || req.headers["x-zvanje-user"]!=="desktop") fail(403);
-      return sendLink(req,res,"desktop",()=>true);
+      return sendLink(req,res,"desktop",()=>true,route==="/api/crosbi");
     }
     if (!accounts) fail(404);
     // Custom header, exact browser origin, no CORS, and a cookie scoped to this host.
@@ -213,8 +222,8 @@ function buildServer({origin,accounts=null,writer=null,links=null,daily=60,deskt
       }
       fail(405);
     }
-    if (route==="/api/link" && method==="POST" && links) {
-      return sendLink(req,res,user,()=>accounts.session(token)===user);
+    if (reader && method==="POST" && links) {
+      return sendLink(req,res,user,()=>accounts.session(token)===user,route==="/api/crosbi");
     }
     if (route==="/api/draft" && method==="POST" && writer) {
       const input=validateInput(await readJSON(req,80000));

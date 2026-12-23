@@ -118,6 +118,11 @@ test("HTTP route requires opt-in, a current session and exact origin, never serv
   }
   const disabled=await fixture();
   assert.equal((await disabled()).status,404);
+  assert.equal((await disabled({},{osoba:11},"/api/crosbi")).status,404);
+  const lookup=await fixture({links,crosbi:async input=>({id:input.osoba,radovi:[]})});
+  assert.equal((await lookup({Cookie:""},{osoba:11},"/api/crosbi")).status,401);
+  assert.equal((await lookup({Origin:"https://other.example"},{osoba:11},"/api/crosbi")).status,403);
+  assert.equal((await lookup({},{osoba:11},"/api/crosbi")).status,200);
   const send=await fixture({links});
   assert.match((await send({},null,"/")).text,/data-veze="true"/);
   assert.equal((await send({Cookie:""})).status,401);

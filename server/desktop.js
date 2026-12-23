@@ -9,7 +9,7 @@ if (process.argv.includes("--temporary")) {
   const idle=setTimeout(()=>server.close(),2*60*60*1000);
   idle.unref();
   server.on("request",req=>{
-    if (req.method==="POST" && req.url==="/api/link") idle.refresh();
+    if (req.method==="POST" && ["/api/link","/api/crosbi"].includes(req.url)) idle.refresh();
   });
 }
 server.on("error",err=>{

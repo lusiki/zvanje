@@ -52,18 +52,45 @@
   }
 
   const stranicaProjekta=()=>location.origin==="https://lusiki.github.io" && location.pathname.startsWith("/zvanje/");
-  async function dohvati(input, {izvorniPdf=false,lokalniCitac=false}={}) {
-    const url=adresa(input), cfg=document.documentElement.dataset;
+  let lokalniOdabir;
+  const koristiLokalni=()=>stranicaProjekta() && (lokalniOdabir ?? (new URLSearchParams(location.search).get("citac")==="lokalni"));
+  function postaviLokalni(da){lokalniOdabir=!!da;}
+  function citac(lokalniCitac){
+    const cfg=document.documentElement.dataset;
     const most=lokalniCitac && cfg.veze===undefined && stranicaProjekta();
     const desktop=most || cfg.lokalno==="true", server=most || cfg.veze!==undefined;
-    if (!most && server && cfg.veze!=="true") throw Error("Dohvat stranica na ovom poslužitelju nije uključen. "+fallback);
-    if (server && !desktop && !cfg.racun) throw Error("Za dohvat na poslužitelju prijavite se u svoj račun ili zalijepite tekst stranice.");
+    if (!most && server && cfg.veze!=="true") throw Error("Dohvat stranica na ovom poslužitelju nije uključen.");
+    if (server && !desktop && !cfg.racun) throw Error("Za dohvat na poslužitelju prijavite se u svoj račun.");
+    const post=(route,data,signal)=>fetch((most?"http://127.0.0.1:41763":"")+"/api/"+route,{
+      method:"POST",cache:"no-store",redirect:"error",referrerPolicy:"no-referrer",signal,
+      headers:{"Content-Type":"application/json","X-Zvanje-User":desktop?"desktop":cfg.racun},
+      body:JSON.stringify(data),credentials:desktop?"omit":"same-origin",mode:most?"cors":"same-origin"});
+    return {most,server,post};
+  }
+  async function crosbi(data,signal) {
+    const api=citac(koristiLokalni());
+    if(!api.server) throw Error("Za uvoz pokrenite lokalni čitač ili otvorite Zvanje na poslužitelju.");
+    const timeout=AbortSignal.timeout(25000);
+    try {
+      const res=await api.post("crosbi",data,AbortSignal.any([signal,timeout]));
+      if(!res.ok){
+        const msg={401:"Ponovno se prijavite.",404:"CroRIS nije pronašao zapis. Provjerite adresu profila i inačicu čitača.",
+          429:"CroRIS je ograničio broj dohvata. Pokušajte ponovno za minutu."};
+        throw Object.assign(Error(msg[res.status] || "CroRIS trenutačno nije dostupan. Pokušajte ponovno."),{status:res.status});
+      }
+      return await res.json();
+    } catch(err) {
+      if (err instanceof TypeError && api.most) throw Error("Pokrenite lokalni čitač i provjerite dopuštenje za pristup lokalnoj mreži.");
+      if (timeout.aborted) throw Error("CroRIS nije odgovorio na vrijeme.");
+      throw err;
+    }
+  }
+  async function dohvati(input, {izvorniPdf=false,lokalniCitac=false}={}) {
+    const url=adresa(input), {most,server,post}=citac(lokalniCitac);
     const ctrl=new AbortController(), timer=setTimeout(()=>ctrl.abort(),16000);
     try {
       const options={cache:"no-store",redirect:"error",referrerPolicy:"no-referrer",signal:ctrl.signal};
-      const response=server ? await fetch(most?"http://127.0.0.1:41763/api/link":"/api/link",{...options,method:"POST",
-        headers:{"Content-Type":"application/json","X-Zvanje-User":desktop?"desktop":cfg.racun},
-        body:JSON.stringify({url}),credentials:desktop?"omit":"same-origin",mode:most?"cors":"same-origin"}) :
+      const response=server ? await post("link",{url},ctrl.signal) :
         await fetch(url,{...options,mode:"cors",credentials:"omit"});
       if (!response.ok) {
         if (response.status===413) throw Error(tooBig);
@@ -193,5 +220,5 @@
     const text=bodyText(root);
     return {url,meta,jsonld,text,title:title.slice(0,1200),h1:h1.slice(0,1200),podnaslovi,links,doi:findDoi(meta,jsonld,text,url)};
   }
-  Z.veze={adresa,dohvati,procitaj,stranicaProjekta};
+  Z.veze={adresa,dohvati,procitaj,stranicaProjekta,koristiLokalni,postaviLokalni,crosbi};
 })(typeof window!=="undefined" ? window.ZVANJE : null);

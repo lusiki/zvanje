@@ -40,12 +40,12 @@ For deployment, set `ZVANJE_ORIGIN=https://zvanje.example` and run the process u
 Build from the public checkout. Configure the HTTPS reverse proxy before opening the site. The service runs as the image's unprivileged `node` user. The named volume must be writable by that user with directory permissions 0700. Keep it when replacing the container.
 
 ```bash
-docker build -t zvanje:2.15.0 .
+docker build -t zvanje:2.16.0 .
 docker run -d --name zvanje --restart unless-stopped \
   --read-only --cap-drop=ALL --security-opt=no-new-privileges \
   -p 127.0.0.1:3000:3000 -v zvanje-data:/data \
   -e ZVANJE_DATA_DIR=/data -e ZVANJE_ORIGIN=https://zvanje.example \
-  zvanje:2.15.0
+  zvanje:2.16.0
 
 read -rsp 'Password for primjer: ' pw
 printf '%s\n' "$pw" | docker exec -i zvanje node server/user.js add primjer
@@ -71,7 +71,7 @@ Allow up to 100 MiB per backup, three minutes for a transfer, and more than a mi
 
 ## Optional public profile, paper and contribution links
 
-For a single workstation, `npm run desktop` starts the app and link reader at `http://127.0.0.1:41763`. It ignores account and hosting settings. The reader accepts requests from its own origin and the exact GitHub Pages origin `https://lusiki.github.io` on the link route only. The latter origin includes other projects under that GitHub account. Use it only on a trusted workstation and stop it when finished. Other browser origins cannot read through this service. Do not forward the desktop port or put it behind a reverse proxy. [Opening an existing Pages case](README.md#local-profile-reader) uses the same browser storage as before.
+For a single workstation, `npm run desktop` starts the app and link reader at `http://127.0.0.1:41763`. It ignores account and hosting settings. The reader accepts requests from its own origin and the exact GitHub Pages origin `https://lusiki.github.io` only on `/api/link` and `/api/crosbi`. The latter origin includes other projects under that GitHub account. Use it only on a trusted workstation and stop it when finished. Other browser origins cannot read through this service. Do not forward the desktop port or put it behind a reverse proxy. [Opening an existing Pages case](README.md#local-profile-reader) uses the same browser storage as before.
 
 On a shared host use the normal server entry point below. It requires a signed-in account and same-origin requests. A university or personal site can provide the profile. A legacy CROSBI address is converted to the CroRIS resolver URL and, when available, the final person link. This second lookup counts against the same quotas. The person ID may differ from the bibliography ID. Check the identity before accepting the suggestion.
 
@@ -82,6 +82,12 @@ A signed-in user can request one public HTTPS page at a time through the same-or
 These imports read public content. Sign-in pages, bot checks and content built entirely by JavaScript may prevent extraction. Use a DOI, local file or pasted text in that case.
 
 For **Doprinosi** and **Nastava i opći uvjeti**, matching and PDF creation run in the browser. Confirmed records include the public address, a text copy of a page or the original document, the selected passage and the author's explanation. Both the source and the evidence PDF travel with the case ZIP, including when a user saves a backup to their account. Treat these backups as private.
+
+### CroRIS publications
+
+The same reader setting enables `POST /api/crosbi`. The client sends a numeric person ID in `osoba` and an optional publication ID in `publikacija`. The server only calls the fixed public CROSBI API on `www.croris.hr`, rejects redirects and limits each response to 6 MiB and 18 seconds. It returns the person name and list or selected bibliographic fields. It omits contact details and other linked people’s records. No API token is needed.
+
+Each import takes one request for the list and one per publication. Starts are spaced by at least 700 ms within a server process. If you run multiple processes behind a shared outbound address, coordinate the [CROSBI request limit](https://wiki.srce.hr/spaces/CRORIS/pages/149572593/CROSBI+API) across them. Users can retry failed records and inspect the results before saving drafts.
 
 ## Optional AI writing
 

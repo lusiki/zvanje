@@ -146,6 +146,7 @@
     modal.innerHTML = '<form class="stupac g16" autocomplete="off">' +
       '<div class="red-izmedju"><h2 id="ru-naslov">Provjerite podatke o radu</h2><button class="gumb mali" type="button" data-ru="odustani">Odustani</button></div>' +
       '<p class="tekst">'+e(izvor)+' · '+e(info)+' '+e(napomena)+(lokalno?" Datoteke se ovdje ne spremaju kao dokaz.":"")+'</p>' +
+      (cl?.crosbi ? Z.crosbi.izvori(cl) : "")+
       (lokalno ? '<div class="ru-dopuna"><button class="gumb mali" type="button" data-ru="dopuni">Dopuni iz Crossrefa</button>' +
        '<span class="sitno">Registru se šalje samo DOI iz polja. Dopunit će se prazna polja.</span></div><p class="tekst ru-status" role="status"></p>' : "") +
       '<div class="ru-grid">'+unos("doi","DOI")+unos("url","Javna poveznica na rad","url")+'</div>'+
@@ -153,12 +154,12 @@
       '<div class="ru-grid"><label class="polje">Autori redoslijedom, svaki u svoj red<textarea name="autori" required rows="3">'+e((data.autori||[]).join("\n"))+'</textarea></label>' +
       unos("broj_autora","Ukupan broj autora","number",'min="1" step="1" required') + '</div>' +
       '<div class="ru-grid">'+unos("casopis","Časopis ili publikacija")+unos("izdanje","Izdanje i stranice")+
-      odabir("vrsta","Vrsta rada",ctx.vrste,polja.vrsta || cl?.vrsta) +
+      odabir("vrsta","Vrsta rada",cl?.crosbi?ctx.vrste.concat([["ostalo","Ostalo, izvan bodovanja"]]):ctx.vrste,polja.vrsta || cl?.vrsta) +
       unos("godina","Godina","number",'min="1900" max="2100" required')+
       unos("datum_objave","Datum objave, ako je poznat","date")+unos("datum_prihvata","Datum prihvata, ako je poznat","date")+'</div>' +
       '<label class="polje">Sažetak<textarea name="sazetak" rows="4" maxlength="12000">'+e(data.sazetak)+'</textarea></label>' +
       '<h3>Potvrdite prije spremanja</h3>' +
-      '<div class="ru-grid">'+odabir("status_objave","Status objave",ctx.statusi,cl?.status_objave)+
+      '<div class="ru-grid">'+odabir("status_objave","Status objave",cl?.crosbi ? ctx.statusi.slice(0,2).concat([["u_postupku","Nije objavljen ni prihvaćen"]]) : ctx.statusi,cl?.status_objave)+
       odabir("recenziran","Je li rad recenziran?",bool,daNe(cl?.recenziran))+
       odabir("baza","Indeksiranost u godini objave",[["wos","Web of Science Core Collection"],["scopus","Scopus"],["obje","WoSCC i Scopus"],["ne","Ni u jednoj od tih baza"],["np","Nije primjenjivo ili nema potvrde"]],cl?.baza)+
       odabir("uloga","Vaše autorstvo",[["samostalni","Samostalni autor"],["glavni","Glavni autor"],["koautor","Suautor"]],cl?.samostalni?"samostalni":cl?.glavni_autor?"glavni":"")+
@@ -255,5 +256,14 @@
       pokreni(ev.target.closest("#ru-uvoz"),status=>izDatoteke(file,status));
     });
   }
-  Z.radUvoz = { bind, panel, dohvatiDoi };
+  function provjeriCroRIS(r) {
+    if (!r?.crosbi?.ceka || !ctx.get().radovi.includes(r)) return;
+    const v=r.crosbi;
+    prikazi(document.getElementById("cb-panel"),{polja:{},izvor:"CroRIS · CROSBI "+v.id,napomena:v.opis},r);
+    const form=document.querySelector("#ru-pregled form");
+    const wos=/woscc|web of science core collection/i.test(v.indeksi), scopus=/\bscopus\b/i.test(v.indeksi);
+    if(wos||scopus)form.elements.baza.value=wos&&scopus?"obje":wos?"wos":"scopus";
+    if(!v.autor) form.elements.uloga.value="";
+  }
+  Z.radUvoz = { bind, panel, dohvatiDoi, provjeriCroRIS };
 })(window.ZVANJE);

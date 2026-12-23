@@ -15,7 +15,8 @@ test("Loopback reader is separate from hosting, has no accounts and accepts only
   assert.throws(()=>buildServer({desktop:true,origin:"https://zvanje.example",links}));
   assert.throws(()=>buildServer({desktop:true,origin:desktopOrigin,accounts:{},links}));
   assert.throws(()=>buildServer({origin:desktopOrigin,links}));
-  const app=buildServer({origin:desktopOrigin,desktop:true,links});
+  const crosbi=async input=>({id:input.osoba,ime:"Ana Proba",radovi:[]});
+  const app=buildServer({origin:desktopOrigin,desktop:true,links,crosbi});
   await new Promise(resolve=>app.listen(0,"127.0.0.1",resolve));
   t.after(()=>app.close());
   function send({method="POST",path="/api/link",origin=pages,headers={},data={url}}={}) {
@@ -56,5 +57,13 @@ test("Loopback reader is separate from hosting, has no accounts and accepts only
   const local=await send({origin:desktopOrigin});
   assert.equal(local.status,200);
   assert.equal(local.headers["access-control-allow-origin"],undefined);
+  assert.deepEqual(calls,[url,url]);
+  const bibliography={path:"/api/crosbi",data:{osoba:47}};
+  assert.equal((await send({...bibliography,origin:"https://other.example.org"})).status,403);
+  assert.equal((await send({...bibliography,headers:{"X-Zvanje-User":"ana"}})).status,403);
+  const result=await send(bibliography);
+  assert.equal(result.status,200);
+  assert.equal(result.headers["access-control-allow-origin"],pages);
+  assert.deepEqual(JSON.parse(result.text),{id:47,ime:"Ana Proba",radovi:[]});
   assert.deepEqual(calls,[url,url]);
 });

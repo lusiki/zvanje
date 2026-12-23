@@ -1,5 +1,9 @@
 # Checks through 23 December 2026
 
+## Build 2.16.0 · CroRIS publications
+
+Fictional CROSBI responses cover profile matching, bibliographic metadata, selected roles, cancellation, retry, duplicate detection and individual confirmation. A draft cannot earn points while awaiting review. Server tests check allowed inputs, response filtering, size limits and reader access. No personal publication records are used as fixtures.
+
 ## Build 2.15.0 · profile links
 
 Fictional university and personal profiles cover direct CroRIS URLs, legacy CROSBI redirects with a different person ID, and ambiguous profile links. The browser test checks that requesting suggestions sends only the source URL and the official resolver URL. The desktop server tests cover loopback scope, allowed origins and separation from accounts and backups.

@@ -25,6 +25,30 @@
     const skup = new Set(vrijednosti.filter(Boolean));
     return skup.size === 1 ? skup.values().next().value : "";
   }
+  // Stari broj CROSBI nije oznaka osobe u CroRIS-u. Koristi službeni pretvornik.
+  const pretvornik="https://www.croris.hr/osobe/profil/resolve/irb/crosbi/";
+  const osobaUrl=/^https:\/\/(?:www\.)?croris\.hr\/osobe\/profil\/\d{1,15}$/i;
+  function poveznicaOsobe(s) {
+    if (typeof s!=="string" || !/^https?:\/\//i.test(s)) return "";
+    let url;
+    try {url=new URL(s);} catch {return "";}
+    if (url.username || url.password) return "";
+    const host=url.hostname.replace(/^www\./,""), put=url.pathname.replace(/\/$/,"");
+    if (host==="bib.irb.hr" && (!url.port || url.port==="8443")) {
+      const stari=put.match(/^\/pregled\/profil\/(\d{1,15})$/i);
+      return stari?pretvornik+stari[1]:"";
+    }
+    if (host!=="croris.hr" || url.port) return "";
+    const id=put.match(/^\/osobe\/profil\/resolve\/irb\/crosbi\/(\d{1,15})$/i);
+    if (id) return pretvornik+id[1];
+    if (!/^\/(?:crosbi\/searchByContext\/2|osobe(?:\/profil)?|profile)\/\d{1,15}$/i.test(put)) return "";
+    return "https://"+url.hostname+put;
+  }
+  function pronadiProfil(adrese) {
+    const urlovi=adrese.map(poveznicaOsobe).filter(Boolean);
+    const osobni=urlovi.filter(u=>osobaUrl.test(u));
+    return jedini(osobni.length?osobni:urlovi);
+  }
   function izBiografije(tekst) {
     // Traži izričitu tvrdnju o zaposlenju. Studij i ranija radna mjesta nisu dokaz.
     const obrazac = /(?<!\p{L})((?:(?:izv|red|prof|doc|dr|sc)\.\s*){1,6}[\p{L}’'.-]+(?:\s+[\p{L}’'.-]+){1,5})\s+(?:zaposlen[ao]?\s+je|je\s+zaposlen[ao]?|radi)\s+(?:na|u)\s+([^.,;\n]{2,140})/giu;
@@ -59,6 +83,8 @@
       return i < 0 ? "" : cisto(redci[i].replace(oznaka, "") || redci[i+1]);
     };
     const h = prvi(info.h1, meta("og:title"), info.title);
+    const podnaslov=(info.podnaslovi||[]).find(n=>imeOsobe(n,true) &&
+      [info.title,meta("og:title")].some(t=>t && t.includes(n)));
     const osobe = izBiografije(tekst);
     const kartice = redci.filter(r=>r.length < 110 && prefiksTitule.test(r))
       .map(puno=>({puno,ime:imeOsobe(puno,true)})).filter(o=>o.ime);
@@ -66,7 +92,7 @@
     const naslovi = new Set(redci.filter(r=>!prefiksTitule.test(r) && r.length < 80));
     const punaImena = [naziv(osoba), [osoba.givenName,osoba.familyName].map(cisto).filter(Boolean).join(" "),
       saOznakom(/^(?:ime i prezime|full name|name)\s*[:–-]\s*/i),
-      [meta("profile:first_name"),meta("profile:last_name")].filter(Boolean).join(" "), meta("name"), h,
+      [meta("profile:first_name"),meta("profile:last_name")].filter(Boolean).join(" "), meta("name"), podnaslov, h,
       jedini(osobe.map(o=>o.ime)), jedini(imena.filter(n=>naslovi.has(n))), jedini(imena), meta("og:title"), info.title];
     const ime = punaImena.map(n=>imeOsobe(n)).find(Boolean) || "";
     const zaposlenje = osobe.filter(o=>o.ime===ime);
@@ -85,29 +111,29 @@
     const poslodavac = jedini(zaposlenje.map(o=>izLokativa(o.gdje)));
     const potpis = redci.map(r=>r.match(/^©\s*(?:\d{4}(?:\s*[-–]\s*\d{4})?)?\s*[|·–-]?\s*(.{3,120})$/)?.[1])
       .find(r=>r && r.toLowerCase()===poslodavac.toLowerCase());
-    const ustanova = prvi(...veze.map(naziv), meta("affiliation"), meta("worksfor"),
+    const ustanova = prvi(...veze.map(naziv), meta("affiliation"), meta("worksfor"), meta("citation_author_institution"),
       saOznakom(/^(?:ustanova(?: zaposlenja)?|institucija|poslodavac|affiliation|employer|institution)\s*[:–-]\s*/i),
       potpis, poslodavac,
       redci.find(r=>r.length < 110 && (/^(?:Sveučilište\b|Veleučilište\b|[\p{L}-]+ fakultet\b|Fakultet\b|Akademija\b|University of\b|Faculty of\b|Institut za\b)/iu.test(r) ||
-        /^\p{Lu}[\p{L}-]+(?: [\p{L}-]+){0,2} (?:sveučilište|veleučilište)$/u.test(r))),
+        /^\p{Lu}[\p{L}-]+(?: [\p{L}-]+){0,4} (?:sveučilište|veleučilište|University)$/u.test(r))),
       [meta("og:site_name"), ...cisto(info.title).split(/\s+[—–|-]\s+/)].find(r=>/(fakultet|sveučilište|university|faculty|institut )/i.test(r) && (!ime || !r.includes(ime))));
     const odjel = saOznakom(/^(?:sveučilišni\s+)?odjel\s*\/\s*fakultet\s*(?:[:–-]\s*|$)/i);
     const jedinica = prvi(naziv(osoba.department), naziv(veze[0]?.department), meta("department"),
       saOznakom(/^(?:odsjek|odjel|katedra|sastavnica|department)\s*[:–-]\s*/i),
       odjel.length<120 && !/^(?:e-pošta|telefon|ured|kontakt)|@/i.test(odjel) ? odjel : "",
       redci.find(r=>/^(?:sveučilišni )?(?:odsjek|odjel|katedra) za /i.test(r) && r.length < 100),
+      jedini(redci.filter(r=>/^Department of [\p{L} &’-]{2,100}$/u.test(r))),
       tekst.match(/\b(Sveučilišni odjel za [\p{L} -]{2,80}?)\s+(?:E-pošta|Telefon|Ured)\b/iu)?.[1]);
     const gradovi = ustanova ? Array.from(tekst.matchAll(/\bHR\s*[-–—]?\s*\d{2} ?\d{3} +(\p{Lu}[\p{L}-]+(?: +\p{Lu}[\p{L}-]+){0,3}?)(?= *\n| +IBAN\b| *$)/gu),m=>m[1]) : [];
     const mjesto = prvi(veze[0]?.address?.addressLocality,saOznakom(/^(?:sjedište ustanove|grad ustanove)\s*:\s*/i),jedini(gradovi));
-    const profilUrl = /https:\/\/(?:www\.)?croris\.hr\/(?:crosbi\/searchByContext\/2\/|osobe\/|profile\/)\d{1,15}\b/gi;
-    const adresaProfila = s=>typeof s==="string" && s.match(profilUrl)?.find(url=>s.startsWith(url));
-    const croris = prvi(jedini(niz(osoba.sameAs).map(adresaProfila)),
+    const profilUrl = /https?:\/\/(?:www\.)?(?:croris\.hr|bib\.irb\.hr(?::8443)?)\/[a-z\d/]+/gi;
+    const croris = prvi(pronadiProfil(niz(osoba.sameAs)), poveznicaOsobe(info.url),
       saOznakom(/^croris(?:\s+(?:id|profil))?\s*:\s*/i).match(/^\d{1,15}$/)?.[0],
-      jedini([...(info.links||[]).map(o=>adresaProfila(o.href)), ...(tekst.match(profilUrl)||[])]));
+      pronadiProfil([...(info.links||[]).map(o=>o.href), ...(tekst.match(profilUrl)||[])]));
     const mbz = saOznakom(/^(?:matični broj znanstvenika|mbz)\s*:\s*/i).match(/^\d{3,12}$/)?.[0];
     return Object.fromEntries(Object.entries({ime, titula, ustanova, jedinica, mjesto, sadasnje, croris, mbz}).filter(([,v])=>v));
   }
-  Z.profil = {izvor, radnoMjesto};
+  Z.profil = {izvor, radnoMjesto, poveznicaOsobe};
   if (typeof document === "undefined") return;
   const oznake = {ime:"Ime i prezime",titula:"Titula",ustanova:"Ustanova",jedinica:"Sastavnica ili odjel",
     mjesto:"Mjesto ustanove",sadasnje:"Sadašnje radno mjesto",croris:"CroRIS profil",mbz:"Matični broj znanstvenika"};
@@ -115,11 +141,22 @@
   const e = s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
   let ui;
   Z.profil.povezi = argumenti => { ui = argumenti; };
+  const naGithubu=()=>Z.veze.stranicaProjekta() && document.documentElement.dataset.veze===undefined;
+  document.addEventListener("input",ev=>{
+    if (!ev.target.matches?.("#profil input[type=url], #profil textarea, #profil .profil-lokalno")) return;
+    const okvir=ev.target.closest("#profil");
+    okvir.querySelector("#profil-prijedlog").replaceChildren();
+    okvir.querySelector('[role="status"]').textContent="";
+  });
   Z.profil.prikaz = () =>
     '<details id="profil" class="uvoz-profila"><summary>Popuni podatke s osobne ili sveučilišne stranice</summary>' +
-    '<p class="tekst">Unesite javnu poveznicu na profil jedne osobe. Prije spremanja provjerite prijedloge. Za dohvat se šalje samo poveznica.</p>' +
+    '<p class="tekst">Unesite javnu poveznicu na profil jedne osobe. Ako stranica navodi stari CROSBI profil, Zvanje će provjeriti njegovu poveznicu u CroRIS-u. Šalju se samo javne poveznice.</p>' +
     '<div class="profil-adresa"><label class="polje">Poveznica na profil<input type="url" autocomplete="off" placeholder="https://…" maxlength="2048"></label>' +
     '<button class="gumb" type="button" data-profil="link">Dohvati podatke</button></div>' +
+    (naGithubu()?'<label class="kvacica"><input type="checkbox" class="profil-lokalno"'+
+      (new URLSearchParams(location.search).get("citac")==="lokalni"?" checked":"")+'>Koristi čitač pokrenut na ovom računalu</label>'+
+      '<p class="tekst profil-dozvola">Preglednik može zatražiti dopuštenje za pristup lokalnoj mreži radi povezivanja s čitačem.</p>'+
+      '<details class="profil-upute"><summary>Kad stranica blokira izravni dohvat</summary><p class="tekst">Pokrenite <a href="https://github.com/lusiki/zvanje#local-profile-reader" target="_blank" rel="noopener noreferrer">lokalni čitač</a>, označite kućicu i ponovno odaberite Dohvati podatke. Predmet ostaje u ovom pregledniku. Ako preglednik blokira vezu s čitačem, <a href="http://127.0.0.1:41763/" target="_blank" rel="noopener noreferrer">lokalno Zvanje</a> ima zasebnu pohranu.</p></details>':"")+
     '<details class="profil-tekst"><summary>Ili zalijepite tekst profila</summary><label class="polje">Tekst sa stranice<textarea rows="5" maxlength="90000" placeholder="Zalijepite cijeli profil ili samo biografiju."></textarea></label>' +
     '<button class="gumb mali" type="button" data-profil="tekst">Pročitaj tekst</button></details>' +
     '<p class="tekst" role="status"></p><div id="profil-prijedlog"></div></details>';
@@ -134,6 +171,7 @@
         return '<div class="profil-red"><input type="checkbox" data-prijedlog="' + k + '" aria-label="Preuzmi polje ' + oznake[k] + '"' +
           (postoji ? "" : " checked") + '><label class="polje">' + oznake[k] + unos +
           (k==="ustanova"?'<span>Provjerite provodi li ova ustanova izbor.</span>':"") +
+          (k==="croris" && poveznicaOsobe(v)?'<a href="'+e(poveznicaOsobe(v))+'" target="_blank" rel="noopener noreferrer">Otvori profil u CroRIS-u</a>':"") +
           (postoji ? '<span>U obrascu je već upisano ' + e(k==="sadasnje" ? razine[ranije] || "bez prethodnog izbora" : ranije) + '.</span>' : "") + '</label></div>';
       }).join("") + '</fieldset><p class="tekst">Osobni podaci spremit će se odmah. Promjenu radnog mjesta potvrdite u odjeljku Postupak i kriteriji.</p>' +
       '<div class="gumbi"><button class="gumb puni" type="button" data-profil="prihvati">Preuzmi označeno</button>' +
@@ -158,13 +196,15 @@
       return;
     }
     const tipke=korijen.querySelectorAll("[data-profil]");
-    tipke.forEach(x=>x.disabled=true);
+    const unos=korijen.querySelector("input[type=url]"), prekoRacunala=!!korijen.querySelector(".profil-lokalno")?.checked;
+    const kontrole=[...tipke,...korijen.querySelectorAll("input,textarea")];
+    kontrole.forEach(x=>x.disabled=true);
     prikaz.replaceChildren();
     stanje.textContent="Čitam profil…";
     try {
       let info;
       if (akcija==="link") {
-        const r=await Z.veze.dohvati(korijen.querySelector("input[type=url]").value.trim());
+        const r=await Z.veze.dohvati(unos.value.trim(),{lokalniCitac:prekoRacunala});
         info=Z.veze.procitaj(r.html,r.url);
       } else {
         const text=korijen.querySelector("textarea").value.trim();
@@ -172,6 +212,16 @@
       }
       if (!korijen.isConnected || ui.predmet()!==p) return;
       const novo=izvor(info);
+      if (akcija==="link" && novo.croris?.startsWith(pretvornik) &&
+          (prekoRacunala || document.documentElement.dataset.veze==="true")) {
+        stanje.textContent="Provjeravam poveznicu na CroRIS…";
+        try {
+          const r=await Z.veze.dohvati(novo.croris,{lokalniCitac:prekoRacunala});
+          const osobni=poveznicaOsobe(r.url);
+          if (osobaUrl.test(osobni)) novo.croris=osobni;
+        } catch { /* Službena poveznica za preusmjeravanje i dalje je upotrebljiva. */ }
+        if (!korijen.isConnected || ui.predmet()!==p) return;
+      }
       if (!Object.keys(novo).length) throw Error(akcija==="tekst"
         ? "Nisam prepoznao podatke. Upišite ime s titulom u jedan redak, primjerice „doc. dr. sc. Ana Primjer”, a naziv ustanove u sljedeći."
         : "Nisam pronašao podatke za obrazac.");
@@ -179,8 +229,13 @@
       stanje.textContent="Provjerite prepoznate podatke. Označite samo ono što je točno.";
     } catch (err) {
       const poruka=err?.message || "Profil nije dostupan.";
-      stanje.textContent=poruka + (akcija==="tekst" || /zalijepite/i.test(poruka) ? "" : " Zalijepite tekst profila ili unesite podatke ručno.");
-      korijen.querySelector(".profil-tekst").open=true;
-    } finally { tipke.forEach(x=>x.disabled=false); }
+      if (akcija==="link" && naGithubu() && (prekoRacunala || poruka.startsWith("Preglednik ne može"))) {
+        korijen.querySelector(".profil-upute").open=true;
+        stanje.textContent=prekoRacunala?poruka:"Stranica nije dostupna izravno iz preglednika. Pokušajte s lokalnim čitačem.";
+      } else {
+        stanje.textContent=poruka + (akcija==="tekst" || /zalijepite/i.test(poruka) ? "" : " Zalijepite tekst profila ili unesite podatke ručno.");
+        korijen.querySelector(".profil-tekst").open=true;
+      }
+    } finally { kontrole.forEach(x=>x.disabled=false); }
   });
 })(typeof window !== "undefined" ? window.ZVANJE : module.exports);

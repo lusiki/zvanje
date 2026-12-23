@@ -58,7 +58,7 @@
   /* Oznaka koda mijenja se pri svakoj izmjeni aplikacije. Zajedno s oznakom pravila ispisuje se na zaslonu,
      u izvješću, u sigurnosnoj kopiji i u zapisu u pohrani, da se uz svaki rezultat zna čime je izrađen.
      Revizija predmeta govori samo o podacima i ne mijenja se kad se promijeni kod. */
-  M.INACICA = { oznaka: "2.14.1", datum: "2026-12-23", opis: "Čitanje biografije i kontaktne kartice iz teksta profila" };
+  M.INACICA = { oznaka: "2.15.0", datum: "2026-12-23", opis: "Uvoz javnog profila s poveznice i provjera adrese u CroRIS-u" };
   M.gradnja = function (pravila) {
     var pr = pravila || {};
     var g = { aplikacija: M.INACICA.oznaka, aplikacija_datum: M.INACICA.datum, pravila: pr.oznaka || null, pravila_inacica: pr.inacica || null, stanje_propisa: pr.stanje_propisa || null };

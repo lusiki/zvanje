@@ -80,16 +80,36 @@ function checkOrigin(origin) {
   return url;
 }
 
-function buildServer({origin,accounts=null,writer=null,links=null,daily=60}) {
+const pagesOrigin="https://lusiki.github.io";
+const desktopOrigin="http://127.0.0.1:41763";
+function buildServer({origin,accounts=null,writer=null,links=null,daily=60,desktop=false}) {
   const site=checkOrigin(origin), secure=site.protocol==="https:";
   if (!Number.isSafeInteger(daily) || daily<1) throw Error("Invalid ZVANJE_DAILY_DRAFTS");
   if (writer && !accounts) throw Error("AI requires accounts");
-  if (links && !accounts) throw Error("Public link import requires accounts");
+  if (desktop && (origin!==desktopOrigin || accounts || writer || !links)) throw Error("Invalid desktop reader configuration");
+  if (links && !accounts && !desktop) throw Error("Public link import requires accounts");
   const files=assets(), index=fs.readFileSync(path.join(root,"index.html"),"utf8");
   const cookie=secure?"__Host-zvanje":"zvanje-local";
   const setCookie=(token,age)=>cookie+"="+token+"; Path=/; Max-Age="+age+"; HttpOnly; SameSite=Strict"+(secure?"; Secure":"");
   const limit=quota(), drafting=new Set(), reading=new Set();
   let transfers=0, logins=0;
+  async function sendLink(req,res,user,valid) {
+    const input=await readJSON(req,8192);
+    if (typeof input?.url!=="string" || Object.keys(input).length!==1) fail(400);
+    if (!valid()) fail(401);
+    if (reading.has(user) || reading.size>=4) fail(429);
+    limit("links:"+user,12,60000);
+    limit("links-day:"+user,150,86400000);
+    const controller=new AbortController();
+    reading.add(user);
+    res.once("close",()=>{ controller.abort(); reading.delete(user); });
+    const result=await links(input.url,controller.signal);
+    if (!valid()) fail(401);
+    // Never serve upstream markup as an executable page on this origin.
+    res.writeHead(200,{"Content-Type":"application/octet-stream","Content-Length":result.data.length,
+      "X-Zvanje-URL":result.url,"X-Zvanje-Type":result.type,"Content-Disposition":"attachment"});
+    return res.end(result.data);
+  }
   async function serve(req,res) {
     res.setHeader("X-Content-Type-Options","nosniff");
     res.setHeader("Referrer-Policy","no-referrer");
@@ -100,6 +120,7 @@ function buildServer({origin,accounts=null,writer=null,links=null,daily=60}) {
       "base-uri 'none'", "form-action 'self'", "object-src 'none'", "frame-ancestors 'none'"
     ].join("; "));
     if (req.headers.host!==site.host) fail(403);
+    if (desktop && (req.socket.remoteAddress!=="127.0.0.1" || req.socket.localAddress!=="127.0.0.1")) fail(403);
     const route=req.url.split("?")[0], method=req.method;
     const token=(req.headers.cookie||"").split(/;\s*/).find(x=>x.startsWith(cookie+"="))?.slice(cookie.length+1);
     const user=(route==="/" || route==="/index.html" || route.startsWith("/api/")) && accounts?.session(token) || "";
@@ -108,7 +129,7 @@ function buildServer({origin,accounts=null,writer=null,links=null,daily=60}) {
       if (route==="/healthz") return json(res,{ok:true});
       if (route==="/" || route==="/index.html") {
         const flags=(accounts?' data-racun="'+user+'" data-pisanje="'+Boolean(writer)+'"':"")+
-          ' data-veze="'+Boolean(links)+'"';
+          ' data-veze="'+Boolean(links)+'"'+(desktop?' data-lokalno="true"':"");
         res.setHeader("Content-Type",mime[".html"]);
         return res.end(index.replace('<html lang="hr">','<html lang="hr"'+flags+'>'));
       }
@@ -120,6 +141,25 @@ function buildServer({origin,accounts=null,writer=null,links=null,daily=60}) {
       stream.on("error",()=>res.destroy());
       res.on("close",()=>stream.destroy());
       return stream.pipe(res);
+    }
+    // The opt-in desktop process has no account, file, backup or AI endpoints.
+    // Only the link route may answer a request from the published Pages origin.
+    if (desktop && route==="/api/link") {
+      if (req.headers.origin===pagesOrigin) {
+        res.setHeader("Access-Control-Allow-Origin",pagesOrigin);
+        res.setHeader("Vary","Origin");
+        res.setHeader("Access-Control-Expose-Headers","X-Zvanje-URL, X-Zvanje-Type");
+        if (method==="OPTIONS" && req.headers["access-control-request-method"]==="POST") {
+          res.setHeader("Access-Control-Allow-Methods","POST");
+          res.setHeader("Access-Control-Allow-Headers","Content-Type, X-Zvanje-User");
+          if (req.headers["access-control-request-private-network"]==="true")
+            res.setHeader("Access-Control-Allow-Private-Network","true");
+          res.writeHead(204);
+          return res.end();
+        }
+      } else if (req.headers.origin!==origin) fail(403);
+      if (method!=="POST" || req.headers["x-zvanje-user"]!=="desktop") fail(403);
+      return sendLink(req,res,"desktop",()=>true);
     }
     if (!accounts) fail(404);
     // Custom header, exact browser origin, no CORS, and a cookie scoped to this host.
@@ -174,21 +214,7 @@ function buildServer({origin,accounts=null,writer=null,links=null,daily=60}) {
       fail(405);
     }
     if (route==="/api/link" && method==="POST" && links) {
-      const input=await readJSON(req,8192);
-      if (typeof input?.url!=="string" || Object.keys(input).length!==1) fail(400);
-      if (accounts.session(token)!==user) fail(401);
-      if (reading.has(user) || reading.size>=4) fail(429);
-      limit("links:"+user,12,60000);
-      limit("links-day:"+user,150,86400000);
-      const controller=new AbortController();
-      reading.add(user);
-      res.once("close",()=>{ controller.abort(); reading.delete(user); });
-      const result=await links(input.url,controller.signal);
-      if (accounts.session(token)!==user) fail(401);
-      // Never serve upstream markup as an executable page on this origin.
-      res.writeHead(200,{"Content-Type":"application/octet-stream","Content-Length":result.data.length,
-        "X-Zvanje-URL":result.url,"X-Zvanje-Type":result.type,"Content-Disposition":"attachment"});
-      return res.end(result.data);
+      return sendLink(req,res,user,()=>accounts.session(token)===user);
     }
     if (route==="/api/draft" && method==="POST" && writer) {
       const input=validateInput(await readJSON(req,80000));
@@ -235,4 +261,4 @@ if (require.main===module) {
   // Node also receives SIGTERM when running as PID 1 in the container.
   for (const signal of ["SIGTERM","SIGINT"]) process.once(signal,()=>app.close());
 }
-module.exports={buildServer};
+module.exports={buildServer,desktopOrigin};

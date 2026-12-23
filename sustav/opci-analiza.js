@@ -192,7 +192,7 @@
       if (!mbz.length && /\bupisan\w* u upisnik/.test(t)) v=opis;
     }
     if (k==="croris") {
-      const url=jedini(Array.from(s.matchAll(/https:\/\/(?:www\.)?croris\.hr\/(?:crosbi\/searchByContext\/2\/|osobe\/|profile\/)\d{1,15}\b/gi),m=>m[0]));
+      const url=jedini(Array.from(s.matchAll(/https:\/\/(?:www\.)?croris\.hr\/(?:crosbi\/searchByContext\/2\/|osobe\/(?:profil\/(?:resolve\/irb\/crosbi\/)?)?|profile\/)\d{1,15}\b/gi),m=>m[0]));
       const id=jedini(Array.from(t.matchAll(/\bcroris(?: (?:id|profil|broj))?\s*[:–-]?\s*(\d{1,15})\b/g),m=>m[1]));
       if (url && id && url.split("/").pop()!==id) upozori("Poveznica i oznaka profila se razlikuju.");
       else v=url||id;

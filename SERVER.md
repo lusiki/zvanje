@@ -40,12 +40,12 @@ For deployment, set `ZVANJE_ORIGIN=https://zvanje.example` and run the process u
 Build from the public checkout. Configure the HTTPS reverse proxy before opening the site. The service runs as the image's unprivileged `node` user. The named volume must be writable by that user with directory permissions 0700. Keep it when replacing the container.
 
 ```bash
-docker build -t zvanje:2.14.1 .
+docker build -t zvanje:2.15.0 .
 docker run -d --name zvanje --restart unless-stopped \
   --read-only --cap-drop=ALL --security-opt=no-new-privileges \
   -p 127.0.0.1:3000:3000 -v zvanje-data:/data \
   -e ZVANJE_DATA_DIR=/data -e ZVANJE_ORIGIN=https://zvanje.example \
-  zvanje:2.14.1
+  zvanje:2.15.0
 
 read -rsp 'Password for primjer: ' pw
 printf '%s\n' "$pw" | docker exec -i zvanje node server/user.js add primjer
@@ -70,6 +70,10 @@ zvanje.example {
 Allow up to 100 MiB per backup, three minutes for a transfer, and more than a minute for a draft. The Node server checks the Host, browser Origin, a custom request header and the authenticated account. It sets an HttpOnly, SameSite=Strict cookie with Secure on HTTPS. Sessions expire after eight hours or on restart. The server limits password verification and archive concurrency. Set additional per-client request limits at the reverse proxy for a public installation.
 
 ## Optional public profile, paper and contribution links
+
+For a single workstation, `npm run desktop` starts the app and link reader at `http://127.0.0.1:41763`. It ignores account and hosting settings. The reader accepts requests from its own origin and the exact GitHub Pages origin `https://lusiki.github.io` on the link route only. The latter origin includes other projects under that GitHub account. Use it only on a trusted workstation and stop it when finished. Other browser origins cannot read through this service. Do not forward the desktop port or put it behind a reverse proxy. [Opening an existing Pages case](README.md#local-profile-reader) uses the same browser storage as before.
+
+On a shared host use the normal server entry point below. It requires a signed-in account and same-origin requests. A university or personal site can provide the profile. A legacy CROSBI address is converted to the CroRIS resolver URL and, when available, the final person link. This second lookup counts against the same quotas. The person ID may differ from the bibliography ID. Check the identity before accepting the suggestion.
 
 Set `ZVANJE_LINKS=on` on an account-enabled Node server and restart it. For Docker, pass `-e ZVANJE_LINKS=on` alongside `ZVANJE_DATA_DIR`. This feature needs no model and no API key. Without it, the Node app continues to support DOI, local document and pasted text imports. GitHub Pages and downloaded copies attempt a direct browser request, which the destination may block.
 

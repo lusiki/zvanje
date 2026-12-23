@@ -106,6 +106,64 @@ def run(browser, width):
     p.close()
 
 
+def local_reader(browser):
+    root = Path(__file__).resolve().parents[2]
+    pages = "https://lusiki.github.io/zvanje/"
+    actor = "http://127.0.0.1:41763/api/link"
+    staff = "https://faculty.example.org/people/ana"
+    resolver = "https://www.croris.hr/osobe/profil/resolve/irb/crosbi/12345"
+    personal = "https://www.croris.hr/osobe/profil/54321"
+    html = """<title>Ana Proba | Staff</title><h2>Ana Proba</h2><p>Assistant Professor</p>
+        <p>Department of Statistics</p><p>Example University</p>
+        <a href="https://www.bib.irb.hr:8443/pregled/profil/12345">CroRIS</a>
+        <a href="https://www.croris.hr/">Portal</a><a href="https://example.org/private">Other</a>"""
+    ctx = browser.new_context(viewport={"width": 390, "height": 890}, service_workers="block")
+    p = ctx.new_page()
+    p.set_default_timeout(6000)
+    calls = []
+
+    def handle(route):
+        req = route.request
+        if req.url.startswith(pages) and req.method == "GET":
+            path = req.url[len(pages):].split("?")[0] or "index.html"
+            file = (root / path).resolve()
+            return route.fulfill(path=file) if file.is_relative_to(root) and file.is_file() else route.abort()
+        if req.url == actor and req.method == "POST":
+            assert req.headers.get("x-zvanje-user") == "desktop"
+            assert "cookie" not in req.headers
+            calls.append(req.post_data_json)
+            url = calls[-1]["url"]
+            return route.fulfill(content_type="application/octet-stream",
+                headers={"Access-Control-Allow-Origin": "https://lusiki.github.io",
+                         "Access-Control-Expose-Headers": "X-Zvanje-URL, X-Zvanje-Type",
+                         "X-Zvanje-URL": staff if url == staff else personal, "X-Zvanje-Type": "text/html"},
+                body=html if url == staff else "<h5>Ana Proba</h5>")
+        calls.append(req.url)
+        route.abort()
+
+    ctx.route("**/*", handle)
+    p.goto(pages + "?citac=lokalni#pocetak")
+    loc = p.locator
+    loc('[data-a="novi-predmet"]').click()
+    loc('#profil > summary').click()
+    expect(loc('.profil-lokalno')).to_be_checked()
+    loc('#profil input[type=url]').fill(staff)
+    assert not calls
+    loc('[data-profil=link]').click()
+    expect(loc('#profil-prijedlog a')).to_have_attribute("href", personal)
+    assert calls == [{"url": staff}, {"url": resolver}]
+    expect(loc('[data-a=pristupnik][data-k=croris]')).to_have_value("")
+    loc('[data-profil=prihvati]').click()
+    expect(loc('[data-a=pristupnik][data-k=croris]')).to_have_value(personal)
+    expect(loc('[data-a=pristupnik][data-k=ime]')).to_have_value("Ana Proba")
+    expect(loc('[data-a=pristupnik][data-k=ustanova]')).to_have_value("Example University")
+    p.goto(pages + "#pocetak")
+    loc('#profil > summary').click()
+    expect(loc('.profil-lokalno')).not_to_be_checked()
+    assert len(calls) == 2
+    ctx.close()
+
+
 if __name__ == "__main__":
     with sync_playwright() as pw:
         try:
@@ -115,6 +173,7 @@ if __name__ == "__main__":
         try:
             run(browser, 1360)
             run(browser, 390)
+            local_reader(browser)
             print("Preglednik · profil, početni postupak, rokovi i prijenos podataka · prošlo")
         finally:
             browser.close()

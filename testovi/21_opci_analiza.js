@@ -67,6 +67,7 @@ assert.equal(vrijednost("upisnik","Upisnik znanstvenika i umjetnika. OIB: 123456
 assert.equal(vrijednost("doktorat",svi.doktorat),"15. 3. 2025.");
 assert.equal(vrijednost("doktorat",svi.H3),undefined);
 assert.equal(vrijednost("croris",svi.croris),"https://www.croris.hr/osobe/12345");
+assert.equal(vrijednost("croris","https://www.croris.hr/osobe/profil/12345"),"https://www.croris.hr/osobe/profil/12345");
 assert.equal(vrijednost("croris","CroRIS ID: 12345"),"12345");
 assert.equal(vrijednost("croris","https://www.croris.hr.example.org/osobe/12345"),undefined);
 assert.equal(vrijednost("anketa",svi.anketa),"4,68");

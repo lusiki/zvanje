@@ -25,6 +25,16 @@ assert.deepEqual(procitaj(biografija),zaposlena);
 assert.deepEqual(procitaj("Doc. dr. sc. Žana Školjić\nPrimjersko tehničko sveučilište"),zaposlena);
 assert.equal(procitaj(stranica+"\nCroRIS profil: https://www.croris.hr/osobe/00041").croris,"https://www.croris.hr/osobe/00041");
 assert.equal(procitaj(stranica+"\nhttps://croris.hr/osobe/2\nhttps://croris.hr/osobe/3").croris,undefined);
+const adrese=(...urls)=>izvor({links:urls.map(href=>({href}))}).croris;
+const izravna="https://www.croris.hr/osobe/profil/76543";
+assert.equal(adrese("https://www.croris.hr/",izravna+"?tab=1"),izravna);
+assert.equal(adrese(izravna,izravna+"1"),undefined);
+assert.equal(adrese("https://www.bib.irb.hr:8443/pregled/profil/55555"),"https://www.croris.hr/osobe/profil/resolve/irb/crosbi/55555");
+assert.equal(adrese("https://www.bib.irb.hr.example.org/pregled/profil/55555","https://www.croris.hr/"),undefined);
+assert.equal(adrese("https://www.croris.hr:9090/osobe/profil/12345","https://www.croris.hr/osobe/profil/12345suffix"),undefined);
+assert.equal(procitaj("https://www.croris.hr/osobe/profil/76543").croris,izravna);
+assert.equal(procitaj("Department of Natural Sciences").jedinica,"Department of Natural Sciences");
+assert.equal(izvor({podnaslovi:["Search","Iva Proba"],title:"Iva Proba | Staff",h1:"Staff directory"}).ime,"Iva Proba");
 assert.deepEqual(procitaj("Izbornik\n".repeat(90)+kartica),{...osoba,jedinica:profil.jedinica});
 assert.deepEqual(procitaj("IZBORNIK\nDoc. dr. sc. Žana Školjić radi na Sveučilištu u Primjeru."),
   {...osoba,ustanova:"Sveučilište u Primjeru"});

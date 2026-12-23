@@ -177,7 +177,7 @@
       if (profil) {
         const unos=cisto(f.vrijednost.value);
         const valjan=profil==="mbz"?/^\d{3,12}$/.test(unos):
-          /^(?:https:\/\/(?:www\.)?croris\.hr\/(?:crosbi\/searchByContext\/2\/|osobe\/|profile\/))?\d{1,15}$/i.test(unos);
+          /^(?:https:\/\/(?:www\.)?croris\.hr\/(?:crosbi\/searchByContext\/2\/|osobe\/(?:profil\/(?:resolve\/irb\/crosbi\/)?)?|profile\/))?\d{1,15}$/i.test(unos);
         okvir.querySelector(".od-profil").hidden=!valjan || unos===postojeci;
       }
       okvir.querySelector(".od-zamjena").hidden=!mijenja;

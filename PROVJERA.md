@@ -1,5 +1,9 @@
 # Checks through 23 December 2026
 
+## Build 2.15.0 · profile links
+
+Fictional university and personal profiles cover direct CroRIS URLs, legacy CROSBI redirects with a different person ID, and ambiguous profile links. The browser test checks that requesting suggestions sends only the source URL and the official resolver URL. The desktop server tests cover loopback scope, allowed origins and separation from accounts and backups.
+
 ## Build 2.14.1 · pasted staff profiles
 
 Fictional Croatian profiles cover long biographies, university navigation, contact cards, departments, postal addresses and project leaders. Browser checks cover pasting after a failed link, confirming selected values, preserving existing fields and keeping the source text out of storage.

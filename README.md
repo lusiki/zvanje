@@ -4,7 +4,7 @@
 
 A browser app that checks a promotion case at a Croatian university against the Act on Higher Education and Scientific Activity (NN 119/22 and 110/26) and the National University, Scientific and Artistic Criteria (NN 42/26), and drafts the report of the expert committee as a Word file.
 
-**Build 2.14.1 · 23 December 2026.** Open **Kako početi** on the first screen for a four-step guide, or visit [Kako radi](https://lusiki.github.io/zvanje/#kako) at any time. The app produces editable drafts. Automated checks cover scientific and teaching posts in Economics (5.01). Other fields can use the manual Word draft and evidence archive. A committee still needs to verify the evidence and conclusions.
+**Build 2.15.0 · 23 December 2026.** Open **Kako početi** on the first screen for a four-step guide, or visit [Kako radi](https://lusiki.github.io/zvanje/#kako) at any time. The app produces editable drafts. Automated checks cover scientific and teaching posts in Economics (5.01). Other fields can use the manual Word draft and evidence archive. A committee still needs to verify the evidence and conclusions.
 
 On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose **Započni svoj predmet**. Enter your details or expand **Popuni podatke s osobne ili sveučilišne stranice** to import a public profile. Check every suggestion and select the fields to keep. Choose the procedure and criteria on the same screen. Open [Pregled](https://lusiki.github.io/zvanje/#pregled) for a timeline and upcoming deadlines. You can still export calendar reminders.
 
@@ -19,7 +19,18 @@ On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose **Započni svoj 
 5. **Draft assessments** use local rules and short passages from matching abstracts. Source-language extracts, thematic interpretation and proposed scoring reasons stay identifiable. With no reliable abstract the draft states its limitations. The app does not infer a coauthor’s individual contribution or issue a committee decision. Review and edit the per-paper text under **Radovi**. User-written opinions take precedence over generated summary paragraphs.
 6. Supported layouts include citation certificates, itemized course hours, semester evaluations and single-record MODS XML for thesis supervision. Working hours stay separate from teaching norms. Response rates stay separate from counts. Uploading or importing never marks an item as formally submitted. Check duplicates and keep the original files.
 
-If a profile link cannot be read, open **Ili zalijepite tekst profila**, paste the biography or the whole staff page, then choose **Pročitaj tekst**. Check that the suggested employer is the institution conducting the election. Select the fields you want and choose **Preuzmi označeno**. If the copied text says only “CroRIS”, enter the actual profile link or ID separately.
+## Local profile reader
+
+For a public university or personal website, paste the address on **Početak** under **Popuni podatke s osobne ili sveučilišne stranice** and choose **Dohvati podatke**. Review the suggested fields, open the CroRIS profile to verify the person, then choose **Preuzmi označeno**. An employer may differ from the institution conducting the election.
+
+If GitHub Pages cannot read the site directly, you can keep your case in the same browser and run the reader on your computer.
+
+1. Download and extract [the app](https://github.com/lusiki/zvanje/archive/refs/heads/main.zip). Use Node.js 22.14 or newer.
+2. On Windows, double-click **Pokreni-Zvanje.cmd**. On macOS or Linux, run `npm run desktop` in the extracted folder. Keep the window open while importing.
+3. Open [Zvanje with the local reader](https://lusiki.github.io/zvanje/?citac=lokalni#pocetak) or select **Koristi čitač pokrenut na ovom računalu** on the profile form. The browser may ask to connect to the local computer. Only the public URL and, if needed, a CroRIS lookup URL go to the reader.
+4. Close the command window when finished. To work entirely on the local site, use [local Zvanje](http://127.0.0.1:41763/). It has separate browser storage.
+
+On the [account-enabled Node server](SERVER.md#optional-public-profile-paper-and-contribution-links), the built-in reader can do this for everyone without a desktop process. Pages requiring sign-in, scripts or automated access checks may still need **Ili zalijepite tekst profila**. No AI key is required.
 
 ## Try it
 
@@ -196,7 +207,7 @@ Preuzeta inačica i GitHub Pages čuvaju predmet u pregledniku. Na Početku odab
 
 ## Rights
 
-Build 2.14.1 of 23 December 2026.
+Build 2.15.0 of 23 December 2026.
 
 All rights reserved. The code is published for testing and no licence for reuse is granted at this stage.
 

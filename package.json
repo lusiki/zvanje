@@ -1,9 +1,10 @@
 {
   "name": "zvanje",
-  "version": "2.14.1",
+  "version": "2.15.0",
   "private": true,
   "engines": { "node": ">=22.14" },
   "scripts": {
+    "desktop": "node server/desktop.js",
     "start": "node server/app.js",
     "test": "node testovi/pokreni.js && node --test server/test/*.test.js",
     "test:server": "node --test server/test/*.test.js"

@@ -51,17 +51,19 @@
     return new Blob(parts);
   }
 
-  async function dohvati(input, {izvorniPdf=false}={}) {
+  const stranicaProjekta=()=>location.origin==="https://lusiki.github.io" && location.pathname.startsWith("/zvanje/");
+  async function dohvati(input, {izvorniPdf=false,lokalniCitac=false}={}) {
     const url=adresa(input), cfg=document.documentElement.dataset;
-    const server=cfg.veze!==undefined;
-    if (server && cfg.veze!=="true") throw Error("Dohvat stranica na ovom poslužitelju nije uključen. "+fallback);
-    if (server && !cfg.racun) throw Error("Za dohvat na poslužitelju prijavite se u svoj račun ili zalijepite tekst stranice.");
+    const most=lokalniCitac && cfg.veze===undefined && stranicaProjekta();
+    const desktop=most || cfg.lokalno==="true", server=most || cfg.veze!==undefined;
+    if (!most && server && cfg.veze!=="true") throw Error("Dohvat stranica na ovom poslužitelju nije uključen. "+fallback);
+    if (server && !desktop && !cfg.racun) throw Error("Za dohvat na poslužitelju prijavite se u svoj račun ili zalijepite tekst stranice.");
     const ctrl=new AbortController(), timer=setTimeout(()=>ctrl.abort(),16000);
     try {
       const options={cache:"no-store",redirect:"error",referrerPolicy:"no-referrer",signal:ctrl.signal};
-      const response=server ? await fetch("/api/link",{...options,method:"POST",
-        headers:{"Content-Type":"application/json","X-Zvanje-User":cfg.racun},
-        body:JSON.stringify({url}),credentials:"same-origin",mode:"same-origin"}) :
+      const response=server ? await fetch(most?"http://127.0.0.1:41763/api/link":"/api/link",{...options,method:"POST",
+        headers:{"Content-Type":"application/json","X-Zvanje-User":desktop?"desktop":cfg.racun},
+        body:JSON.stringify({url}),credentials:desktop?"omit":"same-origin",mode:most?"cors":"same-origin"}) :
         await fetch(url,{...options,mode:"cors",credentials:"omit"});
       if (!response.ok) {
         if (response.status===413) throw Error(tooBig);
@@ -89,6 +91,7 @@
       return {url:finalUrl,html:/^text\/plain/i.test(type) ? "<pre>"+escape(text)+"</pre>" : text};
     } catch (error) {
       if (ctrl.signal.aborted) throw Error("Dohvat je predugo trajao. "+fallback);
+      if (error instanceof TypeError && most) throw Error("Ne mogu se povezati s lokalnim čitačem. Provjerite je li pokrenut i ima li preglednik dopuštenje za pristup lokalnoj mreži.");
       if (error instanceof TypeError) throw Error("Preglednik ne može pročitati stranicu. "+fallback);
       throw error;
     } finally { clearTimeout(timer); }
@@ -186,8 +189,9 @@
       } catch { /* zanemari neispravnu poveznicu */ }
     }
     const h1=clean((root.querySelector("main h1, article h1") || root.querySelector("h1"))?.textContent);
+    const podnaslovi=Array.from(root.querySelectorAll("h2")).slice(0,40).map(n=>clean(n.textContent));
     const text=bodyText(root);
-    return {url,meta,jsonld,text,title:title.slice(0,1200),h1:h1.slice(0,1200),links,doi:findDoi(meta,jsonld,text,url)};
+    return {url,meta,jsonld,text,title:title.slice(0,1200),h1:h1.slice(0,1200),podnaslovi,links,doi:findDoi(meta,jsonld,text,url)};
   }
-  Z.veze={adresa,dohvati,procitaj};
+  Z.veze={adresa,dohvati,procitaj,stranicaProjekta};
 })(typeof window!=="undefined" ? window.ZVANJE : null);

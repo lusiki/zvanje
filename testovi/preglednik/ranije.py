@@ -65,6 +65,28 @@ def run(browser, width):
     expect(get("error")).to_contain_text("Označite")
     assert before == page.evaluate("JSON.stringify(localStorage)")
     get("dismiss").click()
+    grouped = ('a) Znanstveni radovi a1\n• Kovač, B. (2018): "Početak turističke sezone". List.\n'
+               'b) Znanstveni radovi a2\n• Horvat, M. (2019): "Prognoza rasta potrošnje". Zbornik.')
+    upload("Popis.txt", "text/plain", grouped.encode())
+    expect(get("counts")).to_contain_text("a1 (1), a2 (1)")
+    expect(get("all")).to_be_visible()
+    get("all").click()
+    expect(get("select").last).to_be_checked()
+    expect(get("transfer")).to_be_hidden()
+    expect(get("noTransfer")).to_be_visible()
+    get("skupina").first.select_option("a2")
+    expect(get("summary")).to_contain_text("a2 (2)")
+    get("skupina").last.select_option("")
+    get("review").click()
+    get("save").click()
+    expect(get("issue").last).to_contain_text("skupinu")
+    expect(get("skupina").last).to_be_focused()
+    get("skupina").last.select_option("a2")
+    get("all").click()
+    expect(get("select").first).not_to_be_checked()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    get("dismiss").click()
+    assert before == page.evaluate("JSON.stringify(localStorage)")
     if width > 500:
         source = browser.new_page()
         source.set_content('<canvas width="1700" height="250"></canvas>')
@@ -140,9 +162,11 @@ def run(browser, width):
     expect(get("bodovi")).to_have_value("")
     expect(get("select")).not_to_be_checked()
     get("select").check()
+    get("bodovi").fill("-1")
     get("save").click()
     expect(get("error")).to_contain_text("priznate bodove")
-    get("bodovi").fill("1,25")
+    expect(get("bodovi")).to_be_focused()
+    get("bodovi").fill("")
     get("save").click()
     expect(get("error")).to_contain_text("Potvrdite")
     assert before == page.evaluate("JSON.stringify(localStorage)")
@@ -150,11 +174,16 @@ def run(browser, width):
     get("save").click()
     expect(get("status")).to_contain_text("Spremljeno")
     page.reload()
+    expect(panel).to_contain_text("bodovi nisu navedeni")
+    expect(page.locator(".rad-ranije")).to_contain_text("Prethodni izbor · a2")
+    expect(page.locator("#cb-panel")).to_contain_text("Ranije vrednovani · 1")
+    expect(page.locator("#cb-panel")).not_to_contain_text("Za provjeru")
+    expect(page.locator('[data-a="skupina-rada"]')).to_have_count(0)
     page.locator('.nav-veze a[href="#izvjesce"]').click()
     after = json.loads(download(page, "preuzmi-kopiju"))["predmet"]
     assert after["raniji_bodovi"] == case["raniji_bodovi"]
     assert after["raniji_radovi"][:2] == case["raniji_radovi"]
-    assert after["raniji_radovi"][2]["bodovi"] == 1.25
+    assert after["raniji_radovi"][2]["bodovi"] is None
     assert after["raniji_radovi"][2]["skupina"] == "a2"
     assert after["radovi"][0]["ranije_bodovan"] and not after["radovi"][0]["ubrojen"]
     assert after["radovi"][0]["skupina"] is None

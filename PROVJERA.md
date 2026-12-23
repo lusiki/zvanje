@@ -1,5 +1,9 @@
 # Checks through 23 December 2026
 
+## Build 2.18.0 · previous reports with grouped lists and scanned pages
+
+Synthetic reports cover category headings, wrapped citations, OCR punctuation, tables with and without points and unrelated mentions outside the list. Browser checks cover bulk selection, editing a group, highlighting a missing group, matching CroRIS, saving without points and reopening the case. Missing points stay distinct from zero and prevent an incomplete sum from being transferred. Additional tests read image-only and mixed PDFs, repeat OCR, download the text, import it again and verify that no document is sent away.
+
 ## Build 2.17.0 · previous election and paper scoring
 
 The browser tests enter the election date one character at a time, apply the change and reopen the case. They cover invalid dates, selecting a group on a pending CroRIS draft, cancelling or completing the review, explicit inclusion and exclusion, and preserving those choices after a reload. Previous-report fixtures include a wrapped title, missing scores and ambiguous matches. Prior credit requires explicit confirmation.

@@ -54,7 +54,7 @@
     }
     return result;
   }
-  async function readPdf(file,{maxPages=12,scan,progress=()=>{},report=false,layout=false}={}) {
+  async function readPdf(file,{maxPages=12,scan,progress=()=>{},report=false,layout=false,retryImages=false}={}) {
     const lib=await (reader || (reader=pdfLib().catch(err=>{reader=null;throw err;})));
     const task=lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,useWorkerFetch:false,disableFontFace:true,useSystemFonts:true,stopAtErrors:false,verbosity:0});
     task.onPassword=()=>task.destroy();
@@ -74,10 +74,16 @@
           const invalid=garbled(text);
           if(invalid) text="";
           // Zadrži i kratku čitljivu stranicu ako nema slike za prepoznavanje.
-          if(scan && (!text.trim() || (needsOCR(text) && await hasImage(pg,lib.OPS)))) {
+          if(scan && (!text.trim() || ((retryImages || needsOCR(text)) && await hasImage(pg,lib.OPS)))) {
             progress("OCR · stranica "+i+" od "+count);
-            const recognized=await scan(pg,invalid);
-            if(recognized.trim()) text=recognized;
+            try {
+              const recognized=await scan(pg,invalid);
+              if(recognized.trim()) text=recognized;
+            } catch(err) {
+              if(!report) throw err;
+              // Jedna oštećena slika ne smije sakriti ostale stranice izvješća.
+              progress("OCR nije uspio · stranica "+i,i);
+            }
           } else progress("Tekst · stranica "+i+" od "+count);
           pages.push(text);
           size+=text.length+1;
@@ -93,7 +99,11 @@
       if(file.size > 1024*1024) throw Error("Za uvoz mentorstva odaberite jedan XML zapis do 1 MB.");
       return new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer()).trim();
     }
-    if(/\.txt$/i.test(name)) return (await file.slice(0,report?reportLimit:80000).text()).trim();
+    if(/\.txt$/i.test(name)) {
+      // Prijepis OCR-a može sadržavati više bajtova po slovu, primjerice za č i ž.
+      if(report) return (await file.slice(0,4*reportLimit).text()).trim().slice(0,reportLimit);
+      return (await file.slice(0,80000).text()).trim();
+    }
     if(/\.docx$/i.test(name)) {
       const part=(await JSZip.loadAsync(file)).file("word/document.xml");
       if(!part || part._data.uncompressedSize>16*1024*1024) throw Error("Provjerite Word dokument.");

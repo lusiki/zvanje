@@ -81,7 +81,8 @@
   api.potvrda=potvrda;
   api.panel=p=>{
     if(!p.vlastiti) return "";
-    const link=p.pristupnik.croris||"", count=p.radovi.filter(r=>r.crosbi?.ceka).length;
+    const link=p.pristupnik.croris||"", pending=p.radovi.filter(r=>r.crosbi?.ceka && !r.ranije_bodovan);
+    const earlier=p.radovi.filter(r=>r.ranije_bodovan).length;
     const ishod=poruka;
     poruka="";
     const lokalno=Z.veze.stranicaProjekta() && document.documentElement.dataset.veze===undefined;
@@ -95,9 +96,10 @@
         '<p class="tekst">Na GitHub Pages potreban je <a target="_blank" rel="noopener noreferrer" href="https://github.com/lusiki/zvanje#local-profile-reader">lokalni čitač</a> i dopuštenje za pristup lokalnoj mreži.</p>':"")+
       '<p class="tekst">Za dohvat se šalju samo javne oznake osobe i publikacija. Zvanje ne mijenja postojeće radove.</p></details>'+
       '<p role="status" id="cb-rezultat">'+e(ishod)+'</p>'+
-      '<div class="cb-red"><span>Spremljeni radovi · '+p.radovi.length+(count?' &nbsp; Za provjeru · '+count:'')+'</span>'+
+      '<div class="cb-red"><span>Spremljeni radovi · '+p.radovi.length+(earlier?' &nbsp; Ranije vrednovani · '+earlier:'')+
+      (pending.length?' &nbsp; Za provjeru · '+pending.length:'')+'</span>'+
       (p.radovi.length?'<button type="button" class="gumb mali" data-cb-popis>Prikaži moje radove</button>':'')+
-      (count?potvrda(p.radovi.find(r=>r.crosbi?.ceka)):'')+'</div></section>';
+      (pending.length?potvrda(pending[0]):'')+'</div></section>';
   };
   function pregled(redak) {
     const r=redak.r, izvor=r.crosbi;

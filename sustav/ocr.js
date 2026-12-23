@@ -121,10 +121,11 @@
       return await recognize(canvas,id,dpi);
     } finally { canvas.width=canvas.height=0; }
   }
-  async function process(file,name,{progress=()=>{},maxPages=12,layout=false},id) {
+  async function process(file,name,{progress=()=>{},maxPages=12,layout=false,report=false,retryImages=false},id) {
     check(id);
     if(/\.pdf$/i.test(name)||file.type==="application/pdf")
-      return Z.citanje.readPdf(file,{maxPages,layout,progress:s=>{check(id);progress(s);},scan:(page,invalid)=>scan(page,null,id,invalid)});
+      return Z.citanje.readPdf(file,{maxPages,layout,report,retryImages,
+        progress:(...args)=>{check(id);progress(...args);},scan:(page,invalid)=>scan(page,null,id,invalid)});
     progress("OCR · slika");
     let image;
     try { image=await createImageBitmap(file); }

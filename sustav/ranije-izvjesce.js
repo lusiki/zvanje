@@ -64,7 +64,7 @@
       doi:labels.findIndex(v=>/^doi\b/.test(v))
     };
     if(pos.bodovi===-1) pos.bodovi=labels.findIndex(v=>/^(?:broj )?bod(?:ova|ovi|ovanje)/.test(v));
-    return pos.naslov>=0 && pos.skupina>=0 && pos.bodovi>=0 ? pos:null;
+    return pos.naslov>=0 && pos.skupina>=0 ? pos:null;
   }
   function titleOf(s) {
     const title=clean(s).replace(/^(?:(?:[A-Z]{0,2}\d{1,3})[.)]?\s*[·:|–-]?\s+)?(?:(?:naziv|naslov)(?: rada)?\s*[:–-]\s*|rad\s+pod naslovom\s+)?/i,"")
@@ -81,8 +81,9 @@
   function explicit(cells,pos) {
     const raw=cells[pos.naslov], title=titleOf(raw);
     const g=group(cells[pos.skupina]);
-    const pts=number(clean(cells[pos.bodovi]).replace(/\s*bod(?:a|ova|ovi)?\.?$/i,""));
-    if(!g||pts==null||!suitable(title)) return null;
+    const digits=clean(cells[pos.bodovi]).replace(/\s*bod(?:a|ova|ovi)?\.?$/i,"");
+    const pts=digits?number(digits):undefined;
+    if(!g||pts===null||!suitable(title)) return null;
     return {naslov:title,skupina:"a"+g,bodovi:pts,autori:clean(cells[pos.autori]),godina:year(cells[pos.godina]||raw),
       izvor:clean(cells[pos.izvor]),doi:doi(cells[pos.doi]||raw)};
   }
@@ -102,9 +103,78 @@
     if(!suitable(title)) return null;
     return {naslov:title,skupina:"a"+g[1],bodovi:number(m[1]),godina:year(prefix),doi:doi(prefix)};
   }
+  // U starijim izvješćima skupina često stoji samo u naslovu popisa.
+  // Slovo l ili I kao OCR zamjenu za 1 prihvaćamo samo u takvom naslovu.
+  function listHeading(line) {
+    const label=norm(line).replace(/^(?:[a-z][.)]|[\d.]+[)]?)\s*/,"").replace(/[:.]+$/,"").trim();
+    const m=label.match(/^(?:(?:objavljeni )?(?:znanstveni )?radovi\s+(?:(?:u |iz )?(?:skupin[aei]|kategorij[aei])\s+)?|(?:skupin[aei]|kategorij[aei])\s+)a[\s_-]?([123il])$/);
+    return m?"a"+m[1].replace(/[il]/,"1"):null;
+  }
+  const marker=/^(?:([•●▪◦‣➢*]|[-–—](?=\s))|(?:[A-Z]{0,2}\d{1,3})(?:[.)](?!\d)|(?=\s+\p{L})))\s*/u;
+  const citationYear=/\(\s*((?:19|20)\d{2})\.?\s*\)/;
+  const quoted=/[„“"«»]([^“”"«»]{3,500})[“”"«»]/;
+  const sectionEnd=/^(?:ispunjenost|uvjeti?|zakljucak|prijedlog|ocjena|napomena|pristupni[kc]|rezultati izbora|ukupno|zbroj|datum|nastava|prilog|tablica)\b/;
+  const pointsEnd=/(?:^|\s)(\d{1,3}(?:[.,]\d{1,6})?)\s*bod(?:a|ova|ovi)?[.)]*$/i;
+  function headingAt(lines,i) {
+    const line=clean(lines[i]), after=lines[i+1]||"";
+    if(/^a[\s_-]?[123il₁₂₃][:.\s]*$/i.test(after)) {
+      const label=line+" "+after, g=listHeading(label);
+      if(g)return {label,g,end:i+1};
+    }
+    const g=listHeading(line);
+    if(!g)return null;
+    // „Skupina a2” može biti i redak između zasebnog naslova i njegovih bodova.
+    if(/^(?:skupina|kategorija)\b/i.test(line) &&
+       (after.match(pointsEnd)?.index===0||!marker.test(after)&&!citationYear.test(after)))return null;
+    return {label:line,g,end:i};
+  }
+  function listEntry(lines,start,section) {
+    const first=lines[start], mark=first.match(marker);
+    const style=mark ? (mark[1]?"bullet":"number") : "citation";
+    if(!mark && !citationYear.test(first))return null;
+    if(section.style && section.style!==style && !citationYear.test(first))return null;
+    let end=start, text=clean(first);
+    // Prijelom stranice ili retka može prekinuti i naslov i navod o bodovima.
+    while(end+1<lines.length && end-start<14 && text.length<1200) {
+      const next=lines[end+1];
+      const withYear=citationYear.test(text), nextYear=citationYear.test(next);
+      const openQuote=/[„“"«»]/.test(text)&&!quoted.test(text);
+      if(sectionEnd.test(norm(next))||headingAt(lines,end+1)||pointsEnd.test(text)||
+          nextYear&&withYear||/^[a-z]\)\s+/i.test(next))break;
+      if(marker.test(next)&&!/^\d+[.)]$/.test(next)&&next.match(pointsEnd)?.index!==0&&
+          !(openQuote&&/^[-–—]/.test(next)))break;
+      const continuation=withYear || nextYear || openQuote ||
+        !text.slice(mark?.[0].length||0).trim() || /[,:(–-]$/.test(text) ||
+        /^(?:[„“"«»]|\d+(?:[.,]\d+)?\s*bod|(?:priznato|bodovi)\s*[:–-])/i.test(next);
+      if(!continuation)break;
+      text+=" "+clean(next);
+      end++;
+    }
+    if(excluded(text)||text.length>1300)return null;
+    const raw=clean(text.slice(mark?.[0].length||0));
+    if(sectionEnd.test(norm(raw)))return null;
+    const pts=raw.match(pointsEnd);
+    const ref=pts?raw.slice(0,pts.index).replace(/(?:[,;:|–—-]\s*)?(?:priznato|bodovi)?[:\s]*$/i,""):raw;
+    if(!ref || /\b(?:bod(?:a|ovi|ova)?|minimum|najmanje|potrebno|prag)\b/.test(norm(ref)))return null;
+    const date=ref.match(citationYear);
+    const citation=date && date.index>0 && date.index+date[0].length<ref.length-2;
+    const content=citation?ref.slice(date.index+date[0].length).replace(/^[.:,\s–-]+/,""):ref;
+    // OCR često pročita početni „ kao jedan ili dva zareza. Nakon godine
+    // ostaje završni navodnik koji odvaja naslov od imena časopisa.
+    const quote=content.match(quoted) || (citation && content.match(/^([^„“”"«»]{3,500})[“”"»](?=[.,:\s]|$)/));
+    const title=quote?clean(quote[1]):titleOf(content);
+    if(!suitable(title)||(!quote&&group(ref)))return null;
+    const row={naslov:title,skupina:section.g,godina:date?+date[1]:year(ref),
+      doi:doi(ref),navod:section.label+" · "+text};
+    if(pts)row.bodovi=number(pts[1]);
+    if(citation)row.autori=clean(ref.slice(0,date.index)).replace(/^[+«»]\s+/,"");
+    if(quote)row.izvor=clean(content.slice(quote.index+quote[0].length).replace(/^[.:,\s–-]+/,""));
+    section.style=style;
+    return {row,end};
+  }
   // U izvješću naslov može biti dio pune reference, prelomljen u nekoliko redaka
   // ili naveden bez bodova. Spominjanje rada samo po sebi ne dokazuje vrednovanje.
-  function usporedi(lines,rows,radovi) {
+  function usporedi(lines,rows,radovi,grouped) {
     if(!radovi.length) return false;
     const words=s=>norm(s).replace(/[^\p{L}\d]+/gu," ").trim();
     const ends=[];
@@ -122,8 +192,20 @@
       row.izvor=row.izvor||r.casopis;
     };
     const paired=new Set();
+    // U registru se ponekad pojavljuje engleski posvojni nastavak kojeg
+    // nema u izvješću. Osloni se samo na dug naslov i istu godinu bez sukoba DOI-ja.
+    const possessive=s=>key(clean(s).replace(/['‘’]s\b/gi,""));
+    function bibliographicMatch(row) {
+      const exact=matches(row,radovi);
+      if(exact.length)return exact.length===1?exact[0]:null;
+      if(!grouped||!row.godina||!row.naslov||row.naslov.length<35)return null;
+      const title=possessive(row.naslov);
+      const similar=radovi.filter(r=>+r.godina===+row.godina&&
+        !(row.doi&&doi(r.doi))&&possessive(entryTitle(r))===title);
+      return similar.length===1?similar[0]:null;
+    }
     const labeled=rows.map(row=>{
-      const current=podudaranje(row,radovi);
+      const current=bibliographicMatch(row);
       if(current) {
         fill(row,current);
         paired.add(current);
@@ -157,13 +239,17 @@
       const ref=" "+words(navod)+" ";
       const taken=labeled.find(x=>ref.includes(x.quote) || x.quote.includes(ref));
       if(taken) {
-        if(!taken.current && podudaranje({...taken.row,naslov:title},radovi)===r) {
+        if(!taken.current && !(grouped&&quoted.test(taken.row.navod)) &&
+            podudaranje({...taken.row,naslov:title},radovi)===r) {
           fill(taken.row,r);
           if(ref.includes(taken.quote))taken.row.navod=navod;
           taken.current=r;
         }
         continue;
       }
+      // Ako je pronađen razvrstan popis, sam spomen u životopisu, nastavnim
+      // uvjetima ili popisu izlaganja nije dodatni prijedlog za prethodni izbor.
+      if(grouped)continue;
       const row={naslov:title,doi:doi(navod),navod};
       if(podudaranje(row,radovi)!==r || hit===byId && row.doi!==id)continue;
       if(rows.length>=150)return true;
@@ -178,11 +264,13 @@
   }
   function procitaj(text,radovi=[]) {
     const rows=[], dates=new Map(), sums=new Map();
-    const lines=String(text).slice(0,600000).split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
-    let pos=null, pending=[], limited=false, section=null, subtotal=null;
-    for(const original of lines) {
+    const lines=String(text).slice(0,600000).replace(/[\u00ad¬]\s*/g,"")
+      .split(/[\r\n\f]|(?=[•●▪◦‣➢])/).map(x=>x.trim()).filter(Boolean);
+    let pos=null, pending=[], limited=false, section=null, subtotal=null, grouped=false;
+    for(let i=0;i<lines.length;i++) {
+      const original=lines[i];
       if(rows.length>=150){limited=true;break;}
-      if(original.length>1700){pending=[];continue;}
+      if(original.length>1700){pending=[];section=null;continue;}
       const line=clean(original);
       const date=detectDate(line);
       if(date) dates.set(date,{datum:date,navod:line});
@@ -207,23 +295,29 @@
         }
         subtotal=null;
       }
-      // Skupina smije biti u naslovu neposredno iznad numeriranog popisa.
-      const heading=norm(line).match(/^(?:[\d.]+\s+)?(?:znanstveni )?radovi\s+(?:u\s+)?(?:skupin[aei]|kategorij[aei])\s+(a[123])[:.]?$/);
+      const heading=headingAt(lines,i);
       if(heading) {
-        section={label:line,g:heading[1]};
+        section=heading;
+        i=heading.end;
         pos=null;pending=[];
         continue;
       }
-      const next=cells.length>=3?header(cells):null;
+      const next=cells.length>=2?header(cells):null;
       if(next){pos=next;pending=[];section=null;continue;}
       if(date||sum||/^ukupno\b/i.test(line)){pending=[];section=null;continue;}
       if(excluded(line)){pending=[];continue;}
-      let found=pos && cells.length>=3 && explicit(cells,pos), source=line;
-      if(section && !group(line) && /^(?:[A-Z]{0,2}\d{1,3}[.)]?[\s:–-])/.test(line) &&
-          /\d\s*bod(?:a|ova|ovi)?\.?$/i.test(line)) {
-        found=proposal(line+" "+section.g);
-        source=section.label+" · "+line;
-      } else section=null;
+      let found=pos && cells.length>=2 && explicit(cells,pos), source=line;
+      if(section) {
+        const entry=listEntry(lines,i,section);
+        if(entry) {
+          rows.push(entry.row);
+          grouped=true;
+          i=entry.end;
+          pending=[];
+          continue;
+        }
+        section=null;
+      }
       if(!found) {
         const joined=[...pending,line];
         const prefix=/^(?:[aA][\s_-]?[123]\b|(?:skupina|kategorija|vrsta rada|bodovi|priznato)\b|[\d.,]+\s*(?:bod.{0,4})?$)/i.test(line);
@@ -243,7 +337,7 @@
         if(pending.length>3) pending.shift();
       }
     }
-    if(!limited) limited=usporedi(lines,rows,radovi);
+    if(!limited) limited=usporedi(lines,rows,radovi,grouped);
     return {radovi:rows,datum:dates.size===1?[...dates.values()][0]:null,
       zbroj:sums.size===1?[...sums.values()][0]:null,ograniceno:limited,razlicitiDatumi:dates.size>1};
   }
@@ -251,6 +345,16 @@
   function alreadyScored(p) {
     return p.raniji_radovi.length>0 || groups.some(g=>!isMissing(p.raniji_bodovi[g])) ||
       !isMissing(p.raniji_bodovi.datum_izbora) || p.raniji_bodovi.stanje==="dokumentirano";
+  }
+  function problem(entry,po) {
+    if(!clean(entry.naslov)) return ["naslov","Upišite naslov rada ili uklonite kvačicu."];
+    if(!groups.includes(entry.skupina)) return ["skupina","Provjerite skupinu u izvješću. Odaberite a1, a2 ili a3 ili uklonite kvačicu uz rad."];
+    if(clean(entry.bodovi)!=="" && number(entry.bodovi)==null)
+      return ["bodovi","Upišite priznate bodove kao broj, primjerice 1,25. Ako nisu navedeni, ostavite polje prazno."];
+    const date=M.djelatniIzbor(po);
+    if(entry.godina && (!/^(?:19|20)\d{2}$/.test(String(entry.godina)) || date && Number(entry.godina)>Number(date.slice(0,4))))
+      return ["godina",date?"Provjerite godinu objave. Rad mora biti objavljen najkasnije u godini izbora ("+date.slice(0,4)+").":"Provjerite godinu objave rada."];
+    return null;
   }
   function pripremi(p,unos,danas) {
     if(p.postupak.sadasnje==="nema") throw Error("Za prvi izbor ne uvoze se raniji bodovi. Provjerite sadašnje radno mjesto.");
@@ -266,10 +370,8 @@
     let next=1;
     for(const entry of unos.radovi) {
       const naslov=clean(entry.naslov), bodovi=number(entry.bodovi);
-      if(!naslov||!groups.includes(entry.skupina)||bodovi==null)
-        throw Error("Za svaki označeni rad provjerite naslov, skupinu i priznate bodove.");
-      if(entry.godina && (!/^(?:19|20)\d{2}$/.test(String(entry.godina)) || M.djelatniIzbor(po) && Number(entry.godina)>Number(M.djelatniIzbor(po).slice(0,4))))
-        throw Error("Provjerite godinu objave rada „"+naslov+"“. Godina mora biti najkasnije u godini izbora.");
+      const issue=problem(entry,po);
+      if(issue) throw Error((naslov?"„"+naslov+"“ · ":"")+issue[1]);
       if(matches(entry,previous).length)
         throw Error("Rad „"+naslov+"“ već je među ranijim radovima. Uklonite kvačicu uz ponovljeni unos.");
       const candidates=matches(entry,p.radovi);
@@ -287,15 +389,17 @@
       });
     }
     const totalsFromRows=M.bodoviRanijihRadova(previous);
-    let sum=unos.prenesi ? totalsFromRows : unos.zbroj;
     if(unos.prenesi && !unos.radovi.length) throw Error("Najprije označite sve radove iz kojih želite prenijeti bodove.");
+    if(unos.prenesi && !totalsFromRows) throw Error("Nedostaju pojedinačni bodovi. Spremite popis bez prijenosa bodova.");
+    const sum=unos.prenesi ? totalsFromRows : unos.zbroj;
     if(sum) {
       if(alreadyScored(p)) throw Error("Raniji podaci već postoje. Uvezite popis bez prijenosa i provjerite zbrojeve.");
       if(!M.djelatniIzbor(po)) throw Error("Prije prijenosa bodova potvrdite datum izbora ili spremite samo popis.");
       if(M.izborZaRadove(po)!==M.djelatniIzbor(po))
         throw Error("Za odvojena razdoblja prvo spremite samo popis. Provjerite za koji su datum priznati bodovi.");
       for(const g of groups) {
-        if(number(sum[g])==null || totalsFromRows && Math.abs(sum[g]-totalsFromRows[g])>1e-8)
+        const known=previous.filter(r=>r.ubrojen && r.skupina===g && r.bodovi!=null).reduce((a,r)=>a+r.bodovi,0);
+        if(number(sum[g])==null || known>number(sum[g])+1e-8 || totalsFromRows && Math.abs(number(sum[g])-totalsFromRows[g])>1e-8)
           throw Error("Provjerite iznos za "+g+". Zbroj svih odabranih radova mora odgovarati priznatim bodovima.");
         rb[g]=number(sum[g]);
       }
@@ -321,12 +425,12 @@
     if(p.postupak.sadasnje==="nema") return "";
     const imported=p.raniji_radovi.filter(r=>r.iz_izvjesca);
     const list=imported.length?'<details><summary>Radovi preuzeti iz izvješća ('+imported.length+')</summary>'+
-      '<div class="stupac g12">'+imported.map(r=>'<div class="stupac g8"><span>'+e(r.oznaka+" · "+r.naslov+" · "+r.skupina+" · "+textPoints(r.bodovi))+
+      '<div class="stupac g12">'+imported.map(r=>'<div class="stupac g8"><span>'+e(r.oznaka+" · "+r.naslov+" · "+r.skupina+" · "+(r.bodovi==null?"bodovi nisu navedeni":textPoints(r.bodovi)))+
         '</span><span class="tekst">'+e(r.iz_izvjesca.naziv)+'</span>'+source(r.iz_izvjesca.navod)+'</div>').join("")+'</div></details>':"";
     return '<section class="ri-panel stupac g12" id="ranije-izvjesce" aria-labelledby="ri-title" data-scored="'+scored+'">'+
       '<div class="ri-intro"><div class="stupac g8"><h2 id="ri-title">Radovi iz prethodnog izbora</h2>'+
-      '<p class="tekst">Učitajte izvješće povjerenstva ili odluku. Zvanje će predložiti skupine i bodove te usporediti radove s vašim popisom'+
-      (p.radovi.some(r=>r.crosbi)?' iz CroRIS-a':'')+'. Potvrdite koji su radovi već bodovani kako se ne bi ponovno računali.</p></div>'+
+      '<p class="tekst">Učitajte izvješće ili odluku. Zvanje čita i skenirane stranice, predlaže skupine i uspoređuje radove s vašim popisom'+
+      (p.radovi.some(r=>r.crosbi)?' iz CroRIS-a':'')+'. Ako bodovi nisu navedeni, možete spremiti samo radove i skupine.</p></div>'+
       '<div class="stupac g8"><label class="gumb ucitaj">Učitaj izvješće<input class="vh" type="file" data-ri="file" accept=".pdf,.docx,.txt,.png,.jpg,.jpeg"></label>'+
       '<span class="sitno">PDF, DOCX, TXT ili slika · do 35 MB</span></div></div>'+list+
       '<p class="tekst16" data-ri="status" role="status"></p><div data-ri="preview"></div></section>';
@@ -337,20 +441,20 @@
     if(found.length>1)return "Više mogućih podudaranja. Provjerite godinu i DOI.";
     const r=found[0];
     if(!r)return "";
-    return (r.crosbi?"CroRIS":"Vaš popis")+" · "+r.oznaka+" · "+entryTitle(r)+(r.godina?" ("+r.godina+")":"");
+    const same=key(row.naslov)===key(entryTitle(r));
+    return (r.crosbi?"CroRIS":"Vaš popis")+" · "+r.oznaka+(same?"":" · "+entryTitle(r))+(r.godina?" ("+r.godina+")":"");
   }
   function editor(row,i,p) {
     return '<div class="ri-row stupac g8" data-ri-row="'+i+'">'+
-      checkbox("select", "Uvrsti u ranije radove · "+(i+1))+
-      '<p class="ri-pair" data-ri="pair">'+e(podudarnost(row,p))+'</p>'+
-      source(row.navod)+
-      (row.navod&&(!row.skupina||row.bodovi==null)?'<p class="tekst">Podaci su nepotpuni. Provjerite je li povjerenstvo priznalo rad i dopunite samo potvrđene vrijednosti.</p>':"")+
-      '<label class="polje">Naslov rada<textarea data-ri="naslov" rows="2" maxlength="700">'+e(row.naslov)+'</textarea></label>'+
-      '<div class="ri-grid"><label class="polje">Ranija skupina<select data-ri="skupina"><option value="">Odaberite</option>'+
+      '<div class="ri-head">'+checkbox("select", "Uvrsti u ranije radove · "+(i+1))+
+      '<p class="ri-pair" data-ri="pair">'+e(podudarnost(row,p))+'</p></div>'+
+      '<div class="ri-fields"><label class="polje">Naslov rada<textarea data-ri="naslov" rows="2" maxlength="700">'+e(row.naslov)+'</textarea></label>'+
+      '<label class="polje">Ranija skupina<select data-ri="skupina"><option value="">Odaberite</option>'+
       groups.map(g=>'<option'+(row.skupina===g?" selected":"")+'>'+g+'</option>').join("")+'</select></label>'+
-      field("bodovi","Priznati bodovi",row.bodovi==null?"":textPoints(row.bodovi),'type="text" inputmode="decimal" maxlength="10"')+
-      field("godina","Godina",row.godina,'type="text" inputmode="numeric" maxlength="4"')+'</div>'+
-      '<details><summary>Autori, izvor i DOI</summary><div class="stupac g8">'+
+      field("godina","Godina",row.godina,'type="text" inputmode="numeric" maxlength="4"')+
+      field("bodovi","Priznati bodovi",row.bodovi==null?"":textPoints(row.bodovi),'type="text" inputmode="decimal" maxlength="10" placeholder="Neobvezno"')+'</div>'+
+      '<p class="greska" data-ri="issue" role="alert"></p>'+
+      '<details><summary>'+(row.navod?'Izvadak iz izvješća, autori i DOI':'Autori, izvor i DOI')+'</summary><div class="stupac g8">'+source(row.navod)+
       field("autori","Autori",row.autori,'type="text"')+field("izvor","Izvor",row.izvor,'type="text"')+
       field("doi","DOI",row.doi,'type="text"')+'</div></details></div>';
   }
@@ -365,16 +469,21 @@
         '<div class="stupac g8">'+(result.razlicitiDatumi?'<p class="tekst">Pronađeno je više datuma izbora. Provjerite koji vrijedi za vaše radno mjesto.</p>':"")+
         source(result.datum?.navod)+checkbox("useDate","Preuzmi datum izbora na radno mjesto")+
         field("datum","Datum izbora",result.datum?.datum?.split("-").reverse().join("/"),'type="text" maxlength="14" placeholder="DD/MM/GGGG"')+'</div>')+
+      '<div class="stupac g8" data-ri="overview"><h3 data-ri="counts"></h3>'+
+      '<p class="tekst" data-ri="guidance"></p><div class="gumbi">'+button("all","Označi sve razvrstane","mali")+
+      button("review","Idi na potvrdu","mali")+'</div></div>'+
       '<div class="stupac g8" data-ri="list">'+result.radovi.map((r,i)=>editor(r,i,p)).join("")+'</div>'+
       '<div class="gumbi">'+button("add","Dodaj propušteni rad","mali")+'</div>'+
-      '<div data-ri="match" hidden>'+checkbox("confirmMatch","Potvrđujem da su ovi radovi već bodovani. Izostavi ih iz novog zbroja.")+'<p class="tekst" data-ri="matchNames"></p></div>'+
-      '<p class="tekst16" data-ri="summary" role="status"></p>'+
+      '<p class="tekst16" data-ri="summary" role="status" tabindex="-1"></p>'+
+      '<div data-ri="match" hidden><details><summary data-ri="matchCount"></summary><p class="tekst" data-ri="matchNames"></p></details>'+
+      checkbox("confirmMatch","Potvrđujem da su ovi radovi već vrednovani. Izostavi ih iz novog zbroja.")+'</div>'+
       (!scored?'<p class="tekst">Za ovo polje možete spremiti popis prethodnih vrednovanja. Kriterije provjerite s povjerenstvom.</p>':
         alreadyScored(p)?'<p class="tekst">Već imate ranije zapise. Provjerite zbrojeve nakon uvoza novih radova. Upisani bodovi ostaju isti.</p>':
         result.ograniceno?'<p class="tekst">Pročitan je dio dokumenta. Prije prijenosa bodova dopunite popis radova.</p>':
         result.zbroj?'<div class="stupac g8">'+source(result.zbroj.navod)+
           checkbox("totals","Preuzmi priznate bodove za ovaj izbor u karijerni zbroj")+
           '<div class="ri-grid">'+groups.map(g=>field(g,"Priznato "+g,textPoints(result.zbroj.vrijednosti[g]),'type="text" inputmode="decimal"')).join("")+'</div></div>':
+        '<p class="tekst" data-ri="noTransfer" hidden>Popis možete spremiti bez bodova. Za prijenos zbroja trebaju bodovi svih označenih radova.</p>'+
         checkbox("transfer","Potvrđujem da su na popisu svi priznati radovi iz ovog izbora. Prenesi njihov zbroj u ranije bodove."))+
       (app.prilozi && scored && file.size<=Z.datoteke.NAJVECA_DATOTEKA?checkbox("attachment","Sačuvaj dokument uz ranije bodove"):"")+
       '<p class="greska" role="alert" data-ri="error"></p><div class="gumbi">'+button("save","Spremi označeno","puni")+button("dismiss","Odustani")+'</div>';
@@ -390,16 +499,49 @@
   function selected(div) {
     return Array.from(div.querySelectorAll("[data-ri-row]")).filter(row=>get(row,"select").checked).map(row=>readRow(div,row));
   }
+  function counts(rows) {
+    const values=groups.map(g=>[g,rows.filter(r=>r.skupina===g).length]);
+    values.push(["bez skupine",rows.filter(r=>!groups.includes(r.skupina)).length]);
+    return values.filter(([,n])=>n).map(([g,n])=>g+" ("+n+")").join(", ");
+  }
+  function eligible(div) {
+    const {p}=formState.get(div), seen=p.raniji_radovi.slice(), ready=[];
+    for(const row of get(div,"list").children) {
+      const r=readRow(div,row);
+      if(problem(r,p.postupak) || matches(r,seen).length || matches(r,p.radovi).length>1) continue;
+      seen.push(r);
+      ready.push(get(row,"select"));
+    }
+    return ready;
+  }
   function refresh(div) {
     const {p}=formState.get(div),rows=selected(div);
+    const list=Array.from(get(div,"list").children,row=>readRow(div,row));
+    const ready=eligible(div),all=get(div,"all");
+    get(div,"overview").hidden=!list.length;
+    get(div,"counts").textContent="Radovi u izvješću · "+list.length+(list.length?"   —   "+counts(list):"");
+    get(div,"guidance").textContent="Provjerite prijedloge i označite prethodno vrednovane radove."+
+      (list.some(r=>!r.bodovi)?" Ako iznos nije naveden, ostavite bodove prazne.":"");
+    all.disabled=!ready.length;
+    all.textContent=ready.length && ready.every(el=>el.checked)?"Ukloni oznake":"Označi sve razvrstane ("+ready.length+")";
+    get(div,"review").textContent="Idi na potvrdu ("+rows.length+")";
     const matched=rows.map(entry=>podudaranje(entry,p.radovi)).filter(r=>r&&!r.ranije_bodovan);
     const description=matched.map(r=>r.oznaka+" · "+entryTitle(r)).join(", ");
     if(get(div,"matchNames").textContent!==description) get(div,"confirmMatch").checked=false;
     get(div,"matchNames").textContent=description;
+    get(div,"matchCount").textContent="Podudaranja s vašim popisom ("+matched.length+")";
     get(div,"match").hidden=!matched.length;
-    const valid=rows.every(r=>groups.includes(r.skupina)&&number(r.bodovi)!=null);
-    const summary=groups.map(g=>g+" · "+M.broj(rows.filter(r=>r.skupina===g).reduce((a,r)=>a+number(r.bodovi),0))).join(", ");
-    get(div,"summary").textContent="Broj označenih radova "+rows.length+(rows.length && valid?" ("+summary+")":"")+".";
+    const transfer=get(div,"transfer");
+    if(transfer) {
+      const incomplete=rows.some(r=>!groups.includes(r.skupina)||number(r.bodovi)==null);
+      transfer.disabled=incomplete||!rows.length;
+      if(transfer.disabled) transfer.checked=false;
+      transfer.closest("label").hidden=transfer.disabled;
+      get(div,"noTransfer").hidden=!incomplete;
+    }
+    get(div,"summary").textContent=rows.length?"Označeni radovi · "+rows.length+" — "+counts(rows):"Još niste označili radove.";
+    for(const el of div.querySelectorAll('[aria-invalid="true"]')) el.removeAttribute("aria-invalid");
+    for(const el of div.querySelectorAll('[data-ri="issue"]:not(:empty)')) el.textContent="";
     get(div,"error").textContent="";
   }
 
@@ -417,52 +559,66 @@
   async function load(panel,file,app,manualOCR=false) {
     const status=get(panel,"status"), area=get(panel,"preview"), p=app.predmet();
     const upload=get(panel,"file");
-    area.replaceChildren();
-    if(!file) { status.textContent="";return; }
+    if(!file || upload.disabled) return;
     if(unsavedHistory(p)) {
       status.textContent="Najprije spremite promjene datuma i popisa ranijih radova na ovom zaslonu. Zatim ponovno odaberite dokument.";
       upload.value="";
       return;
     }
-    upload.disabled=true;
+    const previous=formState.get(area.firstElementChild);
+    if(previous && (previous.edited || area.querySelectorAll("[data-ri-row]").length!==previous.result.radovi.length)
+      && !window.confirm("Novo čitanje zamijenit će vaše nespremljene izmjene u prijedlozima. Nastaviti?")) {
+      upload.value="";
+      return;
+    }
+    upload.disabled=area.inert=true;
     const valid=()=>panel.isConnected && p===app.predmet();
-    let partial=false,scanned=false;
-    const progress=s=>{
-      if(!valid()) throw Error();
+    let partial=false,scanned=false,cancelled=false;
+    const failed=[];
+    const cancel=document.createElement("button");
+    cancel.type="button";cancel.className="gumb mali";cancel.textContent="Prekini čitanje";
+    cancel.onclick=()=>{cancelled=true;cancel.disabled=true;status.textContent="Prekidam čitanje…";};
+    status.after(cancel);
+    const progress=(s,failedPage)=>{
+      if(!valid() || cancelled) throw Error();
       status.textContent=s;
       if(/^Pročitano /.test(s)) partial=true;
+      if(/^OCR ·/.test(s)) scanned=true;
+      if(failedPage) failed.push(failedPage);
     };
     try {
       if(file.size>35*1024*1024) throw Error("Odaberite datoteku do 35 MB ili izdvojite stranice s vrednovanim radovima.");
       if(!/\.(pdf|docx|txt|jpe?g|png)$/i.test(file.name)) throw Error("Odaberite PDF, DOCX, TXT, PNG ili JPEG.");
       progress("Čitam dokument…");
-      const pdf=/\.pdf$/i.test(file.name);
-      let text="";
-      if(!manualOCR) {
-        text=pdf ? await Z.citanje.readPdf(file,{maxPages:160,report:true,progress}) :
-          await Z.citanje.extract(file,file.name,{report:true});
-      }
-      if(manualOCR || pdf && !text.trim() || /\.(png|jpe?g)$/i.test(file.name)) {
-        progress("Prepoznajem tekst na slici…");
-        text=await Z.ocr.read(file,file.name,{maxPages:24,progress});
-        scanned=true;
-      }
+      const pdf=/\.pdf$/i.test(file.name),image=/\.(png|jpe?g)$/i.test(file.name);
+      const text=pdf || image ?
+        await Z.ocr.read(file,file.name,{maxPages:160,report:true,retryImages:manualOCR,progress}) :
+        await Z.citanje.extract(file,file.name,{report:true});
       if(!valid()) return;
+      if(cancelled || !text.trim()) throw Error();
+      if(manualOCR && previous?.text===text && !failed.length) {
+        status.textContent="Tekst je ostao isti. Zadržani su svi prijedlozi i vaše izmjene.";
+        return;
+      }
       const result=procitaj(text,p.radovi);
-      if(partial || text.length>=(scanned?80000:600000) || /\.txt$/i.test(file.name)&&file.size>600000) result.ograniceno=true;
+      if(partial || failed.length || text.length>=(image?80000:600000) || /\.txt$/i.test(file.name)&&file.size>2400000) result.ograniceno=true;
       const matches=result.radovi.filter(r=>podudaranje(r,p.radovi)).length;
-      const msg=result.radovi.length ? "Prijedlozi za provjeru · "+result.radovi.length+". Podudaranja s vašim popisom · "+matches+
-        ". Označite samo radove za koje su priznati bodovi. " :
-        "Nema prepoznatih radova. Možete ručno dodati rad ili upisati podatke iz odluke. ";
-      status.textContent=msg+(scanned?"Provjerite prepoznati tekst prema izvorniku. ":"")+
-        "Dokument je pročitan u ovom pregledniku.";
-      if(pdf && !scanned && !result.radovi.length)
-        area.innerHTML='<div class="gumbi">'+button("scan","Provjeri i skenirane stranice","mali")+'</div>';
-      area.append(preview(p,result,app,file,panel.dataset.scored==="true"));
+      const div=preview(p,result,app,file,panel.dataset.scored==="true"),state=formState.get(div);
+      state.text=text;
+      div.addEventListener("input",()=>{state.edited=true;},{once:true});
+      div.insertAdjacentHTML("afterbegin",'<div class="gumbi">'+button("txt","Preuzmi tekst (.txt)","mali")+
+        (pdf && !manualOCR?button("scan","Ponovi OCR na stranicama sa slikama","mali"):"")+'</div>');
+      area.replaceChildren(div);
+      status.textContent=(result.radovi.length ? "Podudaranja s vašim popisom · "+matches+". " :
+        "Nema prepoznatih radova. Rad možete dodati ručno. ")+
+        (scanned?"Provjerite tekst prepoznat OCR-om u pregledniku. ":"Dokument je pročitan u pregledniku. ")+
+        (failed.length?"OCR nije uspio na stranicama "+failed.join(", ")+".":"");
     } catch(err) {
-      status.textContent=file.size>35*1024*1024 || !/\.(pdf|docx|txt|jpe?g|png)$/i.test(file.name) ?
-        err.message:"Dokument nije čitljiv. Pokušajte s otključanim PDF-om ili spremite popis kao DOCX ili TXT.";
-    } finally { upload.disabled=false; upload.value=""; }
+      status.textContent=(cancelled?"Čitanje je prekinuto.":
+        file.size>35*1024*1024 || !/\.(pdf|docx|txt|jpe?g|png)$/i.test(file.name) ? err.message :
+        "Nije moguće pročitati tekst. Pokušajte s jasnijom snimkom, otključanim PDF-om ili datotekom DOCX ili TXT.")+
+        (previous?" Zadržani su prethodni prijedlozi.":"");
+    } finally { cancel.remove(); upload.disabled=area.inert=false; upload.value=""; }
   }
   function apply(div,app) {
     const {p,file,result}=formState.get(div);
@@ -471,6 +627,22 @@
     const date=get(div,"useDate")?.checked;
     const datum=date?Z.datum.procitaj(get(div,"datum").value):null;
     if(date && !datum) throw Error("Upišite datum izbora u obliku DD/MM/GGGG ili uklonite kvačicu.");
+    const po=datum?{...p.postupak,datum_posljednjeg_izbora:datum}:p.postupak;
+    for(const row of get(div,"list").children) {
+      if(!get(row,"select").checked) continue;
+      const issue=problem(readRow(div,row),po);
+      if(!issue) continue;
+      const el=get(row,issue[0]);
+      el.setAttribute("aria-invalid","true");
+      get(row,"issue").textContent=issue[1];
+      el.focus({preventScroll:true});
+      el.scrollIntoView({block:"center"});
+      throw Error("Rad "+(+row.dataset.riRow+1)+" · "+issue[1]);
+    }
+    if(!get(div,"match").hidden && !get(div,"confirmMatch").checked) {
+      get(div,"confirmMatch").focus();
+      throw Error("Potvrdite podudaranja s vašim popisom ili uklonite oznaku uz radove koji nisu ranije vrednovani.");
+    }
     const data={radovi:selected(div),izvor:file.name,
       potvrdiPodudaranje:get(div,"confirmMatch").checked,
       datum,prenesi:get(div,"transfer")?.checked,
@@ -502,6 +674,7 @@
       const div=ev.target.closest?.('[data-ri="preview"] > .stupac');
       if(!div || !formState.has(div)) return;
       const key=ev.target.dataset.ri;
+      if(key==="confirmMatch") get(div,"error").textContent="";
       if(["naslov","skupina","bodovi","godina","select","doi"].includes(key)) {
         const row=ev.target.closest("[data-ri-row]");
         if(row && ["naslov","godina","doi"].includes(key))
@@ -519,10 +692,25 @@
       if(!state) return;
       switch(btn.dataset.ri) {
         case "dismiss": area.replaceChildren();get(panel,"status").textContent="";break;
+        case "all": {
+          const ready=eligible(div),clear=ready.every(el=>el.checked);
+          for(const el of ready) el.checked=!clear;
+          if(ready.length) ready[0].dispatchEvent(new Event("input",{bubbles:true}));
+          break;
+        }
+        case "review":
+          get(div,"summary").focus({preventScroll:true});
+          get(div,"summary").scrollIntoView({block:"center"});
+          break;
         case "scan": load(panel,state.file,app,true);break;
+        case "txt":
+          app.preuzmi(new Blob([state.text],{type:"text/plain;charset=utf-8"}),"zvanje_izvjesce.txt")
+            .catch(()=>{get(panel,"status").textContent="Preglednik nije mogao preuzeti tekst izvješća.";});
+          break;
         case "add": {
           const list=get(div,"list");
           list.insertAdjacentHTML("beforeend",editor({},list.children.length,state.p));
+          refresh(div);
           get(list.lastElementChild,"naslov").focus();
           break;
         }

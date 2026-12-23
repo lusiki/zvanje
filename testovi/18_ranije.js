@@ -43,6 +43,43 @@ const labeled=R.procitaj([
 assert.deepEqual(labeled.radovi.map(r=>r.naslov),["Tržište nafte","Tržište zlata"]);
 assert.deepEqual(labeled.zbroj.vrijednosti,{a1:3.25,a2:0,a3:0});
 assert.ok(labeled.radovi[0].navod.startsWith("2.2. Radovi u skupini a1"));
+// Popis članaka po skupinama bez pojedinačnih bodova. Broj članaka, broj
+// sveska i stranice nisu bodovi. Izlaganja iz idućeg odjeljka izostavi.
+const catalogue=[
+  "Ukupno su objavljena 2 rada u kategoriji a1 i 1 u kategoriji a2.",
+  "a) Znanstveni radovi a1",
+  "• Primjer, I. (2021): „Ponuda i potražnja", "u turizmu“. Primjer časopisa, 8(2).",
+  '• Uzorak, A. (2018) "The firm investment strategy in the energy sector".', "Fictional Journal, 9 (4).",
+  "b) Znanstveni radovi", "a₂",
+  "● Uzorak, A.; Primjer, I.(2017). „Zeleni porezi – od grada do regije“. Grad, 23, 102-115.",
+  "4. Ispunjenost uvjeta", "• Primjer, I. (2016). „Izlaganje u drugom odjeljku“."
+].join("\n");
+const citations=R.procitaj(catalogue);
+assert.deepEqual(citations.radovi.map(r=>[r.naslov,r.skupina,r.godina,r.bodovi]),[
+  ["Ponuda i potražnja u turizmu","a1",2021,undefined],
+  ["The firm investment strategy in the energy sector","a1",2018,undefined],
+  ["Zeleni porezi – od grada do regije","a2",2017,undefined]
+]);
+assert.equal(citations.zbroj,null);
+assert.equal(citations.radovi[0].autori,"Primjer, I.");
+assert.equal(citations.radovi[0].izvor,"Primjer časopisa, 8(2).");
+assert.ok(citations.radovi[1].navod.startsWith("a) Znanstveni radovi a1"));
+const record={godina:2018,naslov:"The firm’s investment strategy in the energy sector",doi:"10.1234/energy"};
+const linked=R.procitaj(catalogue,[record,{naslov:"Izlaganje u drugom odjeljku",godina:2016}]).radovi;
+assert.equal(linked.length,3);
+assert.equal(linked[1].doi,record.doi);
+assert.equal(R.procitaj(catalogue,[{...record,godina:2019}]).radovi[1].doi,"");
+assert.equal(R.procitaj(catalogue,[record,{...record,doi:"10.1234/other"}]).radovi[1].doi,"");
+const scanned=R.procitaj("a) Znanstveni radovi aI\n1. Primjer, I. (2019): „Vrijed¬\nnost zlata“. List 3.\nb) Radovi u kategoriji a 3\n2. Cijena bakra – 0,25 bodova");
+assert.deepEqual(scanned.radovi.map(r=>[r.naslov,r.skupina,r.bodovi]),[
+  ["Vrijednost zlata","a1",undefined],["Cijena bakra","a3",0.25]
+]);
+const categories=R.procitaj("Naslov rada | Kategorija\nCijena srebra | a3\nNaslov | Skupina | Priznato\nCijena zlata | a2 | 0");
+assert.deepEqual(categories.radovi.map(r=>[r.skupina,r.bodovi]),[["a3",undefined],["a2",0]]);
+const punctuation=R.procitaj("a) Znanstveni radovi al\n+ Uzorak, I. (2020): ,,Cijene nekretnina u gradovima“. Časopis, 7(2).");
+assert.equal(punctuation.radovi[0].naslov,"Cijene nekretnina u gradovima");
+assert.equal(punctuation.radovi[0].autori,"Uzorak, I.");
+assert.equal(punctuation.radovi[0].izvor,"Časopis, 7(2).");
 for (const ignored of ["Skupina a1 2,00","Potrebno je najmanje 3 boda iz skupine a1.",
   "Ukupno priznato 5,00 bodova.","Rad „Novi naslov“ nije bodovan u skupini a1 s 2 boda.",
   "Rad primjera a2 -1,5 bodova", "Prag A1 10", "Radovi iz skupine a2 1,25 bodova",
@@ -58,6 +95,19 @@ const transfer={radovi,datum,prenesi:true,izvor:"Odluka 2022.pdf"};
 const onlyRows=R.pripremi(p,{radovi},danas);
 assert.equal(onlyRows.raniji_bodovi.a1,null);
 assert.equal(onlyRows.raniji_radovi.length,3);
+const noPoints={...radovi[1],bodovi:""};
+const listOnly={radovi:[radovi[0],noPoints],datum,izvor:"Popis.txt"};
+const savedList=R.pripremi(p,listOnly,danas);
+assert.deepEqual(savedList.raniji_radovi.map(r=>r.bodovi),[1.5,null]);
+assert.equal(savedList.raniji_radovi[1].skupina,"a3");
+assert.equal(T.M.bodoviRanijihRadova(savedList.raniji_radovi),null);
+assert.deepEqual(savedList.raniji_bodovi,p.raniji_bodovi);
+assert.deepEqual(T.M.provjeriPredmet({...p,...savedList},T.pravila,danas),[]);
+assert.throws(()=>R.pripremi(p,{...listOnly,prenesi:true},danas),/pojedinačni bodovi/);
+assert.throws(()=>R.pripremi(p,{...listOnly,zbroj:{a1:0,a2:0,a3:1}},danas),/iznos za a1/);
+assert.equal(R.pripremi(p,{...listOnly,zbroj:{a1:1.5,a2:0,a3:1}},danas).raniji_bodovi.a3,1);
+assert.equal(R.pripremi(p,{radovi:[{...noPoints,bodovi:"0"}]},danas).raniji_radovi[0].bodovi,0);
+assert.throws(()=>R.pripremi(p,{radovi:[{...noPoints,bodovi:"1,2.3"}]},danas),/kao broj/);
 for (const bad of [{radovi:[]},{...transfer,datum:null},{...transfer,datum:"2030-01-01"},
   {radovi:[radovi[0],radovi[0]]},{radovi:[{...radovi[1],bodovi:"-3"}]},
   {radovi:[{...radovi[1],skupina:"a4"}]}, {radovi,datum,zbroj:{a1:0,a2:1.25,a3:0.75}}]) {

@@ -56,12 +56,15 @@
       oznake.add(oznaka);
       if (r.ubrojen === true && !skupine.includes(r.skupina))
         throw new Error("Odaberite skupinu za rad " + oznaka + ".");
-      if ((r.ubrojen === true || r.bodovi != null) && (!Number.isFinite(r.bodovi) || r.bodovi < 0))
+      if (r.bodovi != null && (!Number.isFinite(r.bodovi) || r.bodovi < 0))
         throw new Error("Upišite nenegativan broj bodova za rad " + oznaka + ".");
-      return Object.assign({}, r, { oznaka });
+      return Object.assign({}, r, { oznaka, bodovi: r.bodovi ?? null });
     });
     const raniji = Object.assign({}, rb, { datum_izbora: doIzbora });
     if (unos.prenesi) {
+      const nedostaju = radovi.filter(r => r.ubrojen && r.bodovi == null).map(r => r.oznaka);
+      if (nedostaju.length)
+        throw new Error("Za prijenos nedostaju bodovi za " + nedostaju.join(", ") + ". Popis možete spremiti bez prijenosa.");
       const z = M.bodoviRanijihRadova(radovi);
       if (!z || !z.broj || radovi.some(r => r.ubrojen == null))
         throw new Error("Za prijenos označite sve radove kao ubrojene ili izostavljene. Potreban je barem jedan ubrojeni rad.");
@@ -88,7 +91,8 @@
       opcije.map(([id, tekst]) => '<option value="' + id + '"' + (v === id ? ' selected' : '') + '>' + tekst + '</option>').join("") +
       '</select></label>';
     function redak(r, i) {
-      const ime = [r.oznaka, r.naslov || r.referenca, r.ubrojen === true ? r.skupina + " · " + M.broj(r.bodovi) : r.ubrojen === false ? "izostavljen" : "čeka provjeru"];
+      const bodovi = r.bodovi == null ? "bodovi nisu navedeni" : M.broj(r.bodovi);
+      const ime = [r.oznaka, r.naslov || r.referenca, r.ubrojen === true ? r.skupina + " · " + bodovi : r.ubrojen === false ? "izostavljen" : "čeka provjeru"];
       return '<details data-rz-redak="' + i + '"' + (i < 0 ? ' open' : '') + '><summary style="cursor:pointer;overflow-wrap:anywhere">' +
         e(i < 0 ? "Novi raniji rad" : ime.filter(Boolean).join(" · ")) + '</summary>' +
         '<div class="stupac g12" style="padding:12px 0">' +
@@ -97,7 +101,7 @@
         '<div class="red-dokaza">' + polje("autori", "Autori", r.autori) + polje("izvor", "Izvor", r.izvor) + '</div>' +
         (r.referenca ? polje("referenca", "Puna referenca u izvješću", r.referenca) : "") +
         '<div class="red-dokaza">' + izbor("skupina", "Skupina", r.skupina, [["", "Odaberite"], ...skupine.map(k => [k, k])]) +
-        polje("bodovi", "Priznati bodovi", r.bodovi, "number", 'min="0" step="any"') +
+        polje("bodovi", "Priznati bodovi", r.bodovi, "number", 'min="0" step="any" placeholder="ako su navedeni"') +
         izbor("ubrojen", "U ranijem zbroju", String(r.ubrojen), [["", "Čeka provjeru"], ["true", "Ubrojen"], ["false", "Izostavljen"]]) +
         '</div><div class="gumbi">' + gumb("ukloni", "Ukloni s popisa", " mali") + '</div></div></details>';
     }
@@ -107,6 +111,8 @@
       const razlike = skupine.filter(k => rb[k] == null || Math.abs(z[k] - rb[k]) > 1e-9);
       provjera = "Zbroj s popisa iznosi " + M.broj(z.ukupno) + " (" + skupine.map(k => k + " · " + M.broj(z[k])).join(", ") + "). " +
         (razlike.length ? "Provjerite upis za " + razlike.join(", ") + "." : "Popis se slaže s upisanim bodovima.");
+    } else if (radovi.some(r => r.ubrojen && r.bodovi == null)) {
+      provjera = "Popis možete spremiti bez bodova. Za prijenos zbroja otvorite radove kojima nedostaju bodovi i dopunite ih prema izvješću. Ako imate samo ukupne bodove po skupinama, upišite ih iznad.";
     }
     return '<div class="stupac g16" data-rz>' +
       '<h3>Razdoblje za znanstvene radove</h3>' +

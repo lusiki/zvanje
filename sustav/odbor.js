@@ -883,7 +883,7 @@
     if (earlier.length) {
       write(table([1040,4836,1550,1590],[["Oznaka","Referenca","Skupina","Bodovi"],
         ...earlier.map(r=>[r.oznaka,r.referenca || join([r.autori,r.naslov,r.izvor,r.godina],". "),
-          r.skupina, r.ubrojen === false ? "izostavljen" : number(r.bodovi)])],true,[3]));
+          r.skupina, r.ubrojen === false ? "izostavljen" : r.ubrojen && r.bodovi == null ? "nisu navedeni" : number(r.bodovi)])],true,[3]));
       const subtotal = M.bodoviRanijihRadova && M.bodoviRanijihRadova(earlier);
       if (expanded) {
         if (subtotal && cumulative?.raniji_primjenjuju_se!==false && cumulative) {
@@ -896,7 +896,7 @@
           const fields = [["Rad",join([r.naslov,r.godina],", ") || r.referenca],
             ["Autori",Array.isArray(r.autori) ? r.autori.map(clean).join(", ") : r.autori],
             ["Publikacija",join([r.vrsta_rada,r.izvor])],["Ranije vrednovanje",join([r.skupina,
-              r.ubrojen===true ? "U ranijem zbroju " + number(r.bodovi) : r.ubrojen===false ?
+              r.ubrojen===true ? (r.bodovi == null ? "Bodovi nisu navedeni" : "U ranijem zbroju " + number(r.bodovi)) : r.ubrojen===false ?
               "Izvan ranijeg zbroja" : "Uvrštenje nije označeno",r.napomena])],
             ["Isprave",join([file(r.datoteka),...filesOf(r).map(proofName)])]].filter(row=>clean(row[1]));
           if (fields.length<3 && !clean(r.obrazlozenje)) continue;

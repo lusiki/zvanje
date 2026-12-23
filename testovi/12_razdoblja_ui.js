@@ -71,6 +71,25 @@ provjera("Prijenos čeka potpun popis i istovjetna razdoblja", () => {
   odbija(p, { radovi: [{ oznaka: "Y", ubrojen: true, skupina: "a3", bodovi: -1 }] });
 });
 
+provjera("Razvrstan rad bez pojedinačnih bodova ostaje na popisu i ne prenosi nepotpun zbroj", () => {
+  const p = primjer(), radovi = [
+    { oznaka: "R1", naslov: "Prvi primjer", skupina: "a1", bodovi: 1.5, ubrojen: true },
+    { oznaka: "R2", naslov: "Drugi primjer", skupina: "a2", bodovi: null, ubrojen: true }
+  ];
+  Object.assign(p, pripremi(p, { radovi }));
+  const kopija = JSON.parse(JSON.stringify(p));
+  ocekuj(!M.provjeriPredmet(kopija, pravila, DANAS).length);
+  ocekuj(kopija.raniji_radovi[1].bodovi === null && M.bodoviRanijihRadova(kopija.raniji_radovi) === null);
+  const html = R.prikaz(kopija, ocijeni(kopija).odabrani, String);
+  ocekuj(html.includes("Drugi primjer · a2 · bodovi nisu navedeni") && !html.includes("Zbroj s popisa iznosi"));
+  ocekuj(kopija.raniji_bodovi.a1 === 1 && kopija.raniji_bodovi.a2 === 2);
+  odbija(kopija, { radovi, prenesi: true });
+  odbija(kopija, { radovi: [{...radovi[1], skupina: ""}] });
+  kopija.raniji_radovi[1].bodovi = 0;
+  Object.assign(kopija, pripremi(kopija, { radovi: kopija.raniji_radovi, prenesi: true }));
+  ocekuj(kopija.raniji_bodovi.a1 === 1.5 && kopija.raniji_bodovi.a2 === 0);
+});
+
 provjera("Prikaz razlikuje zbrojeve i sigurno ispisuje uneseni naslov", () => {
   const p = primjer(), e = s => String(s).replace(/</g, "&lt;").replace(/"/g, "&quot;");
   Object.assign(p, pripremi(p));

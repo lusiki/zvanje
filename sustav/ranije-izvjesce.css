@@ -4,7 +4,15 @@
 .ri-panel .ri-intro > :last-child { flex: 0 1 auto; }
 .ri-panel .ri-pair { font-weight: 500; overflow-wrap: anywhere; }
 .ri-panel .ri-pair:empty { display: none; }
-.ri-panel textarea[data-ri="naslov"] { min-height: 4.5em; }
+.ri-panel textarea[data-ri="naslov"] { min-height: 4.5em; field-sizing: content; }
+.ri-panel [hidden], .ri-panel [data-ri="issue"]:empty { display: none; }
+.ri-panel [aria-invalid="true"] { border-color: var(--crvena); }
+.ri-panel .ri-head { display: flex; flex-wrap: wrap; gap: 0 16px; align-items: center; justify-content: space-between; }
+.ri-panel .ri-fields { display: grid; grid-template-columns: minmax(0,1fr) 135px 94px 142px; gap: 12px; }
+.ri-panel .ri-fields input, .ri-panel .ri-fields select { min-width: 0; width: 100%; }
+.ri-panel [data-ri="overview"], .ri-panel [data-ri="summary"] { padding: 10px 0; }
+.ri-panel [data-ri="summary"] { border-top: 1px solid var(--linija); font-weight: 500; }
+.ri-panel .gumb.mali { height: auto; min-height: 38px; padding-block: 6px; white-space: normal; }
 .ri-panel summary { cursor: pointer; color: var(--plava); font-weight: 500; padding: 4px 0; }
 .ri-panel .polje, .ri-panel .stupac { min-width: 0; }
 .ri-panel [data-ri="status"]:empty, .ri-panel [data-ri="error"]:empty, .ri-panel [data-ri="preview"]:empty { display: none; }
@@ -12,8 +20,17 @@
 .ri-panel .ri-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(150px,100%),1fr)); gap: 12px 24px; }
 .ri-panel blockquote { margin: 0; border-left: 2px solid var(--plava); padding: 4px 12px; overflow-wrap: anywhere; }
 .ri-panel .kvacica { line-height: 1.4; padding-block: 4px; }
-.ri-panel .ri-row > .kvacica { color: var(--plava); font-weight: 500; }
+.ri-panel .ri-head > .kvacica { color: var(--plava); font-weight: 500; }
 .ri-panel [data-ri="matchNames"], .ri-panel .greska { overflow-wrap: anywhere; }
+@container (max-width: 720px) {
+  .ri-panel .ri-fields { grid-template-columns: 1.3fr 1fr 1.3fr; }
+  .ri-panel .ri-fields > :first-child { grid-column: 1 / -1; }
+}
+.ri-panel .ri-row { container-type: inline-size; }
+@container (max-width: 408px) {
+  .ri-panel .ri-fields { grid-template-columns: 1fr 1fr; }
+  .ri-panel .ri-fields > :last-child { grid-column: 1 / -1; }
+}
 @media (max-width: 560px) {
   .ri-panel .ri-intro > :last-child { width: 100%; }
 }

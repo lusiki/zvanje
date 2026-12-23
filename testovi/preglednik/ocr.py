@@ -24,6 +24,24 @@ def run(browser, url):
     image.set_content('<p style="break-after:page">Prva stranica ima izvorni tekst.</p>'
                       f'<img width="620" src="{png}">')
     pdf = image.pdf(format="A4")
+    image.set_content('<canvas width="1700" height="250"></canvas>')
+    bibliography = image.evaluate("""() => {
+        const c = document.querySelector("canvas"), ctx = c.getContext("2d");
+        ctx.fillStyle = "white";
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.fillStyle = "black";
+        ctx.font = "55px Arial, sans-serif";
+        ctx.fillText("Model trgovine a2 1,50 bodova", 55, 96);
+        return c.toDataURL();
+    }""")
+    picture = f'<img width="620" src="{bibliography}">'
+    image.set_content(picture)
+    scan = image.pdf(format="A4")
+    native = '<p style="break-after:page">Model industrije a3 0,75 bodova</p>'
+    image.set_content(native + '<p style="break-after:page">Uvod</p>' * 24 + picture)
+    mixed = image.pdf(format="A4")
+    image.set_content(native + '<p>Druga stranica izvješća ima zaglavlje s duljim tekstom na vrhu slike.</p>' + picture)
+    overlay = image.pdf(format="A4")
     image.close()
 
     p = browser.new_page()
@@ -49,6 +67,54 @@ def run(browser, url):
         timeout=30000)
     assert transcript.input_value().count("Potvrda o nastavi") == 1
     assert p.evaluate(r'ZVANJE.citanje.needsOCR("tekst\u0004\u0006\u0007\u0012".repeat(50))')
+    p.evaluate("ZVANJE.ocr.close()")
+    p.locator('nav [href="#radovi"]').click()
+    p.set_viewport_size({"width": 390, "height": 850})
+    before = p.evaluate("JSON.stringify(localStorage)")
+
+    def control(key):
+        return p.locator(f'#ranije-izvjesce [data-ri="{key}"]')
+
+    def report(buffer):
+        control("file").set_input_files({"name": "odluka.pdf", "mimeType": "application/pdf", "buffer": buffer})
+        expect(control("txt")).to_be_visible(timeout=30000)
+
+    def download():
+        with p.expect_download() as dl:
+            control("txt").click()
+        assert dl.value.suggested_filename.endswith(".txt")
+        return Path(dl.value.path()).read_text(encoding="utf-8")
+
+    report(scan)
+    expect(control("skupina")).to_have_value("a2")
+    assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert "Model trgovine" in download()
+    control("dismiss").click()
+    report(mixed)
+    expect(control("skupina")).to_have_count(2)
+    text = download()
+    assert text.count("Model trgovine") == 1 and text.startswith("Model industrije")
+    control("dismiss").click()
+    report(overlay)
+    expect(control("skupina")).to_have_count(1)
+    assert "stranica izvješća" in download()
+    control("naslov").fill("Ispravljen naslov")
+    p.once("dialog", lambda dialog: dialog.dismiss())
+    control("scan").click()
+    expect(control("naslov")).to_have_value("Ispravljen naslov")
+    p.once("dialog", lambda dialog: dialog.accept())
+    control("scan").click()
+    expect(control("skupina")).to_have_count(2, timeout=30000)
+    text = download()
+    assert text.count("Model trgovine") == 1 and text.startswith("Model industrije")
+    control("dismiss").click()
+    control("file").set_input_files({"name": "prijepis.txt", "mimeType": "text/plain", "buffer": text.encode()})
+    expect(control("skupina")).to_have_count(2)
+    assert p.evaluate("""async () => {
+        const txt = "č".repeat(310000) + " završetak";
+        return (await ZVANJE.citanje.extract(new Blob([txt]),"tekst.txt",{report:true})) === txt;
+    }""")
+    assert before == p.evaluate("JSON.stringify(localStorage)")
     p.evaluate("ZVANJE.ocr.close()")
     p.close()
     assert not errors, errors

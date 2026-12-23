@@ -117,6 +117,16 @@ async function pokreni() {
     drugiPut.postupak.odabrani_put = "reizbor";
     assert.throws(()=>O.dokument(drugiPut,ocjena,T.pravila),/Odaberite/);
   });
+  const bezIznosa = T.predmet();
+  bezIznosa.raniji_radovi = [{oznaka:"R0",naslov:"Istraživanje iz ranijeg izbora",godina:2018,skupina:"a2",bodovi:null,ubrojen:true}];
+  const ranije = await izradi(bezIznosa);
+  const kratko = await procitaj(await T.Izvjesce.izradiMedjuspremnik(bezIznosa,T.ocijeni(bezIznosa),T.pravila,{izmjena:0,danas:T.DANAS}));
+  T.provjera("Izvješća čuvaju raniju skupinu i razlikuju nepoznat iznos od nule",()=>{
+    const popis = prilog(ranije.tekst,4);
+    sadrzi(popis,"Istraživanje iz ranijeg izbora","a2 nisu navedeni");
+    neSadrzi(popis,"Pojedinačni zapisi ranijih radova zajedno nose");
+    sadrzi(kratko.tekst,"Ranija skupina a2 · bodovi nisu navedeni");
+  });
   const izmjena = T.kopija(p);
   Object.assign(izmjena.radovi[0].prikaz,{vrijedi_za:"a1|Q2",dokaz:"Stara potvrda.",
     obrazlozenje:"Staro obrazloženje.",predmetna_kategorija:"Stara kategorija."});

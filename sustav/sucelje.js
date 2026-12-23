@@ -848,13 +848,14 @@
       if (zastarjelo) biljeske.push("Obrazloženje u izvješću napisano je za drugo razvrstavanje i treba ga uskladiti.");
       if (info.ulazi && info.razdoblje_pouzdano === false) biljeske.push(e(info.razdoblje_napomena) + " Dotad rad ostaje u radnom zbroju, a u dokumentirani ne ulazi.");
       (info.provjere || []).forEach(function (x) { biljeske.push(e(x.tekst)); });
-      if(r.ranije_bodovan)biljeske.unshift("Već bodovan. Ne ulazi ponovno u zbroj.");
+      if(povijest)biljeske=["Potvrđeno prema ranijem izvješću. Ne ulazi ponovno u zbroj."];
+      else if(r.ranije_bodovan)biljeske.unshift("Već bodovan. Ne ulazi ponovno u zbroj.");
       else if(nacrt)biljeske=[prepreka || (odabir==="|"?"Odaberite skupinu ili otvorite Provjeri rad.":"Za uključivanje u zbroj potvrdite podatke o radu.")];
       return '<tr class="' + (info.ulazi && !info.iskljuceno ? "" : "izvan") + '"><td><span class="oz">' + e(r.oznaka) + '</span><label class="kvacica"><input type="checkbox" data-a="ubroji-rad" data-o="' + e(r.oznaka) + '"' + (r.ubrojen ? " checked" : "") + (smije ? "" : " disabled") + ' aria-label="Ubroji ' + e(r.oznaka) + '">Ubroji</label></td>' +
         "<td>" + naslovRada(r) + '<span class="sitno" style="display:block">' + e(M.izdanjeRada(r) || r.casopis || "") + " · " + (+r.broj_autora === 1 ? "samostalni rad" : (r.broj_autora || 1) + " autora") + (r.hrvatski ? " · hrvatski" : "") + (r.urednik ? " · urednička uloga" : "") + "</span>" + dokazi(r.dokazi) + "</td>" +
-        '<td><div class="stupac g8">'+povijest+odaberi+(Z.crosbi?.potvrda(r)||"")+'</div></td>'+
-        '<td class="desno">' + bodovi + "</td>" +
-        "<td>" + (nacrt?'<span class="sitno">Nacrt iz CroRIS-a</span>':r.skupina ? '<span class="stanje">' + znak(r.stanje, 12, false) + izbornik("stanje-rada", r.stanje, OPCIJE_STANJA, 'data-o="' + e(r.oznaka) + '" aria-label="Stanje razvrstavanja ' + e(r.oznaka) + '"') + "</span>" : '<span class="sitno">bez skupine</span>') + "</td>" +
+        '<td><div class="stupac g8">'+(povijest || odaberi+(Z.crosbi?.potvrda(r)||""))+'</div></td>'+
+        '<td class="desno">' + (povijest?"—":bodovi) + "</td>" +
+        "<td>" + (povijest?'<span class="sitno">Ranije vrednovan</span>':nacrt?'<span class="sitno">Nacrt iz CroRIS-a</span>':r.skupina ? '<span class="stanje">' + znak(r.stanje, 12, false) + izbornik("stanje-rada", r.stanje, OPCIJE_STANJA, 'data-o="' + e(r.oznaka) + '" aria-label="Stanje razvrstavanja ' + e(r.oznaka) + '"') + "</span>" : '<span class="sitno">bez skupine</span>') + "</td>" +
         '<td><span class="stanje" style="align-items:flex-start"><span style="margin-top:5px;display:inline-flex">' + znak(najteze) + '</span><span class="stupac g6"><span>' + biljeske.join(" ") + " " + (r.dopune || []).map(dopunaTag).join(" ") + '</span><button type="button" class="gumb mali" style="align-self:flex-start" data-a="uredi-rad" data-o="' + e(r.oznaka) + '" aria-label="Uredi podatke rada ' + e(r.oznaka) + '">Uredi</button></span></span></td></tr>';
     }
     /* U zbroju su samo priznati radovi. Rad koji ispunjava uvjete, a isključen je zbog broja prihvaćenih radova ili istog sveska, nije u zbroju. */
@@ -1141,7 +1142,7 @@
       (aktivan ? '' : '<section class="stupac g8"><h2>Kako isprobati aplikaciju</h2><p class="tekst16">Na zaslonu <a href="#pocetak">Početak</a> odaberite <b>Otvori pregled primjera</b>. Pogledajte što nedostaje u <b>Pregledu</b> i kako izgleda nacrt u <b>Izvješću</b>. Za vlastiti predmet vratite se na Početak. Gumb <b>Započni svoj predmet</b> otvara obrazac bez podataka iz primjera. Ako ste promijenili odgovore u Brzoj provjeri, prenijet će se u vaš predmet.</p></section>') +
       '<details class="po-pomoc"><summary>Kako prenijeti podatke s profila, iz rada ili prethodnog izvješća?</summary><div class="stupac g12">' +
       '<p class="tekst16"><b>Profil.</b> Na Početku otvorite <b>Popuni podatke s osobne ili sveučilišne stranice</b>. Unesite javnu poveznicu jedne osobe i odaberite <b>Dohvati podatke</b>. Ako se pojavi poveznica na CroRIS, otvorite je i provjerite osobu. Odaberite <b>Preuzmi označeno</b> samo za točna polja. Kad stranica ne dopušta izravan dohvat, možete koristiti lokalni čitač ili zalijepiti tekst.</p>' +
-      '<p class="tekst16"><b>Prethodni izbor.</b> U odjeljku <b>Radovi iz prethodnog izbora</b> odaberite <b>Učitaj izvješće</b>. Usporedite predložene naslove, skupine i bodove s odlukom ili usvojenim izvješćem. Potvrdite koji su radovi s vašeg popisa već bodovani kako se ne bi ponovno računali. Prijenos ranijih bodova potvrdite samo ako zbroj odgovara usvojenom izvješću.</p>' +
+      '<p class="tekst16"><b>Prethodni izbor.</b> U odjeljku <b>Radovi iz prethodnog izbora</b> odaberite <b>Učitaj izvješće</b>. Za skenirane stranice aplikacija prepoznaje tekst u pregledniku. Provjerite skupine prema izvorniku i označite prethodno vrednovane radove. Ako izvješće ne navodi bodove, polja ostavite prazna. Potvrdite podudaranja s popisom pa odaberite <b>Spremi označeno</b>. Prijenos bodova potvrdite samo ako zbroj odgovara usvojenom izvješću.</p>' +
       '<p class="tekst16"><b>Radovi iz CroRIS-a.</b> Nakon dohvata označite radove i odaberite <b>Dodaj u Radove</b>. U odjeljku <b>Moji radovi</b> odaberite skupinu i, za a1, kvartil. Otvorite <b>Provjeri rad</b> i provjerite podatke. Za rad koji želite uključiti označite <b>Ubroji u zbroj</b> pa odaberite <b>Potvrdi i spremi rad</b>.</p>' +
       '<p class="tekst16"><b>Novi rad.</b> Upišite DOI ili poveznicu izdavača u Radovima. Možete i učitati rad. Dopunite što nedostaje, potvrdite status objave i indeksiranost te provjerite je li rad već bodovan. Za bodovanje odaberite skupinu i, kad je potrebno, kvartil.</p>' +
       '<p class="tekst16"><b>Rokovi.</b> Pregled prikazuje važne datume. Kad dobijete odluku o pokretanju postupka, upišite njezin datum za izračun roka za dokaze.</p></div></details>' +
@@ -2458,7 +2459,7 @@
   });
   Z.razdoblja.povezi({predmet:()=>predmet,spremi:izmjena});
   Z.ranijeIzvjesce?.povezi({
-    predmet:()=>predmet, spremi, crtaj, danas, prilozi:f=>ucitajPriloge([f],"raniji",""),
+    predmet:()=>predmet, preuzmi, spremi, crtaj, danas, prilozi:f=>ucitajPriloge([f],"raniji",""),
     osvjeziDatum:(prije,novi)=>{
       razdobljeNaProvjeru(prije,novi);
       if (pogled.odgovori) pogled.odgovori.datum_posljednjeg_izbora=novi;

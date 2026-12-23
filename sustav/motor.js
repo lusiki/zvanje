@@ -58,7 +58,7 @@
   /* Oznaka koda mijenja se pri svakoj izmjeni aplikacije. Zajedno s oznakom pravila ispisuje se na zaslonu,
      u izvješću, u sigurnosnoj kopiji i u zapisu u pohrani, da se uz svaki rezultat zna čime je izrađen.
      Revizija predmeta govori samo o podacima i ne mijenja se kad se promijeni kod. */
-  M.INACICA = { oznaka: "2.17.0", datum: "2026-12-23", opis: "Datum izbora, razvrstavanje radova i usporedba s prethodnim izvješćem" };
+  M.INACICA = { oznaka: "2.18.0", datum: "2026-12-23", opis: "Skupine radova iz prethodnog izvješća i čitanje skeniranih stranica" };
   M.gradnja = function (pravila) {
     var pr = pravila || {};
     var g = { aplikacija: M.INACICA.oznaka, aplikacija_datum: M.INACICA.datum, pravila: pr.oznaka || null, pravila_inacica: pr.inacica || null, stanje_propisa: pr.stanje_propisa || null };
@@ -917,7 +917,8 @@
   function nenegativan(x) { return x != null && x !== "" && !isNaN(+x) && +x >= 0; }
   function razliciti(lista) { var v = {}, out = []; lista.forEach(function (d) { if (!v[d.oznaka]) { v[d.oznaka] = 1; out.push(d); } }); return out; }
 
-  /* Provjera preuzetih bodova prema popisu radova. Stariji predmeti imaju samo ručni unos. */
+  /* Potvrđena skupina može biti bez pojedinačnih bodova. Tada nema zbroja za
+     prijenos ili usporedbu s iznosom iz odluke, ni djelomičnog zbroja. */
   M.bodoviRanijihRadova = function (radovi) {
     if (!Array.isArray(radovi) || !radovi.some(function (r) { return r && typeof r.ubrojen === "boolean"; })) return null;
     var z = { a1: 0, a2: 0, a3: 0, ukupno: 0, broj: 0 };
@@ -1681,8 +1682,9 @@
       if (r.ubrojen != null && typeof r.ubrojen !== "boolean") n.push(tko + ": oznaka uključivanja u zbroj mora biti logička vrijednost.");
       if (r.ubrojen !== true) return;
       if (!tekst(r.oznaka) || !r.oznaka.trim()) n.push(tko + ": za preuzeti rad treba navesti oznaku.");
-      if (SKUPINE.indexOf(r.skupina) < 0 || !broj(r.bodovi) || r.bodovi < 0)
-        n.push(tko + ": za preuzeti rad treba navesti skupinu i nenegativan broj bodova.");
+      if (SKUPINE.indexOf(r.skupina) < 0) n.push(tko + ": za preuzeti rad treba navesti skupinu.");
+      if (r.bodovi !== null && (!broj(r.bodovi) || r.bodovi < 0))
+        n.push(tko + ": upišite nenegativan broj bodova ili ostavite polje prazno.");
       if (r.oznaka && oznake[r.oznaka]) n.push(tko + ": oznaka već postoji u obračunu.");
       if (r.oznaka) oznake[r.oznaka] = 1;
     });

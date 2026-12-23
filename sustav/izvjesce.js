@@ -435,7 +435,9 @@
     var s4 = [1000, 900, 4070, 3100];
     if ((predmet.raniji_radovi || []).length) {
       out.push(tablica(s4, [zaglavljeReda(["Oznaka", "Godina", "Rad i autori", "Izvor"], s4)].concat(predmet.raniji_radovi.map(function (r) {
-        return red([r.oznaka, String(r.godina || ""), [r.naslov,r.autori].filter(Boolean).join(". "), r.izvor || ""], s4, { sans: [0, 1] });
+        var ranije = r.ubrojen === true ? "Ranija skupina " + r.skupina + " · " +
+          (r.bodovi == null ? "bodovi nisu navedeni" : "priznati bodovi " + M.fmt(r.bodovi)) : "";
+        return red([r.oznaka, String(r.godina || ""), [r.naslov,r.autori,ranije].filter(Boolean).join(". "), r.izvor || ""], s4, { sans: [0, 1] });
       }))));
     } else out.push(P("U predmetu nema radova objavljenih do posljednjeg izbora."));
 

@@ -1,6 +1,8 @@
 """Sljedeći korak kroz sintetički predmet. Vodič ne smije odlučiti, poslati ili preuzeti išta."""
 from pathlib import Path
+import re
 from playwright.sync_api import sync_playwright, expect
+from isprave import download, word_text
 
 URL = (Path(__file__).resolve().parents[2] / "index.html").as_uri()
 
@@ -88,6 +90,8 @@ def run(browser, width):
     q("[data-ri=dismiss]").click()
     q('[data-rz-polje="granica"]').fill("2022-03-15")
     go("datumi")
+    expect(q('[data-rz-gumb="spremi-datume"]')).to_be_focused()
+    expect(panel.locator("[data-odgodi], [data-sk=izvjesce-izvoz]")).to_have_count(0)
     expect(q('[data-rz-polje="granica"]')).to_have_value("2022-03-15")
     expect(q('[data-a="raniji"][data-k=a1]')).to_have_value("")
     q('[data-rz-polje="granica"]').fill("")
@@ -140,6 +144,127 @@ def run(browser, width):
     p.close()
 
 
+def od_profila_do_nacrta(browser, width):
+    """Prođi samo ponuđene korake, bez prečaca u navigaciji. Svi su izvori izmišljeni."""
+    p = browser.new_page(viewport={"width": width, "height": 850})
+    p.set_default_timeout(6200)
+    q, errors, requests = p.locator, [], []
+    profile = "https://university.example.org/ana"
+    html = """<html><head><script type="application/ld+json">
+      {"@type":"Person","givenName":"Ana","familyName":"Proba","jobTitle":"docent",
+       "worksFor":{"name":"Sveučilište Primjer"},"sameAs":["https://www.croris.hr/osobe/123"]}
+      </script></head><body><h1>Ana Proba</h1></body></html>"""
+
+    def serve(route):
+        requests.append(route.request.url)
+        if route.request.url == profile:
+            return route.fulfill(content_type="text/html; charset=utf-8", body=html,
+                                 headers={"Access-Control-Allow-Origin": "*"})
+        return route.abort()
+
+    p.route(re.compile("^https?://"), serve)
+    p.on("pageerror", lambda e: errors.append(str(e)))
+    p.goto(URL)
+    guide = q("#sljedeci")
+    primary = guide.locator(".sk-red button")
+    defer = guide.locator("[data-odgodi]")
+
+    def step(code):
+        expect(primary).to_have_attribute("data-sk", code)
+        assert p.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+        primary.click()
+
+    def evidence(name, content):
+        dialog = q("dialog.dk")
+        dialog.locator('[name=file]').set_input_files({
+            "name": name + ".txt", "mimeType": "text/plain", "buffer": content.encode("utf-8")})
+        return dialog
+
+    def save(dialog):
+        dialog.locator('[name=potvrdi]').check()
+        dialog.locator(".dk-potvrda .puni").click()
+        expect(dialog).to_have_count(0)
+
+    q('[data-a="novi-predmet"]').click()
+    step("profil")
+    q("#profil input[type=url]").fill(profile)
+    q("#profil input[type=url]").press("Enter")
+    expect(primary).to_have_attribute("data-sk", "odabir-profila")
+    expect(defer).to_have_count(0)
+    q("[data-profil=prihvati]").click()
+    expect(guide).to_be_focused()
+    expect(primary).to_be_in_viewport()
+    expect(guide.locator(".sk-red")).to_contain_text("Ekonomija")
+    step("datum")
+    q("#izbor-odgovor").fill("15/03/2022")
+    q("#izbor-odgovor").blur()
+    step("primijeni")
+    q("[data-a=primijeni-odgovore]").click()
+    step("uvoz")
+    expect(q("#cb-profil")).to_have_value(re.compile("123$"))
+    p.evaluate("""() => {ZVANJE.veze.crosbi=async data=>data.publikacija?
+      {id:data.publikacija,naslov:data.publikacija==1234?"Tržište u proljeće":"Cijena plina",
+        autori:"Proba, Ana",uloge:["autor"],godina:2024,vrsta:"Rad u časopisu",status:"Objavljeno"}:
+      {id:123,ime:"Ana Proba",radovi:[{id:1234,godina:2024},{id:2345,godina:2024}]};}""")
+    q("#cb-pokreni").click()
+    q("#cb-dodaj").click()
+    expect(primary).to_be_in_viewport()
+    expect(primary).to_have_attribute("data-sk", "izvjesce-radova")
+    defer.click()
+    expect(primary).to_have_attribute("data-sk", "nacrt")
+    guide.locator("summary").click()
+    guide.locator("[data-sk=izvjesce-radova]").click()
+    expect(q('[data-ri="file"]')).to_be_focused()
+    expect(primary).to_have_attribute("data-sk", "izvjesce-radova")
+    defer.click()
+    step("nacrt")
+    q("#ru-pregled [name=casopis]").fill("Pregled tržišta")
+    q("[data-ru=nacrt]").click()
+    expect(guide).to_be_focused()
+    guide.locator("[data-sk=drugi-rad]").click()
+    expect(q("#ru-pregled [name=casopis]")).not_to_have_value("Pregled tržišta")
+    q("[data-ru=odustani]").click()
+    defer.click()
+    step("doprinos-izvor")
+    d = evidence("Recenzije", "Ana Proba recenzirala je pet znanstvenih članaka za časopis Primjer u 2025. godini.")
+    expect(d.locator("[name=kod]")).to_have_value("B13")
+    d.locator("[name=potpun]").check()
+    d.locator("[name=ubroji]").check()
+    d.locator("[name=nakon]").check()
+    save(d)
+    expect(q('[data-kriterij="B13"] .dk-zapis')).to_have_count(1)
+    guide.locator("summary").click()
+    guide.locator("[data-sk=opci-nastava]").click()
+    d = evidence("Potvrda", "Ana Proba ostvarila je kumulativno 4,5 godišnjih normi, od posljednjeg izbora 2,5 norme.")
+    expect(d.locator("[name=normi_kumulativno]")).to_have_value("4,5")
+    d.locator("[name=potpun]").check()
+    save(d)
+    expect(q('[data-a=nastava-stanje]')).to_have_value("dokumentirano")
+    guide.locator("summary").click()
+    guide.locator('[data-sk^="dopuna-"]').first.click()
+    expect(q("#ev-detalji")).to_be_focused()
+    guide.locator("summary").click()
+    guide.locator("[data-sk=pregled]").click()
+    expect(q("#nedostaje")).to_be_focused()
+    guide.locator("[data-sk=izvjesce-izvoz]").click()
+    expect(q("[data-a=izradi-izvjesce]")).to_be_focused()
+    expect(q("#izvoz-broj")).to_contain_text("U radnom zbroju: 0")
+    expect(q("#izvoz-broj")).to_contain_text("Za provjeru iz CroRIS-a: 2")
+    doc = word_text(download(p, "izradi-izvjesce"))
+    expect(primary).to_have_attribute("data-sk", "nakon-izvoza")
+    for text in ("Ana Proba", "Sveučilište Primjer", "15. 3. 2022.", "Tržište u proljeće",
+                 "Nacrti iz CroRIS-a čekaju provjeru (2)", "B13", "4,5"):
+        assert text in doc, text
+    q('[data-sk-uvjet="nacrt"]').click()
+    expect(q("#ru-pregled [name=casopis]")).to_have_value("Pregled tržišta")
+    p.keyboard.press("Escape")
+    p.reload()
+    expect(primary).to_have_attribute("data-sk", "nacrt")
+    expect(q('[data-a=raniji][data-k=a1]')).to_have_value("")
+    assert requests == [profile] and not errors, (requests, errors)
+    p.close()
+
+
 if __name__ == "__main__":
     with sync_playwright() as pw:
         try:
@@ -149,6 +274,7 @@ if __name__ == "__main__":
         try:
             for width in (1280, 390):
                 run(browser, width)
+                od_profila_do_nacrta(browser, width)
             print("Sljedeći korak · prijedlozi, fokus, nastavak nakon obnove i ručni nacrt · prošlo")
         finally:
             browser.close()

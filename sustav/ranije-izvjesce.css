@@ -9,7 +9,10 @@
 .rb-panel h3 { margin: 0; }
 .rz-datumi { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(280px,100%),1fr)); gap: 16px 24px; }
 .rz-datumi :is(.polje,input,.stupac) { min-width: 0; }
-.rz-datumi input[type="date"] { width: 100%; }
+.rz-unos { display: flex; gap: 6px; align-items: center; }
+.rz-unos input[type="text"] { flex: 1; }
+.rz-unos input.izbor-kalendar { flex: 0 0 40px; width: 40px; padding: 6px; position: relative; color: transparent; }
+.rz-datumi .izbor-uputa { color: #a32a1a; }
 .rz-datumi [hidden], [data-rz-status]:empty, [data-rz-greska]:empty { display: none; }
 [data-rz] button, [data-ri-lock].gumb { white-space: normal; height: auto; min-height: 38px; padding-block: 6px; }
 [data-rz][inert] { opacity: .65; }

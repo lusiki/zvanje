@@ -20,13 +20,21 @@
 .profil-adresa {display:flex; align-items:flex-end; flex-wrap:wrap; gap:12px 20px; margin-top:16px;}
 .profil-adresa label {flex:1 1 270px; min-width:0;}
 .profil-tekst textarea {margin-bottom:12px;}
+.profil-tekst .ucitaj, .profil-upute .gumb {margin:10px 0 16px;}
+.profil-upute p + p {margin-top:8px;}
+#profil #profil-stanje, #profil input[type=url] {scroll-margin-top:100px;}
+#profil #profil-stanje:not(:empty) {padding:10px 12px;border-left:2px solid var(--plava);background:#e8effa;color:var(--tinta);overflow-wrap:anywhere;}
+#profil:has(#profil-prijedlog:not(:empty)) > :is(.profil-opcije, .profil-adresa, p:not([role])) {display:none;}
+#profil .profil-razlika {overflow-wrap:anywhere;color:var(--plava);}
+#profil .profil-red input:checked + label .profil-razlika > span:first-child,
+#profil .profil-red input:not(:checked) + label .profil-razlika > span:last-child {display:none;}
 #profil:not(:has(.profil-lokalno:checked)) .profil-dozvola {display:none;}
 #profil .profil-red a {display:inline-block;margin-top:6px;}
 #profil fieldset {border:0; margin:16px 0 0; min-width:0; padding:0;}
 #profil legend {font-size:20px; font-weight:500; margin-bottom:12px;}
 .profil-red {display:flex;gap:12px;align-items:center;margin-bottom:12px;}
 .profil-red label {flex:1; min-width:0;}
-.profil-red input[type=checkbox] {width:18px;height:18px;accent-color:var(--plava);}
+.profil-red input[type=checkbox] {width:18px;height:18px;align-self:flex-start;margin-top:30px;accent-color:var(--plava);}
 #profil .gumbi, #profil [role=status]:not(:empty) {margin-top:16px;}
 #pocetak-postupak .putovi-izvori details:first-child {margin-top:8px;}
 #pocetak-postupak fieldset.pitanje {padding-block:16px 22px;}

@@ -1,5 +1,11 @@
 # Checks through 24 December 2026
 
+## Build 2.21.0 · from a profile link to a partial Word draft
+
+The guided walkthrough uses a fictional university page and CroRIS records on desktop and phone. It follows suggested actions, defers the previous report, saves an unfinished review, opens a different paper, confirms a contribution and teaching evidence, and reaches the Word download through the case overview. It reads the resulting document and checks that pending papers count for zero, the teaching data and identity are present, and the saved review can be resumed. Separate checks cover blocked links, local HTML, duplicate records, retrying a failed lookup, entering day-first dates and confirming an earlier period.
+
+The automated checks exercise the workflow and the generated document. They do not measure how easily a professor can complete it without assistance.
+
 ## Build 2.20.0 · next steps throughout the case
 
 Fictional cases cover the first visit, profile and manual entry, uncommitted choices, the election date, the active procedure and focused navigation across sections. The earlier assessment test separates the report date from two decisions. It checks deferred credit, reloading, duplicate handling, incomplete scores, unknown quartiles and explicit transfer. The suggested action alone cannot confirm evidence, change the procedure or award points.

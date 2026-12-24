@@ -113,7 +113,7 @@
         rows: [new D.TableRow({ height: { value: 120, rule: D.HeightRule.EXACT }, children: [new D.TableCell({ width: { size: 1440, type: D.WidthType.DXA }, shading: { type: D.ShadingType.CLEAR, fill: TINTA, color: "auto" }, children: [new D.Paragraph({ children: [], spacing: { after: 0, line: 120, lineRule: D.LineRuleType.EXACT } })] })] })] }),
       prazno(400),
       oznaka("Pristupnik", { poslije: 120 }),
-      P([R(pr.titula + " " + pr.ime, { size: 44 })], { poslije: 120, prored: 264 }),
+      P([R([pr.titula, pr.ime].filter(Boolean).join(" "), { size: 44 })], { poslije: 120, prored: 264 }),
       P([R("Znanstveno područje " + pr.podrucje.replace("društvene znanosti", "društvenih znanosti") + ", polje " + pr.polje, { size: 26, color: SIVA })], { poslije: 320 }),
       oznaka("Postupak i kriteriji", { poslije: 100 }),
       P([R(POSTUPAK[p.vrsta].opis + ". " + rezim.naziv + ".", { size: 24 })], { poslije: 0 }),
@@ -121,31 +121,44 @@
       P([new D.TextRun({ text: "● ", font: "Segoe UI Symbol", size: 48, color: "1D4E9E" }), new D.TextRun({ text: "■ ", font: "Segoe UI Symbol", size: 48, color: "C4331C" }), new D.TextRun({ text: "▲", font: "Segoe UI Symbol", size: 48, color: "E2A400" })],
         { poslije: 160, border: { bottom: { style: D.BorderStyle.SINGLE, size: 6, color: TINTA, space: 12 } } }),
       P([R("Nacrt za pripremu postupka. Polja za odluke, datume i potpise ispunjavaju nadležna tijela.", { size: 20, color: SIVA })], { prije: 140, poslije: 60 }),
-      P([new D.TextRun({ text: pr.mjesto + ", " + MJESECI[d.getMonth()] + " " + d.getFullYear() + ".", font: SANS, size: 20 })], { poslije: 0 })
+      P([new D.TextRun({ text: (pr.mjesto ? pr.mjesto + ", " : "") + MJESECI[d.getMonth()] + " " + d.getFullYear() + ".", font: SANS, size: 20 })], { poslije: 0 })
     ];
+  }
+
+  // Datum unesen na Početku vrijedi i kad korisnik još nije dodao zapis odluke.
+  function izboriZaPrikaz(po) {
+    if (po.sadasnje === "nema") return ["U predmetu je označen prvi izbor na radno mjesto."];
+    var izbori = M.aktivniIzbori(po), datum = M.djelatniIzbor(po);
+    var retci = izbori.map(function (x) { return kraj([M.hrDatum(x.datum), x.opis].filter(Boolean).join(" ")); });
+    if (!datum) retci.push("Datum posljednjeg izbora na radno mjesto još nije upisan.");
+    else if (!izbori.some(function (x) { return x.datum === datum; }))
+      retci.push("Posljednji izbor na radno mjesto prema unosu · " + M.hrDatum(datum));
+    return retci;
   }
 
   /* Retci tablice Podaci o predmetu, kao parovi naziva i vrijednosti. Isti parovi idu u Word i u pregled nacrta na zaslonu. */
   function podaciRedovi(predmet, ocjena, pravila, p, meta) {
     var pr = predmet.pristupnik, po = predmet.postupak, m = mjesto(predmet, pravila, p), rok = ocjena.rokovi;
     var prijelazni = p.rezim === "prijelazni";
-    var prethodni = M.aktivniIzbori(po);
+    var odbor = predmet.odbor || {};
     var redovi = [
       ["Ime i prezime pristupnika", pr.ime],
       ["Postupak koji se provodi", POSTUPAK[p.vrsta].opis + ". " + bezTocke(p.izvor) + "."],
       ["Vrsta i razina radnog mjesta", "Znanstveno-nastavno radno mjesto " + m.naziv_genitiv],
       ["Znanstveno područje i polje", pr.podrucje + ", polje " + pr.polje],
-      ["Ustanova koja provodi izbor", pr.ustanova + ", " + pr.jedinica],
+      ["Ustanova koja provodi izbor", [pr.ustanova, pr.jedinica].filter(Boolean).join(", ") || "[Ustanova]"],
       ["Kriteriji koji se primjenjuju", prijelazni ? "Nacionalni sveučilišni, znanstveni i umjetnički kriteriji (NN 42/26), na zahtjev pristupnika prema čl. 98. st. 1. primjenjuju se Prilog I. i Prilog II." : "Nacionalni sveučilišni, znanstveni i umjetnički kriteriji (NN 42/26), redovne odredbe dijela drugog."]
     ];
-    if (p.vrsta === "izbor") redovi.push(["Datum podnošenja zahtjeva", "Zahtjev je u pripremi. Datum i dokaz zaprimanja upisuju se nakon predaje. [D01]"]);
+    if (p.vrsta === "izbor") redovi.push(["Datum zahtjeva", odbor.datumZahtjeva || "Provjeriti datum i dokaz zaprimanja zahtjeva."]);
     if (p.vrsta === "natjecaj") redovi.push(["Javni natječaj", po.natjecaj_otvoren ? "Podaci o objavi natječaja upisuju se prema Narodnim novinama i mrežnim stranicama ustanove." : "U predmetu nije zabilježen raspisan natječaj. Izvješće prikazuje ispunjavanje kriterija za slučaj da se natječaj raspiše."]);
     redovi.push(["Datum pokretanja postupka i imenovanja povjerenstva", rok.pokretanje
       ? M.hrDatum(rok.pokretanje) + " Postignuća se utvrđuju do tog dana, a rok za dokaze istječe " + M.hrDatum(rok.rok_za_dokaze) + (rok.upozorenja.length ? " Upozorenje: " + rok.upozorenja.join(" ") : "")
-      : "Upisuje se prema odluci nadležnog tijela." + (p.vrsta !== "natjecaj" && rok.najranije_pokretanje ? " Najraniji mogući datum je " + M.hrDatum(rok.najranije_pokretanje) : "") + " [D02]"]);
-    redovi.push(["Prethodni izbori", prethodni.length ? prethodni.map(function (x) { return M.hrDatum(x.datum) + " " + x.opis; }).join(". ") + "." : "Pristupnik nema prethodni izbor na znanstveno-nastavno radno mjesto."]);
-    if (rok.istek && !p.bez_prethodnog) redovi.push(["Istek sadašnjeg izbora", M.hrDatum(rok.istek) + " Datum potvrđuje kadrovska služba. [D03]"]);
-    redovi.push(["Stručno povjerenstvo", "Predsjednik i članovi, zvanja i ustanove prema odluci o imenovanju. [D02]"]);
+      : "Upisuje se prema odluci nadležnog tijela." + (p.vrsta !== "natjecaj" && rok.najranije_pokretanje ? " Najraniji mogući datum je " + M.hrDatum(rok.najranije_pokretanje) : "")]);
+    redovi.push(["Prethodni izbori", izboriZaPrikaz(po).join(" ")]);
+    if (rok.istek && !p.bez_prethodnog) redovi.push(["Istek sadašnjeg izbora", M.hrDatum(rok.istek) + " Datum potvrđuje kadrovska služba."]);
+    redovi.push(["Stručno povjerenstvo", [1, 2, 3].map(function (i) {
+      return [odbor["clan" + i] || "[Ime i zvanje]", odbor["ustanova" + i]].filter(Boolean).join(", ");
+    }).join(" · ")]);
     redovi.push(["Inačica predmeta", "Revizija " + (predmet.revizija == null ? "bez oznake" : predmet.revizija) + ", stanje na dan " + M.hrDatum(predmet.stanje_na_dan) + (meta && meta.izmjena ? " Uključeno je " + meta.izmjena + " izmjena unesenih u aplikaciji, koje još nisu u datoteci predmeta." : "") + " Nacrt izrađen " + hrSad() + (meta && meta.otisak ? " Otisak datoteke predmeta: " + meta.otisak + "." : "")]);
     /* Revizija govori o podacima, a ovaj redak o kodu i tablicama kojima je nacrt izračunat. */
     redovi.push(["Inačica aplikacije i pravila", M.gradnja(pravila).tekst]);
@@ -245,6 +258,7 @@
   function tekstRanijihBodova(predmet, p) {
     var k = p.uvjet("bodovi_kumulativno"), rb = predmet.raniji_bodovi || {};
     if (!k) return "";
+    if (k.neuskladjeno_razdoblje) return k.napomena;
     /* Bez prethodnog izbora raniji bodovi se ne preuzimaju. Ako su ostali upisani u predmetu, to se kaže, da se vidi da nisu zbrojeni. */
     if (k.raniji_primjenjuju_se === false) {
       var s = k.raniji_sacuvani;
@@ -255,7 +269,7 @@
     var uneseno = ["a1", "a2", "a3"].filter(function (g) { return u[g] != null; });
     if (!uneseno.length && (predmet.raniji_radovi || []).some(function (r) { return r.ubrojen && r.procjena_bodova && r.bodovi != null; }))
       return "Radne procjene iz priloga 4 nisu prenesene u karijerni zbroj." + oznakaDopune;
-    if (!uneseno.length) return (p.bez_prethodnog && !M.aktivniIzbori(predmet.postupak).length) ? "" : "Ta izvješća još nisu u spisu." + oznakaDopune;
+    if (!uneseno.length) return "Raniji bodovi još nisu uneseni u karijerni zbroj." + oznakaDopune;
     var popis = ["a1", "a2", "a3"].map(function (g) { return g + " " + (u[g] == null ? "nije uneseno" : M.broj(u[g])); }).join(", ");
     if (rb.izracun_iz_popisa === true) return "Radna procjena ranijih bodova prema popisu radova (" + popis + "). Iznose provjerite u usvojenom izvješću prethodnog izbora." + oznakaDopune;
     if (uneseno.length < 3) return "Raniji bodovi uneseni su djelomično (" + popis + "), pa karijerni zbroj nije izračunat." + oznakaDopune;
@@ -266,18 +280,24 @@
     var rezim = pravila.rezimi[p.rezim], po = predmet.postupak;
     var bodovani = predmet.radovi.filter(function (r) { return r.skupina; }), ostali = predmet.radovi.filter(function (r) { return !r.skupina; });
     var n = p.uvjet("bodovi_nakon"), k = p.uvjet("bodovi_kumulativno"), z = p.bodovi.radno, out = [];
-    var prethodni = M.aktivniIzbori(po);
     out.push(H1("2. Analiza i ocjena znanstvene djelatnosti pristupnika", true));
     out.push(H2("2.1. Prethodni izbori"));
-    if (prethodni.length) prethodni.forEach(function (x) { out.push(P(M.hrDatum(x.datum) + " " + x.opis + ".")); });
-    else out.push(P("Pristupnik nema prethodni izbor na znanstveno-nastavno radno mjesto."));
-    out.push(H2("2.2. Radovi objavljeni do prethodnog izbora"));
-    if (p.bez_prethodnog) out.push(P("Pristupnik nema prethodni izbor na znanstveno-nastavno radno mjesto, pa se vrednuju svi ubrojeni radovi. " + tekstRanijihBodova(predmet, p)));
-    else out.push(P("Radovi objavljeni do " + M.hrDatum(M.djelatniIzbor(po)) + " navedeni su u prilogu 4. Prema odredbi " + bezTocke((rezim.rad && rezim.rad.ranije_bodovan_izvor) || "čl. 30. st. 18.") + " Nacionalnih kriterija ne boduju se ponovno, nego se preuzima kategorizacija iz usvojenih izvješća prethodnih izbora. " + tekstRanijihBodova(predmet, p)));
+    izboriZaPrikaz(po).forEach(function (s) { out.push(P(s)); });
+    out.push(H2("2.2. Ranija vrednovanja"));
+    var opis = po.sadasnje === "nema" ? "Za prvi izbor vrednuju se svi ubrojeni radovi." :
+      p.bez_prethodnog ? "Za provjeru razdoblja treba upisati datum prethodnog izbora." :
+        "Radovi se razmatraju nakon " + M.hrDatum(M.izborZaRadove(po, p.oznaka)) + " Ranije bodovani radovi ne boduju se ponovno (" +
+        bezTocke((rezim.rad && rezim.rad.ranije_bodovan_izvor) || "čl. 30. st. 18.") + ").";
+    out.push(P([opis, tekstRanijihBodova(predmet, p)].filter(Boolean).join(" ")));
     out.push(H2(p.bez_prethodnog ? "2.3. Analiza objavljenih radova" : "2.3. Analiza objavljenih radova nakon prethodnog izbora", true));
     out.push(P("Za svaki rad navodi se tablica vrednovanja. Bodovi su izračunati prema: " + kraj(rezim.bodovi_izvor) + " Udio autora: " + kraj(rezim.udio_autora_izvor)));
     bodovani.forEach(function (r, i) { out.push.apply(out, prikazRada(r, rezim, i > 0, p.radovi[r.oznaka])); });
-    ostali.forEach(function (r) { out.push(P([R(r.oznaka + "  " + (r.kratki_naslov || r.naslov || "") + ". ", { bold: true }), R(M.izdanjeRada(r) + " " + (r.pitanja || []).map(function (q) { return q.tekst; }).join(" "))])); });
+    ostali.forEach(function (r) {
+      var stanje = r.ranije_bodovan ? "Ranije vrednovan. Ne boduje se ponovno." :
+        r.crosbi?.ceka ? "Nacrt iz CroRIS-a čeka provjeru i ne ulazi u zbroj." : "Bez skupine, izvan zbroja.";
+      out.push(P([R(r.oznaka + "  " + (r.kratki_naslov || r.naslov || "") + ". ", { bold: true }),
+        R([M.izdanjeRada(r), stanje].filter(Boolean).join(" · ") + " " + (r.pitanja || []).map(function (q) { return q.tekst; }).join(" "))]));
+    });
 
     out.push(H2("2.4. Ukupna ocjena znanstvene djelatnosti", true));
     /* Tri broja se ne smiju miješati: radovi označeni za ubrajanje, radovi koji ispunjavaju uvjete za bodovanje
@@ -423,18 +443,23 @@
       out.push(P([R("Nijedno ograničenje nije umanjilo bodove. Stupac Bodovi po radu prikazuje vrijednost prije primjene udjela autora.", { size: 18, color: SIVA })]));
     }
 
-    out.push(H1(p.bez_prethodnog ? "Prilog 3. Tablični pregled radova" : "Prilog 3. Tablični pregled radova nakon posljednjeg izbora", true));
+    out.push(H1("Prilog 3. Pregled radova i njihova uvrštenja u obračun", true));
     var s3 = [3270, 1000, 1100, 900, 700, 700, 700, 700];
-    function dn(v) { return v ? "DA" : "NE"; }
+    function dn(v) { return v == null ? "—" : v ? "DA" : "NE"; }
     out.push(tablica(s3, [zaglavljeReda(["Rad", "Skupina", "U zbroju", "Priznato", "Sam.¹", "Hrv.²", "Baze³", "Ur.⁴"], s3, [3])].concat(predmet.radovi.map(function (r) {
       var info = p.radovi[r.oznaka] || {};
-      return red([r.oznaka + ". " + (r.kratki_naslov || r.naslov || "") + ". " + M.izdanjeRada(r), r.skupina ? M.oznakaKategorije(r) : "bez", dn(info.ulazi && !info.iskljuceno), info.ulazi && !info.iskljuceno ? M.fmt(info.priznato) : "0", dn(M.jeSamostalni(r)), dn(r.hrvatski), dn(r.wos_scopus), dn(r.urednik)], s3, { sans: [1, 2, 4, 5, 6, 7], desno: [3] });
+      var uZbroju = !!(info.ulazi && !info.iskljuceno);
+      var oznaka = r.ranije_bodovan ? " · Ranije vrednovan" : r.crosbi?.ceka ? " · Za provjeru" :
+        info.ulazi_kumulativno && !info.ulazi ? " · Samo kumulativno" : "";
+      var zasebni = r.crosbi?.ceka ? ["—", "—", "—", "—"] : [M.jeSamostalni(r), r.hrvatski, r.wos_scopus, r.urednik].map(dn);
+      return red([r.oznaka + ". " + (r.kratki_naslov || r.naslov || "") + ". " + M.izdanjeRada(r) + oznaka,
+        r.skupina ? M.oznakaKategorije(r) : "bez", dn(uZbroju), uZbroju ? M.fmt(info.priznato) : "—"].concat(zasebni), s3, { sans: [1, 2, 4, 5, 6, 7], desno: [3] });
     }))));
     out.push(prazno(100));
     if (nepriznati.length) out.push(P([R("U stupcu U zbroju DA nosi samo rad koji je priznat. " + nepriznati.map(function (r) { return r.oznaka; }).join(", ") + " ispunjava uvjete za bodovanje, ali se ne priznaje zbog ograničenja broja prihvaćenih radova ili radova iz istog sveska.", { size: 17, color: SIVA })]));
     out.push(P([R("Stupac Priznato prikazuje bodove nakon udjela autora i svih ograničenja.  ¹ Rad je samostalni rad pristupnika.  ² Rad je objavljen na hrvatskom jeziku.  ³ Časopis je u bazama WoSCC ili Scopus.  ⁴ Pristupnik je bio urednik ili član uredništva pri objavi.", { size: 17, color: SIVA })]));
 
-    out.push(H1("Prilog 4. Radovi objavljeni do posljednjeg izbora", true));
+    out.push(H1("Prilog 4. Radovi iz prethodnih vrednovanja", true));
     var s4 = [1000, 900, 4070, 3100];
     if ((predmet.raniji_radovi || []).length) {
       out.push(tablica(s4, [zaglavljeReda(["Oznaka", "Godina", "Rad i autori", "Izvor"], s4)].concat(predmet.raniji_radovi.map(function (r) {
@@ -445,7 +470,7 @@
           (r.bodovi == null ? "bodovi nisu navedeni" : vrsta + " " + M.fmt(r.bodovi) + (detalj ? " · " + detalj : "")) : "";
         return red([r.oznaka, String(r.godina || ""), [r.naslov,r.autori,ranije].filter(Boolean).join(". "), r.izvor || ""], s4, { sans: [0, 1] });
       }))));
-    } else out.push(P("U predmetu nema radova objavljenih do posljednjeg izbora."));
+    } else out.push(P("Pojedinačni zapisi ranijih radova nisu uneseni."));
 
     out.push(H1("Popis dopuna", true));
     out.push(P("Isprave koje se još pribavljaju i odluke koje donose nadležna tijela. Oznake odgovaraju onima u tekstu izvješća."));

@@ -1,6 +1,6 @@
 # From data entry to guided review
 
-Reviewed through build 2.20.0 · 24 December 2026
+Reviewed through build 2.21.0 · 24 December 2026
 
 **A professor should supply each piece of evidence once.** Zvanje should carry it through the case, show what it supports and ask for the next decision that needs human judgment. A committee member should be able to trace a statement in the draft back to its source.
 
@@ -24,11 +24,11 @@ Carry the same values and qualifications into the overview, the draft and the ar
 
 ## What to try next
 
-### Test independent use from a saved case
+### Test how people resume a partial report
 
-**Observation.** Finishing a form did not always tell a professor what to do next. The new guide suggests the next decision. Its usefulness depends on whether someone can follow it unaided.
+**Observation.** On a first pass, the guide could keep suggesting a document the professor did not have. After a download, the next visit still depends on recognizing which tasks are unfinished.
 
-**Next trial.** Pause during a review, return the next day and follow the suggested action. Record where a professor has to scroll back, ask a colleague or repeat information. Compare the experience with the previous build.
+**Next trial.** Give a professor a fictional case, a profile and only part of the evidence. Ask them to prepare a draft. The next day, provide the missing decision and ask them to update it. Check whether returning to the first open decision works better than remembering a deferred step across visits. Record where they have to search or repeat information.
 
 **How we will know.** Give a first-time user a fictional case with two decisions, a report dated before the appointment, one duplicate and a paper with no quartile. On a phone and a desktop, can they find the missing evidence, save, return and explain which total will change without coaching? Verify that deferring leaves the official total intact and that confirming never counts a paper twice.
 
@@ -37,6 +37,16 @@ Carry the same values and qualifications into the overview, the draft and the ar
 Can someone pick up a saved case and immediately see what is blocking progress? Can a reviewer follow a score or paragraph back to the exact passage and any correction? Test these questions before adding more fields or another screen.
 
 ## Decisions behind the releases
+
+### 2.21.0 · Reach a draft even when evidence is missing
+
+The guide disappeared above the screen after importing a profile and papers. A missing earlier report could lead back to the same suggestion. The guide now stays in view after an import, offers another step and keeps a direct route to the draft. The download area and Word draft explain which papers still need review. Opening a document is separate from recognizing earlier credit.
+
+Blocked profile links now lead to reader setup or a saved HTML page that retains profile links. CroRIS explains skipped records, allows retries and leaves records without a clear author role for individual selection. Earlier dates accept the same day-first input as the appointment date.
+
+**Keep** deferral temporary. The order can change in this tab without recording a decision. A new visit uses the saved evidence, including incomplete reviews. Exporting a draft never awards points or marks documents as submitted.
+
+[Profile to Word](testovi/preglednik/sljedeci.py) · [Reading a profile](testovi/preglednik/profil.py) · [Checking imported papers](testovi/preglednik/crosbi.py) · [Earlier dates](testovi/preglednik/ranije.py)
 
 ### 2.20.0 · Explain the next decision and take people to it
 

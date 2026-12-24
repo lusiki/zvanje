@@ -161,6 +161,48 @@ async function pokreni() {
     neSadrzi(izmijenjen.tekst,"Stara potvrda.","Staro obrazloženje.","Stara kategorija.");
     sadrzi(izmijenjen.tekst,"Uskladiti s promijenjenim podacima rada.","Obrada anketnih odgovora.");
   });
+  const uvoz = T.predmet({
+    postupak:{odabrani_put:"visi_redovni",datum_posljednjeg_izbora:"2022-03-15",prethodni_izbori:[]},
+    raniji_bodovi:{a1:null,a2:null,a3:null,stanje:"otvoreno"},
+    radovi:[
+      {...T.rad({oznaka:"N1",ubrojen:false,skupina:null}),crosbi:{ceka:true}},
+      {...T.rad({oznaka:"N2",ubrojen:false,skupina:null,ranije_bodovan:true,godina:2020}),crosbi:{ceka:true}},
+      T.rad({oznaka:"N3",godina:2020,ranije_bodovan:false}),
+      T.rad({oznaka:"N4",ubrojen:false})
+    ]
+  });
+  uvoz.odbor = {clan1:"Član Primjer",datumZahtjeva:"15. 4. 2026."};
+  uvoz.raniji_radovi = [{oznaka:"R1",naslov:"Rad N2",skupina:"a2",bodovi:null,ubrojen:true}];
+  uvoz.pristupnik.jedinica = "";
+  const ocjena = T.ocijeni(uvoz);
+  const standard = await izradi(uvoz);
+  const prosireni = await procitaj(await O.izradiMedjuspremnik(uvoz,ocjena,T.pravila,{opsirno:true}));
+  const kratki = await procitaj(await T.Izvjesce.izradiMedjuspremnik(uvoz,ocjena,T.pravila,{}));
+  const rucniUvoz = await procitaj(await O.rucnoMedjuspremnik(uvoz));
+  T.provjera("CroRIS nacrt, prepoznat raniji rad, samo kumulativni i izostavljeni rad imaju različite oznake",()=>{
+    for (const doc of [standard,prosireni]) {
+      sadrzi(doc.tekst,"Nacrti iz CroRIS-a čekaju provjeru (1)","Popis iz priloga 4 sam po sebi ne prenosi bodove.",
+        "N2 Rad N2. Rad je označen kao ranije vrednovan","za nacrte iz CroRIS-a (N1)");
+      sadrzi(prilog(doc.tekst,3),"Rad N1, 2024 — Za provjeru","Rad N2, 2020 — Ranije vrednovan",
+        "Rad N3, 2020 a1 Q3 Samo kumulativno","Rad N4, 2024 a1 Q3 Izostavljen");
+      neSadrzi(doc.tekst,"Potvrdite podatke preuzete iz CroRIS-a.","ostvareno čeka");
+    }
+    sadrzi(kratki.tekst,"Za provjeru bez NE — — — — —","Ranije vrednovan bez NE — — — — —","Samo kumulativno");
+    sadrzi(rucniUvoz.tekst,"Nacrt iz CroRIS-a za provjeru","Ranije vrednovan");
+  });
+  T.provjera("Pregled i sažeti Word koriste datum s Početka i razlikuju nedostajuće bodove od nedostajućeg izvješća",()=>{
+    const podaci = Object.fromEntries(T.Izvjesce.pregled(uvoz,ocjena,T.pravila,{}).podaci);
+    assert.equal(podaci["Ustanova koja provodi izbor"],uvoz.pristupnik.ustanova);
+    assert.equal(podaci["Datum zahtjeva"],uvoz.odbor.datumZahtjeva);
+    sadrzi(podaci["Prethodni izbori"],"15. 3. 2022.");
+    sadrzi(podaci["Stručno povjerenstvo"],"Član Primjer");
+    sadrzi(kratki.tekst,podaci["Prethodni izbori"],"Raniji bodovi još nisu uneseni u karijerni zbroj.");
+    neSadrzi(kratki.tekst,"Ta izvješća još nisu u spisu.","Pristupnik nema prethodni izbor");
+    const bezDatuma = T.kopija(uvoz);
+    bezDatuma.postupak.datum_posljednjeg_izbora = null;
+    const nedovrsen = T.Izvjesce.pregled(bezDatuma,T.ocijeni(bezDatuma),T.pravila,{});
+    sadrzi(Object.fromEntries(nedovrsen.podaci)["Prethodni izbori"],"još nije upisan");
+  });
   const dvaIzbora = await izradi(T.predmet({
     postupak:{datum_znanstvenog_izbora:"2018-03-01",datum_posljednjeg_izbora:"2021-08-03",
       prethodni_izbori:[{datum:"2018-03-01"},{datum:"2021-08-03"}]},

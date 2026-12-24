@@ -14,9 +14,11 @@ def run(browser):
     loc('[data-a="brza-rucno"]').click()
     expect(loc("h1")).to_have_text("Nacrt bez bodovanja")
     loc('nav [href="#pocetak"]').click()
-    enter(page, 'input[data-k="ime"]', "Primjer Test")
-    enter(page, 'input[data-k="ustanova"]', "Fakultet za probu")
+    enter(page, '#pocetak-podaci input[data-k="ime"]', "Primjer Test")
+    enter(page, '#pocetak-podaci input[data-k="ustanova"]', "Fakultet za probu")
     loc('nav [href="#izvjesce"]').click()
+    expect(loc('#izvjesce-podaci input[data-k="ime"]')).to_have_value("Primjer Test")
+    expect(loc('#izvjesce-podaci input[data-k="ustanova"]')).to_have_value("Fakultet za probu")
     enter(page, '[data-odbor="postupak"]', "Postupak iz probne prijave")
 
     def attach(slot, name, text):

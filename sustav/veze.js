@@ -92,6 +92,15 @@
       throw err;
     }
   }
+  async function tekstStranice(file,type="") {
+    if(file.size>MAX_BYTES)throw Error(tooBig);
+    const data=await file.arrayBuffer();
+    const charset=type.match(/charset\s*=\s*["']?([\w.-]+)/i)?.[1] ||
+      new TextDecoder().decode(data.slice(0,2048)).match(/<meta[^>]+charset\s*=\s*["']?([\w.-]+)/i)?.[1];
+    let decoder;
+    try { decoder=new TextDecoder(charset); } catch { decoder=new TextDecoder(); }
+    return decoder.decode(data);
+  }
   async function dohvati(input, {izvorniPdf=false,lokalniCitac=false}={}) {
     const url=adresa(input), {most,server,post}=citac(lokalniCitac);
     const ctrl=new AbortController(), timer=setTimeout(()=>ctrl.abort(),16000);
@@ -116,12 +125,7 @@
         return {url:finalUrl, html:"<pre data-pdf>"+escape(text)+"</pre>"};
       }
       if (!/^(text\/(?:html|plain)|application\/xhtml\+xml)(?:;|$)/i.test(type)) throw Error("Odaberite web-stranicu, tekst ili PDF.");
-      const data=await file.arrayBuffer();
-      const charset=type.match(/charset\s*=\s*["']?([\w.-]+)/i)?.[1] ||
-        new TextDecoder().decode(data.slice(0,2048)).match(/<meta[^>]+charset\s*=\s*["']?([\w.-]+)/i)?.[1];
-      let decoder;
-      try { decoder=new TextDecoder(charset); } catch { decoder=new TextDecoder(); }
-      const text=decoder.decode(data);
+      const text=await tekstStranice(file,type);
       return {url:finalUrl,html:/^text\/plain/i.test(type) ? "<pre>"+escape(text)+"</pre>" : text};
     } catch (error) {
       if (ctrl.signal.aborted) throw Error("Dohvat je predugo trajao. "+fallback);
@@ -227,5 +231,5 @@
     const text=bodyText(root);
     return {url,meta,jsonld,text,title:title.slice(0,1200),h1:h1.slice(0,1200),podnaslovi,links,doi:findDoi(meta,jsonld,text,url)};
   }
-  Z.veze={adresa,dohvati,procitaj,stranicaProjekta,koristiLokalni,postaviLokalni,crosbi};
+  Z.veze={adresa,dohvati,procitaj,tekstStranice,stranicaProjekta,koristiLokalni,postaviLokalni,crosbi};
 })(typeof window!=="undefined" ? window.ZVANJE : null);

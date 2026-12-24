@@ -36,9 +36,15 @@ def run(browser, width):
     name = loc('[data-a="pristupnik"][data-k="ime"]')
     name.fill("Iva Proba Test")
     loc('#profil > summary').click()
+    loc('#profil input[type="url"]').press("Enter")
+    expect(loc('#profil input[type="url"]')).to_be_focused()
+    expect(loc('#profil input[type="url"]')).to_have_attribute("aria-invalid", "true")
+    expect(loc('#profil textarea')).not_to_be_visible()
     loc('#profil input[type="url"]').fill(url)
     assert not zahtjevi
     loc('[data-profil="link"]').click()
+    expect(loc('#profil-stanje')).to_contain_text("university.example.org")
+    expect(loc('#profil-stanje')).to_be_in_viewport()
     expect(loc('[data-prijedlog="ime"]')).not_to_be_checked()
     expect(loc('[data-prijedlog="sadasnje"]')).not_to_be_checked()
     expect(name).to_have_value("Iva Proba Test")
@@ -161,6 +167,34 @@ def local_reader(browser):
     loc('#profil > summary').click()
     expect(loc('.profil-lokalno')).not_to_be_checked()
     assert len(calls) == 2
+    loc('#profil input[type=url]').fill(staff)
+    loc('#profil input[type=url]').press("Enter")
+    expect(loc('#profil-stanje')).to_contain_text("učitajte spremljenu stranicu")
+    expect(loc('[data-profil=lokalno]')).to_be_visible()
+    assert calls[2:] == [staff]
+    loc('.profil-tekst summary').click()
+    saved = html + '<img src="https://blocked.example.org/image"><script>document.body.innerText="wrong"</script>'
+    upload = loc('#profil-html')
+    upload.set_input_files(dict(name="osoba.html", mimeType="text/html", buffer=saved.encode()))
+    expect(loc('#profil-stanje')).to_contain_text("osoba.html")
+    expect(loc('#profil-stanje')).to_be_in_viewport()
+    expect(loc('#profil-prijedlog a')).to_have_attribute("href", resolver)
+    expect(loc('[data-prijedlog=croris]')).not_to_be_checked()
+    expect(loc('#profil-prijedlog .profil-razlika')).to_contain_text("Za zamjenu označite polje")
+    loc('[data-prijedlog=croris]').check()
+    expect(loc('.profil-razlika > span:visible')).to_contain_text("zamijeniti")
+    expect(loc('[data-a=pristupnik][data-k=croris]')).to_have_value(personal)
+    assert calls[2:] == [staff]
+    assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    loc('[data-profil=odustani]').click()
+    expect(loc('#profil input[type=url]')).to_have_value(staff)
+    expect(loc('#profil input[type=url]')).to_be_focused()
+    loc('[data-profil=lokalno]').click()
+    expect(loc('#profil-prijedlog a')).to_have_attribute("href", personal)
+    assert calls[3:] == [{"url": staff}, {"url": resolver}]
+    assert p.evaluate("!JSON.stringify(localStorage).includes('osoba.html')")
+    loc('[data-profil=odustani]').click()
+    expect(loc('.profil-lokalno')).to_be_checked()
     ctx.close()
 
 

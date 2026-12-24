@@ -15,7 +15,7 @@
 </header>
 <main>
   <div class="intro">
-    <div class="kicker"><b>Product direction</b> <span>Reviewed through build 2.20.0 · 24 December 2026</span></div>
+    <div class="kicker"><b>Product direction</b> <span>Reviewed through build 2.21.0 · 24 December 2026</span></div>
     <h1>From data entry to guided review</h1>
     <p><strong>A professor should supply each piece of evidence once.</strong> Zvanje should carry it through the case, show what it supports and ask for the next decision that needs human judgment. A committee member should be able to trace a statement in the draft back to its source.</p>
   </div>
@@ -32,9 +32,9 @@
   </section>
   <section id="next">
     <h2>What to try next</h2>
-    <div><h3>Test independent use from a saved case</h3>
-<p><strong>Observation.</strong> Finishing a form did not always tell a professor what to do next. The new guide suggests the next decision. Its usefulness depends on whether someone can follow it unaided.</p>
-<p><strong>Next trial.</strong> Pause during a review, return the next day and follow the suggested action. Record where a professor has to scroll back, ask a colleague or repeat information. Compare the experience with the previous build.</p>
+    <div><h3>Test how people resume a partial report</h3>
+<p><strong>Observation.</strong> On a first pass, the guide could keep suggesting a document the professor did not have. After a download, the next visit still depends on recognizing which tasks are unfinished.</p>
+<p><strong>Next trial.</strong> Give a professor a fictional case, a profile and only part of the evidence. Ask them to prepare a draft. The next day, provide the missing decision and ask them to update it. Check whether returning to the first open decision works better than remembering a deferred step across visits. Record where they have to search or repeat information.</p>
 <p><strong>How we will know.</strong> Give a first-time user a fictional case with two decisions, a report dated before the appointment, one duplicate and a paper with no quartile. On a phone and a desktop, can they find the missing evidence, save, return and explain which total will change without coaching? Verify that deferring leaves the official total intact and that confirming never counts a paper twice.</p>
 <h3>Questions to revisit</h3>
 <p>Can someone pick up a saved case and immediately see what is blocking progress? Can a reviewer follow a score or paragraph back to the exact passage and any correction? Test these questions before adding more fields or another screen.</p></div>
@@ -42,6 +42,13 @@
   <section id="history">
     <div class="row"><h2>Decisions behind the releases</h2><button type="button" hidden>Expand all</button></div>
     <details open>
+<summary><span>2.21.0</span>Reach a draft even when evidence is missing</summary>
+<div><p>The guide disappeared above the screen after importing a profile and papers. A missing earlier report could lead back to the same suggestion. The guide now stays in view after an import, offers another step and keeps a direct route to the draft. The download area and Word draft explain which papers still need review. Opening a document is separate from recognizing earlier credit.</p>
+<p>Blocked profile links now lead to reader setup or a saved HTML page that retains profile links. CroRIS explains skipped records, allows retries and leaves records without a clear author role for individual selection. Earlier dates accept the same day-first input as the appointment date.</p>
+<p><strong>Keep</strong> deferral temporary. The order can change in this tab without recording a decision. A new visit uses the saved evidence, including incomplete reviews. Exporting a draft never awards points or marks documents as submitted.</p>
+<p><a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/sljedeci.py">Profile to Word</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/profil.py">Reading a profile</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/crosbi.py">Checking imported papers</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/ranije.py">Earlier dates</a></p></div>
+</details>
+<details>
 <summary><span>2.20.0</span>Explain the next decision and take people to it</summary>
 <div><p>Matched papers and an estimate could sit beside an empty career total. Professors had to work out which date applied and whether to transfer credit. The guide now uses the current case across screens. It names one task, explains why and opens the relevant field or review. The date editor distinguishes the report, appointment, scientific election and earlier credit period.</p>
 <p><strong>Keep</strong> alternatives available. A shortcut may open a review but cannot accept evidence, transfer points or send a file. Decisions come from the case and the selected rules. Reopening the case should never require maintaining a second checklist.</p>

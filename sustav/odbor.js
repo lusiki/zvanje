@@ -15,6 +15,19 @@
     .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uD800-\uDFFF\uFFFE\uFFFF]/gu, "").trim();
   const join = (arr, sep = "\n") => arr.map(clean).filter(Boolean).join(sep);
   const number = x => Number.isFinite(x) ? M.fmt(x) : "—";
+  // Prepoznavanje u prethodnom izvješću ima prednost nad nezavršenim uvozom iz CroRIS-a.
+  const pendingImport = r => r.crosbi?.ceka && !r.ranije_bodovan;
+  const previousLabel = "Ranije vrednovan";
+  function outsideStatus(r,v) {
+    if (r.ranije_bodovan) return previousLabel;
+    if (pendingImport(r)) return "Za provjeru";
+    return v.ulazi_kumulativno && !v.ulazi ? "Samo kumulativno" : "Izostavljen";
+  }
+  function outsideReason(r,v) {
+    if (r.ranije_bodovan) return "Rad je označen kao ranije vrednovan i ne boduje se ponovno.";
+    if (pendingImport(r)) return "Nacrt iz CroRIS-a čeka provjeru i ne ulazi u zbroj.";
+    return v.razlog_izvan || v.razlog_neprihvatljivosti || r.razlog_iskljucenja || "Izvan radnog zbroja.";
+  }
   function priorPoints(r) {
     if (r.ubrojen === false) return "izostavljen";
     if (r.bodovi == null) return r.ubrojen ? "nisu navedeni" : "—";
@@ -258,6 +271,7 @@
     const info = r => p.radovi[r.oznaka] || {};
     const counted = r => info(r).ulazi && !info(r).iskljuceno;
     const papers = list(subject.radovi), scored = papers.filter(counted);
+    const imports = papers.filter(pendingImport);
     const recognized = new Map(list(z.po_radu).map(r=>[r.oznaka,r.priznato_tocno ?? r.priznato]));
     const subtotal = rows=>number(rows.reduce((sum,r)=>sum+recognized.get(r.oznaka),0));
     const conditions = group => p.uvjeti.filter(u => u.podrucje === group);
@@ -389,7 +403,8 @@
       ["Datum pokretanja za obračun",M.hrDatum(po.datum_pokretanja) || missing("Unijeti u podatke o postupku.")],
       ["Stručno povjerenstvo",members.map((m,i)=>(i+1)+". "+m).join("\n")],
       ["Mišljenje i prihvaćanje",dates || missing("Upisati datume.")],
-      ["Prethodni izbori",priorSummary || "Nema evidentiranih prethodnih izbora."],
+      ["Prethodni izbori",priorSummary || (po.sadasnje==="nema" ? "Nema evidentiranih prethodnih izbora." :
+        missing("Provjeriti datum posljednjeg izbora na radno mjesto."))],
       ["Početak rada",c.pocetakRada || missing("Potvrditi prema ispravi o zaposlenju.")],
       ["Podaci o predmetu",join([M.hrDatum(subject.stanje_na_dan),subject.revizija != null ? "Revizija "+subject.revizija : "",
         meta && meta.izmjena ? "Broj izmjena u aplikaciji "+meta.izmjena : "",M.gradnja(rules).tekst])]
@@ -398,6 +413,8 @@
     write(note("Pregled uvjeta prema podacima u predmetu. Dokumentirano " + status.dokumentirano +
       " od " + status.ukupno + ", za potvrdu " + status.za_potvrdu.length +
       ", otvoreno " + status.otvoreno.length + ". Konačnu ocjenu daje povjerenstvo."));
+    if (imports.length) write(note("Nacrti iz CroRIS-a čekaju provjeru (" + imports.length +
+      "). Navedeni su u prilogu 3 i ne ulaze u zbroj bodova.",true));
     const contentsIndex = out.length;
     heading(1,"DOKUMENTACIJA VEZANA UZ POKRETANJE POSTUPKA",true,"dokumenti");
     heading(2,p.vrsta === "natjecaj" ? "Javni natječaj i prijava" : "Zahtjev");
@@ -423,7 +440,8 @@
     heading(2,"2.1. Prethodni izbori u zvanja");
     if (!previous.length && factsOf("izbor","mjesto").length)
       body("U ispravama su pronađene odluke. Datume treba potvrditi za obračun razdoblja na Početku i u Radovima.");
-    else if (!previous.length && !last) body("Nema evidentiranih prethodnih izbora.");
+    else if (!previous.length && !last)
+      body(po.sadasnje==="nema" ? "Nema evidentiranih prethodnih izbora." : "", "Provjeriti datum posljednjeg izbora na radno mjesto.");
     previous.forEach(a=>body(join([M.hrDatum(a.datum),a.opis]," ")));
     if (last) body(last);
     ref(15);
@@ -433,6 +451,8 @@
     inline("5");
     ref(16);
     heading(2,"2.3. Prethodna vrednovanja i razdoblje obračuna");
+    if (!range.od && po.sadasnje!=="nema")
+      write(note("Nedostaje datum prethodnog izbora. Radni zbroj obuhvaća odabrane radove iz cijele evidencije i ne utvrđuje uvjet napredovanja.",true));
     body(join([range.od ? "Početak razdoblja za znanstvene radove " + M.hrDatum(range.od) : "Za radove se razmatra cijelo razdoblje.",
       p.razdoblje.od ? "Početak razdoblja za ostale kriterije " + M.hrDatum(p.razdoblje.od) : "",
       M.hrDatum(range.do) ? "Datum presjeka " + M.hrDatum(range.do) : "Datum pokretanja postupka još nije upisan u obračun."]," "));
@@ -441,6 +461,8 @@
       body((estimatedTotal ? "Radna procjena ranijih bodova prema popisu radova" : "Raniji bodovi") +
         " (" + state((subject.raniji_bodovi || {}).stanje) + ") " +
         GROUPS.map(g=>g+" "+number(prev[g])).join(", ") + ".");
+      if (earlier.length && GROUPS.some(g=>prev[g]==null))
+        write(note("Popis iz priloga 4 sam po sebi ne prenosi bodove. Za karijerni zbroj treba provjeriti i unijeti iznose za sve tri skupine.",true));
       body((subject.raniji_bodovi || {}).napomena);
     } else body("Raniji bodovi ne pribrajaju se u ovom obračunu.");
     if (expanded && cumulative && cumulative.sastav) {
@@ -461,7 +483,6 @@
     body("Bodovanje radova temelji se na odredbama " + join([regime.bodovi_izvor,regime.udio_autora_izvor]," i "));
     if(papers.some(r=>r.procjena)){
       write(note("Radna procjena na temelju priloženih izvora. Prijedlozi bodovanja i opisi radova zahtijevaju stručnu provjeru. Navodi iz sažetaka preneseni su na jeziku izvora i mogu sadržavati pogreške prijepisa.",true));
-      if(!range.od&&po.sadasnje!=="nema")write(note("Nedostaje datum prethodnog izbora. Radni zbroj obuhvaća odabrane radove iz cijele evidencije i ne utvrđuje uvjet napredovanja.",true));
       const stale=papers.filter(r=>r.procjena&&(changedDraft(r)||r.procjena.put!==po.odabrani_put));
       if(stale.length)write(note("Podaci ili put izmijenjeni su nakon obrade. Ponovno provjeriti razvrstavanje i obrazloženja za "+stale.map(r=>r.oznaka).join(", ")+".",true));
     }
@@ -471,7 +492,7 @@
     GROUPS.forEach((g,i) => {
       const group = scored.filter(r=>r.skupina===g);
       heading(3,"2.4."+(i+1)+". Znanstveni radovi "+["prve","druge","treće"][i]+" skupine ("+g+")");
-      write(line("Broj radova u razdoblju iznosi " + group.length + ". Zbroj bodova iznosi " + number(z[g]) + ".",{keepNext:!!group.length}));
+      write(line("Broj radova u obračunu za ovo razdoblje iznosi " + group.length + ". Zbroj bodova iznosi " + number(z[g]) + ".",{keepNext:!!group.length}));
       const sections = expanded ? groupBy(group,paperType) : new Map([["",group]]);
       let section = 0;
       for (const [type,rows] of sections) {
@@ -498,7 +519,7 @@
     excluded.forEach(r => {
       const u = info(r);
       body(join([r.oznaka, clean(r.naslov).replace(/\.?$/, "."),r.skupina ? "("+M.oznakaKategorije(r)+")" : "", u.ulazi_kumulativno && !u.ulazi ? "Samo kumulativno " + number(u.priznato_kumulativno) :
-        (u.razlog_izvan || u.razlog_neprihvatljivosti || r.razlog_iskljucenja || "Izvan radnog zbroja."),
+        outsideReason(r,u),
         ...list(r.pitanja).filter(Boolean).map(q=>q.tekst)]," "));
       if (expanded && r.procjena && r.prikaz?.opis && !changedDraft(r)){
         const x=r.prikaz,period=M.razdobljeRada(r,po,p.oznaka);
@@ -509,7 +530,7 @@
           ["Osnova provjere",x.dokaz],
           ["Razdoblje i status",join([r.status_objave==="prihvacen"?"Prihvaćeno za objavu":r.status_objave==="objavljen"?"Objavljeno prema ispisu":"Provjeriti objavu",
             r.godina,period.napomena,r.datum_prihvata?"Datum prihvata "+M.hrDatum(r.datum_prihvata):""])],
-          ["Obrazloženje bodovanja",join([x.obrazlozenje,u.razlog_izvan||u.razlog_neprihvatljivosti,u.ulazi_kumulativno?"Kumulativno "+number(u.priznato_kumulativno):""])],
+          ["Obrazloženje bodovanja",join([x.obrazlozenje,outsideReason(r,u),u.ulazi_kumulativno?"Kumulativno "+number(u.priznato_kumulativno):""])],
           ["Opis rada",x.opis],
           ["Ocjena doprinosa polju",x.doprinos_polju],
           ["Pojedinačni doprinos",x.doprinos_pristupnika],
@@ -518,7 +539,7 @@
         paperNarrative(r,body,out);
       }else if (expanded) {
         const refText = M.uskladjenostPrikaza(r);
-        const reason = u.razlog_neprihvatljivosti || u.razlog_izvan || r.razlog_iskljucenja;
+        const reason = outsideReason(r,u);
         write(table(COLS,[["Bibliografski zapis",refText.referenca || r.naslov],
           ...(!changedDraft(r)&&r.prikaz?.dokaz ? [["Autori",list(r.autori).join(", ")],["Vrsta i izvor",join([r.prikaz.vrsta_rada,r.prikaz.dokaz,paperLink(r)])]] : []),
           ["Uvrštenje",join([u.ulazi_kumulativno && !u.ulazi ? "Samo u kumulativnom obračunu" : "Izvan zbroja",
@@ -817,7 +838,7 @@
     heading(1,"4. ZAKLJUČAK, MIŠLJENJE I PRIJEDLOG STRUČNOG POVJERENSTVA",true,"zakljucak","4. Zaključak, mišljenje i prijedlog");
     heading(2,"4.1. Znanstveni kriteriji");
     body(join([name, p.naziv],". "));
-    for (const u of conditions("radovi")) body(join([u.naziv, "ostvareno " + u.ostvareno,"potrebno " + u.potrebno,state(u.stanje)],", ")+".");
+    for (const u of conditions("radovi")) body(join([u.naziv, u.ostvareno,"potrebno " + u.potrebno,state(u.stanje)],", ")+".");
     heading(2,"4.2. Opći i posebni kriteriji");
     if (special) body("Radni zbroj posebnih kriterija iznosi " + special.ostvareno + ". Dokumentirano je " + special.dokumentirano_broj +
       ". Potrebno je " + special.potrebno + ". Stanje minimalnog uvjeta je „" + state(special.stanje) + "“.");
@@ -873,19 +894,19 @@
           number(info(r).bodovi),number(info(r).priznato)])],true,[2,3,4,5]));
       write(note("Zahtjev prikazuje bodove nakon udjela autora i eventualnog pojedinačnog ograničenja. Zbroj se izračunava prije zaokruživanja prikazanih iznosa."));
     }
-    annex(3,"Tablični pregled radova u promatranom razdoblju","radovi");
-    if (papers.length) write(table([1040,4656,1730,1590],[["Oznaka","Rad i godina","Kategorija","Bodovi"],
+    annex(3,"Pregled radova i njihova uvrštenja u obračun","radovi");
+    if (papers.length) write(table([1040,4456,1530,1990],[["Oznaka","Rad i godina","Kategorija","Bodovi ili stanje"],
       ...papers.map(r=>[r.oznaka, join([r.naslov,r.godina],", "), r.skupina ? M.oznakaKategorije(r) : "—",
-        counted(r) ? number(info(r).priznato) : "izostavljen"])],true,[3]));
+        counted(r) ? number(info(r).priznato) : outsideStatus(r,info(r))])],true,[3]));
     else body("Nema unesenih radova za ovo razdoblje.");
     if (expanded && papers.length) {
       caption("Status objave i razdoblje rada");
       write(table([1020,1500,1500,2080,2916],[["Rad","Prihvat","Objava","Uvrštenje","Osnova i provjera"],
         ...papers.map(r=>{
           const v = info(r);
-          const status = counted(r) ? "U razdoblju" : v.ulazi_kumulativno && !v.ulazi ? "Samo kumulativno" : "Izostavljen";
+          const status = counted(r) ? "U razdoblju" : outsideStatus(r,v);
           return [r.oznaka,M.hrDatum(r.datum_prihvata),M.hrDatum(r.datum_objave) || r.godina,status,
-            join([v.razlog_izvan || v.razlog_neprihvatljivosti,v.razdoblje_napomena,
+            join([counted(r) ? "" : outsideReason(r,v),v.razdoblje_napomena,
               v.razdoblje_pouzdano===false ? "Provjeriti datum" : "",state(r.stanje)])];
         })],true));
     }
@@ -1011,6 +1032,8 @@
     });
     heading(1,"RADNI LIST ZA DOPUNE",true,"radni_list");
     body("Prije potpisivanja izvješća ukloniti ovaj list. Stanje isprave vodi se zasebno od ocjene kriterija. Promjena stanja isprave sama po sebi ne mijenja bodove.");
+    if (imports.length) write(note("U odjeljku Radovi odaberite „Provjeri rad” za nacrte iz CroRIS-a (" +
+      imports.map(r=>r.oznaka).join(", ") + "). Potvrdite podatke i označite „Ubroji” samo za radove koje prijavljujete.",true));
     const open = p.uvjeti.filter(u=>u.neocijenjeno || ["otvoreno","za_potvrdu"].includes(u.stanje));
     if (open.length) {
       caption("Uvjeti koji još traže provjeru");
@@ -1143,6 +1166,7 @@
       const x = r.prikaz || {};
       out.push(table(COLS,[
         ["Rad",join([r.oznaka,r.naslov || r.kratki_naslov || x.referenca]," ")],
+        ...(r.ranije_bodovan || pendingImport(r) ? [["Stanje",r.ranije_bodovan ? previousLabel : "Nacrt iz CroRIS-a za provjeru"]] : []),
         ["Autori i izvor",join([list(r.autori).join(", "),r.izdanje || join([r.casopis,r.godina],", "),paperLink(r)])],
         ...(x.dokaz ? [["Vrsta i izvor",join([x.vrsta_rada,x.dokaz])]] : []),
         ["Opis rada",x.opis || r.sazetak],

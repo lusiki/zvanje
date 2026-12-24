@@ -9,8 +9,8 @@
   const korak=(ekran,id,naslov,razlog,akcija,cilj,klik=false)=>({ekran,id,naslov,razlog,akcija,cilj,klik});
   const start=(...args)=>korak("pocetak",...args);
   const papers=(...args)=>korak("radovi",...args);
-  const odluka=(greska)=>start("datum",greska?"Provjerite datum odluke":"Kada ste izabrani na sadašnje radno mjesto?",
-    (greska?greska+" ":"")+"Za rokove i radove vrijedi datum iz odluke o radnom mjestu. Datum izvješća može biti drukčiji. Ako je ovo prvi izbor, pod Sadašnje odaberite Bez prethodnog izbora.",
+  const odluka=(greska,odabir)=>start("datum",greska?"Provjerite datum odluke":"Kada ste izabrani na sadašnje radno mjesto?",
+    (greska?greska+" ":odabir?odabir+". ":"")+"Upišite datum iz odluke o radnom mjestu. Za prvi izbor pod „Sadašnje” odaberite „Bez prethodnog izbora”.",
     "Upišite datum","#izbor-odgovor");
 
   function pocetak(ctx) {
@@ -19,9 +19,9 @@
     const izbor=!rucno && od.sadasnje!=="nema" && !M.jeDatum(od.datum_posljednjeg_izbora);
     if(izmjena) {
       if(bezPuta) return [postupak(true)];
-      if(pogreskaDatuma || izbor)return [odluka(pogreskaDatuma)];
-      return [start("primijeni","Spremite odabrani postupak","Izmjene još nisu primijenjene. Provjerite odabir prije nego što ga upotrijebite za izvješće.",
-        "Pregledajte odabir",'[data-a="primijeni-odgovore"]')];
+      if(pogreskaDatuma || izbor)return [odluka(pogreskaDatuma,ctx.odabir),postupak(false)];
+      return [start("primijeni","Spremite odabrani postupak",(ctx.odabir?ctx.odabir+". ":"")+"Ako odabir odgovara vašem postupku, odaberite „Primijeni na predmet”.",
+        "Do spremanja",'[data-a="primijeni-odgovore"]'),postupak(false)];
     }
     const result=[];
     const ime=!ima(osoba.ime)||osoba.ime==="Ime i prezime";
@@ -32,13 +32,13 @@
       "Naslovnica i dopisi koriste podatke o pristupniku i ustanovi koja provodi izbor.",ime?"Upišite ime":"Upišite ustanovu",
       '[data-a="pristupnik"][data-k="'+(ime?"ime":"ustanova")+'"]'));
     if(bezPuta)result.push(postupak(true));
-    else if(izbor || pogreskaDatuma)result.push(odluka(pogreskaDatuma));
+    else if(izbor || pogreskaDatuma)result.push(odluka(pogreskaDatuma,ctx.odabir));
     return result;
   }
   function postupak(problem) {
     return start("postupak",problem?"Uskladite sadašnje i ciljno mjesto":"Provjerite postupak i polje",
       problem?"Za ta radna mjesta nema dostupnog postupka. Provjerite i zaposlenje na ustanovi.":"Odabir određuje koji se uvjeti provjeravaju i što ulazi u izvješće.",
-      "Pregledajte postupak","#pocetak-postupak");
+      "Provjeri polje i postupak","#pocetak-postupak");
   }
   function radovi({predmet:p,put, rucno}) {
     const steps=[], rows=p.radovi, rb=p.raniji_bodovi;
@@ -50,19 +50,27 @@
     const add=papers("doi","Dodajte rad poveznicom ili datotekom","DOI, poveznica ili PDF mogu popuniti bibliografske podatke. Pregledajte ih prije spremanja.",
       "Dodajte pojedini rad","#ru-url");
     const cro=Z.crosbi.osoba(p.pristupnik.croris);
-    if(!rows.length)steps.push(papers("uvoz",cro?"Pronađite svoje radove u CroRIS-u":"Dodajte popis radova",
-      cro?"Profil je već upisan. Odaberite zapise za uvoz. Pregledat ćete ih prije uključivanja u izvješće.":"Unesite CroRIS profil za skupni uvoz ili dodajte pojedini rad putem DOI-ja ili datoteke.",
-      cro?"Pripremite uvoz":"Unesite CroRIS profil",cro?"#cb-pokreni":"#cb-profil"),add);
+    const citac=cro && Z.veze.stranicaProjekta() && document.documentElement.dataset.veze===undefined && !Z.veze.koristiLokalni();
+    if(!rows.length)steps.push(citac?papers("uvoz","Povežite CroRIS s lokalnim čitačem",
+      "Profil je već upisan. Za skupni uvoz na GitHub Pages pokrenite čitač i označite kućicu ispod profila. Pojedini rad možete dodati i bez čitača.",
+      "Do postavki čitača","#cb-lokalno"):papers("uvoz",cro?"Pronađite svoje radove u CroRIS-u":"Dodajte popis radova",
+      cro?"Profil je već upisan. Odaberite „Dohvati radove” pa provjerite popis za uvoz. Radovi čekaju vašu potvrdu prije bodovanja.":"Unesite CroRIS profil za skupni uvoz ili dodajte pojedini rad putem DOI-ja ili datoteke.",
+      cro?"Do uvoza iz CroRIS-a":"Unesite CroRIS profil",cro?"#cb-pokreni":"#cb-profil"),add);
     if(raniji)steps.push({...raniji,ekran:"radovi",cilj:raniji.selector,klik:raniji.id==="raniji-bodovi",povijest:true});
     const pending=rows.filter(r=>r.crosbi?.ceka && !r.ranije_bodovan);
-    const draft=pending.find(r=>r.crosbi.nacrt)||pending[0];
+    const draft=Z.crosbi.sljedeci(pending);
     const review=draft && papers("nacrt", (draft.crosbi.nacrt?"Nastavite provjeru rada ":"Pregledajte rad ")+draft.oznaka,
-      "Iz CroRIS-a za provjeru · "+pending.length+". "+(rucno?"Dopunite podatke za nacrt izvješća.":"Za zbroj potvrdite podatke i označite Ubroji.")+" Možete spremiti i nedovršen nacrt.",
+      (draft.naslov?"„"+(draft.naslov.length>96?draft.naslov.slice(0,93)+"…":draft.naslov)+"” · ":"")+"Za provjeru još "+pending.length+". "+(rucno?"Dopunite podatke za nacrt izvješća.":"Za bodovanje potvrdite podatke i označite „Ubroji”.")+(draft.crosbi.nacrt?" Nacrt je spremljen.":" Nedovršen rad možete spremiti kao nacrt."),
       "Otvorite "+draft.oznaka,'#radovi-popis [data-cb-rad="'+CSS.escape(String(draft.oznaka))+'"]',true);
     if(draft?.crosbi.nacrt)steps.unshift(review);
+    if(draft?.crosbi.nacrt && pending.length>1) {
+      const next=pending.find(r=>!r.crosbi.nacrt) || pending.find(r=>r!==draft);
+      steps.push({...papers("drugi-rad","Pregledajte drugi rad iz CroRIS-a","Spremljeni nacrt ostaje za provjeru.",
+        "Otvori "+next.oznaka,'#radovi-popis [data-cb-rad="'+CSS.escape(String(next.oznaka))+'"]',true),dodatno:true});
+    }
     const previous=papers("izvjesce-radova","Usporedite popis s prethodnim izvješćem",
-      "Ako imate izvješće, učitajte ga za prijedlog skupina i prepoznavanje već vrednovanih radova. Tako izbjegavate dvostruko bodovanje.",
-      "Do uvoza izvješća",'#ranije-izvjesce [data-ri="file"]');
+      "Izvješće iz prošlog izbora pomaže prepoznati već vrednovane radove i njihove skupine. Ako ga nemate pri ruci, nastavite bez njega i dodajte ga poslije.",
+      "Do prethodnog izvješća",'#ranije-izvjesce [data-ri="file"]');
     if(zbir && !hasList && group && datum)steps.push(previous);
     if(review && !draft.crosbi.nacrt)steps.push(review);
     if(put) {
@@ -81,7 +89,7 @@
         "Do odabira radova",'[data-a="ubroji-rad"][data-o="'+CSS.escape(String(choice.oznaka))+'"]'));
       if(zbir && datum && group) steps.push({...papers("raniji-rucno","Imate ukupne bodove iz odluke?",
         "Ako su u odluci navedeni zbrojevi, prepišite ih po skupinama. Za nepoznat iznos ostavite prazno polje.",
-        "Do ranijih bodova",'[data-a="raniji"][data-k="'+group+'"]'),povijest:true});
+        "Do ranijih bodova",'[data-a="raniji"][data-k="'+group+'"]'),povijest:true,dodatno:!!raniji || !hasList});
       if(zbir && !group && rb.izracun_iz_popisa && !raniji)steps.push(papers("procjena","Usporedite procjenu s odlukom",
         "Raniji zbroj uključuje procjenu. Provjerite iznose i stanje prema izvornoj odluci.",
         "Do ranijeg zbroja",'[data-a="raniji"][data-k="a1"]'));
@@ -93,6 +101,10 @@
     if(rows.length)steps.push({...add,dodatno:true});
     return steps;
   }
+  // Odgoda mijenja samo redoslijed u otvorenoj kartici. Ne zapisuje se u predmet.
+  const kljuc=s=>s.id+"|"+s.cilj;
+  const odgode=new Set();
+  const odgodeno=s=>odgode.has(kljuc(s));
   function plan(ctx) {
     const {ekran, vlastiti, put, rucno}=ctx;
     if(!vlastiti) return [start("primjer","Ovo je izmišljeni primjer.",
@@ -106,7 +118,7 @@
     // Na svakom zaslonu najprije njegov posao. Drugdje samo prvi korak po području.
     const order=rucno?["izvjesce","radovi","dopune"]:["radovi","doprinosi","opci","dopune","izvjesce"];
     const current=order.indexOf(ekran);
-    const first=key=>sections[key].find(s=>!s.dodatno);
+    const first=key=>sections[key].find(s=>!s.dodatno && !odgodeno(s));
     const onward=order.slice(current+1).map(first).filter(Boolean);
     const local=sections[ekran]||[];
     const date=setup.find(s=>s.id==="datum");
@@ -114,16 +126,19 @@
     const overview=korak("pregled","pregled","Provjerite što još nedostaje",
       "Pregled razlikuje otvorene uvjete, radnu procjenu i dokumentirane rezultate za vaš postupak.",
       "Pregledajte uvjete","#nedostaje");
+    const sve=[...setup,...Object.values(sections).flat()];
     const options=[...priority,...local.filter(s=>!s.dodatno),
-      ...(current<0?setup:[]),...onward,...local.filter(s=>s.dodatno),...setup,
-      ...order.slice(0,Math.max(0,current)).map(first).filter(Boolean),exportStep,
-      ...(put && ekran!=="pregled"?[overview]:[]),...(ekran==="pocetak"?[postupak(false)]:[])];
+      ...(put && ekran==="dopune"?[overview]:[]),
+      ...(current<0?setup:[]),...onward,exportStep,...local.filter(s=>s.dodatno),...setup,
+      ...order.slice(0,Math.max(0,current)).map(first).filter(Boolean),
+      ...(put && ekran!=="pregled"?[overview]:[]),...(ekran==="pocetak"?[postupak(false)]:[]),
+      ...sve.filter(odgodeno)];
     const seen=new Set();
     return options.filter(s=>{
       if(!s || seen.has(s.id) || (s.id==="izvjesce-naslovnica" && ekran!=="izvjesce"))return false;
       seen.add(s.id);
       return true;
-    });
+    }).sort((a,b)=>Number(odgodeno(a))-Number(odgodeno(b)));
   }
   // Ne napuštaj započeti uvoz ni lokalni obrazac zbog preporuke.
   const q=selector=>document.querySelector(selector);
@@ -136,7 +151,7 @@
         "Pričekajte završetak čitanja kako biste pregledali prijedloge prije spremanja.","Prikaži tijek","[data-ri=status]");
       if(Z.razdoblja.izmijenjeno(ctx.predmet))return papers("datumi","Spremite izmjene razdoblja i popisa",
         "Izmjene još nisu spremljene. Možete ih sačuvati bez prijenosa bodova i nastaviti poslije.",
-        "Do spremanja",'[data-rz-gumb="spremi"]');
+        "Do spremanja",'[data-rz-gumb="spremi-datume"]');
     }
     if(q("#profil-prijedlog [data-profil=prihvati]"))return start("odabir-profila","Provjerite prijedloge s profila",
       "Preuzet ćete samo označena polja. Postojeće podatke možete zadržati.","Do prijedloga","#profil-prijedlog");
@@ -150,7 +165,7 @@
   }
 
   const esc=s=>String(s??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
-  let app, targets=[], pending, anchor, prevCase, refreshTimer, pointerDown=false, waiting=false;
+  let app, targets=[], pending, anchor, prevCase, prevPath, refreshTimer, pointerDown=false, waiting=false;
   const visibility=window.IntersectionObserver && new IntersectionObserver(records=>{
     for (const record of records) {
       if(record.target.isConnected && q(".sk-precac"))q(".sk-precac").hidden=record.isIntersecting || record.boundingClientRect.top>0;
@@ -161,9 +176,24 @@
     const panel=q("#sljedeci");
     if(!panel || !app)return;
     const ctx=app.ctx(ocjena);
-    if(ctx.predmet!==prevCase) {prevCase=ctx.predmet; pending=null;}
+    if(ctx.predmet!==prevCase || ctx.put?.oznaka!==prevPath) {
+      prevCase=ctx.predmet;
+      prevPath=ctx.put?.oznaka;
+      pending=null;
+      odgode.clear();
+    }
     const unsaved=uTijeku(ctx);
     targets=unsaved?[unsaved]:plan(ctx);
+    if(ctx.vlastiti && ctx.ekran==="izvjesce" && !unsaved && !ctx.izmjena && q("#izvjesce-poruka[data-word]")) {
+      const treba=ctx.put?.uvjeti.some(u=>u.stanje==="otvoreno" || u.stanje==="za_potvrdu");
+      const kor=treba?korak("pregled","nakon-izvoza","Otvorite nacrt u Wordu",
+        "Usporedite sadržaj s ispravama. Pregled pokazuje što još čeka provjeru. Nakon dopune izradite novi nacrt.",
+        "Provjeri otvorene uvjete","#nedostaje"):
+        korak("izvjesce","nakon-izvoza","Otvorite nacrt u Wordu",
+          "Provjerite tekst i priloge. Za nastavak rada na drugom uređaju možete zasebno sačuvati ZIP s predmetom i ispravama.",
+          "Do sigurnosne kopije",'[data-a="paket-izvjesca"]');
+      targets=[kor,...targets.filter(s=>!treba || s.id!=="pregled")];
+    }
     const [main,...rest]=targets;
     panel.hidden=!main;
     if(!main)return;
@@ -171,16 +201,27 @@
     if(shortcut)shortcut.querySelector("span").textContent=main.naslov;
     const block=s=>'<div class="sk-opis"><b>'+esc(s.naslov)+'</b><p>'+esc(s.razlog)+'</p></div>';
     const go=(s,i)=>'<button type="button" class="gumb '+(i?'mali':'puni')+'" data-sk="'+esc(s.id)+'">'+esc(s.akcija)+'</button>';
-    const alternatives=rest.length ? '<details class="sk-vise"><summary>Ostali koraci</summary><div>'+
-      rest.map((s,i)=>'<div class="sk-stavka"><div><span class="sk-naziv">'+esc(nazivi[s.ekran])+'</span><div>'+esc(s.naslov)+'</div></div>'+go(s,i+1)+'</div>').join("")+'</div></details>':"";
+    const kasnije=rest.filter(odgodeno);
+    const odgodi=!unsaved && !ctx.izmjena && !ctx.bezPuta && !["primjer","primijeni","izvjesce-izvoz","nakon-izvoza"].includes(main.id)
+      && rest.some(s=>!s.dodatno && !odgodeno(s));
+    const preskoci={"izvjesce-radova":"Nastavi bez izvješća",nacrt:"Provjeru radova ostavi za poslije",profil:"Unesi ručno"};
+    const drugi=main.id==="datum"||main.id==="primijeni"?"postupak":main.id==="nacrt"?"drugi-rad":"";
+    const brzi=rest.filter(s=>s.id===drugi || (s.id==="izvjesce-izvoz" && main.ekran!=="pocetak" && main.id!=="izvjesce-naslovnica"));
+    const alat=(oznaka,tekst)=>'<button type="button" class="sk-veza" '+oznaka+'>'+esc(tekst)+'</button>';
+    const alati=(odgodi?alat('data-odgodi="'+esc(main.id)+'"',preskoci[main.id]||"Ostavi za poslije"):"")+
+      brzi.map(s=>alat('data-sk="'+esc(s.id)+'"',s.id==="izvjesce-izvoz"?"Do nacrta":s.akcija)).join("");
+    const ostalo=rest.filter(s=>!brzi.includes(s));
+    const alternatives=ostalo.length ? '<details class="sk-vise"><summary>Ostali koraci'+(kasnije.length?" · za poslije "+kasnije.length:"")+'</summary><div>'+
+      (kasnije.length?'<p class="tekst">Odgođeni koraci ostaju otvoreni. Vratite im se ovdje ili osvježite stranicu za izvorni redoslijed.</p>':"")+
+      ostalo.map((s,i)=>'<div class="sk-stavka"><div><span class="sk-naziv">'+esc(nazivi[s.ekran])+(odgodeno(s)?" · za poslije":"")+'</span><div>'+esc(s.naslov)+'</div></div>'+go(s,i+1)+'</div>').join("")+'</div></details>':"";
     const html='<div class="sk-red"><div><div class="sk-naziv">Sljedeći korak'+(main.ekran!==ctx.ekran?' · '+esc(nazivi[main.ekran]):'')+'</div>'+
-      block(main)+'</div>'+go(main,0)+'</div>'+alternatives+'<p class="tekst" role="status" hidden></p>';
+      block(main)+'</div>'+go(main,0)+'</div>'+(alati||alternatives?'<div class="sk-alati">'+alati+alternatives+'</div>':"")+'<p class="tekst" role="status" hidden></p>';
     if(panel._zadnje!==html) {
       const expanded=panel.querySelector("details")?.open;
       const active=panel.contains(document.activeElement), selected=document.activeElement?.dataset.sk;
       panel.innerHTML=html; panel._zadnje=html;
       if(expanded && panel.querySelector("details"))panel.querySelector("details").open=true;
-      if(active)([...panel.querySelectorAll("[data-sk]")].find(b=>b.dataset.sk===selected)||panel.querySelector("button")).focus({preventScroll:true});
+      if(active)([...panel.querySelectorAll("[data-sk]")].find(b=>b.dataset.sk===selected && b.getClientRects().length)||panel.querySelector("button")).focus({preventScroll:true});
     }
     const aside=q("#sk-zbroj");
     if(aside) {
@@ -224,6 +265,12 @@
     blok.classList.add("sk-cilj");
     setTimeout(()=>blok.classList.remove("sk-cilj"),3800);
   }
+  function prikaziKorak() {
+    const el=q("#sljedeci");
+    if(!el || el.hidden)return;
+    el.focus({preventScroll:true});
+    el.scrollIntoView({block:"start"});
+  }
   function idi(s) {
     const el=q(s.cilj);
     if(el?.closest(".radovi-tablica") && !el.getClientRects().length) {
@@ -245,6 +292,11 @@
       return;
     }
     prikaziCilj(el);
+    if(s.id==="izvjesce-izvoz") {
+      const izvoz=q("#izvjesce-izvoz");
+      if(izvoz && el.getBoundingClientRect().bottom-izvoz.getBoundingClientRect().top<innerHeight-90)
+        izvoz.scrollIntoView({block:"start"});
+    }
   }
   function nakonAdrese() {
     const skok=pending;
@@ -253,6 +305,7 @@
   }
   function uvjet(link,ctx) {
     const k=link.dataset.skUvjet, ekran=link.hash.slice(1);
+    if(k==="nacrt")return radovi(ctx).find(s=>s.id==="nacrt");
     if(ekran==="opci") {
       const u={nastupno:"nastupno_predavanje",dodatni:"dodatni_uvjeti"};
       return {ekran,cilj:k==="horizontalni"?"#horizontalni":'[data-uvjet="'+CSS.escape(u[k]||k)+'"]'};
@@ -281,18 +334,36 @@
     document.addEventListener("input",ev=>{
       if(ev.target.closest("[data-rz], #ev-predaja, .izbor-unos"))uskoro();
     });
-    document.addEventListener("change",ev=>{if(!ev.target.closest("dialog"))uskoro();});
+    document.addEventListener("change",ev=>{
+      if(ev.target.closest("dialog"))return;
+      q("#izvjesce-poruka[data-word]")?.removeAttribute("data-word");
+      uskoro();
+    });
     document.addEventListener("click",ev=>{
-      if(ev.target.closest(".sk-povratak,.sk-precac"))return prikaziCilj(q("#sljedeci"));
+      if(ev.target.closest(".sk-povratak,.sk-precac"))return prikaziKorak();
+      const odgodi=ev.target.closest("[data-odgodi]");
       const button=ev.target.closest("[data-sk]"), link=ev.target.closest("[data-sk-uvjet]");
-      if(!button && !link)return;
+      if(!button && !link && !odgodi)return;
       if(link && (ev.defaultPrevented || ev.button!==0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey))return;
       const ctx=app.ctx(), current=uTijeku(ctx);
       if(link && !ctx.vlastiti)return;
       if(link)ev.preventDefault();
-      const s=link?uvjet(link,ctx):targets.find(k=>k.id===button.dataset.sk);
       if(current) {osvjezi(); idi(current); return;}
+      if(odgodi) {
+        const s=targets[0];
+        if(!s || s.id!==odgodi.dataset.odgodi || ctx.izmjena || ctx.bezPuta)return osvjezi();
+        odgode.add(kljuc(s));
+        osvjezi();
+        const panel=q("#sljedeci");
+        panel.querySelector("details")?.removeAttribute("open");
+        prikaziKorak();
+        if(s.id==="profil" && targets[0]?.id==="osoba")idi(targets[0]);
+        return;
+      }
+      const s=link?uvjet(link,ctx):targets.find(k=>k.id===button.dataset.sk);
       if(!s)return;
+      if(button && odgode.delete(kljuc(s)))osvjezi();
+      if(button)q("#sljedeci details")?.removeAttribute("open");
       const hash="#"+s.ekran+(s.dopuna?"-"+s.dopuna:"");
       if(ctx.ekran===s.ekran && !s.dopuna)return idi(s);
       if(ctx.ekran===s.ekran && s.dopuna) {
@@ -304,5 +375,5 @@
       location.hash=hash;
     });
   }
-  Z.sljedeci={plan,povezi,prikazi,nakonAdrese,uskoro};
+  Z.sljedeci={plan,povezi,prikazi,nakonAdrese,uskoro,prikaziKorak};
 })(window.ZVANJE);

@@ -58,7 +58,7 @@
   /* Oznaka koda mijenja se pri svakoj izmjeni aplikacije. Zajedno s oznakom pravila ispisuje se na zaslonu,
      u izvješću, u sigurnosnoj kopiji i u zapisu u pohrani, da se uz svaki rezultat zna čime je izrađen.
      Revizija predmeta govori samo o podacima i ne mijenja se kad se promijeni kod. */
-  M.INACICA = { oznaka: "2.20.0", datum: "2026-12-24", opis: "Sljedeći korak kroz predmet, od profila do nacrta i provjere ranijih bodova" };
+  M.INACICA = { oznaka: "2.21.0", datum: "2026-12-24", opis: "Od profila do nacrta uz odgodu provjere i pregled radova u izvješću" };
   M.gradnja = function (pravila) {
     var pr = pravila || {};
     var g = { aplikacija: M.INACICA.oznaka, aplikacija_datum: M.INACICA.datum, pravila: pr.oznaka || null, pravila_inacica: pr.inacica || null, stanje_propisa: pr.stanje_propisa || null };
@@ -1138,7 +1138,7 @@
         uKum.napomena = "Upisani raniji bodovi odnose se na izbor " + M.hrDatum(doIzbora) + " Za ovaj obračun potrebno je provjeriti ranije radove i bodove" +
           (izborRadova ? " do " + M.hrDatum(izborRadova) : " te datum prethodnog izbora.") + " Kumulativni zbroj ostaje otvoren.";
       } else if (!nemaRanijih && (uneseno.length < 3 || neispravno.length)) {
-        uKum.ostvareno = neispravno.length ? "raniji bodovi nisu ispravni" : (uneseno.length ? "raniji bodovi uneseni djelomično" : "čeka ranija izvješća");
+        uKum.ostvareno = neispravno.length ? "raniji bodovi nisu ispravni" : (uneseno.length ? "raniji bodovi uneseni djelomično" : "čeka ranije bodove");
         uKum.ostvareno_broj = null; uKum.stanje = "otvoreno"; uKum.dopuna = rb.dopuna || null; uKum.djelomicno = uneseno.length > 0;
         uKum.napomena = (neispravno.length ? "Raniji bodovi ne mogu biti negativni. " : (uneseno.length ? "Uneseno je " + uneseno.join(", ") + ", nedostaje " + SKUPINE.filter(function (g) { return uneseno.indexOf(g) < 0; }).join(", ") + ". " : "Unesite bodove priznate u prethodnim izborima. ")) + "Novi radovi dodaju " + fmt2(zKum.ukupno) + "." + dodajeStarije;
       } else {

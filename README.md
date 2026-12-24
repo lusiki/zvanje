@@ -6,7 +6,7 @@
 
 A browser app that checks a promotion case at a Croatian university against the Act on Higher Education and Scientific Activity (NN 119/22 and 110/26) and the National University, Scientific and Artistic Criteria (NN 42/26), and drafts the report of the expert committee as a Word file.
 
-**Build 2.20.0 · 24 December 2026.** Open **Kako početi** on the first screen for a four-step guide, or visit [Kako radi](https://lusiki.github.io/zvanje/#kako) at any time. The app produces editable drafts. Automated checks cover scientific and teaching posts in Economics (5.01). Other fields can use the manual Word draft and evidence archive. A committee still needs to verify the evidence and conclusions.
+**Build 2.21.0 · 24 December 2026.** Open **Kako početi** on the first screen for a four-step guide, or visit [Kako radi](https://lusiki.github.io/zvanje/#kako) at any time. The app produces editable drafts. Automated checks cover scientific and teaching posts in Economics (5.01). Other fields can use the manual Word draft and evidence archive. A committee still needs to verify the evidence and conclusions.
 
 On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose **Započni svoj predmet**. Enter your details or expand **Popuni podatke s osobne ili sveučilišne stranice** to import a public profile. Check every suggestion and select the fields to keep. Choose the procedure and criteria on the same screen. Open [Pregled](https://lusiki.github.io/zvanje/#pregled) for a timeline and upcoming deadlines. You can still export calendar reminders.
 
@@ -16,11 +16,13 @@ On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose **Započni svoj 
 
 Start at **Početak**. The **Sljedeći korak** panel explains what to do next and why. Use its button to reach the field, document, review or export control. **Ostali koraci** shows alternatives. On a long page, **Što je sljedeće?** returns to the guide. **Pregled** uses the saved case to suggest where to resume. The guide works locally without AI, a separate account or a new copy of the case.
 
+If evidence is missing, choose **Ostavi za poslije** or **Nastavi bez izvješća**. Return through **Ostali koraci**. Deferral only changes the order in this tab. Reloading brings open tasks back in their original order. Finish or close an active import first. **Do nacrta** takes you to the report settings without starting a download. Check the paper counts, then choose **Izradi izvješće u Wordu**. The draft identifies pending CroRIS records separately from previously assessed papers.
+
 In **Radovi**, keep the report date separate from the effective appointment date. If an earlier scientific election applies, check both decisions. The end of the earlier credit period comes from the earlier assessment. Use a suggested date only if the evidence supports it. **Spremi datume i popis** saves the work without moving points. Review any estimates and transfer only when the periods and assessed list agree. A missing value can remain open.
 
 ## From documents to a reviewed draft
 
-1. Use **Brza provjera** to choose your field and position, then select **Nastavi s ovim odgovorima** or **Nacrt bez bodovanja**. Enter the name and institution as printed on the evidence. Select **Učitaj isprave** to reach **Izvješće → Isprave i dopune**. Choose a slot, then upload one or more files. Include a standalone CroRIS publication list, supporting library records in 8, teaching certificates in 11, surveys in 12 and paper PDFs in 16.
+1. Choose **Započni svoj predmet**, import the profile or enter the name and institution, then check the field, position and procedure. **Brza provjera** is optional. Select **Učitaj isprave** to reach **Izvješće → Isprave i dopune**. Choose a slot, then upload one or more files. Include a standalone CroRIS publication list, supporting library records in 8, teaching certificates in 11, surveys in 12 and paper PDFs in 16.
 2. Select **Pregledaj sve isprave**. You can independently enable OCR and text drafting. Preliminary scoring is available for supported Economics cases. Review the file log, suggestions and score preview. On a new Economics case for promotion from docent to associate professor, attach both decisions in the appropriate slots (4 and 6). When two unambiguous meeting dates are found, check them against the effective election dates. A separate opt-in applies them to the live score preview and saves them on import. Select or clear rows before choosing **Uvezi odabrano**. Uncertain readings and discrepancies may be left unchecked.
 3. **OCR** runs locally in the browser in Croatian and English. First use on Pages downloads [the recognition engine and models](sustav/ocr/README.md) from the app's origin (about 9 MB) and the bundled PDF reader as needed. A downloaded copy also runs offline. The reader needs WebAssembly SIMD, workers and DecompressionStream. The automatic review reads up to 12 pages per PDF, up to 24 for teaching and surveys with OCR, and the first three pages of scanned papers. The individual OCR button reads up to 24 pages. Split larger files and proofread names, decimal marks and dates. The text limit is 80,000 characters, with a separate 1 MB limit for MODS XML.
 4. **Preliminary scoring** covers supported Economics routes. The reader matches records by bibliographic identifiers and metadata. It proposes a category only where sufficient evidence is present. For an indexed work without an applicable quartile the preview displays a lower estimate and leaves the quartile unset. Confirm dates, classification, field relevance, authorship, peer review and earlier credits. Without the prior election date the total spans the entire selected bibliography. A historical case predating the rules needs a separate review.
@@ -31,7 +33,7 @@ In **Radovi**, keep the report date separate from the effective appointment date
 
 On **Početak**, enter the previous election date in day/month/year order or use the calendar. Click **Primijeni na predmet**. The saved date appears in **Radovi** next to **Promijeni datum**.
 
-1. Save your CroRIS person link on **Početak**. For an existing case, go directly to [Radovi](https://lusiki.github.io/zvanje/?citac=lokalni&build=2.20.0#radovi). On GitHub Pages start the [local reader](#local-profile-reader) first. On an account server enable the reader once for the site.
+1. Save your CroRIS person link on **Početak**. For an existing case, go directly to [Radovi](https://lusiki.github.io/zvanje/?citac=lokalni&build=2.21.0#radovi). On GitHub Pages start the [local reader](#local-profile-reader) first. On an account server enable the reader once for the site.
 2. Choose **Dohvati radove**. You can also enter a person URL or ID under **Profil i način dohvata**. Check the name and expand any title to inspect its source. Entries with an author role are preselected. Check other roles individually. Retry incomplete requests with **Pokušaj ponovno**.
 3. Use **Dodaj u Radove** to save selected drafts. Existing records matching the CROSBI ID, DOI or normalized title and year are left alone. Review close matches if two works share a title.
 4. In **Moji radovi**, use **Samo za provjeru** to focus on pending records. Choose **Provjeri rad**. The form lists missing answers in Croatian and **Pokaži prvo polje** takes you to the first one. Use **Spremi kao nacrt** to continue later. Unconfirmed drafts earn no points.
@@ -56,7 +58,7 @@ If GitHub Pages cannot read the site directly, you can keep your case in the sam
 3. Open [Zvanje with the local reader](https://lusiki.github.io/zvanje/?citac=lokalni#pocetak) or select **Koristi čitač pokrenut na ovom računalu** on the profile form. The browser may ask to connect to the local computer. Profile lookup sends public URLs to the reader. A publication import sends the person and publication IDs.
 4. Close the command window when finished. To work entirely on the local site, use [local Zvanje](http://127.0.0.1:41763/). It has separate browser storage.
 
-On the [account-enabled Node server](SERVER.md#optional-public-profile-paper-and-contribution-links), the built-in reader can do this for everyone without a desktop process. Pages requiring sign-in, scripts or automated access checks may still need **Ili zalijepite tekst profila**. No AI key is required.
+On the [account-enabled Node server](SERVER.md#optional-public-profile-paper-and-contribution-links), the built-in reader can do this for everyone without a desktop process. Pages requiring sign-in, scripts or automated access checks may still block retrieval. Save the profile as HTML and choose **Učitaj HTML** to read it locally with its links, or paste the page text. No AI key is required.
 
 ## Try it
 
@@ -236,7 +238,7 @@ Preuzeta inačica i GitHub Pages čuvaju predmet u pregledniku. Na Početku odab
 
 ## Rights
 
-Build 2.20.0 of 24 December 2026.
+Build 2.21.0 of 24 December 2026.
 
 All rights reserved. The code is published for testing and no licence for reuse is granted at this stage.
 

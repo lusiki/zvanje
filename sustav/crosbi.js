@@ -60,7 +60,9 @@
     return radovi.find(x=>r.crosbi?.id && (x.crosbi?.id===r.crosbi.id ||
       x.url==="https://www.croris.hr/crosbi/publikacija/resolve/croris/"+r.crosbi.id)) || U.duplikat(r,radovi);
   }
-  const api=Z.crosbi={osoba,prijedlog,postojeci};
+  const cekaProvjeru=r=>r.crosbi?.ceka && !r.ranije_bodovan;
+  const sljedeci=rows=>rows.find(r=>cekaProvjeru(r) && r.crosbi.nacrt)||rows.find(cekaProvjeru);
+  const api=Z.crosbi={osoba,prijedlog,postojeci,sljedeci};
   if(typeof document==="undefined")return;
   const e=s=>String(s??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
   api.izvori=r=>{
@@ -75,23 +77,25 @@
        join([r.prikaz?.izdavac,v.mjesto,v.skup]),v.discipline,v.kljucne && "Ključne riječi · "+v.kljucne,
        v.jezik_naslova && "Jezik izvornog naslova · "+v.jezik_naslova].filter(Boolean).map(s=>"<p>"+e(s)+"</p>").join("")+'</details>';
   };
-  const potvrda=r=>r.crosbi?.ceka?'<button type="button" class="gumb mali cb-potvrdi" data-cb-rad="'+e(r.oznaka)+'">Provjeri rad</button>':"";
+  const potvrda=(r,naziv="Provjeri rad")=>r.crosbi?.ceka?'<button type="button" class="gumb mali cb-potvrdi" data-cb-rad="'+e(r.oznaka)+'">'+e(naziv)+'</button>':"";
   let ctx, poruka="";
   api.povezi=c=>{ctx=c;};
   api.potvrda=potvrda;
   api.panel=p=>{
     if(!p.vlastiti) return "";
-    const link=p.pristupnik.croris||"", pending=p.radovi.filter(r=>r.crosbi?.ceka && !r.ranije_bodovan);
+    const link=p.pristupnik.croris||"", pending=p.radovi.filter(cekaProvjeru);
+    const broj=osoba(link), prvi=sljedeci(pending);
     const earlier=p.radovi.filter(r=>r.ranije_bodovan).length;
     const ishod=poruka;
     poruka="";
     const lokalno=Z.veze.stranicaProjekta() && document.documentElement.dataset.veze===undefined;
     return '<section class="cb-panel stupac g12" id="cb-panel" aria-label="Uvoz radova iz CroRIS-a">'+
       '<div class="cb-red"><div><h2>Radovi iz CroRIS-a</h2><p class="tekst">'+
-      (link?'Profil sa zaslona Početak · '+e(p.pristupnik.ime):'Dodajte svoj profil na <a href="#pocetak">Početku</a> ili unesite poveznicu ovdje.')+
+      (broj?'Na <a href="#pocetak">Početku</a> je spremljen <a target="_blank" rel="noopener noreferrer" href="https://www.croris.hr/osobe/profil/'+broj+'">CroRIS profil '+broj+'</a>.':
+        'Unesite poveznicu na osobu u CroRIS-u ili broj profila.')+
       '</p></div><button type="button" id="cb-pokreni" class="gumb puni">Dohvati radove</button></div>'+
-      '<details class="ru-detalji"'+(!link||lokalno&&!Z.veze.koristiLokalni()?' open':'')+'><summary>Profil i način dohvata</summary>'+
-      '<label class="polje">CroRIS profil ili ID osobe<input id="cb-profil" type="text" maxlength="2048" value="'+e(link)+'"></label>'+
+      '<details class="ru-detalji"'+(!broj||lokalno&&!Z.veze.koristiLokalni()?' open':'')+'><summary>Profil i način dohvata</summary>'+
+      '<label class="polje">CroRIS profil ili ID osobe za ovaj dohvat<input id="cb-profil" type="text" maxlength="2048" value="'+e(link)+'"></label>'+
       (lokalno?'<label class="kvacica"><input type="checkbox" id="cb-lokalno"'+(Z.veze.koristiLokalni()?' checked':'')+'>Koristi čitač pokrenut na ovom računalu</label>'+
         '<p class="tekst">Na GitHub Pages potreban je <a target="_blank" rel="noopener noreferrer" href="https://github.com/lusiki/zvanje#local-profile-reader">lokalni čitač</a> i dopuštenje za pristup lokalnoj mreži.</p>':"")+
       '<p class="tekst">Za dohvat se šalju samo javne oznake osobe i publikacija. Zvanje ne mijenja postojeće radove.</p></details>'+
@@ -99,17 +103,24 @@
       '<div class="cb-red"><span>Spremljeni radovi · '+p.radovi.length+(earlier?' &nbsp; Ranije vrednovani · '+earlier:'')+
       (pending.length?' &nbsp; Za provjeru · '+pending.length:'')+'</span>'+
       (p.radovi.length?'<button type="button" class="gumb mali" data-cb-popis>Prikaži moje radove</button>':'')+
-      (pending.length?potvrda(pending[0]):'')+'</div></section>';
+      (prvi?potvrda(prvi,(prvi.crosbi.nacrt?"Nastavi provjeru rada ":"Provjeri rad ")+prvi.oznaka):'')+'</div></section>';
   };
   function pregled(redak) {
     const r=redak.r, izvor=r.crosbi;
-    return '<div class="cb-stavka"><input type="checkbox" aria-label="Dodaj '+e(r.naslov)+'" data-cb-id="'+izvor.id+'" '+
+    return '<div class="cb-stavka"><input type="checkbox" aria-label="Dodaj '+e(r.naslov)+'" data-cb-id="'+izvor.id+'" '+(izvor.autor?"data-cb-autor ":"")+
       (redak.dupli?'disabled':(redak.odabran??izvor.autor)?'checked':'')+'><details><summary>'+e(join([r.godina,r.naslov]," · "))+'</summary>'+
       '<p>'+e(join(r.autori))+'</p><p>'+e(r.izdanje)+'</p><p>'+e(izvor.opis)+'</p>'+
       (r.doi?'<p>DOI '+e(r.doi)+'</p>':"")+(r.sazetak?'<p class="tekst">'+e(r.sazetak)+'</p>':"")+
       api.izvori(r)+'</details>'+
-      '<small>'+e(redak.dupli?"Već postoji · "+redak.dupli:!izvor.autor?"Provjerite ulogu · "+(izvor.uloga||"autorstvo nije potvrđeno"):
-        redak.prije?"Ranije bodovan":join([r.prikaz.vrsta_rada,izvor.status]," · "))+'</small></div>';
+      '<small>'+e(redak.dupli||(!izvor.autor?"Provjerite ulogu · "+(izvor.uloga||"autorstvo nije potvrđeno"):
+        redak.prije?"Ranije bodovan":join([r.prikaz.vrsta_rada,izvor.status]," · ")))+'</small></div>';
+  }
+  function razlogPodudaranja(r,drugi) {
+    const izvor=drugi.oznaka?"U predmetu · "+drugi.oznaka:"U ovom uvozu · CROSBI "+drugi.crosbi.id;
+    const razlog=r.crosbi.id===drugi.crosbi?.id || drugi.url==="https://www.croris.hr/crosbi/publikacija/resolve/croris/"+r.crosbi.id?"isti CROSBI ID":
+      r.doi && U.doi(drugi.doi).toLowerCase()===r.doi.toLowerCase()?"isti DOI":
+      r.godina && drugi.godina?"isti naslov i godina":"isti naslov, godina nedostaje";
+    return izvor+" · "+razlog;
   }
   function pokreni(panel) {
     if(document.getElementById("cb-uvoz"))return;
@@ -120,6 +131,7 @@
     if(naStranici && !naStranici.checked) {
       opcije.open=true;
       mjesto.textContent="Pokrenite lokalni čitač i označite kućicu za dohvat.";
+      naStranici.focus();
       return;
     }
     const broj=osoba(veza);
@@ -135,7 +147,7 @@
     dialog.innerHTML='<header class="stupac g8"><div class="cb-red"><h2 id="cb-naslov">Uvoz iz CroRIS-a</h2>'+
       '<button class="gumb mali" id="cb-odustani" type="button">Odustani</button></div>'+
       '<div id="cb-osoba"></div><progress aria-label="Dohvat radova"></progress><p role="status"></p></header>'+
-      '<div id="cb-popis"></div><footer class="cb-red" hidden><label class="kvacica"><input type="checkbox" id="cb-sve">Svi novi radovi</label>'+
+      '<div id="cb-popis"></div><footer class="cb-red" hidden><label class="kvacica"><input type="checkbox" id="cb-sve">Svi novi radovi s autorskom ulogom</label>'+
       '<button type="button" id="cb-dodaj" class="gumb puni">Dodaj u Radove</button></footer>';
     const el=s=>dialog.querySelector(s), stanje=el("[role=status]"), lista=el("#cb-popis"), napredak=el("progress");
     const cancel=new AbortController(), signal=cancel.signal;
@@ -150,16 +162,18 @@
     document.body.append(dialog);
     dialog.showModal();
     const odabrani=()=>new Set([...lista.querySelectorAll("input:checked:not(:disabled)")].map(x=>+x.dataset.cbId));
+    const autorski=()=>[...lista.querySelectorAll("[data-cb-autor]:enabled")];
     function osvjezi(){
-      const n=odabrani().size, svi=el("#cb-sve"), ukupno=lista.querySelectorAll("input:not(:disabled)").length;
-      svi.checked=n>0&&n===ukupno;
-      svi.indeterminate=n>0&&n<ukupno;
+      const n=odabrani().size, svi=el("#cb-sve"), radovi=autorski(), broj=radovi.filter(x=>x.checked).length;
+      svi.closest("label").hidden=!radovi.length;
+      svi.checked=broj>0&&broj===radovi.length;
+      svi.indeterminate=broj>0&&broj<radovi.length;
       el("#cb-dodaj").disabled=!n;
       el("#cb-dodaj").textContent="Dodaj u Radove ("+n+")";
     }
     lista.onchange=osvjezi;
     el("#cb-sve").onchange=ev=>{
-      for(const check of lista.querySelectorAll("input:not(:disabled)"))check.checked=ev.target.checked;
+      for(const check of autorski())check.checked=ev.target.checked;
       osvjezi();
     };
     el("#cb-dodaj").onclick=()=>{
@@ -170,23 +184,31 @@
       }
       if(!novi.length)return;
       zatvori();
-      poruka=ctx.dodaj(novi)||"Dodano u Radove · "+novi.length+". Provjerite svaki rad prije bodovanja.";
+      poruka=ctx.dodaj(novi)||"Dodano u Radove · "+novi.length+". "+
+        (novi.some(cekaProvjeru)?"Nacrte pregledajte prije potvrde.":"Svi su već vrednovani u prethodnom izboru.");
       ctx.osvjezi();
     };
-    function prikazi(greska="") {
+    function prikazi(greska) {
       napredak.hidden=true;
       const zauzeto=p.radovi.slice();
       for(const row of redci) {
         const dupli=postojeci(row.r,zauzeto);
-        row.dupli=dupli?.oznaka || (dupli?"isti zapis u uvozu":"");
+        row.dupli=dupli?razlogPodudaranja(row.r,dupli):"";
         if(!dupli)zauzeto.push(row.r);
       }
-      const postojeciBroj=redci.filter(x=>x.dupli).length;
-      stanje.textContent=join([greska,"Dohvaćeno "+redci.length+" od "+autor.radovi.length+".",
-        postojeciBroj?"Preskočeno zbog podudaranja: "+postojeciBroj+".":"",
-        redci.length>postojeciBroj?"Ovo je pregled. Za spremanje odaberite Dodaj u Radove.":"Nema novih zapisa za spremanje."]," ");
-      lista.innerHTML=(neuspjelo.length?'<div class="cb-red"><span>Nedohvaćeno · '+neuspjelo.length+'</span><button type="button" class="gumb mali" id="cb-ponovi">Pokušaj ponovno</button></div>':"")+
-        redci.map(pregled).join("");
+      const novi=redci.filter(x=>!x.dupli), dupli=redci.filter(x=>x.dupli);
+      el("#cb-odustani").textContent=novi.length?"Odustani":"Zatvori";
+      stanje.textContent=join(["Dohvaćeno "+redci.length+" od "+autor.radovi.length+".",
+        redci.length && greska?.status===502?"":greska?.message,
+        dupli.length && novi.length?"Preskočeno zbog podudaranja · "+dupli.length+".":"",
+        novi.length?"Odabrani radovi spremaju se kao nacrti bez bodova.":neuspjelo.length?"":"Nema novih radova. Spremljeni podaci ostaju isti."]," ");
+      lista.innerHTML=(neuspjelo.length?'<div class="cb-red"><details class="ru-detalji"><summary>Nedohvaćeno · '+neuspjelo.length+'</summary>'+
+        neuspjelo.map(r=>'<p>'+e(join([r.godina,r.naslov,"CROSBI "+r.id]," · "))+'</p>').join("")+'</details>'+
+        '<button type="button" class="gumb mali" id="cb-ponovi">Pokušaj ponovno</button></div>':"")+
+        (novi.some(x=>!x.r.crosbi.autor)?'<p class="tekst">Zapise bez potvrđenog autorstva provjerite i označite pojedinačno.</p>':"")+
+        novi.map(pregled).join("")+
+        (dupli.length?'<details class="ru-detalji" id="cb-preskoceni"><summary>Zašto su neki zapisi preskočeni? ('+dupli.length+')</summary>'+
+          dupli.map(pregled).join("")+'</details>':"");
       if(neuspjelo.length)el("#cb-ponovi").onclick=()=>{
         const izbor=odabrani();
         for(const row of redci)row.odabran=izbor.has(row.r.crosbi.id);
@@ -194,15 +216,16 @@
         neuspjelo=[];
         dohvati();
       };
-      el("footer").hidden=redci.length===postojeciBroj;
+      el("footer").hidden=!novi.length;
       osvjezi();
     }
     async function dohvati() {
       lista.replaceChildren();
       el("footer").hidden=true;
+      el("#cb-odustani").textContent="Odustani";
       napredak.hidden=false;
       napredak.max=autor.radovi.length;
-      let greska="";
+      let greska;
       for(const [i,popis] of preostalo.entries()) {
         if(!aktivno())return;
         napredak.value=redci.length;
@@ -219,7 +242,7 @@
         } catch(err) {
           if(!aktivno())return;
           neuspjelo.push(popis);
-          greska=err.message;
+          greska=err;
           if(!err.status || [401,429].includes(err.status)) {
             neuspjelo.push(...preostalo.slice(i+1));
             break;
@@ -235,7 +258,12 @@
         if(!aktivno())return;
         if(autor.id!==broj||!Array.isArray(autor.radovi))throw Error("Provjerite CroRIS profil.");
         el("#cb-osoba").textContent=autor.ime+" · CroRIS "+broj;
-        if(!autor.radovi.length) {napredak.hidden=true;stanje.textContent="Na profilu nema publikacija.";return;}
+        if(!autor.radovi.length) {
+          napredak.hidden=true;
+          el("#cb-odustani").textContent="Zatvori";
+          stanje.textContent="Na profilu nema publikacija. Zatvorite pregled i dodajte rad pomoću DOI-ja ili datoteke.";
+          return;
+        }
         preostalo=autor.radovi.sort((a,b)=>+b.godina- +a.godina||b.id-a.id);
         const ime=norm(p.pristupnik.ime);
         if(ime && ime!=="ime i prezime" && ime!==norm(autor.ime)) {
@@ -248,6 +276,14 @@
         if(!aktivno())return;
         napredak.hidden=true;
         stanje.textContent=err.message;
+        el("#cb-odustani").textContent="Zatvori";
+        lista.innerHTML='<button type="button" class="gumb" id="cb-ponovi">Pokušaj ponovno</button>';
+        el("#cb-ponovi").onclick=()=>{
+          lista.replaceChildren();
+          el("#cb-odustani").textContent="Odustani";
+          napredak.hidden=false;
+          zapocni();
+        };
       }
     }
     zapocni();

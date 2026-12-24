@@ -103,4 +103,36 @@ provjera("Prikaz razlikuje zbrojeve i sigurno ispisuje uneseni naslov", () => {
   ocekuj(html() === "");
 });
 
+provjera("Smjer do prijenosa ovisi o popisu, odluci i spremljenim bodovima", () => {
+  const p = primjer();
+  p.raniji_bodovi = {stanje:"otvoreno"};
+  const radovi = [{oznaka:"R1",naslov:"Kretanje cijena",skupina:"a1",ubrojen:true,bodovi:null}];
+  ocekuj(R.korak(p) == null);
+  Object.assign(p, pripremi(p, {radovi,granica:""}));
+  ocekuj(R.korak(p).id === "raniji-bodovi");
+  p.raniji_radovi[0].bodovi = 1;
+  ocekuj(R.korak(p).id === "raniji-granica");
+  p.raniji_bodovi.datum_izbora = mjesto;
+  ocekuj(R.korak(p).razlog.includes(M.hrDatum(mjesto)) && R.korak(p).razlog.includes(M.hrDatum(zvanje)));
+  p.raniji_bodovi.datum_izbora = zvanje;
+  ocekuj(R.korak(p).id === "raniji-prijenos");
+  Object.assign(p, pripremi(p,{radovi:p.raniji_radovi, prenesi:true}));
+  ocekuj(R.korak(p) == null);
+});
+
+provjera("Prijenos štiti dokumentirani iznos i odbija ponovljeno bodovanje", () => {
+  const p = primjer();
+  const rad = {oznaka:"R1",naslov:"Turizam i cijene",skupina:"a2",bodovi:1,ubrojen:true};
+  odbija(p,{prenesi:true,radovi:[rad,{...rad,oznaka:"R2"}]});
+  odbija(p,{prenesi:true,radovi:[{...rad,godina:2020}]});
+  p.radovi[0] = {...rad,oznaka:"N1"};
+  odbija(p,{prenesi:true,radovi:[rad]});
+  p.radovi[0].ubrojen = false;
+  p.raniji_bodovi.stanje = "dokumentirano";
+  odbija(p,{prenesi:true,radovi:[rad]});
+  p.raniji_bodovi.stanje = "za_potvrdu";
+  p.raniji_bodovi.iz_izvjesca = {naziv:"Pokus.txt"};
+  odbija(p,{prenesi:true,radovi:[rad]});
+});
+
 process.exitCode = T.sazetak("Unos ranijih izbora") ? 0 : 1;

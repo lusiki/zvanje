@@ -5,6 +5,52 @@
   const M = node ? require("./motor.js") : root.ZVANJE.motor;
   const skupine = ["a1", "a2", "a3"];
   const opisi = { zvanje: "Izbor u znanstveno zvanje", mjesto: "Izbor na radno mjesto" };
+  const imaBodove = rb => skupine.some(k => rb[k] != null && rb[k] !== "");
+  const zasticeni = rb => rb.stanje === "dokumentirano" || !!rb.iz_izvjesca;
+  const fieldChanged = el => {
+    if (el.type === "checkbox") return el.checked !== el.defaultChecked;
+    if (el.tagName === "SELECT") return el.value !== (Array.from(el.options).find(o => o.defaultSelected) || el.options[0]).value;
+    return el.validity.badInput || el.value !== el.defaultValue;
+  };
+
+  // Ista preporuka uz karijerni zbroj i u uređivaču razdoblja.
+  function korak(predmet) {
+    const { postupak: po, raniji_radovi: radovi, raniji_bodovi: rb } = predmet;
+    if (!M.djelatniIzbor(po) || !radovi.length) return null;
+    const od = M.izborZaRadove(po), doIzbora = granica(po, rb);
+    if (doIzbora && doIzbora !== od) return {
+      id: "raniji-granica", naslov: "Provjerite pokrivaju li bodovi isto razdoblje",
+      razlog: "Raniji bodovi vrijede do " + M.hrDatum(doIzbora) + " Novi se radovi računaju nakon " + M.hrDatum(od) + " Usporedite odluke prije prijenosa.",
+      akcija: "Usporedi datume", selector: "[data-rz]"
+    };
+    if (zasticeni(rb)) return null;
+    const i = radovi.findIndex(r => r.ubrojen == null || (r.ubrojen &&
+      (!skupine.includes(r.skupina) || +r.godina > +od.slice(0, 4))));
+    if (i >= 0) return {
+      id: "raniji-popis", naslov: "Provjerite raniji rad " + radovi[i].oznaka,
+      razlog: "Za prijenos treba potvrditi skupinu i pripada li rad razdoblju do " + M.hrDatum(od),
+      akcija: "Otvori raniji rad", selector: '[data-rz-redak="' + i + '"] summary'
+    };
+    const broj = radovi.filter(r => r.ubrojen && r.bodovi == null).length;
+    if (broj) return {
+      id: "raniji-bodovi", naslov: "Provjerite bodove iz ranijeg izbora",
+      razlog: "Broj radova bez iznosa · " + broj + ". Za njih možete provjeriti procjenu i spremiti je bez prijenosa u karijerni zbroj.",
+      akcija: "Provjeri bodove", selector: '#ranije-izvjesce [data-ri="score"]'
+    };
+    const z = M.bodoviRanijihRadova(radovi);
+    if (!z?.broj || skupine.every(k => rb[k] != null && Math.abs(z[k] - rb[k]) < 1e-9)) return null;
+    if (!doIzbora) return {
+      id: "raniji-granica", naslov: "Do kada vrijede raniji bodovi?",
+      razlog: "Na popisu je " + M.fmt(z.ukupno) + " bodova. Provjerite do kojeg je datuma odluka obuhvatila radove da se razdoblja ne preklapaju.",
+      akcija: "Provjeri razdoblje", selector: '[data-rz-polje="granica"]'
+    };
+    return {
+      id: "raniji-prijenos", naslov: "Provjerite prijenos ranijih bodova",
+      razlog: "Zbroj s popisa do " + M.hrDatum(od) + " iznosi " + M.fmt(z.ukupno) + ". " +
+        (imaBodove(rb) ? "Razlikuje se od upisanih bodova. Prije zamjene usporedite iznose." : "Prenesite ga ako je popis potpun ili ga ostavite za kasnije."),
+      akcija: "Pregledaj prijenos", selector: '[data-rz-gumb="prenesi"]'
+    };
+  }
 
   function granica(po, rb) {
     if (rb.datum_izbora) return rb.datum_izbora;
@@ -42,7 +88,7 @@
     if (doIzbora && (!M.jeDatum(doIzbora) || doIzbora > mjesto))
       throw new Error("Provjerite do kojeg su datuma raniji bodovi priznati.");
     if (!doIzbora && (unos.prenesi || granica(po, rb)))
-      throw new Error("Upišite do kojeg se datuma odnose raniji bodovi.");
+      throw new Error("Provjerite do kojeg su datuma radovi već vrednovani. Ako datum još ne znate, spremite samo popis bez prijenosa.");
     const postupak = Object.assign({}, po, {
       datum_znanstvenog_izbora: zvanje,
       prethodni_izbori: odluke(po, zvanje, mjesto, unos.potvrdjeno)
@@ -61,13 +107,19 @@
       const saved=Object.assign({}, r, { oznaka, bodovi: r.bodovi ?? null });
       if(saved.procjena_bodova) {
         const prior=predmet.raniji_radovi.find(x=>x.oznaka===oznaka);
-        if(!saved.ubrojen || saved.bodovi==null || !prior || prior.skupina!==saved.skupina ||
+        if(!saved.ubrojen || !prior || prior.skupina!==saved.skupina ||
             prior.bodovi!==saved.bodovi)delete saved.procjena_bodova;
       }
       return saved;
     });
     const raniji = Object.assign({}, rb, { datum_izbora: doIzbora });
     if (unos.prenesi) {
+      if (zasticeni(rb)) throw new Error("Upisani zbroj iz odluke ostaje sačuvan. Spremite popis zasebno.");
+      const prethodni = node ? require("./ranije-izvjesce.js") : root.ZVANJE.ranijeIzvjesce;
+      const ponovljen = prethodni.provjeriPrijenos(radovi, predmet.radovi);
+      if (ponovljen) throw new Error(ponovljen);
+      const kasniji = radovi.find(r => r.ubrojen && +r.godina > +doIzbora.slice(0,4));
+      if (kasniji) throw new Error("Rad " + kasniji.oznaka + " je iz godine nakon ranijeg izbora. Provjerite godinu ili ga izostavite iz ranijeg zbroja.");
       const nedostaju = radovi.filter(r => r.ubrojen && r.bodovi == null).map(r => r.oznaka);
       if (nedostaju.length)
         throw new Error("Za prijenos nedostaju bodovi za " + nedostaju.join(", ") + ". Popis možete spremiti bez prijenosa.");
@@ -75,7 +127,7 @@
       if (!z || !z.broj || radovi.some(r => r.ubrojen == null))
         throw new Error("Za prijenos označite sve radove kao ubrojene ili izostavljene. Potreban je barem jedan ubrojeni rad.");
       if (doIzbora !== M.izborZaRadove(postupak))
-        throw new Error("Prijenos čeka usklađivanje razdoblja. Popis možete spremiti zasebno.");
+        throw new Error("Novi se radovi računaju nakon " + M.hrDatum(M.izborZaRadove(postupak)) + " Raniji bodovi vrijede do " + M.hrDatum(doIzbora) + " Usporedite odluke ili spremite samo popis.");
       skupine.forEach(k => { raniji[k] = z[k]; });
       if(radovi.some(r=>r.ubrojen && r.procjena_bodova)) {
         raniji.izracun_iz_popisa=true;
@@ -125,24 +177,71 @@
       provjera = "Za izračun odaberite Provjeri bodove u odjeljku Radovi iz prethodnog izbora. Ako imate samo ukupne bodove po skupinama, upišite ih iznad.";
     }
     if(rb.izracun_iz_popisa)provjera="Raniji bodovi uključuju radnu procjenu. Provjerite je prema odluci. "+provjera;
-    return '<div class="stupac g16" data-rz>' +
+    const zvanje = po.datum_znanstvenog_izbora;
+    return '<div class="stupac g16" data-rz tabindex="-1">' +
       '<h3>Razdoblje za znanstvene radove</h3>' +
-      '<p class="tekst16">Radovi se na odabranom putu računaju nakon ' + M.hrDatum(od) + ' Za nastavu i rokove vrijedi izbor na radno mjesto od ' + M.hrDatum(mjesto) + '</p>' +
-      '<p class="tekst">Ako redovni izbor na više mjesto dopušta raniji početak za radove, unesite datum izbora u znanstveno zvanje i potvrdite obje odluke. Inače prvo polje ostavite prazno.</p>' +
-      '<div class="red-dokaza">' + polje("zvanje", "Raniji izbor u znanstveno zvanje", po.datum_znanstvenog_izbora, "date", 'max="' + M.dodajDane(mjesto, -1) + '"') +
-      polje("granica", "Raniji bodovi priznati do", granica(po, rb), "date", 'max="' + mjesto + '"') + '</div>' +
-      '<label class="kvacica"><input type="checkbox" data-rz-polje="potvrdjeno"' +
-      (od !== mjesto ? " checked" : "") + '>Potvrđujem datume odluka o zvanju i radnom mjestu.</label>' +
+      '<p class="tekst16">Novi radovi trenutačno se računaju nakon ' + M.hrDatum(od) + ' Za nastavu i rokove vrijedi datum izbora na radno mjesto ' + M.hrDatum(mjesto) + '</p>' +
+      '<div class="rz-datumi"><div class="stupac g8">' +
+      polje("zvanje", "Raniji izbor u znanstveno zvanje", zvanje, "date", 'aria-describedby="rz-zvanje" max="' + M.dodajDane(mjesto, -1) + '"') +
+      '<p class="tekst" id="rz-zvanje">Samo za raniji početak razdoblja radova pri redovnom izboru na više mjesto. Upotrijebite datum iz odluke o znanstvenom zvanju. Inače ostavite prazno.</p>' +
+      '<label class="kvacica" data-rz-potvrda' + (zvanje ? '' : ' hidden') + '><input type="checkbox" data-rz-polje="potvrdjeno"' +
+      (od !== mjesto ? " checked" : "") + '>Potvrđujem datume odluka o zvanju i radnom mjestu.</label></div>' +
+      '<div class="stupac g8">' +
+      polje("granica", "Raniji bodovi priznati do", granica(po, rb), "date", 'aria-describedby="rz-granica" max="' + mjesto + '"') +
+      '<p class="tekst" id="rz-granica">Do kada su radovi obuhvaćeni ranijim vrednovanjem? Datum sastavljanja izvješća može biti drukčiji. Odaberite datum samo ako ga potvrđuje odluka.</p>' +
+      '<div class="gumbi">' + gumb("mjesto", "Radno mjesto · " + M.hrDatum(mjesto), " mali") +
+      '<button class="gumb mali" type="button" data-rz-gumb="zvanje"' + (zvanje ? '' : ' hidden') + '>Zvanje · ' + (zvanje ? M.hrDatum(zvanje) : "") + '</button></div></div></div>' +
+      '<div class="gumbi">' + gumb("spremi-datume", "Spremi datume i popis bez prijenosa", " mali") + '</div>' +
+      '<p class="tekst16" role="status" tabindex="-1" data-rz-status></p>' +
       '<h3>Radovi iz prethodnih izbora</h3><p class="tekst16">' + e(provjera) + '</p>' +
       '<div class="stupac g12" data-rz-popis>' + radovi.map(redak).join("") + '</div>' +
       '<template data-rz-novi>' + redak({ ubrojen: true }, -1) + '</template>' +
       '<div class="gumbi">' + gumb("dodaj", "Dodaj raniji rad") + '</div>' +
-      '<p class="tekst">Spremite datume i popis prije prelaska na drugi zaslon. Prijenos zamjenjuje upisane bodove a1, a2 i a3 zbrojem s popisa. Broj radova glavnog ili samostalnog autora unesite zasebno.</p>' +
-      '<div class="gumbi">' + gumb("spremi", "Spremi datume i popis", " puni") + gumb("prenesi", "Spremi i prenesi bodove") + '</div>' +
-      '<p class="greska" role="alert" data-rz-greska></p></div>';
+      '<p class="tekst" data-rz-savjet role="status">' + e(savjet(predmet)) + '</p>' +
+      '<div class="gumbi">' + gumb("spremi", "Spremi datume i popis", " puni") +
+      (zasticeni(rb) ? "" : gumb("prenesi", "Spremi i prenesi bodove")) + '</div>' +
+      '<p class="greska" role="alert" data-rz-greska tabindex="-1"></p></div>';
+  }
+
+  function savjet(predmet) {
+    if (zasticeni(predmet.raniji_bodovi)) return "Spremanje popisa čuva postojeće bodove iz odluke.";
+    const kor = korak(predmet);
+    if (kor && kor.id !== "raniji-prijenos") return kor.razlog + " Spremite datume i popis za nastavak poslije.";
+    return "Prijenos upisuje zbroj s popisa u a1, a2 i a3. Broj radova glavnog ili samostalnog autora unesite zasebno.";
   }
 
   const polje = (blok, k) => blok.querySelector('[data-rz-polje="' + k + '"]');
+
+  function izmijenjeno(predmet) {
+    const form = document.querySelector("[data-rz]");
+    if (!form) return false;
+    if (form.querySelectorAll("[data-rz-redak]").length !== predmet.raniji_radovi.length ||
+        form.querySelector('[data-rz-redak="-1"]')) return true;
+    return Array.from(form.querySelectorAll("[data-rz-polje]")).some(fieldChanged);
+  }
+
+  function fokus(el) {
+    const details = el.closest("details");
+    if (details) details.open = true;
+    el.focus({preventScroll:true});
+    el.scrollIntoView({block:el.offsetHeight>innerHeight*.65 ? "start":"center"});
+  }
+
+  function dodajKorak(box, predmet) {
+    const kor = korak(predmet);
+    if (!kor || !document.querySelector(kor.selector)) return;
+    const gumb = document.createElement("button");
+    gumb.className = "gumb mali";
+    gumb.type = "button";
+    gumb.textContent = kor.akcija;
+    gumb.onclick = () => {
+      const cilj = document.querySelector(kor.selector);
+      if (!cilj) return;
+      if (kor.id === "raniji-bodovi") cilj.click();
+      else fokus(cilj);
+    };
+    box.append(" " + kor.razlog, gumb);
+  }
 
   function procitaj(blok, predmet, prenesi) {
     for (const unos of blok.querySelectorAll("input")) {
@@ -156,6 +255,7 @@
     const radovi = Array.from(blok.querySelectorAll("[data-rz-redak]"), redak => {
       const r = Object.assign({}, predmet.raniji_radovi[+redak.dataset.rzRedak]);
       redak.querySelectorAll("[data-rz-polje]").forEach(el => {
+        if (+redak.dataset.rzRedak >= 0 && !fieldChanged(el)) return;
         const k = el.dataset.rzPolje, v = el.value.trim();
         if (k === "ubrojen") r[k] = v ? v === "true" : null;
         else if (k === "bodovi" || k === "godina") r[k] = v ? Number(v) : null;
@@ -170,7 +270,18 @@
   function povezi(app) {
     document.addEventListener("input", function (ev) {
       const el = ev.target;
-      if (el.dataset && el.dataset.rzPolje === "zvanje") polje(el.closest("[data-rz]"), "potvrdjeno").checked = false;
+      if (!el.dataset?.rzPolje) return;
+      const blok = el.closest("[data-rz]");
+      if (el.dataset.rzPolje === "zvanje") {
+        polje(blok, "potvrdjeno").checked = false;
+        const preuzmi = blok.querySelector('[data-rz-gumb="zvanje"]');
+        preuzmi.hidden = !el.value || !el.validity.valid;
+        preuzmi.textContent = preuzmi.hidden ? "" : "Zvanje · " + M.hrDatum(el.value);
+        blok.querySelector("[data-rz-potvrda]").hidden = !el.value;
+      }
+      blok.querySelector("[data-rz-status]").textContent = "";
+      blok.querySelector("[data-rz-greska]").textContent = "";
+      blok.querySelector("[data-rz-savjet]").textContent = "Spremite promjene prije odlaska s ovog zaslona. Prijenos upisuje zbroj s popisa u a1, a2 i a3.";
     });
     document.addEventListener("click", function (ev) {
       const gumb = ev.target.closest && ev.target.closest("[data-rz-gumb]");
@@ -178,7 +289,12 @@
       const blok = gumb.closest("[data-rz]"), predmet = app.predmet(), akcija = gumb.dataset.rzGumb;
       const poruka = blok.querySelector("[data-rz-greska]");
       poruka.textContent = "";
-      if (akcija === "dodaj") {
+      if (akcija === "mjesto" || akcija === "zvanje") {
+        const gran = polje(blok, "granica");
+        gran.value = akcija === "mjesto" ? M.djelatniIzbor(predmet.postupak) : polje(blok, "zvanje").value;
+        gran.dispatchEvent(new Event("input", {bubbles:true}));
+        fokus(gran);
+      } else if (akcija === "dodaj") {
         const novi = blok.querySelector("[data-rz-novi]").content.cloneNode(true);
         const oznaka = polje(novi, "oznaka"), zauzete = new Set(predmet.radovi.map(r => r.oznaka));
         blok.querySelectorAll('[data-rz-polje="oznaka"]').forEach(el => zauzete.add(el.value.trim()));
@@ -186,19 +302,62 @@
         while (zauzete.has("R" + i)) i++;
         oznaka.value = "R" + i;
         blok.querySelector("[data-rz-popis]").appendChild(novi);
+        oznaka.dispatchEvent(new Event("input", {bubbles:true}));
         oznaka.focus();
       } else if (akcija === "ukloni") {
         gumb.closest("[data-rz-redak]").remove();
+        blok.querySelector("[data-rz-savjet]").textContent = "Za potvrdu promjene spremite popis.";
       } else {
+        const uvoz = document.querySelector('[data-ri="preview"]:not(:empty), [data-ri="file"]:disabled');
+        if (uvoz) {
+          poruka.textContent = "Najprije dovršite ili zatvorite uvoz izvješća. Vaši unosi još nisu spremljeni.";
+          fokus(poruka);
+          return;
+        }
         const unos = procitaj(blok, predmet, akcija === "prenesi");
         if (!unos) return;
-        try { Object.assign(predmet, pripremi(predmet, unos)); }
-        catch (err) { poruka.textContent = err.message; return; }
-        app.spremi();
+        let patch;
+        try { patch = pripremi(predmet, unos); }
+        catch (err) {
+          poruka.textContent = err.message;
+          if (unos.zvanje && !unos.potvrdjeno && err.message.includes("Potvrdite datume")) {
+            const potvrda = polje(blok, "potvrdjeno");
+            blok.querySelector("[data-rz-status]").textContent = err.message;
+            fokus(potvrda);
+          } else if (unos.prenesi && !unos.granica) {
+            blok.querySelector("[data-rz-status]").textContent = err.message;
+            fokus(polje(blok, "granica"));
+          } else {
+            if (unos.prenesi && !izmijenjeno(predmet) && korak(predmet)?.id !== "raniji-prijenos") dodajKorak(poruka, predmet);
+            fokus(poruka);
+          }
+          return;
+        }
+        const rb = predmet.raniji_bodovi;
+        if (unos.prenesi && imaBodove(rb) && skupine.some(k => rb[k] !== patch.raniji_bodovi[k]) &&
+            !window.confirm("Zamijeniti dosadašnje iznose a1, a2 i a3 zbrojem s popisa? " +
+              skupine.map(k => k + " · " + M.fmt(patch.raniji_bodovi[k])).join(", "))) return;
+        const before = {postupak:predmet.postupak, raniji_radovi:predmet.raniji_radovi, raniji_bodovi:rb};
+        Object.assign(predmet, patch);
+        if (!app.spremi()) {
+          Object.assign(predmet, before);
+          poruka.textContent = "Pohrana nije uspjela. Unosi su još u obrascu. Provjerite prostor u pregledniku.";
+          fokus(poruka);
+          return;
+        }
+        app.crtaj(true);
+        const novi = document.querySelector("[data-rz]");
+        if (!novi) return;
+        const status = novi.querySelector("[data-rz-status]");
+        status.textContent = unos.prenesi ? "Bodovi s popisa uneseni su u karijerni zbroj na provjeru." :
+          "Datumi i popis su spremljeni. Iznosi a1, a2 i a3 nisu promijenjeni.";
+        dodajKorak(status, app.predmet());
+        fokus(status);
       }
     });
   }
 
-  if (node) module.exports = { prikaz, pripremi, povezi };
-  else root.ZVANJE.razdoblja = { prikaz, pripremi, povezi };
+  const api = { prikaz, pripremi, povezi, korak, dodajKorak, izmijenjeno };
+  if (node) module.exports = api;
+  else root.ZVANJE.razdoblja = api;
 })(typeof window !== "undefined" ? window : globalThis);

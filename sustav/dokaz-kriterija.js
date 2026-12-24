@@ -193,11 +193,15 @@
       if (s && dialog.open) poruka.scrollIntoView({block:"nearest"});
     };
     trazi("[data-zatvori]").onclick=zatvori;
-    let adresa="",rucno="",izvor;
+    // Ponudi samo javni CroRIS ID. Ne prenosi parametre poveznice i ne pokreći dohvat.
+    const osoba=opci && cilj==="croris" && !ponovi && Z.crosbi?.osoba(predmet.pristupnik.croris);
+    const profil=osoba?"https://www.croris.hr/osobe/"+osoba:"";
+    let adresa=profil,rucno="",izvor;
     function pocetak() {
       javi("");
       trazi("h2").textContent="Provjeri dokaz";
       korak.innerHTML=(odabrani?uvjet(odabrani):opci?'<p>Potražit ćemo podatke o nastavi, općim uvjetima i obranama. Svaki uvjet potvrđujete zasebno.</p>':'<p>U tekstu ćemo potražiti izraze za kriterije A, B i C. Vi birate kriterij i potvrđujete izvadak.</p>')+
+        (profil && adresa===profil?'<p class="tekst">Profil je preuzet s Početka. Provjerite adresu prije dohvata. Sama poveznica ne potvrđuje ažurnost profila.</p>':"")+
         '<fieldset><form class="dk-url"><label class="polje">Javna poveznica na stranicu ili PDF'+
         '<input type="text" inputmode="url" autocapitalize="off" spellcheck="false" required name="url" placeholder="https://…" autocomplete="off"></label>'+
         '<button class="gumb puni" type="submit">Provjeri poveznicu</button></form>'+

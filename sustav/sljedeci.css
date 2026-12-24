@@ -1,0 +1,58 @@
+/* Jedna preporuka u prvom planu, ostale samo na zahtjev. */
+#sljedeci, #dobrodoslica-korak {
+  border-inline-start: 3px solid var(--plava);
+  background: #edf2f9;
+  padding: 18px 22px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.wrap > #sljedeci { margin-block: -24px; }
+.sk-red, .sk-stavka, #sk-zbroj:not([hidden]) {
+  display: flex;
+  gap: 16px 28px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.sk-red > div, .sk-stavka > div, #sk-zbroj span { flex: 1 1 360px; min-width: 0; }
+.sk-red .gumb, .sk-stavka .gumb, #sk-zbroj .gumb {
+  height: auto;
+  min-height: 42px;
+  white-space: normal;
+  line-height: 1.3;
+  padding: 8px 14px;
+  max-width: 100%;
+}
+.sk-naziv { font: 500 12px/1.5 var(--sans); text-transform: uppercase; letter-spacing: .095em; color: var(--plava); }
+.sk-opis b { display: block; font-size: 20px; font-weight: 500; line-height: 1.25; margin: 4px 0; }
+.sk-opis p, #sk-zbroj { font: 400 16px/1.45 var(--serif); color: #29384d; max-width: 74ch; }
+.sk-vise { margin-top: 8px; }
+.sk-vise summary, .sk-povratak { color: var(--plava); font: 500 15px/1.6 var(--sans); cursor: pointer; }
+.sk-vise summary { width: fit-content; }
+.sk-vise summary:hover, .sk-povratak:hover { text-decoration: underline; }
+.sk-stavka { border-top: 1px solid #c9d6e8; padding: 14px 0; }
+.sk-stavka:last-child { padding-bottom: 0; }
+.sk-precac {
+  position: sticky; top: 24px; padding: 10px 0;
+  border: 0; border-top: 1px solid var(--linija); text-align: left;
+  background: transparent; color: var(--plava); font-weight: 500; cursor: pointer;
+}
+.sk-precac span { display: block; padding-top: 4px; color: var(--tekst2); font: 400 15px/1.35 var(--serif); overflow-wrap: anywhere; }
+.sk-precac:hover span { text-decoration: underline; }
+@media (max-width: 930px), print { .sk-precac { display: none; } }
+.sk-vise[open] summary { margin-bottom: 12px; }
+#sk-zbroj { background: #edf2f9; padding: 12px 16px; max-width: none; }
+.sk-povratak { align-self: flex-start; background: none; border: 0; padding: 8px 0; }
+.sk-cilj { outline: 2px solid var(--plava); outline-offset: 4px; scroll-margin-block: 12px; }
+@media(max-width:720px) {
+  #sljedeci, #dobrodoslica-korak { padding: 15px; }
+  .wrap > #sljedeci { margin-block: -8px; }
+  .sk-red, .sk-stavka { gap: 12px; }
+  .sk-red > div, .sk-stavka > div, .sk-red .gumb { flex-basis: 100%; }
+  .sk-opis b { font-size: 18px; }
+  .sk-vise summary { padding: 6px 0; }
+}
+@media print {
+  #sljedeci, #dobrodoslica-korak, #sk-zbroj, .sk-povratak { display: none !important; }
+  .sk-cilj { outline: none; }
+}

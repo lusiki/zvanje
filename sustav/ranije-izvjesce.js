@@ -32,6 +32,19 @@
     const found=matches(rad,radovi);
     return found.length===1 ? found[0]:null;
   }
+  // Ručno dopunjen popis mora imati istu zaštitu od dvostrukog zbrajanja kao uvoz.
+  function provjeriPrijenos(raniji,sadasnji) {
+    const seen=[], current=sadasnji.filter(r=>r.ubrojen && !r.ranije_bodovan);
+    for (const r of raniji) {
+      if (!r.ubrojen) continue;
+      const dupli=matches(r,seen)[0];
+      if(dupli) return "Radovi "+dupli.oznaka+" i "+r.oznaka+" podudaraju se. Provjerite popis i izostavite ponovljeni unos.";
+      const nov=matches(r,current)[0];
+      if(nov) return "Raniji rad "+r.oznaka+" odgovara radu "+nov.oznaka+" označenom za novi zbroj. Provjerite oba zapisa i ubrojite rad samo jednom.";
+      seen.push(r);
+    }
+    return "";
+  }
   function detectDate(line) {
     const m=norm(line).match(/(?:datum (?:posljednjeg |prethodnog )?izbora(?: na (?:radno )?mjesto)?|izabran(?:a)?(?: je)?(?: na (?:radno )?mjesto [^.;\d]{2,55})?|odluka o izboru(?: na radno mjesto)?(?: od)?)(?: dana)?\s*[:–-]?\s*(?:(\d{1,2})[./]\s*(\d{1,2})[./]\s*(\d{4})|(\d{4}-\d\d-\d\d))\b/);
     if(!m) return null;
@@ -467,9 +480,10 @@
     const div=document.createElement("div");
     div.className="stupac g16";
     div.innerHTML=(result.ograniceno?'<p class="greska">Prikaz je ograničen. Provjerite ostatak izvješća i po potrebi učitajte samo stranice s popisom.</p>':"")+
-      (date?'<p class="tekst">Datum posljednjeg izbora u predmetu je '+M.hrDatum(date)+
-        (result.datum&&result.datum.datum!==date?" U dokumentu se navodi i drugi datum. Provjerite odnosi li se na isti izbor.":"")+'</p>':
+      (date?'<p class="tekst">Izbor na radno mjesto u predmetu · '+M.hrDatum(date)+
+        (result.datum&&result.datum.datum!==date?" U dokumentu se spominje izbor od "+M.hrDatum(result.datum.datum)+" Provjerite odnosi li se na istu odluku. Datum u predmetu ostaje isti.":"")+'</p>':
         '<div class="stupac g8">'+(result.razlicitiDatumi?'<p class="tekst">Pronađeno je više datuma izbora. Provjerite koji vrijedi za vaše radno mjesto.</p>':"")+
+        '<p class="tekst">Provjerite datum odluke o izboru na radno mjesto. Izvješće povjerenstva može imati drugi datum. Ako odluku još nemate, spremite samo popis.</p>'+
         source(result.datum?.navod)+checkbox("useDate","Preuzmi datum izbora na radno mjesto")+
         field("datum","Datum izbora",result.datum?.datum?.split("-").reverse().join("/"),'type="text" maxlength="14" placeholder="DD/MM/GGGG"')+'</div>')+
       '<div class="stupac g8" data-ri="overview"><h3 data-ri="counts"></h3>'+
@@ -556,16 +570,24 @@
     get(div,"error").textContent="";
   }
 
-  function unsavedHistory(p) {
+  const unsavedHistory=p=>Z.razdoblja.izmijenjeno(p);
+  // Oba obrasca mijenjaju isti popis. Dok traje uvoz, spriječimo paralelni ručni unos.
+  function lockHistory(lock) {
     const form=document.querySelector("[data-rz]");
-    if(!form) return false;
-    const rows=form.querySelectorAll("[data-rz-redak]");
-    if(rows.length!==p.raniji_radovi.length || form.querySelector('[data-rz-redak="-1"]')) return true;
-    return Array.from(form.querySelectorAll("[data-rz-polje]")).some(el=>{
-      if(el.type==="checkbox") return el.checked!==el.defaultChecked;
-      if(el.tagName==="SELECT") return el.value!==(Array.from(el.options).find(o=>o.defaultSelected)||el.options[0]).value;
-      return el.value!==el.defaultValue;
-    });
+    if(!form || form.inert===lock) return;
+    form.inert=lock;
+    if(!lock) { document.querySelector("[data-ri-lock]")?.remove();return; }
+    const back=document.createElement("button");
+    back.type="button";
+    back.className="gumb mali";
+    back.dataset.riLock="";
+    back.textContent="Dovršite ili zatvorite uvoz prije izmjene datuma i popisa";
+    back.onclick=()=>{
+      const el=document.querySelector('[data-ri="summary"]') || document.querySelector('[data-ri="status"]');
+      el.focus({preventScroll:true});
+      el.scrollIntoView({block:"center"});
+    };
+    form.before(back);
   }
   async function load(panel,file,app,manualOCR=false) {
     const status=get(panel,"status"), area=get(panel,"preview"), p=app.predmet();
@@ -583,6 +605,7 @@
       return;
     }
     upload.disabled=area.inert=true;
+    lockHistory(true);
     const valid=()=>panel.isConnected && p===app.predmet();
     let partial=false,scanned=false,cancelled=false;
     const failed=[];
@@ -629,7 +652,10 @@
         file.size>35*1024*1024 || !/\.(pdf|docx|txt|jpe?g|png)$/i.test(file.name) ? err.message :
         "Nije moguće pročitati tekst. Pokušajte s jasnijom snimkom, otključanim PDF-om ili datotekom DOCX ili TXT.")+
         (previous?" Zadržani su prethodni prijedlozi.":"");
-    } finally { cancel.remove(); upload.disabled=area.inert=false; upload.value=""; }
+    } finally {
+      cancel.remove(); upload.disabled=area.inert=false; upload.value="";
+      if(panel.isConnected && !area.firstElementChild) lockHistory(false);
+    }
   }
   function apply(div,app) {
     const {p,file,result}=formState.get(div);
@@ -672,6 +698,7 @@
       status.textContent=(saved?"Spremljeno. ":"Promjene vrijede samo u ovoj kartici. ")+
         (data.datum?"Upisan je datum izbora. ":"")+(data.radovi.length?"Broj dodanih ranijih radova "+data.radovi.length+". ":"")+
         (data.zbroj||data.prenesi?"Priznati bodovi preneseni su na provjeru.":"Raniji zbroj nije promijenjen.");
+      if(app.kumulativno()) Z.razdoblja.dodajKorak(status,app.predmet());
       status.scrollIntoView({block:"center"});
     }
     if(attach) app.prilozi(file);
@@ -710,7 +737,7 @@
       const div=area.querySelector(":scope > .stupac"),state=formState.get(div);
       if(!state) return;
       switch(btn.dataset.ri) {
-        case "dismiss": area.replaceChildren();get(panel,"status").textContent="";break;
+        case "dismiss": area.replaceChildren();get(panel,"status").textContent="";lockHistory(false);break;
         case "all": {
           const ready=eligible(div),clear=ready.every(el=>el.checked);
           for(const el of ready) el.checked=!clear;
@@ -739,7 +766,7 @@
       }
     });
   }
-  const api={procitaj,pripremi,podudaranje,prikaz,povezi};
+  const api={procitaj,pripremi,podudaranje,provjeriPrijenos,prikaz,povezi};
   if(node) module.exports=api;
   else Z.ranijeIzvjesce=api;
 })(typeof window!=="undefined"?window:globalThis);

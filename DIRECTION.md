@@ -1,6 +1,6 @@
 # From data entry to guided review
 
-Reviewed through build 2.19.0 · 23 December 2026
+Reviewed through build 2.20.0 · 24 December 2026
 
 **A professor should supply each piece of evidence once.** Zvanje should carry it through the case, show what it supports and ask for the next decision that needs human judgment. A committee member should be able to trace a statement in the draft back to its source.
 
@@ -24,11 +24,11 @@ Carry the same values and qualifications into the overview, the draft and the ar
 
 ## What to try next
 
-### Show when earlier points can enter the career total
+### Test independent use from a saved case
 
-**Observed in Radovi.** A professor can see matched papers and a point estimate, yet the career total still says “Nedostaju raniji bodovi”. A second form asks for a date without explaining which decision supplies it. The professor has to work out whether to save, transfer or wait.
+**Observation.** Finishing a form did not always tell a professor what to do next. The new guide suggests the next decision. Its usefulness depends on whether someone can follow it unaided.
 
-**Proposed change.** Put one next action beside the missing total. Distinguish the report date, appointment date, scientific election date and the end of the period covered by earlier credit. Show the source and consequence of each choice. Let the professor save now and revisit the transfer later.
+**Next trial.** Pause during a review, return the next day and follow the suggested action. Record where a professor has to scroll back, ask a colleague or repeat information. Compare the experience with the previous build.
 
 **How we will know.** Give a first-time user a fictional case with two decisions, a report dated before the appointment, one duplicate and a paper with no quartile. On a phone and a desktop, can they find the missing evidence, save, return and explain which total will change without coaching? Verify that deferring leaves the official total intact and that confirming never counts a paper twice.
 
@@ -37,6 +37,14 @@ Carry the same values and qualifications into the overview, the draft and the ar
 Can someone pick up a saved case and immediately see what is blocking progress? Can a reviewer follow a score or paragraph back to the exact passage and any correction? Test these questions before adding more fields or another screen.
 
 ## Decisions behind the releases
+
+### 2.20.0 · Explain the next decision and take people to it
+
+Matched papers and an estimate could sit beside an empty career total. Professors had to work out which date applied and whether to transfer credit. The guide now uses the current case across screens. It names one task, explains why and opens the relevant field or review. The date editor distinguishes the report, appointment, scientific election and earlier credit period.
+
+**Keep** alternatives available. A shortcut may open a review but cannot accept evidence, transfer points or send a file. Decisions come from the case and the selected rules. Reopening the case should never require maintaining a second checklist.
+
+[Guided workflow](testovi/preglednik/sljedeci.py) · [Earlier credit](testovi/preglednik/ranije.py)
 
 ### 2.19.0 · Let people finish a review in stages
 

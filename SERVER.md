@@ -40,12 +40,12 @@ For deployment, set `ZVANJE_ORIGIN=https://zvanje.example` and run the process u
 Build from the public checkout. Configure the HTTPS reverse proxy before opening the site. The service runs as the image's unprivileged `node` user. The named volume must be writable by that user with directory permissions 0700. Keep it when replacing the container.
 
 ```bash
-docker build -t zvanje:2.19.0 .
+docker build -t zvanje:2.20.0 .
 docker run -d --name zvanje --restart unless-stopped \
   --read-only --cap-drop=ALL --security-opt=no-new-privileges \
   -p 127.0.0.1:3000:3000 -v zvanje-data:/data \
   -e ZVANJE_DATA_DIR=/data -e ZVANJE_ORIGIN=https://zvanje.example \
-  zvanje:2.19.0
+  zvanje:2.20.0
 
 read -rsp 'Password for primjer: ' pw
 printf '%s\n' "$pw" | docker exec -i zvanje node server/user.js add primjer

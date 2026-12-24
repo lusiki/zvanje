@@ -183,6 +183,12 @@ assert.equal(items[1].bodovi,0.35);
 assert.equal(B.podaci({...work.raniji_radovi[0],navod:"a1 Q2"},work).kvartil,"Q2");
 assert.equal(B.podaci({...work.raniji_radovi[0],navod:"a1 Q1 ili Q2"},work).kvartil,null);
 const approved=new Map([[0,{...items[0].d,ispravak:"1,25"}],[1,d]]);
+const partial=new Map([[0,{...items[0].d,skupina:"a2",vrsta:"",broj_autora:5}]]);
+const draft=B.pripremi(work,redovni,partial,false,true);
+assert.equal(draft.raniji_radovi[0].bodovi,null);
+assert.equal(draft.raniji_radovi[0].skupina,"a2");
+assert.equal(draft.raniji_radovi[0].procjena_bodova.broj_autora,5);
+assert.throws(()=>B.pripremi(work,redovni,partial,true,true),/svih/);
 const onlyList=B.pripremi(work,redovni,approved,false,true);
 assert.equal(onlyList.raniji_bodovi,undefined);
 assert.equal(onlyList.raniji_radovi[0].bodovi,1.25);
@@ -194,6 +200,15 @@ assert.equal(career.raniji_bodovi.a2,0.35);
 assert.equal(career.raniji_bodovi.stanje,"za_potvrdu");
 assert.equal(career.raniji_bodovi.izracun_iz_popisa,true);
 assert.equal(career.raniji_bodovi.datum_izbora,datum);
+const double={...work,radovi:[{...work.radovi[0],ranije_bodovan:false,ubrojen:true}]};
+assert.throws(()=>B.pripremi(double,redovni,approved,true,true),/novi zbroj/);
+const earlier="2021-01-15";
+const split={...work,postupak:{...work.postupak,datum_znanstvenog_izbora:earlier,
+  prethodni_izbori:[{datum},{datum:earlier}]},
+  raniji_radovi:work.raniji_radovi.map(r=>({...r,godina:2018}))};
+assert.throws(()=>B.pripremi(split,redovni,approved,true,true),/datuma/);
+split.raniji_bodovi={...work.raniji_bodovi,datum_izbora:earlier};
+assert.equal(B.pripremi(split,redovni,approved,true,true).raniji_bodovi.datum_izbora,earlier);
 const corrected={...work,...career,raniji_radovi:[{...career.raniji_radovi[0],bodovi:2},career.raniji_radovi[1]]};
 assert.equal(B.pripremi(corrected,redovni,approved,true,true).raniji_bodovi.a1,1.25);
 assert.throws(()=>B.pripremi({...corrected,raniji_bodovi:{...career.raniji_bodovi,stanje:"dokumentirano"}},redovni,approved,true,true),/sačuvan/);

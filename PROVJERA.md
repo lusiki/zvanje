@@ -1,4 +1,10 @@
-# Checks through 23 December 2026
+# Checks through 24 December 2026
+
+## Build 2.20.0 · next steps throughout the case
+
+Fictional cases cover the first visit, profile and manual entry, uncommitted choices, the election date, the active procedure and focused navigation across sections. The earlier assessment test separates the report date from two decisions. It checks deferred credit, reloading, duplicate handling, incomplete scores, unknown quartiles and explicit transfer. The suggested action alone cannot confirm evidence, change the procedure or award points.
+
+The guidance uses the current case and evaluation. Browser checks exercise desktop and phone layouts. They verify the destination of a shortcut and the state it preserves. A first-time usability trial with people is a separate step.
 
 ## Build 2.19.0 · point estimates and CroRIS review
 

@@ -71,6 +71,7 @@ jobs:
       - run: python3 testovi/preglednik/veze.py
       - run: python3 testovi/preglednik/rad_uvoz.py
       - run: python3 testovi/preglednik/ranije.py
+      - run: python3 testovi/preglednik/sljedeci.py
       - run: python3 testovi/preglednik/profil.py
       - run: python3 testovi/preglednik/crosbi.py
       - run: python3 testovi/preglednik/dokaz_pdf.py

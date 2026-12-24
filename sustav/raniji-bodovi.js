@@ -68,16 +68,17 @@
     return z;
   }
   function prijenos(p,kumulativno) {
-    const rb=p.raniji_bodovi, po=p.postupak, datum=M.djelatniIzbor(po);
+    const rb=p.raniji_bodovi, po=p.postupak, datum=M.izborZaRadove(po);
     if(!kumulativno)return "Na odabranom putu nema karijernog zbroja.";
-    if(!datum || datum!==M.izborZaRadove(po) || (rb.datum_izbora && rb.datum_izbora!==datum))
-      return "Prije prijenosa provjerite datum i razdoblje prethodnog izbora.";
-    if(p.raniji_radovi.some(r=>r.ubrojen==null || (r.ubrojen && (!groups.includes(r.skupina) || +r.godina>+datum.slice(0,4)))))
-      return "Prije prijenosa provjerite razdoblje i status svih ranijih radova.";
     const editableEstimate=rb.izracun_iz_popisa===true && rb.stanje==="za_potvrdu";
     if(rb.stanje==="dokumentirano" || rb.iz_izvjesca || (!editableEstimate && groups.some(g=>rb[g]!=null && rb[g]!=="")))
       return "Već upisani raniji zbroj ostaje sačuvan.";
-    return "";
+    if(!datum) return "Za prijenos na Početku provjerite datum izbora na radno mjesto. Procjenu možete spremiti zasebno.";
+    if((rb.datum_izbora && rb.datum_izbora!==datum) || (datum!==M.djelatniIzbor(po) && !rb.datum_izbora))
+      return "Za prijenos provjerite do kojeg su datuma već vrednovani radovi. Novi se računaju nakon "+M.hrDatum(datum)+" Procjenu možete spremiti zasebno.";
+    if(p.raniji_radovi.some(r=>r.ubrojen==null || (r.ubrojen && (!groups.includes(r.skupina) || +r.godina>+datum.slice(0,4)))))
+      return "Prije prijenosa provjerite razdoblje i status svih ranijih radova.";
+    return R.provjeriPrijenos(p.raniji_radovi,p.radovi);
   }
   function pripremi(p,rezim,changes,transfer,kumulativno) {
     const next=p.raniji_radovi.map((r,i)=>{
@@ -85,11 +86,8 @@
       const d=changes.get(i);
       if(!groups.includes(d.skupina))throw Error("Provjerite skupinu rada "+r.oznaka+".");
       const score=procijeni(d,rezim);
-      if(score.bodovi==null) {
-        if(score.procjena_bodova.prilagodjeno || r.bodovi!=null)
-          throw Error("Provjerite bodove rada "+r.oznaka+".");
-        return r;
-      }
+      if(score.bodovi==null && (score.procjena_bodova.prilagodjeno || r.bodovi!=null))
+        throw Error("Provjerite bodove rada "+r.oznaka+".");
       return {...r,skupina:d.skupina,bodovi:score.bodovi,procjena_bodova:score.procjena_bodova};
     });
     if(!next.some((r,i)=>r!==p.raniji_radovi[i]))throw Error("Dopunite podatke barem jednog rada.");
@@ -154,7 +152,8 @@
       'Ako izvješće sadrži priznati iznos, on ima prednost. Promijenite podatke za novi izračun ili izravno ispravite bodove.</p>'+
       items.map(editor).join("")+
       '<div class="rb-actions stupac g8"><strong data-rb="summary" aria-live="polite"></strong>'+
-      (block?'<p class="tekst">'+e(block)+'</p>':'<label class="kvacica"><input type="checkbox" data-rb="transfer">Potvrđujem da je popis potpun. Prenesi procjenu u karijerni zbroj na provjeru.</label>')+
+      (block?'<p class="tekst">'+e(block)+'</p>':'<label class="kvacica"><input type="checkbox" data-rb="transfer">Potvrđujem da popis pokriva sve radove vrednovane do '+M.hrDatum(M.izborZaRadove(p.postupak))+' Prenesi procjenu u karijerni zbroj na provjeru.</label>')+
+      '<p class="tekst" data-rb="effect" aria-live="polite"></p>'+
       '<p data-rb="error" class="greska" role="alert"></p>'+
       '<button class="gumb puni" type="submit">Potvrdi bodove</button></div></form>';
     const get=(el,key)=>el.querySelector('[data-rb="'+key+'"]');
@@ -186,13 +185,20 @@
       get(row,"reset").hidden=!meta.prilagodjeno;
       changes.set(p.raniji_radovi.indexOf(item.r),d);
     }
+    function effect() {
+      get(modal,"effect").textContent=!transfer?"":transfer.disabled?"Za prijenos dopunite bodove svih radova. Možete spremiti djelomičan izračun.":
+        transfer.checked?"Promijenit će se raniji iznosi a1, a2 i a3. Procjena ostaje na provjeri.":"Spremit će se samo popis. Karijerni zbroj ostaje isti.";
+    }
+    if(transfer)transfer.onchange=effect;
     function refresh() {
       const z=totals(items);
       get(modal,"summary").textContent=summary(items)+(z.donje?" · Bez kvartila ("+z.donje+")":"");
+      modal.querySelector('[type="submit"]').textContent=z.broj!==items.length?"Spremi djelomičan unos":"Potvrdi bodove";
       if(transfer) {
         transfer.disabled=z.broj!==items.length;
         transfer.checked=false;
       }
+      effect();
       status.textContent="";
     }
     for(const row of rows) {
@@ -224,7 +230,9 @@
       app.crtaj(true);
       const message=document.querySelector('#ranije-izvjesce [data-ri="status"]');
       if(message) {
-        message.textContent="Bodovi su spremljeni. "+(move?"Procjena je prenesena u karijerni zbroj na provjeru.":"Karijerni zbroj nije promijenjen.");
+        const partial=patch.raniji_radovi.some(r=>r.ubrojen && r.bodovi==null);
+        message.textContent=(partial?"Djelomičan unos je spremljen. ":"Bodovi su spremljeni. ")+(move?"Procjena je prenesena u karijerni zbroj na provjeru.":"Karijerni zbroj nije promijenjen.");
+        if(cumulative && !move) Z.razdoblja.dodajKorak(message,app.predmet());
         message.scrollIntoView({block:"center"});
       }
     };

@@ -7,6 +7,16 @@
 .ri-panel [data-ri="estimate"]:empty, #rb-dialog .greska:empty { display:none; }
 .rb-panel { padding: 14px 0 14px 16px; border-left: 3px solid var(--plava); }
 .rb-panel h3 { margin: 0; }
+.rz-datumi { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(280px,100%),1fr)); gap: 16px 24px; }
+.rz-datumi :is(.polje,input,.stupac) { min-width: 0; }
+.rz-datumi input[type="date"] { width: 100%; }
+.rz-datumi [hidden], [data-rz-status]:empty, [data-rz-greska]:empty { display: none; }
+[data-rz] button, [data-ri-lock].gumb { white-space: normal; height: auto; min-height: 38px; padding-block: 6px; }
+[data-rz][inert] { opacity: .65; }
+[data-rz-status]:not(:empty) { padding: 8px 12px; border-left: 3px solid var(--plava); }
+[data-rz-status] button, [data-rz-savjet] button, [data-ri="status"] button { display: block; margin-top: 8px; }
+[data-rz-status], [data-rz-greska], [data-rz-savjet] { overflow-wrap: anywhere; }
+.ri-panel [data-ri="status"]:not(:empty) { max-width: 72ch; }
 #rb-dialog {
   padding: 22px 24px 0; width: min(840px,96vw); max-height: 92vh; max-height: 92dvh;
   background: var(--list); color: var(--tinta); border: 1px solid var(--linija);

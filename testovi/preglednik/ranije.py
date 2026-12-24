@@ -132,11 +132,15 @@ def run(browser, width):
     page.reload()
     txt = "Rad „Cijene goriva“ vrednovan je u skupini a1 s 1,50 bodova."
     upload("Isti rad.txt", "text/plain", txt.encode("utf-8"))
+    expect(page.locator("[data-ri-lock]")).to_be_visible()
+    assert page.locator("[data-rz]").evaluate("el=>el.inert")
     expect(get("transfer")).to_have_count(0)
     get("select").check()
     get("save").click()
     expect(get("error")).to_contain_text("već je")
     get("dismiss").click()
+    expect(page.locator("[data-ri-lock]")).to_have_count(0)
+    assert not page.locator("[data-rz]").evaluate("el=>el.inert")
     page.locator('.nav-veze a[href="#izvjesce"]').click()
     case = json.loads(download(page, "preuzmi-kopiju"))["predmet"]
     assert case["postupak"]["datum_posljednjeg_izbora"] == "2022-03-15"
@@ -190,6 +194,7 @@ def run(browser, width):
     assert after["radovi"][0]["skupina"] is None
     page.locator('.nav-veze a[href="#radovi"]').click()
     initial = page.evaluate("JSON.stringify(localStorage)")
+    expect(page.locator('[data-rz-gumb="prenesi"]')).to_have_count(0)
     get("score").click()
     dialog = page.locator("#rb-dialog")
     points = dialog.locator('[data-rb="points"]')
@@ -224,6 +229,77 @@ def run(browser, width):
     page.close()
 
 
+def dates(browser, width):
+    """Datum izvješća, dvije odluke, odgođeni prijenos i izravni povratak do polja."""
+    page = browser.new_page(viewport={"width": width, "height": 850})
+    page.set_default_timeout(5000)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    loc = page.locator
+    page.goto((Path(__file__).resolve().parents[2] / "index.html").as_uri())
+    loc('[data-a="novi-predmet"]').click()
+    loc('.nav-veze a[href="#radovi"]').click()
+    report = ('Izvješće, 1. 3. 2022.\nDatum izbora na radno mjesto: 15. 3. 2022.\n'
+              'a) Znanstveni radovi a1\n• Primjer, I. (2018): "Kretanje cijena". List.\n'
+              '• Primjer, I. (2018): "Kretanje cijena". List.')
+    loc('[data-ri="file"]').set_input_files({"name":"Primjer.txt","mimeType":"text/plain","buffer":report.encode()})
+    expect(loc('[data-ri="datum"]')).to_have_value("15/03/2022")
+    loc('[data-ri="useDate"]').check()
+    loc('[data-ri="all"]').click()
+    expect(loc('[data-ri="select"]:checked')).to_have_count(1)
+    loc('[data-ri="save"]').click()
+    expect(loc('[data-ri="status"] button')).to_have_text("Provjeri bodove")
+    loc('[data-ri="status"] button').click()
+    expect(loc('[data-rb="transfer"]')).not_to_be_checked()
+    loc('[data-rb="vrsta"]').select_option("clanak")
+    expect(loc('#rb-dialog [type="submit"]')).to_have_text("Spremi djelomičan unos")
+    loc('#rb-dialog [type="submit"]').click()
+    page.reload()
+    loc('[data-ri="score"]').click()
+    expect(loc('[data-rb="vrsta"]')).to_have_value("clanak")
+    loc('[data-rb="broj_autora"]').fill("1")
+    expect(loc('[data-rb="rule"]')).to_contain_text("donja procjena")
+    expect(loc('[data-rb="effect"]')).to_contain_text("Karijerni zbroj ostaje isti")
+    loc('#rb-dialog [type="submit"]').click()
+    loc('[data-ri="status"] button').click()
+    gran = loc('[data-rz-polje="granica"]')
+    expect(gran).to_be_focused()
+    expect(gran).to_have_value("")
+    loc('[data-rz-gumb="prenesi"]').click()
+    expect(gran).to_be_focused()
+    expect(loc('[data-rz-status]')).to_contain_text("ako", ignore_case=True)
+    loc('[data-rz-polje="zvanje"]').fill("2019-05-10")
+    loc('[data-rz-polje="potvrdjeno"]').check()
+    loc('[data-rz-gumb="spremi-datume"]').click()
+    expect(loc('[data-rz-status]')).to_contain_text("spremljeni")
+    page.reload()
+    expect(loc('[data-rz-polje="zvanje"]')).to_have_value("2019-05-10")
+    expect(gran).to_have_value("")
+    a1 = loc('[data-a="raniji"][data-k="a1"]')
+    expect(a1).to_have_value("")
+    loc('[data-rz-gumb="mjesto"]').click()
+    expect(gran).to_have_value("2022-03-15")
+    loc('[data-rz-gumb="prenesi"]').click()
+    expect(loc('[data-rz-greska]')).to_contain_text("Usporedite odluke")
+    expect(a1).to_have_value("")
+    loc('[data-rz-gumb="zvanje"]').click()
+    expect(gran).to_have_value("2019-05-10")
+    loc('[data-rz-gumb="spremi"]').click()
+    loc('[data-rz-status] button').click()
+    transfer = loc('[data-rz-gumb="prenesi"]')
+    expect(transfer).to_be_focused()
+    expect(a1).to_have_value("")
+    transfer.click()
+    expect(a1).to_have_value("1")
+    page.reload()
+    expect(a1).to_have_value("1")
+    expect(loc('[data-rz-redak]')).to_have_count(1)
+    expect(loc('[data-rz]')).to_contain_text("radnu procjenu")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert not errors, errors
+    page.close()
+
+
 if __name__ == "__main__":
     with sync_playwright() as pw:
         try:
@@ -233,6 +309,8 @@ if __name__ == "__main__":
         try:
             run(browser, 1280)
             run(browser, 390)
+            dates(browser, 1280)
+            dates(browser, 390)
             print("Preglednik · ranija vrednovanja, datum, prijenos i provjera nakon ponovnog otvaranja · prošlo")
         finally:
             browser.close()

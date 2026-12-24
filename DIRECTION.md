@@ -1,6 +1,6 @@
 # From data entry to guided review
 
-Reviewed through build 2.21.0 · 24 December 2026
+Reviewed through build 2.22.0 · 24 December 2026
 
 **A professor should supply each piece of evidence once.** Zvanje should carry it through the case, show what it supports and ask for the next decision that needs human judgment. A committee member should be able to trace a statement in the draft back to its source.
 
@@ -24,6 +24,14 @@ Carry the same values and qualifications into the overview, the draft and the ar
 
 ## What to try next
 
+### Test a return visit before an application is planned
+
+**Observation.** A first visit suggested a committee report and an existing appointment in a particular field. Someone building a publication record may know neither the procedure nor the date yet.
+
+**Next trial.** Ask a new visitor to add a paper without selecting a field. On the next visit give them a field, position and appointment date. Ask which figures changed and which inputs they still need.
+
+**How we will know.** Check whether the visitor can retrieve the same paper, distinguish unavailable points from zero and find the next date without opening the report. Repeat with and without automatic scoring on a phone and a desktop.
+
 ### Test how people resume a partial report
 
 **Observation.** On a first pass, the guide could keep suggesting a document the professor did not have. After a download, the next visit still depends on recognizing which tasks are unfinished.
@@ -37,6 +45,12 @@ Carry the same values and qualifications into the overview, the draft and the ar
 Can someone pick up a saved case and immediately see what is blocking progress? Can a reviewer follow a score or paragraph back to the exact passage and any correction? Test these questions before adding more fields or another screen.
 
 ## Decisions behind the releases
+
+### 2.22.0 · Start with your own work and see your progress
+
+The earlier demonstration put a fictional person, an appointment and a field ahead of the visitor’s own data. It also suggested that everyone was preparing a report. A first visit now starts with optional entries. The overview lists papers and shows working points, the career total when available and upcoming dates. A report remains a separate choice. This supersedes opening an example on first visit in 2.10.1–2.11.
+
+**Keep** existing personal records and attachments. A missing selection is distinct from a first appointment. Allow entry before choosing criteria and never substitute another field’s points. [First visit and saved progress](testovi/preglednik/napredovanje.py) · [Manual entry](testovi/preglednik/rucni_unos.py) · [Scored case](testovi/preglednik/novi_pristupnik.py)
 
 ### 2.21.0 · Reach a draft even when evidence is missing
 

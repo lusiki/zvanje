@@ -1,6 +1,7 @@
 """Fiktivna stranica djelatnice, potvrda, ručni unos i rokovi bez preuzimanja."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
+from pocetak import zapocni
 import re
 
 
@@ -29,9 +30,7 @@ def run(browser, width):
     loc = p.locator
     root = (Path(__file__).resolve().parents[2] / "index.html").as_uri()
     p.goto(root)
-    loc('[data-a="brza"][data-k="vrsta"]').select_option("reizbor")
-    loc('[data-a="brza"][data-k="datum"]').fill("2022-03-15")
-    loc('[data-a="novi-predmet"]').click()
+    zapocni(p, datum="2022-03-15", postupak="reizbor")
     expect(loc('[data-a="vrsta-puta"][value="reizbor"]')).to_be_checked()
     name = loc('[data-a="pristupnik"][data-k="ime"]')
     name.fill("Iva Proba Test")

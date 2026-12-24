@@ -3,6 +3,7 @@ from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile
 from playwright.sync_api import sync_playwright, expect
+from pocetak import zapocni
 from isprave import download, word_text, enter
 
 
@@ -46,7 +47,7 @@ def run(browser, url):
               .every(e=>e.scrollWidth<=e.clientWidth+1)""")
 
     p = nova(1200)
-    p.locator('[data-a="novi-predmet"]').first.click()
+    zapocni(p)
     enter(p, '[data-a="pristupnik"][data-k="ime"]', "Ana Proba")
     p.click('nav [href="#doprinosi"]')
     expect(p.locator("#katalog [data-dk]")).to_have_count(41)

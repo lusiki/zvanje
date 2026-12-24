@@ -1,5 +1,5 @@
 /* Jedna preporuka u prvom planu, ostale samo na zahtjev. */
-#sljedeci, #dobrodoslica-korak {
+#sljedeci {
   border-inline-start: 3px solid var(--plava);
   background: #edf2f9;
   padding: 18px 22px;
@@ -62,9 +62,7 @@
 .sk-povratak { align-self: flex-start; background: none; border: 0; padding: 8px 0; }
 .sk-cilj { outline: 2px solid var(--plava); outline-offset: 4px; scroll-margin-block: 12px; }
 @media(max-width:720px) {
-  .app:has(#dobrodoslica-korak) .nav-predmet .oznaka { display: inline; }
-  .app:has(#dobrodoslica-korak) .nav-predmet .tekst { display: none; }
-  #sljedeci, #dobrodoslica-korak { padding: 15px; }
+  #sljedeci { padding: 15px; }
   .wrap > #sljedeci { margin-block: -8px; }
   .sk-red, .sk-stavka { gap: 12px; }
   .sk-red > div, .sk-stavka > div, .sk-red .gumb { flex-basis: 100%; }

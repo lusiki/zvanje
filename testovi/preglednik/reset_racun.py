@@ -2,6 +2,7 @@
 from pathlib import Path
 import re
 from playwright.sync_api import sync_playwright, expect
+from pocetak import zapocni
 
 
 def run(browser):
@@ -57,7 +58,7 @@ def run(browser):
     cancel = p.locator("#iznova-odustani")
 
     def create(person):
-        start.click()
+        zapocni(p)
         name.fill(person)
         name.blur()
         p.locator('nav [href="#opci"]').click()

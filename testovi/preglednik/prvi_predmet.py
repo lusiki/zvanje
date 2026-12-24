@@ -10,7 +10,9 @@ def run(browser):
     loc = page.locator
     page.goto((Path(__file__).resolve().parents[2] / "index.html").as_uri())
     loc('[data-a="brza"][data-k="polje"]').select_option("1|")
-    loc('[data-a="brza-rucno"]').click()
+    loc('[data-a="novi-predmet"]').click()
+    expect(loc('h1')).to_have_text("Moji podaci")
+    loc('nav a[href="#izvjesce"]').click()
     expect(loc("h1")).to_have_text("Nacrt bez bodovanja")
 
     def person(key):

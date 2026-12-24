@@ -2,7 +2,7 @@
 !Dockerfile
 !index.html
 !manifest.webmanifest
-!predmet/primjer.js
+!predmet/prazan.js
 !pravila/*.js
 !kriteriji/*.html
 !sustav/*.js

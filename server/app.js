@@ -25,7 +25,7 @@ function assets() {
       }
     }
   }
-  for (const file of ["predmet/primjer.js","manifest.webmanifest"]) files.set("/"+file,path.join(root,file));
+  for (const file of ["predmet/prazan.js","manifest.webmanifest"]) files.set("/"+file,path.join(root,file));
   return files;
 }
 

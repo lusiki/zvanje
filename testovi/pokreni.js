@@ -15,6 +15,7 @@ const koraci = ["01_pravila.js", "02_putovi.js", "03_granice.js", "04_svojstva.j
 koraci.push([process.execPath, [path.join(ovdje, "uvjeti-vodic.js")], "uvjeti-vodic.js"]);
 if (sve) {
   const python = process.platform === "win32" ? "python" : "python3";
+  koraci.push([python, [path.join(ovdje, "preglednik/napredovanje.py")], "preglednik/napredovanje.py"]);
   koraci.push([python, [path.join(ovdje, "preglednik/sljedeci.py")], "preglednik/sljedeci.py"]);
   const tmp = path.join(os.tmpdir(), "zvanje_slucajevi.json");
   koraci.push([process.execPath, [path.join(ovdje, "neovisno/generiraj.js"), "800", String(Date.now() % 100000), "--u", tmp], "neovisno/generiraj.js"]);
@@ -26,7 +27,7 @@ if (sve) {
   koraci.push([python, [path.join(ovdje, "preglednik/unos.py")], "preglednik/unos.py"]);
   koraci.push([python, [path.join(ovdje, "preglednik/ocr.py")], "preglednik/ocr.py"]);
   koraci.push([python, [path.join(ovdje, "preglednik/procjena.py")], "preglednik/procjena.py"]);
-  for (const ime of ["pisanje", "ispis", "posluzitelj", "kartice", "rucni", "prvi_predmet", "putovi", "veze", "rad_uvoz", "ranije", "profil", "dokaz_pdf", "dokaz_kriterija", "opci_dokaz", "iznova", "reset_racun", "crosbi"]) {
+  for (const ime of ["pisanje", "ispis", "posluzitelj", "kartice", "rucni", "rucni_unos", "prvi_predmet", "putovi", "veze", "rad_uvoz", "ranije", "profil", "dokaz_pdf", "dokaz_kriterija", "opci_dokaz", "iznova", "reset_racun", "crosbi"]) {
     koraci.push([python, [path.join(ovdje, "preglednik", ime + ".py")], "preglednik/" + ime + ".py"]);
   }
 }

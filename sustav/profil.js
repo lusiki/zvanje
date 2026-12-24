@@ -268,7 +268,7 @@
         if (!korijen.isConnected || ui.predmet()!==p) return;
       }
       if (!Object.keys(novo).length) throw Error(akcija==="tekst"
-        ? "Nisam prepoznao podatke. Upišite ime s titulom u jedan redak, primjerice „doc. dr. sc. Ana Primjer”, a naziv ustanove u sljedeći."
+        ? "Nisam prepoznao podatke. Upišite ime s titulom u jedan redak, a naziv ustanove u sljedeći."
         : "Nisam pronašao podatke za obrazac.");
       prikaz.innerHTML=prijedlog(novo,p);
       stanje.textContent=izvorPodataka+" · Provjerite ili ispravite prijedloge. Preuzet ćete samo označena polja.";

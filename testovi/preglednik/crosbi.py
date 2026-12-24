@@ -1,6 +1,7 @@
 """Uvoz iz izmišljenog javnog profila. Nijedan zahtjev ne izlazi na mrežu."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
+from pocetak import zapocni
 
 
 def run(browser, width):
@@ -47,7 +48,7 @@ def run(browser, width):
     ctx.route("**/*", serve)
     p.goto(pages + "?citac=lokalni#pocetak")
     loc = p.locator
-    loc('[data-a="novi-predmet"]').click()
+    zapocni(p)
     loc('[data-a="pristupnik"][data-k=ime]').fill("Drugo Ime")
     link = "https://www.croris.hr/osobe/profil/123"
     loc('[data-a="pristupnik"][data-k=croris]').fill(link)
@@ -108,7 +109,9 @@ def run(browser, width):
     loc("[data-cb-popis]").click()
     loc('[data-a="samo-provjera"]').check()
     expect(loc(".radovi-tablica tbody tr:visible")).to_have_count(1)
-    loc('[data-a="samo-provjera"]').uncheck()
+    loc('.nav-veze [href="#pregled"]').click()
+    loc('.napredovanje [href="#radovi-popis"]').click()
+    expect(loc('[data-a="samo-provjera"]')).not_to_be_checked()
     group = loc('[data-a=skupina-rada]')
     include = loc('[data-a=ubroji-rad]')
     expect(group).to_be_visible()

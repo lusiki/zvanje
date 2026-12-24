@@ -49,9 +49,60 @@ provjera("brza provjera · rokovi slijede iz pravila", () => {
   ocekuj(b.rokovi.istek === M.dodajGodine("2023-06-10", pravila.rokovi.trajanje_izbora_godina), "istek " + b.rokovi.istek);
   ocekuj(b.rokovi.najranije_pokretanje === M.dodajGodine(b.rokovi.istek, -pravila.rokovi.najranije_pokretanje_godina_prije), "najranije " + b.rokovi.najranije_pokretanje);
 });
+provjera("prazan predložak zadržava ključ i ne nudi rokove po pravilima drugog polja", () => {
+  const prazan = require(path.join(KORIJEN, "predmet/prazan.js"));
+  ocekuj(prazan.id === T.primjer.id && prazan.vlastiti && !prazan.radovi.length && !prazan.doprinosi.length);
+  ocekuj(T.P.otisak(JSON.stringify(T.primjer)) === "7f7e846cee18b711:12637");
+  ocekuj(M.kalendar(prazan, pravila, DANAS).dogadjaji.length === 0);
+  const od = {sadasnje:"docent", datum_posljednjeg_izbora:"2023-02-20", podrucje:"5", polje:"5.02"};
+  const k = M.kalendar({postupak:M.postupakIzOdgovora(od)}, pravila, DANAS);
+  ocekuj(k.dogadjaji.length === 2 && !k.dogadjaji.some(d => d.kljuc === "kraj-prijelaznih"));
+});
+provjera("trajni izbor čuva datum bez pretpostavljenog isteka i roka za napredovanje", () => {
+  const b = M.brzaProvjera({ sadasnje: "trajni", datum_posljednjeg_izbora: "2023-06-10" }, pravila, DANAS);
+  ocekuj(b.rokovi.izbor === "2023-06-10" && !b.rokovi.istek && !b.rokovi.najranije_pokretanje);
+  ocekuj(!M.kalendar(b, pravila, DANAS).dogadjaji.some(d => ["najranije-pokretanje", "istek-izbora"].includes(d.kljuc)));
+});
 provjera("brza provjera · polje bez pravila ne daje ni putove ni bodove, a rokove daje", () => {
   const b = M.brzaProvjera({ sadasnje: "docent", podrucje: "5", polje: "5.02", datum_posljednjeg_izbora: "2022-03-15" }, pravila, DANAS);
   ocekuj(!b.pravila_unesena && b.putovi.length === 0 && b.rokovi.istek === "2027-03-15", JSON.stringify([b.pravila_unesena, b.putovi.length, b.rokovi.istek]));
+});
+provjera("brza provjera · prazan odgovor nije prvi izbor ni odabir polja", () => {
+  const b = M.brzaProvjera({}, pravila, DANAS), p = b.postupak;
+  ocekuj([p.sadasnje, p.ciljno, p.vrsta_mjesta, p.podrucje_sifra, p.polje_sifra].every(x => x === ""));
+  ocekuj(!p.zaposlenik && !p.natjecaj_otvoren && !b.pravila_unesena && !b.putovi.length);
+  const samoPolje = M.brzaProvjera({ podrucje: "5", polje: "5.01" }, pravila, DANAS);
+  ocekuj(!samoPolje.putovi.length && !samoPolje.postupak.ciljno && !samoPolje.postupak.natjecaj_otvoren);
+  const samoMjesto = M.brzaProvjera({ sadasnje: "docent", datum_posljednjeg_izbora: "2023-02-20" }, pravila, DANAS);
+  ocekuj(!samoMjesto.putovi.length && samoMjesto.rokovi.najranije_pokretanje === "2027-02-20" && samoMjesto.rokovi.istek === "2028-02-20");
+  const podrucje = reg.polja().find(z => !z.sifra);
+  ocekuj(!M.nepotpunPostupak(M.postupakIzOdgovora({ sadasnje: "docent", podrucje: podrucje.podrucje }), pravila));
+});
+provjera("nedovršeni osobni predmet · čuva radove bez bodovanja do odabira postupka", () => {
+  const potpuni = M.postupakIzOdgovora({ sadasnje: "docent", podrucje: "5", polje: "5.01", datum_posljednjeg_izbora: "2023-02-20" });
+  const provjeri = p => M.provjeriPredmet(p, pravila, DANAS);
+  for (const k of ["sadasnje", "ciljno", "vrsta_mjesta", "podrucje_sifra", "polje_sifra"]) {
+    const p = T.predmet({ postupak: { ...potpuni, [k]: "", nepotpun: true }, radovi: [T.rad()] });
+    ocekuj(provjeri(p).length, "nije osobni predmet · " + k);
+    p.vlastiti = true;
+    ocekuj(M.nepotpunPostupak(p.postupak, pravila) && !provjeri(p).length, k);
+    const zapis = T.P.omotnica(p.id, "izvor", p.revizija, 1, p, null, M.gradnja(pravila));
+    const r = T.P.procitaj(JSON.stringify(zapis), p.id, "izvor", provjeri);
+    ocekuj(r.stanje === "u_redu" && r.omotnica.predmet.radovi.length === 1, "ponovno otvaranje · " + k);
+    const o = T.ocijeni(r.omotnica.predmet, DANAS);
+    ocekuj(o.nadjeno.nepotpun && !o.nadjeno.putovi.length && !o.pravila_unesena && !o.putovi.length && !o.odabrani, k);
+    ocekuj(o.rokovi.istek === (k === "sadasnje" ? null : "2028-02-20"), "rokovi · " + k);
+    p.postupak.odabrani_put = "visi_redovni";
+    ocekuj(provjeri(p).length && !T.ocijeni(p).odabrani, "put uz nepotpun odabir · " + k);
+    p.postupak.odabrani_put = null;
+    delete p.postupak.nepotpun;
+    ocekuj(provjeri(p).length, "zapis bez oznake · " + k);
+    p.postupak.nepotpun = true;
+    delete p.postupak[k];
+    ocekuj(provjeri(p).length, "nedostaje ključ · " + k);
+    p.postupak = { ...potpuni, odabrani_put: "visi_redovni" };
+    ocekuj(!M.nepotpunPostupak(p.postupak, pravila) && !provjeri(p).length && T.ocijeni(p).odabrani, "nakon odabira · " + k);
+  }
 });
 provjera("brza provjera · nijedan odgovor ne ruši račun", () => {
   const datumi = [null, "", "2022-03-15", "2031-01-01", "1999-12-31", "2024-02-29", "nije datum", "2022-13-40", 5, {}];
@@ -59,7 +110,7 @@ provjera("brza provjera · nijedan odgovor ne ruši račun", () => {
   reg.polja().forEach((z) => MJESTA.concat(["trajni", "", null, "nepoznato"]).forEach((sad) => datumi.forEach((d) => {
     const b = M.brzaProvjera({ sadasnje: sad, podrucje: z.podrucje, polje: z.sifra, datum_posljednjeg_izbora: d }, reg.zaPolje(z.sifra) || reg.zadana, DANAS);
     ocekuj(Array.isArray(b.putovi) && typeof b.pravila_unesena === "boolean", "nečitljiv rezultat");
-    ocekuj(b.pravila_unesena === z.uneseno, "polje " + z.sifra + ": uneseno " + z.uneseno + ", brza provjera " + b.pravila_unesena);
+    ocekuj(b.pravila_unesena === (z.uneseno && MJESTA.includes(sad)), "polje " + z.sifra + ", mjesto " + sad + ", brza provjera " + b.pravila_unesena);
     n += 1;
   })));
   ocekuj(n > 1000, "premalo kombinacija: " + n);

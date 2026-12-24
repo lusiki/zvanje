@@ -60,8 +60,7 @@
     11:{title:"Nastavno opterećenje",cols:["Ustanova","Godina","Kolegij","Norma-sati","Radni sati"],keys:["ustanova","godina","kolegij","norma_sati","radni_sati"],numeric:[3,4]},
     12:{title:"Rezultati anketa",cols:["Ustanova","Semestar","Kolegij","Oblik","Studij","Ocjena","Odgovori"],keys:["ustanova","semestar","kolegij","oblik","studij","ocjena","odgovora"],numeric:[5,6]}
   };
-  // Ručni nacrt nema zasebne zaslone za radove i nastavu. Mijenja se pojedino polje,
-  // tako da privici i ostali podaci uvezenog retka ostanu uz taj redak.
+  // Iste retke uređujemo uz unos i u nacrtu. Izmjena jednog polja čuva privitke i ostale podatke retka.
   const manualGroups={
     citiranost:formats[8],nastava:formats[11],anketa:formats[12],
     mentorstva:{title:"Mentorstva i komentorstva",cols:["Student","Naslov rada","Vrsta rada","Obrana","Ustanova","Uloga"],
@@ -71,10 +70,10 @@
     const data=type==="nastava"||type==="anketa"?p.opci_uvjeti?.[type]?.redovi:p[type];
     return Array.isArray(data)?data:[];
   }
-  function manualReview(p){
+  function manualReview(p,types){
     const groups=[];
     function add(type,label,rows,renderRow){
-      if(rows.length)groups.push('<details class="rl-detalji" data-rucno="'+type+'"><summary>'+label+' ('+rows.length+')</summary>'+
+      if(rows.length && (!types || types.includes(type)))groups.push('<details class="rl-detalji" data-rucno="'+type+'"><summary>'+label+' ('+rows.length+')</summary>'+
       '<div class="stupac g16">'+rows.map((r,i)=>r&&typeof r==="object"?renderRow(r,i):"").join("")+'</div></details>');
     }
     const proseFields={opis:paper.opis,doprinos_polju:paper.doprinos_polju,doprinos_pristupnika:paper.doprinos_pristupnika,dokaz:paper.dokaz};
@@ -92,9 +91,42 @@
         }).join("")+'</div>');
     }
     if(!groups.length)return "";
-    return '<div id="rl-rucni" class="stupac g8"><h3>Provjerite podatke za izvješće</h3>'+
-      '<p class="tekst">Otvorite skupinu i usporedite zapise s ispravama. Dopunite opise radova. Polja bez potvrđenih podataka ostavite prazna.</p>'+
+    return '<div id="rl-rucni" class="stupac g8">'+
+      (types?'<h2>Uneseni podaci</h2>':'<h3>Provjerite podatke za izvješće</h3>')+
+      '<p class="tekst">Otvorite skupinu i usporedite zapise s ispravama. Polja bez potvrđenih podataka ostavite prazna.</p>'+
       groups.join("")+'<p class="tekst" role="status" id="rl-rucni-poruka"></p></div>';
+  }
+  function biljeske(p,screen){
+    const labels=screen==="doprinosi"?{doprinosi:manual.doprinosi}:
+      {nastava:prose.nastava,ankete:prose.ankete,doktorat:prose.doktorat};
+    const fields=Object.fromEntries(Object.entries(labels).filter(([key])=>p.odbor?.[key]));
+    if(!Object.keys(fields).length)return "";
+    return '<details class="po-pomoc"><summary>Moje bilješke</summary><div class="stupac g12">'+
+      '<p class="tekst16">Bilješke se čuvaju odvojeno od obračuna. Za provjeru uvjeta ispunite odgovarajuće stavke u nastavku.</p>'+
+      textFields(fields,p.odbor,"data-odbor",true)+'<p class="tekst" role="status" id="rl-unos-poruka"></p></div></details>';
+  }
+  function rucniUnos(p,screen){
+    const contributions=screen==="doprinosi";
+    const title=contributions?"Doprinosi":"Nastava i opći uvjeti";
+    const intro=contributions?"Navedite mentorstva, recenzije, projekte i druge aktivnosti. Uz svaku upišite razdoblje, svoju ulogu i izvor podataka.":
+      "Upišite kolegije i razdoblja u kojima ste izvodili nastavu. Odvojeno navedite radne sate i norma-sate.";
+    function section(key,label,uploadLabel,condition=key){
+      const item=p.opci_uvjeti[condition];
+      return '<section class="stupac g12" data-uvjet="'+condition+'">'+
+        textFields({[key]:label},p.odbor,"data-odbor",true)+
+        Z.dokazKriterija.prikaz(item,condition,"opci")+
+        api.list(Z.dokazKriterija.ostali(item?.dokazi||[]),"opci",condition)+
+        '<div class="gumbi">'+api.upload("opci",condition,uploadLabel)+'</div>'+api.note("opci",condition)+'</section>';
+    }
+    return '<header class="stupac g12"><h1 id="naslov" tabindex="-1">'+title+'</h1><p class="uvod">'+intro+'</p></header>'+
+      '<div class="stupac g24" id="rl-unos">'+
+      (contributions?textFields({doprinosi:manual.doprinosi},p.odbor,"data-odbor",true):
+        section("nastava","Održana nastava","Priloži potvrdu o nastavi")+
+        section("ankete","Rezultati studentskih anketa","Priloži rezultate anketa","anketa")+
+        section("doktorat",prose.doktorat,"Priloži potvrdu o doktoratu"))+
+      '<p class="tekst" role="status" id="rl-unos-poruka">Unosi se spremaju pri izlasku iz polja. Uvjete i bodove provjerite zasebno.</p></div>'+
+      manualReview(p,contributions?["mentorstva"]:["nastava","anketa"])+
+      '<div class="gumbi"><a class="gumb" href="#pregled">Otvori pregled</a><a class="gumb" href="#pocetak-postupak">Provjeri polje i postupak</a></div>';
   }
   function editManual(p,el){
     const type=el.closest("[data-rucno]")?.dataset.rucno,key=el.dataset.kljuc;
@@ -338,7 +370,10 @@
         if(!r)return;
         r.prikaz={...r.prikaz,[detail]:el.value.trim()};
       }else return;
-      api.save();
+      const saved=api.save();
+      const message=document.getElementById("rl-unos-poruka");
+      if(message)message.textContent=saved?"Spremljeno u pregledniku. Uvjete i bodove provjerite zasebno.":
+        "Preglednik nije spremio izmjenu. Preuzmite ZIP prije zatvaranja stranice.";
     });
     document.addEventListener("click",ev=>{
       if(ev.target.id==="rl-spremi-retke")saveTable(ev.target);
@@ -349,5 +384,5 @@
     });
   }
   function select(k){if(/^([1-9]|1[0-6])$/.test(k))id=k;}
-  Z.list={select,render,validate,bind,details,target,readButton,paperRead,ensure};
+  Z.list={select,render,rucniUnos,biljeske,validate,bind,details,target,readButton,paperRead,ensure};
 })(window.ZVANJE);

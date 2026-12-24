@@ -1,7 +1,7 @@
 FROM node:24-bookworm-slim
 WORKDIR /app
 COPY index.html manifest.webmanifest ./
-COPY predmet/primjer.js ./predmet/
+COPY predmet/prazan.js ./predmet/
 COPY pravila/ ./pravila/
 COPY kriteriji/ ./kriteriji/
 COPY sustav/ ./sustav/

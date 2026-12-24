@@ -1,5 +1,13 @@
 # Checks through 24 December 2026
 
+## Build 2.22.0 · personal records and promotion dates
+
+[First visit](testovi/preglednik/napredovanje.py) opens fresh links on phone and desktop, adds a publication before field selection, selects Law, checks a one-day countdown and reloads a personal case carrying the previous template fingerprint. [Manual input](testovi/preglednik/rucni_unos.py) follows contributions, teaching and a file through reload, correction and optional Word export. [Scoring](testovi/preglednik/novi_pristupnik.py) checks the paper titles and separate working and career totals for a fictional Economics case.
+
+[Dates and storage](testovi/08_ulaz.js) cover the empty template, calendar reminders and permanent appointments. A future start date leaves any earlier opening visible. The first-visit test checks access to an unreadable saved record. Manual notes remain accessible after a switch to supported criteria. [CroRIS](testovi/preglednik/crosbi.py) checks that the overview link to all papers clears the review filter.
+
+These are automated checks with synthetic data. They do not measure usability or extend the set of fields with scoring rules.
+
 ## Build 2.21.0 · from a profile link to a partial Word draft
 
 The guided walkthrough uses a fictional university page and CroRIS records on desktop and phone. It follows suggested actions, defers the previous report, saves an unfinished review, opens a different paper, confirms a contribution and teaching evidence, and reaches the Word download through the case overview. It reads the resulting document and checks that pending papers count for zero, the teaching data and identity are present, and the saved review can be resumed. Separate checks cover blocked links, local HTML, duplicate records, retrying a failed lookup, entering day-first dates and confirming an earlier period.

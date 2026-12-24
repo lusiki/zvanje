@@ -66,6 +66,8 @@ jobs:
       - run: python3 testovi/preglednik/posluzitelj.py
       - run: python3 testovi/preglednik/kartice.py
       - run: python3 testovi/preglednik/rucni.py
+      - run: python3 testovi/preglednik/rucni_unos.py
+      - run: python3 testovi/preglednik/napredovanje.py
       - run: python3 testovi/preglednik/prvi_predmet.py
       - run: python3 testovi/preglednik/putovi.py
       - run: python3 testovi/preglednik/veze.py

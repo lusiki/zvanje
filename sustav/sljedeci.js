@@ -29,20 +29,21 @@
       "Poveznica može popuniti ime, ustanovu i CroRIS. Prije spremanja birate što želite preuzeti. Možete i sami upisati podatke.",
       "Unesite poveznicu","#profil input[type=url]"));
     if(ime || !ima(osoba.ustanova))result.push(start("osoba",ime?"Upišite ime i prezime":"Dopunite naziv ustanove",
-      "Naslovnica i dopisi koriste podatke o pristupniku i ustanovi koja provodi izbor.",ime?"Upišite ime":"Upišite ustanovu",
+      "Provjerite svoje podatke i naziv ustanove koja provodi izbor.",ime?"Upišite ime":"Upišite ustanovu",
       '[data-a="pristupnik"][data-k="'+(ime?"ime":"ustanova")+'"]'));
-    if(bezPuta)result.push(postupak(true));
+    if(ctx.ocjena.nadjeno.nepotpun)result.push(postupak(false));
+    else if(bezPuta)result.push(postupak(true));
     else if(izbor || pogreskaDatuma)result.push(odluka(pogreskaDatuma,ctx.odabir));
     return result;
   }
   function postupak(problem) {
     return start("postupak",problem?"Uskladite sadašnje i ciljno mjesto":"Provjerite postupak i polje",
-      problem?"Za ta radna mjesta nema dostupnog postupka. Provjerite i zaposlenje na ustanovi.":"Odabir određuje koji se uvjeti provjeravaju i što ulazi u izvješće.",
+      problem?"Za ta radna mjesta nema dostupnog postupka. Provjerite i zaposlenje na ustanovi.":"Odaberite radno mjesto i polje za provjeru dostupnih kriterija. Datum posljednjeg izbora određuje rokove.",
       "Provjeri polje i postupak","#pocetak-postupak");
   }
   function radovi({predmet:p,put, rucno}) {
     const steps=[], rows=p.radovi, rb=p.raniji_bodovi;
-    const ranije=p.postupak.sadasnje!=="nema", datum=M.djelatniIzbor(p.postupak);
+    const ranije=!!p.postupak.sadasnje && p.postupak.sadasnje!=="nema", datum=M.djelatniIzbor(p.postupak);
     const zbir=ranije && put?.uvjet("bodovi_kumulativno");
     const hasList=!!p.raniji_radovi.length;
     const group=["a1","a2","a3"].find(k=>!ima(rb[k]));
@@ -60,7 +61,7 @@
     const pending=rows.filter(r=>r.crosbi?.ceka && !r.ranije_bodovan);
     const draft=Z.crosbi.sljedeci(pending);
     const review=draft && papers("nacrt", (draft.crosbi.nacrt?"Nastavite provjeru rada ":"Pregledajte rad ")+draft.oznaka,
-      (draft.naslov?"„"+(draft.naslov.length>96?draft.naslov.slice(0,93)+"…":draft.naslov)+"” · ":"")+"Za provjeru još "+pending.length+". "+(rucno?"Dopunite podatke za nacrt izvješća.":"Za bodovanje potvrdite podatke i označite „Ubroji”.")+(draft.crosbi.nacrt?" Nacrt je spremljen.":" Nedovršen rad možete spremiti kao nacrt."),
+      (draft.naslov?"„"+(draft.naslov.length>96?draft.naslov.slice(0,93)+"…":draft.naslov)+"” · ":"")+"Za provjeru još "+pending.length+". "+(rucno?"Dopunite bibliografske podatke.":"Za bodovanje potvrdite podatke i označite „Ubroji”.")+(draft.crosbi.nacrt?" Nacrt je spremljen.":" Nedovršen rad možete spremiti kao nacrt."),
       "Otvorite "+draft.oznaka,'#radovi-popis [data-cb-rad="'+CSS.escape(String(draft.oznaka))+'"]',true);
     if(draft?.crosbi.nacrt)steps.unshift(review);
     if(draft?.crosbi.nacrt && pending.length>1) {
@@ -107,16 +108,14 @@
   const odgodeno=s=>odgode.has(kljuc(s));
   function plan(ctx) {
     const {ekran, vlastiti, put, rucno}=ctx;
-    if(!vlastiti) return [start("primjer","Ovo je izmišljeni primjer.",
-      "Svoj predmet možete otvoriti zasebno. Podaci iz primjera neće prijeći u vaše izvješće.",
-      "Na početak","#dobrodoslica-korak [data-a=novi-predmet]")];
+    if(!vlastiti) return [];
     const setup=pocetak(ctx);
     if(ctx.izmjena || ctx.bezPuta)return setup;
     const list=radovi(ctx), other=Z.vodicUvjeti(ctx);
     const sections={radovi:list,doprinosi:other.doprinosi,opci:other.opci,dopune:other.dopune,izvjesce:other.izvjesce};
     const exportStep=other.izvjesce.find(s=>s.id==="izvjesce-izvoz");
     // Na svakom zaslonu najprije njegov posao. Drugdje samo prvi korak po području.
-    const order=rucno?["izvjesce","radovi","dopune"]:["radovi","doprinosi","opci","dopune","izvjesce"];
+    const order=rucno?["radovi","dopune","izvjesce"]:["radovi","doprinosi","opci","dopune","izvjesce"];
     const current=order.indexOf(ekran);
     const first=key=>sections[key].find(s=>!s.dodatno && !odgodeno(s));
     const onward=order.slice(current+1).map(first).filter(Boolean);
@@ -136,6 +135,7 @@
     const seen=new Set();
     return options.filter(s=>{
       if(!s || seen.has(s.id) || (s.id==="izvjesce-naslovnica" && ekran!=="izvjesce"))return false;
+      if((ekran==="pocetak" || (ekran==="pregled" && rucno)) && s.ekran==="izvjesce")return false;
       seen.add(s.id);
       return true;
     }).sort((a,b)=>Number(odgodeno(a))-Number(odgodeno(b)));
@@ -202,7 +202,7 @@
     const block=s=>'<div class="sk-opis"><b>'+esc(s.naslov)+'</b><p>'+esc(s.razlog)+'</p></div>';
     const go=(s,i)=>'<button type="button" class="gumb '+(i?'mali':'puni')+'" data-sk="'+esc(s.id)+'">'+esc(s.akcija)+'</button>';
     const kasnije=rest.filter(odgodeno);
-    const odgodi=!unsaved && !ctx.izmjena && !ctx.bezPuta && !["primjer","primijeni","izvjesce-izvoz","nakon-izvoza"].includes(main.id)
+    const odgodi=!unsaved && !ctx.izmjena && !ctx.bezPuta && !["primijeni","izvjesce-izvoz","nakon-izvoza"].includes(main.id)
       && rest.some(s=>!s.dodatno && !odgodeno(s));
     const preskoci={"izvjesce-radova":"Nastavi bez izvješća",nacrt:"Provjeru radova ostavi za poslije",profil:"Unesi ručno"};
     const drugi=main.id==="datum"||main.id==="primijeni"?"postupak":main.id==="nacrt"?"drugi-rad":"";
@@ -243,7 +243,7 @@
     clearTimeout(refreshTimer);
     const header=q("#sadrzaj header");
     if(!header || q("#dobrodoslica-korak") || q('[data-a="preuzmi-nesacuvano"]'))return;
-    header.insertAdjacentHTML("afterend",'<section id="sljedeci" tabindex="-1" aria-label="Sljedeći korak"></section>');
+    (q(".moji-radovi") || q(".napredovanje") || header).insertAdjacentHTML("afterend",'<section id="sljedeci" tabindex="-1" aria-label="Sljedeći korak"></section>');
     if(visibility && app.ctx(ocjena).vlastiti) {
       q(".nav").insertAdjacentHTML("beforeend",'<button type="button" class="sk-precac" hidden>↑ Sljedeći korak<span></span></button>');
       visibility.observe(q("#sljedeci"));

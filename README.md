@@ -4,11 +4,11 @@
 
 **[Product direction and progress](https://lusiki.github.io/zvanje/direction/)** · [Decision history](DIRECTION.md#decisions-behind-the-releases) · [What to try next](DIRECTION.md#what-to-try-next)
 
-A browser app that checks a promotion case at a Croatian university against the Act on Higher Education and Scientific Activity (NN 119/22 and 110/26) and the National University, Scientific and Artistic Criteria (NN 42/26), and drafts the report of the expert committee as a Word file.
+Zvanje helps university staff in Croatia track publications, teaching, contributions and promotion dates. It checks supported procedures against the Act on Higher Education and Scientific Activity (NN 119/22 and 110/26) and the National University, Scientific and Artistic Criteria (NN 42/26).
 
-**Build 2.21.0 · 24 December 2026.** Open **Kako početi** on the first screen for a four-step guide, or visit [Kako radi](https://lusiki.github.io/zvanje/#kako) at any time. The app produces editable drafts. Automated checks cover scientific and teaching posts in Economics (5.01). Other fields can use the manual Word draft and evidence archive. A committee still needs to verify the evidence and conclusions.
+**Build 2.22.0 · 24 December 2026.** On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose your field and position if known. Enter the date of your last appointment to see the timeline. **Nastavi na unos** works even if you leave all three fields blank. Enter your details or expand **Popuni podatke s osobne ili sveučilišne stranice** to import a public profile. Check every suggestion before saving.
 
-On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose **Započni svoj predmet**. Enter your details or expand **Popuni podatke s osobne ili sveučilišne stranice** to import a public profile. Check every suggestion and select the fields to keep. Choose the procedure and criteria on the same screen. Open [Pregled](https://lusiki.github.io/zvanje/#pregled) for a timeline and upcoming deadlines. You can still export calendar reminders.
+[Pregled](https://lusiki.github.io/zvanje/#pregled) shows your paper count, recent titles, available points and time to the next date. Select a title to edit it. Automatic scoring covers supported scientific and teaching posts in Economics (5.01). In other fields you can keep records and track dates. A dash means no calculation is available. If you need a committee draft later, open **Izvješće**. The committee verifies the evidence and conclusions.
 
 **[Deploy with Node.js or Docker](SERVER.md)** to enable optional accounts, private backups and reviewed AI drafting. The downloaded app and GitHub Pages keep working without a backend, account or key. Use **Ispis i PDF** on **Izvješće** for the local print view. Choose Save as PDF in the browser. Pagination can differ from Word.
 
@@ -22,7 +22,7 @@ In **Radovi**, keep the report date separate from the effective appointment date
 
 ## From documents to a reviewed draft
 
-1. Choose **Započni svoj predmet**, import the profile or enter the name and institution, then check the field, position and procedure. **Brza provjera** is optional. Select **Učitaj isprave** to reach **Izvješće → Isprave i dopune**. Choose a slot, then upload one or more files. Include a standalone CroRIS publication list, supporting library records in 8, teaching certificates in 11, surveys in 12 and paper PDFs in 16.
+1. Choose **Nastavi na unos**, import the profile or enter the name and institution, then check the field, position and procedure. Select **Učitaj isprave** to reach **Izvješće → Isprave i dopune**. Choose a slot, then upload one or more files. Include a standalone CroRIS publication list, supporting library records in 8, teaching certificates in 11, surveys in 12 and paper PDFs in 16.
 2. Select **Pregledaj sve isprave**. You can independently enable OCR and text drafting. Preliminary scoring is available for supported Economics cases. Review the file log, suggestions and score preview. On a new Economics case for promotion from docent to associate professor, attach both decisions in the appropriate slots (4 and 6). When two unambiguous meeting dates are found, check them against the effective election dates. A separate opt-in applies them to the live score preview and saves them on import. Select or clear rows before choosing **Uvezi odabrano**. Uncertain readings and discrepancies may be left unchecked.
 3. **OCR** runs locally in the browser in Croatian and English. First use on Pages downloads [the recognition engine and models](sustav/ocr/README.md) from the app's origin (about 9 MB) and the bundled PDF reader as needed. A downloaded copy also runs offline. The reader needs WebAssembly SIMD, workers and DecompressionStream. The automatic review reads up to 12 pages per PDF, up to 24 for teaching and surveys with OCR, and the first three pages of scanned papers. The individual OCR button reads up to 24 pages. Split larger files and proofread names, decimal marks and dates. The text limit is 80,000 characters, with a separate 1 MB limit for MODS XML.
 4. **Preliminary scoring** covers supported Economics routes. The reader matches records by bibliographic identifiers and metadata. It proposes a category only where sufficient evidence is present. For an indexed work without an applicable quartile the preview displays a lower estimate and leaves the quartile unset. Confirm dates, classification, field relevance, authorship, peer review and earlier credits. Without the prior election date the total spans the entire selected bibliography. A historical case predating the rules needs a separate review.
@@ -33,7 +33,7 @@ In **Radovi**, keep the report date separate from the effective appointment date
 
 On **Početak**, enter the previous election date in day/month/year order or use the calendar. Click **Primijeni na predmet**. The saved date appears in **Radovi** next to **Promijeni datum**.
 
-1. Save your CroRIS person link on **Početak**. For an existing case, go directly to [Radovi](https://lusiki.github.io/zvanje/?citac=lokalni&build=2.21.0#radovi). On GitHub Pages start the [local reader](#local-profile-reader) first. On an account server enable the reader once for the site.
+1. Save your CroRIS person link on **Početak**. For an existing case, go directly to [Radovi](https://lusiki.github.io/zvanje/?citac=lokalni&build=2.22.0#radovi). On GitHub Pages start the [local reader](#local-profile-reader) first. On an account server enable the reader once for the site.
 2. Choose **Dohvati radove**. You can also enter a person URL or ID under **Profil i način dohvata**. Check the name and expand any title to inspect its source. Entries with an author role are preselected. Check other roles individually. Retry incomplete requests with **Pokušaj ponovno**.
 3. Use **Dodaj u Radove** to save selected drafts. Existing records matching the CROSBI ID, DOI or normalized title and year are left alone. Review close matches if two works share a title.
 4. In **Moji radovi**, use **Samo za provjeru** to focus on pending records. Choose **Provjeri rad**. The form lists missing answers in Croatian and **Pokaži prvo polje** takes you to the first one. Use **Spremi kao nacrt** to continue later. Unconfirmed drafts earn no points.
@@ -60,9 +60,9 @@ If GitHub Pages cannot read the site directly, you can keep your case in the sam
 
 On the [account-enabled Node server](SERVER.md#optional-public-profile-paper-and-contribution-links), the built-in reader can do this for everyone without a desktop process. Pages requiring sign-in, scripts or automated access checks may still block retrieval. Save the profile as HTML and choose **Učitaj HTML** to read it locally with its links, or paste the page text. No AI key is required.
 
-## Try it
+## Resume your work
 
-First-time visitors see **Ana Primjer**, a fictional case, on **Početak**. Select **Otvori pregled primjera** to explore the example or **Započni svoj predmet** to enter your own information without the sample records. Existing cases reopen from local storage.
+The first visit starts empty. Existing personal cases reopen from browser storage. To transfer an earlier case, use **Učitaj predmet iz arhive**. The [guide](https://lusiki.github.io/zvanje/#kako) is available at any time.
 
 The criteria for each entered field are also published as plain pages under [kriteriji](https://lusiki.github.io/zvanje/kriteriji/). They are printed from the same rules file the app computes with.
 
@@ -76,9 +76,9 @@ Choose **Opširno izvješće s obrazloženjima** on [Izvješće](https://lusiki.
 
 ### From documents to Word
 
-1. Choose **Započni svoj predmet**, or select your field in **Brza provjera**. Choose **Nacrt bez bodovanja** for fields without rules. Enter your name and institution on **Početak**.
+1. Choose **Nastavi na unos**. Enter your name and institution on **Početak**. The app uses a manual draft when automatic scoring is unavailable.
 2. Open **Izvješće**, choose the type of evidence and use **Učitaj isprave**. PDF, DOCX, TXT and images are supported up to 25 MB per file. **Pročitaj tekst** offers a local transcript of selectable text, including up to 12 PDF pages. Check it before adding it to a report section. Scans without a text layer need manual entry. For bibliography metrics, teaching and evaluations you can paste rows from a table. Use the date of the source document to distinguish earlier records from current ones.
-3. Enter papers, contributions, dates and conditions separately for scoring. Keep pending evidence open. File uploads never confirm a criterion. For other disciplines, describe publications and contributions directly under **Izvješće**.
+3. Enter papers, contributions, dates and conditions separately for scoring. Keep pending evidence open. File uploads never confirm a criterion. For other disciplines, use **Radovi**, **Doprinosi** and **Nastava i opći uvjeti**. The manual draft reuses these records.
 4. Choose **Izradi izvješće u Wordu** for an editable draft. The calculated report has four sections, publication forms, 17 annexes and a working list. Manual mode provides four sections and an evidence list without scores.
 5. Choose **Word i prilozi u ZIP-u** for the draft, case record and evidence. Restore via **Učitaj predmet iz arhive**. The archive is unencrypted and may contain personal data. Store it privately. Use a private browser profile on shared computers.
 
@@ -124,16 +124,16 @@ Signed-in users can separately select deletion of their server backup. The defau
 
 ## Your own case
 
-Start on **Početak**. The quick check carries your answers into a new case. **Započni svoj predmet** also works without a quick check. Your saved case reopens on Početak.
+Start on **Početak**. **Nastavi na unos** carries your answers into a new case. You can finish setting up the procedure later.
 
 1. Enter your name, institution and optional CroRIS ID or profile URL. To import the bibliography, choose **Dohvati radove** in **Radovi**.
 2. Select your current and target positions, field, employment, date of the last appointment, procedure and criteria. Save changes with **Primijeni na predmet**.
 3. On **Radovi**, import the previous report if available. Add new publications from a DOI, paper URL or local file. Review each record before saving it.
 4. Tick your special criteria on **Doprinosi**, from the full list of the regulation. Describe each one and upload the confirmation as a PDF or a photo. On a phone or tablet a second button opens the camera, so a certificate can be photographed the day it arrives.
 5. Enter teaching, general conditions and supervised theses on **Nastava i opći uvjeti**, with their documents.
-6. Build the Word draft on **Izvješće**.
+6. Check **Pregled** for your papers, points and dates. Open **Izvješće** if you need a Word draft.
 
-Local changes stay in your browser until you explicitly transfer them. **Preuzmi cijeli predmet s prilozima** saves one zip archive with the case and every upload. **Učitaj predmet iz arhive** opens it on another computer. Select **Otvori primjer** to save a copy and view the fictional case. **Vrati prethodni predmet** switches back to your saved case.
+Local changes stay in your browser until you explicitly transfer them. **Preuzmi cijeli predmet s prilozima** saves one zip archive with the case and every upload. **Učitaj predmet iz arhive** opens it on another computer.
 
 ## How it works
 
@@ -142,7 +142,7 @@ Think of three drawers and one calculator.
 | Piece | File | What it holds |
 |---|---|---|
 | Rules | `pravila/drustvene_ekonomija.js` | Every number from the Act and the Criteria with its article. Points per paper, thresholds for each post, caps, deadlines, contribution tables. |
-| Case | `predmet/primjer.js` | Fictional demonstration and compatibility baseline for earlier local records. |
+| Case | `predmet/prazan.js` | Blank personal record. The original storage key keeps earlier records and attachments accessible. |
 | Evidence | `sustav/datoteke.js`, `sustav/citanje.js` | Local uploads, text extraction, SHA-256 checks and portable archive. |
 | Reports | `sustav/odbor.js`, `sustav/radni-list.js` | Calculated and manual drafts, pending items, form fields and confirmed transcripts. |
 | Calculator | `sustav/motor.js` | Reads the rules and the case, scores the papers, applies the caps and checks every requirement of every route. It holds no legal numbers of its own. |
@@ -232,13 +232,13 @@ See [PROVJERA.md](PROVJERA.md) for the verification notes. [DIRECTION.md](DIRECT
 
 ## Ukratko na hrvatskom
 
-Zvanje priprema nacrt izvješća stručnog povjerenstva u Wordu i prikaz za ispis u PDF. Bodovanje je ugrađeno za polje ekonomije. Za ostala polja dostupan je ručni nacrt. Stručnu ocjenu i odluku donose nadležna tijela.
+Zvanje prikazuje vaše radove, doprinose, bodove i rokove za napredovanje. Odaberite **Nastavi na unos** i ako još nemate sve podatke. Automatsko bodovanje dostupno je za podržane postupke u ekonomiji. U svim poljima možete voditi evidenciju i po potrebi pripremiti nacrt izvješća. Stručnu ocjenu i odluku donose nadležna tijela.
 
 Preuzeta inačica i GitHub Pages čuvaju predmet u pregledniku. Na Početku odaberite postupak i po želji preuzmite podatke s javnog profila. U Radovima možete učitati prethodno izvješće ili dodati rad iz dokumenta, poveznice ili DOI-ja. Provjerite svaki prijedlog. Dohvat poveznice kontaktira javnu stranicu, a DOI se može poslati registru Crossref. Ako stranica ne dopušta dohvat, zalijepite tekst ili učitajte dokument. Pregled prikazuje rokove. Na [posebno postavljenom poslužitelju](SERVER.md) nakon prijave možete spremiti ZIP s ispravama ili poslati pregledani izvadak usluzi OpenAI za pojedini odlomak. Slanje izvatka i spremanje kopije odvojene su radnje. Odjava ne briše podatke s računala. Arhivu čuvajte privatno.
 
 ## Rights
 
-Build 2.21.0 of 24 December 2026.
+Build 2.22.0 of 24 December 2026.
 
 All rights reserved. The code is published for testing and no licence for reuse is granted at this stage.
 

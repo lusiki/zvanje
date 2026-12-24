@@ -1,7 +1,7 @@
 {
   "name": "Zvanje",
   "short_name": "Zvanje",
-  "description": "Provjera kriterija za izbor na znanstveno-nastavno radno mjesto i nacrt izvješća stručnog povjerenstva.",
+  "description": "Pratite radove, doprinose, bodove i rokove za napredovanje.",
   "lang": "hr",
   "start_url": "./index.html",
   "scope": "./",

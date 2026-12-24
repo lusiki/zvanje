@@ -5,6 +5,7 @@ import base64
 import json
 from zipfile import ZipFile
 from playwright.sync_api import sync_playwright, expect
+from pocetak import zapocni
 from isprave import download
 
 MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -38,7 +39,7 @@ def run(browser, width):
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("request", lambda r: unexpected.append(r.url) if r.url.startswith(("http:", "https:")) else None)
     page.goto((Path(__file__).resolve().parents[2] / "index.html").as_uri())
-    page.locator('[data-a="novi-predmet"]').click()
+    zapocni(page)
     page.locator('.nav-veze a[href="#radovi"]').click()
     panel = page.locator("#ranije-izvjesce")
 
@@ -237,7 +238,7 @@ def dates(browser, width):
     page.on("pageerror", lambda error: errors.append(str(error)))
     loc = page.locator
     page.goto((Path(__file__).resolve().parents[2] / "index.html").as_uri())
-    loc('[data-a="novi-predmet"]').click()
+    zapocni(page)
     loc('.nav-veze a[href="#radovi"]').click()
     report = ('Izvješće, 1. 3. 2022.\nDatum izbora na radno mjesto: 15. 3. 2022.\n'
               'a) Znanstveni radovi a1\n• Primjer, I. (2018): "Kretanje cijena". List.\n'

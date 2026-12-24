@@ -1,6 +1,7 @@
 """Početna kartica ne smije prebrisati predmet koji je započet u drugoj kartici."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
+from pocetak import odaberi_mjesto_i_polje
 
 
 def run(browser):
@@ -16,21 +17,22 @@ def run(browser):
     name = '[data-a="pristupnik"][data-k="ime"]'
     for page in (first, second, stale):
         page.goto(url)
-        expect(page.locator(".nav-predmet b")).to_have_text("Ana Primjer")
-        expect(page.locator(start)).to_have_text("Započni svoj predmet")
-    first.get_by_role("link", name="Otvori pregled primjera").click()
-    expect(first.locator("main")).to_contain_text("Ovo je izmišljeni primjer.")
-    first.locator('nav a[href="#pocetak"]').click()
+        expect(page.locator("body")).not_to_contain_text("Ana Primjer")
+        expect(page.locator(start)).to_have_text("Nastavi na unos")
+    odaberi_mjesto_i_polje(first)
+    odaberi_mjesto_i_polje(second, polje="5|5.02")
     assert first.evaluate("localStorage.length") == 0
     second.locator('[data-a="brza"][data-k="datum"]').focus()
     first.locator(start).click()
     expect(second.locator(name)).to_be_visible()
+    expect(second.locator('select[data-a="odgovor"][data-k="polje"]')).to_have_value("5.01")
     first.locator(name).fill("Ivana Proba")
     first.locator(name).blur()
     expect(second.locator(name)).to_have_value("Ivana Proba")
-    expect(stale.locator(start)).to_have_text("Započni svoj predmet")
+    expect(stale.locator(start)).to_have_text("Nastavi na unos")
     stale.locator(start).click()
     expect(stale.locator(name)).to_have_value("Ivana Proba")
+    expect(stale.locator('select[data-a="odgovor"][data-k="polje"]')).to_have_value("5.01")
     field = second.locator('[data-a="pristupnik"][data-k="ustanova"]')
     field.fill("Sveučilište Proba")
     field.blur()

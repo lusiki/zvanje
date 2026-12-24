@@ -2,6 +2,7 @@
 from pathlib import Path
 import re
 from playwright.sync_api import sync_playwright, expect
+from pocetak import zapocni
 from isprave import download, word_text
 
 URL = (Path(__file__).resolve().parents[2] / "index.html").as_uri()
@@ -40,11 +41,8 @@ def run(browser, width):
         field.blur()
 
     p.goto(URL)
-    expect(q("#dobrodoslica-korak")).to_be_visible()
-    navigate("pregled")
-    go("primjer")
-    expect(q('[data-a="novi-predmet"]')).to_be_focused()
-    q('[data-a="novi-predmet"]').click()
+    expect(panel).to_have_count(0)
+    zapocni(p)
     go("profil")
     expect(q("#profil input[type=url]")).to_be_focused()
     alternative("osoba")
@@ -127,8 +125,8 @@ def run(browser, width):
     p.on("pageerror", lambda e: errors.append(str(e)))
     q = p.locator
     p.goto(URL)
-    q('[data-a="brza"][data-k="polje"]').select_option("1|")
-    q('[data-a="brza-rucno"]').click()
+    zapocni(p, polje="1|")
+    q('nav [href="#izvjesce"]').click()
     panel = q("#sljedeci")
     primary = panel.locator(".sk-red button")
     go("izvjesce-naslovnica")
@@ -185,7 +183,7 @@ def od_profila_do_nacrta(browser, width):
         dialog.locator(".dk-potvrda .puni").click()
         expect(dialog).to_have_count(0)
 
-    q('[data-a="novi-predmet"]').click()
+    zapocni(p)
     step("profil")
     q("#profil input[type=url]").fill(profile)
     q("#profil input[type=url]").press("Enter")

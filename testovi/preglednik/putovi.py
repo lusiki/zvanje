@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 from isprave import download
+from pocetak import zapocni
 
 
 def run(browser, width, profile):
@@ -19,7 +20,7 @@ def run(browser, width, profile):
     context.route(re.compile("^https?://"), block_external)
     loc = page.locator
     page.goto((Path(__file__).resolve().parents[2] / "index.html").as_uri())
-    loc('[data-a="novi-predmet"]').click()
+    zapocni(page)
 
     def nav(screen):
         link = loc(f'.nav-veze a[href="#{screen}"]')
@@ -104,8 +105,13 @@ def run(browser, width, profile):
     expect(loc('[data-a="vrsta-puta"], [data-a="kriteriji-puta"]')).to_have_count(0)
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     apply.click()
-    expect(loc("h1")).to_have_text("Nacrt bez bodovanja")
+    expect(loc("h1")).to_have_text("Moji radovi")
     page.reload()
+    expect(loc("h1")).to_have_text("Moji radovi")
+    nav("pregled")
+    expect(loc(".napredovanje")).to_contain_text("nema automatskog bodovanja")
+    expect(loc("h1")).to_have_text("Moje napredovanje")
+    nav("izvjesce")
     expect(loc("h1")).to_have_text("Nacrt bez bodovanja")
     expect(loc('[data-a="pristupnik"][data-k="polje"]')).to_have_value("pravo")
     assert not external, external

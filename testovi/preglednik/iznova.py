@@ -97,7 +97,7 @@ def run(browser, url=None):
     p.evaluate("() => {ZVANJE.spremiste.trenutno.izbrisiPredmet=window.brisi;}")
     delete.click()
     for page in [p, peer]:
-        expect(page.locator("h1")).to_have_text("Pripremite izvješće za izbor")
+        expect(page.locator("h1")).to_have_text("Pratite svoje napredovanje")
         assert page.url.endswith("#pocetak")
     # Kartica koja je propustila obavijest pokušava ponovo upisati staru ispravu.
     assert stale.evaluate("""async () => {
@@ -106,7 +106,7 @@ def run(browser, url=None):
             return false;
         } catch {return true;}
     }""")
-    expect(stale.locator("h1")).to_have_text("Pripremite izvješće za izbor")
+    expect(stale.locator("h1")).to_have_text("Pratite svoje napredovanje")
     p.reload()
     expect(start).to_be_visible()
     assert p.evaluate("""() => localStorage.other==='keep' &&

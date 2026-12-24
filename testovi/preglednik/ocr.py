@@ -3,6 +3,7 @@ import base64
 import re
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
+from pocetak import zapocni
 from isprave import upload
 
 
@@ -50,7 +51,7 @@ def run(browser, url):
     p.context.on("request", lambda r: unexpected.append(r.url) if not r.url.startswith(
         ("file:", "blob:", "data:", url.rsplit("/", 1)[0] + "/")) else None)
     p.goto(url)
-    p.locator('[data-a="novi-predmet"]').click()
+    zapocni(p)
     p.locator('nav [href="#izvjesce"]').click()
     upload(p, "slika.png", "image/png", base64.b64decode(png.split(",")[1]))
     p.locator('#radni-list button[data-ocr="da"]').click()

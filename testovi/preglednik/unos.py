@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
+from pocetak import zapocni
 from isprave import download, enter, upload, word_text
 
 
@@ -13,7 +14,7 @@ def run(browser, url):
     p.on("request", lambda r: unexpected.append(r.url) if not r.url.startswith(
         ("file:", "data:", "blob:", url.split("index.html")[0])) or r.method != "GET" else None)
     p.goto(url)
-    p.locator('[data-a="novi-predmet"]').click()
+    zapocni(p)
     enter(p, 'input[data-a="pristupnik"][data-k="ime"]', 'Primjer Test')
     expect(p.locator("h1")).to_have_text("Primjer Test")
     p.locator('nav [href="#izvjesce"]').click()

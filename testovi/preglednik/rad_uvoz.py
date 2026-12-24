@@ -3,6 +3,7 @@ import json
 import re
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
+from pocetak import zapocni
 from isprave import download
 
 DOI = "10.0000/proba"
@@ -44,7 +45,7 @@ def run(browser, width):
     context.route(re.compile("^https?://"), respond)
     loc = page.locator
     page.goto((Path(__file__).resolve().parents[2] / "index.html").as_uri())
-    loc('[data-a="novi-predmet"]').click()
+    zapocni(page)
     loc('nav a[href="#radovi"]').click()
     expect(loc("#ru-uvoz")).to_be_visible()
     expect(loc("#ru-pravila .dva")).to_be_hidden()
@@ -189,7 +190,7 @@ def reader(browser, width):
     ctx.route("**/*", serve)
     p.goto(pages + ("?citac=lokalni" if width > 500 else "") + "#pocetak")
     loc = p.locator
-    loc('[data-a="novi-predmet"]').click()
+    zapocni(p)
     loc('nav [href="#radovi"]').click()
     loc('#ru-url').fill(article)
     if width <= 500:

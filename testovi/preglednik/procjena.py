@@ -2,6 +2,7 @@
 from pathlib import Path
 import json
 from playwright.sync_api import sync_playwright, expect
+from pocetak import zapocni
 from isprave import upload, enter, download, word_text
 
 
@@ -24,7 +25,7 @@ def run(browser, url):
       return A.assess(r,A.index(docs),[r],{ime:"A. Test"}).method;
     }""")
     assert method == "kvalitativno istraživanje", method
-    page.locator('[data-a="novi-predmet"]').click()
+    zapocni(page)
     enter(page, 'input[data-a="pristupnik"][data-k="ime"]', 'Primjer Test')
     expect(page.locator("h1")).to_have_text("Primjer Test")
     page.locator('nav [href="#izvjesce"]').click()
@@ -124,16 +125,11 @@ u akademskoj godini 2020./2021. (ukupno 36 radnih sati)
 
     def quick(day=None):
         p = open_page()
-        if day:
-            enter(p, '[data-a=brza][data-k=datum]', day)
-            p.locator('[data-a=brza-nastavi]').click()
-        else:
-            p.locator('[data-a=brza][data-k=polje]').select_option("5|5.02")
-            p.locator('[data-a=brza-rucno]').click()
-            expect(p.locator("h1")).to_have_text("Nacrt bez bodovanja")
-            p.locator('nav [href="#pocetak"]').click()
+        zapocni(p, polje="5|5.01" if day else "5|5.02", datum=day)
         enter(p, '[data-a=pristupnik][data-k=ime]', "Primjer Test")
         p.locator('nav [href="#izvjesce"]').click()
+        if not day:
+            expect(p.locator("h1")).to_have_text("Nacrt bez bodovanja")
         return p
 
     # Quick check already has the post date. Both documents still need explicit consent.

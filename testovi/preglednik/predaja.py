@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 from zipfile import ZipFile
 from playwright.sync_api import sync_playwright, expect
+from pocetak import zapocni
 from isprave import word_text, enter
 
 
@@ -26,7 +27,7 @@ def run(browser, url):
         return page
 
     p = new()
-    p.locator('[data-a="novi-predmet"]').click()
+    zapocni(p)
     enter(p, 'input[data-a="pristupnik"][data-k="ime"]', 'Test Predaja')
     expect(p.locator("h1")).to_have_text("Test Predaja")
     p.locator('nav [href="#dopune"]').click()

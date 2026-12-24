@@ -238,6 +238,14 @@ async function pokreni() {
   rucni.odbor.doprinosi = "Opis posebnih doprinosa.";
   const obrazac = await procitaj(await (await O.rucno(rucni)).arrayBuffer());
   const prazan = await procitaj(await O.rucnoMedjuspremnik({}));
+  const uUnosu = await procitaj(await O.rucnoMedjuspremnik({
+    vlastiti:true, postupak:{...T.M.postupakIzOdgovora({}),nepotpun:true},
+    pristupnik:{ime:"Izmišljena Osoba"}, radovi:[T.rad({oznaka:"R17"})]
+  }));
+  T.provjera("Prije odabira mjesta i polja prenosi se rad bez pretpostavki o izboru",()=>{
+    sadrzi(uUnosu.tekst,"Izmišljena Osoba","Rad R17","Upisati područje i polje.","Upisati postupak i radno mjesto.");
+    neSadrzi(uUnosu.tekst.toLowerCase(),"docent","ekonomija","prvi izbor","radni zbroj","redovni kriteriji");
+  });
   T.provjera("Ručni nacrt bez pretpostavljenih kriterija prikazuje tekstove i učitane isprave",()=>{
     sadrzi(obrazac.tekst,"Ručni nacrt","Ogledno područje istraživanja","Opis znanstvene djelatnosti.",
       "Opis posebnih doprinosa.","diploma.pdf","Čeka se ovjera.","potvrda.pdf","4. ZAKLJUČAK");

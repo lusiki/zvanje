@@ -19,6 +19,7 @@ import sys
 import threading
 
 from playwright.sync_api import sync_playwright
+from pocetak import odaberi_mjesto_i_polje, zapocni
 
 APP = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SLIKE = sys.argv[2] if len(sys.argv) > 2 else None
@@ -105,14 +106,16 @@ with sync_playwright() as p:
         page.goto(adresa)
         page.wait_for_timeout(500)
 
-        # Brza provjera
-        ocekuj(page.locator(".nav-predmet b").inner_text() == "Ana Primjer" and
-               page.get_by_role("link", name="Otvori pregled primjera", exact=True).get_attribute("href") == "#pregled" and
-               page.locator("#vodic .vodic-koraci").is_hidden(), "na Početku se nudi pregled primjera uz sklopljen vodič")
+        # Početni podaci
+        tekst = page.inner_text("body").lower()
+        ocekuj(all(x not in tekst for x in ["ana primjer", "ogledni predmet", "izvješ", "nacrt", "word"]),
+               "početni zaslon prikazuje samo vlastiti unos i praćenje napredovanja")
         brza = page.locator("#brza")
-        ocekuj(brza.count() == 1 and "Brza provjera" in brza.inner_text(), "prvi zaslon nudi brzu provjeru")
-        nastavi = page.get_by_role("button", name="Nastavi s ovim odgovorima")
-        ocekuj(nastavi.is_disabled() and "Upišite datum" in brza.inner_text(), "bez datuma izbora nema rokova ni nastavka")
+        ocekuj(all(brza.locator(f'[data-k="{k}"]').input_value() == "" for k in ("sadasnje","polje","datum")),
+               "mjesto, polje i datum nemaju zadanu vrijednost")
+        nastavi = page.locator('[data-a="novi-predmet"]')
+        ocekuj(nastavi.is_enabled() and not brza.locator(".rok-plan").count(), "moguć je nastavak i bez datuma")
+        odaberi_mjesto_i_polje(page)
         upisi(page, 'input[data-a="brza"][data-k="datum"]', "2022-03-15")
         page.locator('#brza .po-pomoc summary').click()
         tekst = brza.inner_text()
@@ -129,7 +132,7 @@ with sync_playwright() as p:
         tekst = brza.inner_text()
         veza = brza.locator('a[target="_blank"]')
         ocekuj("još nisu unesena" in tekst and "14 (7 / 4 / 3)" not in tekst and "15. 3. 2027." in tekst, "polje bez pravila ne dobiva uvjete ni bodove, a rokove dobiva")
-        ocekuj(nastavi.count() == 0 and page.locator('[data-a="brza-rucno"]').is_enabled() and veza.count() == 1 and veza.get_attribute("href").startswith("https://") and "noopener" in veza.get_attribute("rel"), "uz polje bez pravila stoji poveznica za javljanje i dostupan je samo nacrt bez bodovanja")
+        ocekuj(nastavi.is_enabled() and veza.count() == 1 and veza.get_attribute("href").startswith("https://") and "noopener" in veza.get_attribute("rel"), "svako polje ima isti nastavak i poveznicu za prijedlog ako pravila nedostaju")
         odaberi(page, "polje", "1|")
         ocekuj("još nisu unesena" in brza.inner_text(), "područje bez popisanih polja također kaže da pravila nisu unesena")
         odaberi(page, "polje", "5|5.01")
@@ -153,6 +156,7 @@ with sync_playwright() as p:
         ocekuj("zvanje_rokovi.ics" in page.inner_text("#kalendar-brza-poruka"), "preuzimanje je potvrđeno porukom")
 
         # Stranica s kriterijima
+        brza.locator(".po-pomoc summary").click()
         kriteriji = brza.locator('a[href$="ekonomija.html"]')
         ocekuj(kriteriji.count() == 1, "brza provjera vodi na stranicu s kriterijima polja")
         kriteriji.click()
@@ -167,15 +171,16 @@ with sync_playwright() as p:
         page.get_by_role("link", name="Provjerite svoj predmet").first.click()
         page.wait_for_load_state()
         page.wait_for_timeout(400)
-        ocekuj("Pripremite izvješće za izbor" in page.inner_text("h1"), "sa stranice s kriterijima vraća se u aplikaciju")
+        ocekuj("Pratite svoje napredovanje" in page.inner_text("h1"), "sa stranice s kriterijima vraća se u aplikaciju")
 
         # Nastavak u vlastiti predmet
+        odaberi_mjesto_i_polje(page)
         upisi(page, 'input[data-a="brza"][data-k="datum"]', "2022-03-15")
-        page.get_by_role("button", name="Nastavi s ovim odgovorima").click()
+        nastavi.click()
         page.wait_for_timeout(500)
         page.locator('summary',has_text="Što još trebam unijeti").click()
         glavno = page.inner_text("main")
-        ocekuj("s odgovorima iz brze provjere" in glavno and page.locator(".koraci .korak").count() == 6, "nastavak otvara prazan predmet sa šest koraka")
+        ocekuj("Moji podaci" in glavno and page.locator(".koraci .korak").count() == 6, "nastavak otvara prazan predmet sa šest koraka")
         ocekuj("posljednji izbor 15. 3. 2022." in glavno and page.locator(".korak.gotov").count() == 1, "odgovori iz brze provjere upisani su u predmet")
         ocekuj("Put null" not in page.inner_text("body") and "nije otvoren za ovaj predmet" not in page.inner_text("body"), "predmet ne započinje s putom koji ne postoji")
         ocekuj("Ana Primjer" not in page.inner_text("body"), "izmišljeni predmet više nije otvoren")
@@ -187,7 +192,9 @@ with sync_playwright() as p:
         page.wait_for_timeout(500)
         ocekuj("Ivana Proba" in page.inner_text("h1") and page.locator("#pocetak-postupak").is_visible(), "vlastiti predmet otvara se na Početku s odabirom postupka")
         otvori(page,"Pregled")
-        ocekuj("Izbor na radno mjesto izvanrednog profesora" in page.inner_text("h1") and "revizija" not in page.inner_text("main").lower(), "Pregled prikazuje odabrani postupak bez interne revizije")
+        ocekuj(page.inner_text("h1") == "Moje napredovanje" and
+               "Izbor na radno mjesto izvanrednog profesora" in page.inner_text("main header .uvod") and
+               "revizija" not in page.inner_text("main").lower(), "Pregled prikazuje odabrani postupak ispod naslova bez interne revizije")
         nedostaje = page.locator("#nedostaje")
         ocekuj(nedostaje.count() == 1 and "Što još nedostaje" in nedostaje.inner_text() and nedostaje.locator(".stavka").count() >= 5, "Pregled ispisuje što još nedostaje, uvjet po uvjet")
         ocekuj("Bodovi nakon prethodnog izbora" in nedostaje.inner_text() and "Potrebno 4 (2 / 1 / 1)" in nedostaje.inner_text() and "Nedostaje 4,00 boda" in nedostaje.inner_text(), "uz bodove piše koliko se traži i koliko nedostaje")
@@ -285,9 +292,9 @@ with sync_playwright() as p:
     page = ctx.new_page()
     prati(page)
     page.goto(adresa)
-    page.get_by_role("link", name="Otvori pregled primjera", exact=True).click()
-    page.wait_for_url("**#pregled")
+    zapocni(page)
     page.locator('nav a[href="#doprinosi"]').click()
+    page.locator('[data-a="dodaj-doprinos"]').first.click()
     page.wait_for_timeout(500)
     foto = page.locator('input[data-a="fotografiraj-prilog"]')
     ocekuj(foto.count() >= 1 and foto.first.get_attribute("capture") == "environment" and foto.first.get_attribute("accept") == "image/*", "na uređaju s dodirom uz svaku tvrdnju stoji gumb koji otvara kameru")

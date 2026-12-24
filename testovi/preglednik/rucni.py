@@ -1,6 +1,7 @@
 """Od Brze provjere do Worda na telefonu, bez bodovanja za pravo."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
+from pocetak import zapocni
 from isprave import enter, upload, download, word_text
 
 
@@ -9,14 +10,11 @@ def run(browser):
     page = browser.new_page(viewport={"width": 360, "height": 780}, accept_downloads=True)
     loc = page.locator
     page.goto(url)
-    loc('[data-a="brza"][data-k="polje"]').select_option("5|5.02")
-    enter(page, '[data-a="brza"][data-k="datum"]', "2023-02-14")
-    loc('[data-a="brza-rucno"]').click()
-    expect(loc("h1")).to_have_text("Nacrt bez bodovanja")
-    loc('nav [href="#pocetak"]').click()
+    zapocni(page, polje="5|5.02", datum="2023-02-14")
     enter(page, '#pocetak-podaci input[data-k="ime"]', "Primjer Test")
     enter(page, '#pocetak-podaci input[data-k="ustanova"]', "Fakultet za probu")
     loc('nav [href="#izvjesce"]').click()
+    expect(loc("h1")).to_have_text("Nacrt bez bodovanja")
     expect(loc('#izvjesce-podaci input[data-k="ime"]')).to_have_value("Primjer Test")
     expect(loc('#izvjesce-podaci input[data-k="ustanova"]')).to_have_value("Fakultet za probu")
     enter(page, '[data-odbor="postupak"]', "Postupak iz probne prijave")
@@ -77,8 +75,7 @@ Anketu je ispunilo 36,7 % studenata, prosječna ocjena nastavnika je 4,25 .""")
     # U ekonomiji datum iz Brze provjere mora biti vidljiv i bez zapisa odluke.
     eco = browser.new_page(accept_downloads=True)
     eco.goto(url)
-    enter(eco, '[data-a="brza"][data-k="datum"]', "2023-02-14")
-    eco.locator('[data-a="brza-nastavi"]').click()
+    zapocni(eco, datum="2023-02-14")
     expect(eco.locator('input[data-k="ime"]')).to_be_visible()
     eco.locator('nav [href="#izvjesce"]').click()
     text = " ".join(word_text(download(eco, "izradi-izvjesce")).split())

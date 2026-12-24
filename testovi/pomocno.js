@@ -9,7 +9,7 @@ const path = require("path");
 const KORIJEN = process.env.ZVANJE_KORIJEN ? path.resolve(process.env.ZVANJE_KORIJEN) : path.resolve(__dirname, "..");
 
 const pravila = require(path.join(KORIJEN, "pravila/drustvene_ekonomija.js"));
-const primjer = require(path.join(KORIJEN, "predmet/primjer.js"));
+const primjer = require("./primjer.js");
 const M = require(path.join(KORIJEN, "sustav/motor.js"));
 const P = require(path.join(KORIJEN, "sustav/pohrana.js"));
 let Izvjesce = null;

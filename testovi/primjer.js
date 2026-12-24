@@ -1,11 +1,10 @@
 /*
-  PRIMJER · izmišljeni predmet za pokazivanje aplikacije
+  PRIMJER · izmišljeni predmet isključivo za automatizirane provjere
   ----------------------------------------------------------------------------
-  Sve osobe, radovi, časopisi i ustanove u ovoj datoteci su izmišljeni. Predmet služi tome
-  da se aplikacija može pokazati ili objaviti bez osobnih podataka stvarnog pristupnika.
-  Otvara ga Primjer.html. Isprave ne postoje, pa nijedna tvrdnja nema poveznicu na dokaz.
+  Sadržaj odgovara starom predlošku kako bi provjere prepoznale njegov otisak u
+  ranijim osobnim zapisima. Aplikacija počinje praznim obrascem u predmet/prazan.js.
 */
-(function (root) {
+(function () {
   function rad(oznaka, godina, naslov, casopis, kljuc, skupina, kvartil, autori, dodatno) {
     var r = {
       oznaka: oznaka, godina: godina, kratki_naslov: naslov, naslov: naslov, autori: autori, broj_autora: autori.length,
@@ -73,6 +72,5 @@
     ]
   };
 
-  if (typeof module !== "undefined" && module.exports) { module.exports = predmet; }
-  else { root.ZVANJE = root.ZVANJE || {}; root.ZVANJE.predmet = predmet; }
-})(typeof window !== "undefined" ? window : globalThis);
+  module.exports = predmet;
+})();

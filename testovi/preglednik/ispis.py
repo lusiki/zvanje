@@ -2,6 +2,7 @@
 from base64 import b64encode
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
+from pocetak import zapocni
 
 
 def run(browser):
@@ -9,10 +10,8 @@ def run(browser):
     requests = []
     page.on("request", lambda r: requests.append(r.url) if r.url.startswith(("http:", "https:")) else None)
     page.goto((Path(__file__).resolve().parents[2] / "index.html").as_uri())
-    expect(page.locator(".nav-predmet b")).to_have_text("Ana Primjer")
-    expect(page.locator("#vodic .vodic-koraci")).to_be_hidden()
-    page.get_by_role("link", name="Otvori pregled primjera", exact=True).click()
-    page.wait_for_url("**#pregled")
+    zapocni(page)
+    page.locator('[data-a="pristupnik"][data-k=ime]').fill("Iva Proba")
     page.locator('nav [href="#izvjesce"]').click()
     page.locator("#opseg-izvjesca").select_option("opsirno")
     page.locator('[data-a="ispis-izvjesca"]').click()
@@ -20,6 +19,8 @@ def run(browser):
     assert page.locator("#ispis-list table").count() > 5
     assert page.locator("#ispis-list h1").count() >= 4
     expect(page.locator("#ispis-list")).to_contain_text("RADNI LIST ZA DOPUNE")
+    expect(page.locator("#ispis-list")).to_contain_text("Iva Proba")
+    expect(page.locator("#ispis-list")).not_to_contain_text("Ana Primjer")
     page.evaluate("window.print = () => window.printed = true")
     page.locator("#ispis-pdf").click()
     assert page.evaluate("window.printed")
@@ -27,7 +28,7 @@ def run(browser):
     expect(page.locator("#ispis")).to_have_count(0)
 
     page.evaluate("""async() => {
-      const p = structuredClone(ZVANJE.predmet);
+      const p = JSON.parse(localStorage.getItem(ZVANJE.pohrana.kljuc(ZVANJE.predmet.id))).predmet;
       p.odbor = {zivotopis:"<img src=x> Tekst životopisa.", zakljucak:"Zadnja provjera zaključka."};
       document.getElementById("app").textContent = "PRIVATNO IZVAN ISPISA";
       await ZVANJE.ispis.open(await ZVANJE.odbor.rucno(p));

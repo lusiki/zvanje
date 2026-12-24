@@ -1,7 +1,7 @@
 /* Izmišljeni predmet. Valjanost isprave i predaja različiti su događaji. */
 const assert=require("node:assert/strict");
 const E=require("../sustav/evidencija.js"),M=require("../sustav/motor.js");
-const p=structuredClone(require("../predmet/primjer.js"));
+const p=structuredClone(require("./primjer.js"));
 const r=require("../pravila/drustvene_ekonomija.js");
 const score=()=>M.ocijeniPredmet(p,r,"2026-12-16");
 const rows=()=>E.pregled(p,score());

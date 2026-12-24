@@ -58,7 +58,7 @@
   /* Oznaka koda mijenja se pri svakoj izmjeni aplikacije. Zajedno s oznakom pravila ispisuje se na zaslonu,
      u izvješću, u sigurnosnoj kopiji i u zapisu u pohrani, da se uz svaki rezultat zna čime je izrađen.
      Revizija predmeta govori samo o podacima i ne mijenja se kad se promijeni kod. */
-  M.INACICA = { oznaka: "2.21.0", datum: "2026-12-24", opis: "Od profila do nacrta uz odgodu provjere i pregled radova u izvješću" };
+  M.INACICA = { oznaka: "2.22.0", datum: "2026-12-24", opis: "Osobni pregled radova, bodova i rokova bez unaprijed odabranog polja" };
   M.gradnja = function (pravila) {
     var pr = pravila || {};
     var g = { aplikacija: M.INACICA.oznaka, aplikacija_datum: M.INACICA.datum, pravila: pr.oznaka || null, pravila_inacica: pr.inacica || null, stanje_propisa: pr.stanje_propisa || null };
@@ -70,7 +70,7 @@
   /* Posljednji izbor koji vrijedi za račun. Uz odgovor "bez prethodnog izbora" datum i zapisi
      o ranijim izborima ostaju sačuvani u predmetu, ali se ne primjenjuju ni na rokove ni na razdoblja. */
   M.djelatniIzbor = function (postupak) {
-    if (!postupak || postupak.sadasnje === "nema") return null;
+    if (!postupak || postupak.sadasnje === "" || postupak.sadasnje === "nema") return null;
     return M.jeDatum(postupak.datum_posljednjeg_izbora) ? postupak.datum_posljednjeg_izbora : null;
   };
   M.aktivniIzbori = function (postupak) {
@@ -96,8 +96,10 @@
 
   M.rokovi = function (predmet, pravila, danas) {
     var r = pravila.rokovi, p = predmet.postupak, izbor = M.djelatniIzbor(p);
-    var out = { izbor: izbor, istek: null, najranije_pokretanje: null, pokretanje: M.jeDatum(p.datum_pokretanja) ? p.datum_pokretanja : null, rok_za_dokaze: null, prijelazno_do: pravila.prijelazno_do, upozorenja: [], sacuvano: M.sacuvanaPovijest(p) };
-    if (izbor) {
+    // Za nepotpun odabir ili nepodržano polje zadržavamo zajedničke rokove.
+    const imaPravila = p.vrsta_mjesta === "znanstveno-nastavno" && pravila.polja?.includes(p.polje_sifra) && !M.nepotpunPostupak(p, pravila);
+    var out = { izbor: izbor, istek: null, najranije_pokretanje: null, pokretanje: M.jeDatum(p.datum_pokretanja) ? p.datum_pokretanja : null, rok_za_dokaze: null, prijelazno_do: imaPravila ? pravila.prijelazno_do : null, upozorenja: [], sacuvano: M.sacuvanaPovijest(p) };
+    if (izbor && p.sadasnje !== "trajni") {
       out.istek = M.dodajGodine(izbor, r.trajanje_izbora_godina);
       out.najranije_pokretanje = M.dodajGodine(out.istek, -r.najranije_pokretanje_godina_prije);
     }
@@ -1390,23 +1392,36 @@
   };
 
   /* ---------- Koji su putovi otvoreni ---------- */
+  /* Prazno mjesto još nije odgovor „bez prethodnog izbora”. U područjima bez
+     popisa polja dovoljan je odabir područja. */
+  function samoPodrucje(sifra, pravila) {
+    return pravila?.katalog_podrucja?.some(x => x.sifra === sifra && !x.polja?.length);
+  }
+  function nepotpunOdabir(od, pravila) {
+    return !od.vrsta_mjesta || !od.sadasnje || !od.ciljno || !od.podrucje ||
+      (!od.polje && !samoPodrucje(od.podrucje, pravila));
+  }
+  M.nepotpunPostupak = function (postupak, pravila) {
+    return nepotpunOdabir(M.odgovoriIzPredmeta({ postupak }), pravila);
+  };
   /* datum je dan prema kojem se provjerava prijelazno razdoblje: dan pokretanja postupka
      ako je upisan, inače dan uvida. Prije stupanja kriterija na snagu i nakon isteka 60 mjeseci
      prijelaznog puta nema. */
   M.pronadjiPutove = function (odgovori, pravila, datum) {
     var red = ["nema", "docent", "izvanredni", "redoviti", "trajni"];
-    var iS = red.indexOf(odgovori.sadasnje || "nema"), iC = red.indexOf(odgovori.ciljno);
+    var iS = red.indexOf(odgovori.sadasnje), iC = red.indexOf(odgovori.ciljno);
+    const nepotpun = nepotpunOdabir(odgovori, pravila);
     var putovi = [], napomene = [];
     var prijelaznoVrijedi = !datum || ((!pravila.vrijedi_od || datum >= pravila.vrijedi_od) && datum <= pravila.prijelazno_do);
-    if (odgovori.zaposlenik && iS >= 1 && iC === iS + 1) {
+    if (!nepotpun && odgovori.zaposlenik && iS >= 1 && iC === iS + 1) {
       putovi.push("visi_redovni");
       if (prijelaznoVrijedi) putovi.push("visi_prijelazni");
     }
-    if (odgovori.zaposlenik && iS >= 1 && iS <= 3) {
+    if (!nepotpun && odgovori.zaposlenik && iS >= 1 && iS <= 3) {
       putovi.push("reizbor");
       if (prijelaznoVrijedi && pravila.putovi.reizbor_prijelazni) putovi.push("reizbor_prijelazni");
     }
-    if (iC >= 1) {
+    if (!nepotpun && iC >= 1) {
       putovi.push("natjecaj");
       var np = pravila.putovi.natjecaj_prijelazni;
       if (np && prijelaznoVrijedi && (np.samo_ciljno || []).indexOf(odgovori.ciljno) >= 0) putovi.push("natjecaj_prijelazni");
@@ -1420,8 +1435,8 @@
     });
     var podrucje = pravila.katalog_podrucja.filter(function (x) { return x.sifra === odgovori.podrucje; })[0];
     var polje = podrucje && podrucje.polja ? podrucje.polja.filter(function (x) { return x.sifra === odgovori.polje; })[0] : null;
-    var uneseno = odgovori.vrsta_mjesta === "znanstveno-nastavno" && !!(podrucje && podrucje.uneseno && polje && polje.uneseno);
-    return { putovi: putovi, pravila_unesena: uneseno, podrucje: podrucje || null, polje: polje || null, prijelazno_vrijedi: prijelaznoVrijedi, datum: datum || null, nije_uneseno: napomene };
+    var uneseno = !nepotpun && odgovori.vrsta_mjesta === "znanstveno-nastavno" && !!(podrucje && podrucje.uneseno && polje && polje.uneseno);
+    return { putovi: putovi, pravila_unesena: uneseno, nepotpun, podrucje: podrucje || null, polje: polje || null, prijelazno_vrijedi: prijelaznoVrijedi, datum: datum || null, nije_uneseno: napomene };
   };
   M.odgovoriIzPredmeta = function (predmet) {
     var p = predmet.postupak;
@@ -1450,12 +1465,13 @@
   /* Postupak koji slijedi iz odgovora brze provjere. Pristupnik bez prethodnog izbora javlja se na natječaj,
      pa se natječaj uzima kao raspisan, da ocjena pokaže uvjete, a ne napomenu da natječaja nema. */
   M.postupakIzOdgovora = function (od) {
-    var sad = SLJEDECE_MJESTO[od.sadasnje] ? od.sadasnje : "nema", prvi = sad === "nema";
+    const sad = Object.hasOwn(SLJEDECE_MJESTO, od.sadasnje) || od.sadasnje === "trajni" ? od.sadasnje : "";
+    const prvi = sad === "nema", imaMjesto = !!sad && !prvi;
     return {
-      vrsta_mjesta: od.vrsta_mjesta || "znanstveno-nastavno", sadasnje: sad, ciljno: SLJEDECE_MJESTO[sad],
+      vrsta_mjesta: od.vrsta_mjesta ?? (sad ? "znanstveno-nastavno" : ""), sadasnje: sad, ciljno: SLJEDECE_MJESTO[sad] || "",
       podrucje_sifra: od.podrucje == null ? "" : String(od.podrucje), polje_sifra: od.polje == null ? "" : String(od.polje),
-      zaposlenik: !prvi, natjecaj_otvoren: prvi, udio_radnog_vremena: 1, odabrani_put: null,
-      datum_posljednjeg_izbora: !prvi && M.jeDatum(od.datum_posljednjeg_izbora) ? od.datum_posljednjeg_izbora : null, datum_pokretanja: null, prethodni_izbori: []
+      zaposlenik: imaMjesto, natjecaj_otvoren: prvi, udio_radnog_vremena: 1, odabrani_put: null,
+      datum_posljednjeg_izbora: imaMjesto && M.jeDatum(od.datum_posljednjeg_izbora) ? od.datum_posljednjeg_izbora : null, datum_pokretanja: null, prethodni_izbori: []
     };
   };
   M.brzaProvjera = function (od, pravila, danas) {
@@ -1515,7 +1531,7 @@
     dodaj("najranije-pokretanje", r.najranije_pokretanje, "Najraniji dan za pokretanje postupka izbora", "Od ovog dana može se pokrenuti postupak izbora na više radno mjesto ili reizbora. Zakon, čl. 43. st. 2.", 14);
     dodaj("istek-izbora", r.istek, "Istek izbora na radno mjesto " + mjesto, "Postupak izbora na više radno mjesto pokreće se najkasnije do ovog dana. Datum potvrdite u kadrovskoj službi. Zakon, čl. 41. st. 1. i čl. 43. st. 2.", 90);
     dodaj("rok-za-dokaze", r.rok_za_dokaze, "Rok za dokaze i za izbor kriterija", "Rok teče od pokretanja postupka i traje " + pravila.rokovi.rok_za_dokaze_dana + " dana. Zakon, čl. 43. st. 5.", 3);
-    dodaj("kraj-prijelaznih", pravila.prijelazno_do, "Posljednji dan za prijelazne kriterije", "Postupak pokrenut do ovog dana može se na zahtjev pristupnika voditi prema prijelaznim kriterijima. Kriteriji, čl. 98. st. 1.", 180);
+    dodaj("kraj-prijelaznih", r.prijelazno_do, "Posljednji dan za prijelazne kriterije", "Postupak pokrenut do ovog dana može se na zahtjev pristupnika voditi prema prijelaznim kriterijima. Kriteriji, čl. 98. st. 1.", 180);
     dogadjaji.sort(function (a, b) { return a.datum < b.datum ? -1 : (a.datum > b.datum ? 1 : 0); });
     var zig = (M.jeDatum(danas) ? icsDan(danas) : "20260101") + "T000000Z";
     var redci = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Zvanje//Rokovi izbora//HR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:" + icsTekst("Zvanje, rokovi izbora")];
@@ -1562,9 +1578,11 @@
     if (!jeZapis(predmet.raniji_bodovi)) n.push("Nedostaje dio raniji_bodovi.");
     if (n.length) return n;
     var p = predmet.postupak;
-    const samoPodrucje = p.polje_sifra === "" && pravila?.katalog_podrucja?.some(x => x.sifra === p.podrucje_sifra && !x.polja?.length);
+    /* I nedovršeni osobni predmet ima sva polja zapisa. Samo za njega su
+       dopušteni izričito prazni odgovori, bez odabranog puta. */
+    const uUnosu = predmet.vlastiti === true && p.nepotpun === true && prazno(p.odabrani_put);
     ["vrsta_mjesta", "sadasnje", "ciljno", "podrucje_sifra", "polje_sifra"].forEach(function (k) {
-      if (k === "polje_sifra" && samoPodrucje) return;
+      if (p[k] === "" && (uUnosu || (k === "polje_sifra" && samoPodrucje(p.podrucje_sifra, pravila)))) return;
       if (!p[k] || !tekst(p[k])) n.push("U postupku nedostaje " + k + ".");
     });
     if (!prazno(p.datum_posljednjeg_izbora) && !M.jeDatum(p.datum_posljednjeg_izbora)) n.push("Datum posljednjeg izbora nije ispravan.");

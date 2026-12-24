@@ -252,4 +252,10 @@ provjera("stranica · README i bilješke o provjeri nose istu oznaku inačice ka
   ocekuj(fs.readFileSync(path.join(KORIJEN, "PROVJERA.md"), "utf8").indexOf("Build " + oznaka) >= 0, "PROVJERA.md ne spominje Build " + oznaka);
 });
 
+provjera("smjer razvoja · prikaz prati zapis o odlukama", () => {
+  const {render, output} = require("../alati/smjer.js");
+  const html = render();
+  ocekuj(fs.readFileSync(output, "utf8") === html, "Osvježite prikaz naredbom node alati/smjer.js");
+});
+
 process.exitCode = T.sazetak("Ulaz") ? 0 : 1;

@@ -1,0 +1,78 @@
+body { max-width: 1176px; padding: 0 48px; margin: auto; }
+header, footer, nav, .row, .kicker { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 28px; }
+header, footer, .row, .kicker { justify-content: space-between; }
+header { padding: 27px 0; border-bottom: 1px solid var(--tinta); }
+footer { border-top: 1px solid var(--linija); padding: 24px 0 52px; }
+a { text-underline-offset: 3px; }
+nav a { text-decoration: none; }
+nav a:hover { text-decoration: underline; }
+.kicker, #journey h2, #next h2, #decisions h2 {
+  color: var(--plava); text-transform: uppercase; font: 600 13px/1.5 var(--sans); letter-spacing: .1em;
+}
+.kicker span { font-size: 15px; text-transform: none; font-weight: 400; letter-spacing: 0; color: var(--tekst2); }
+.intro { padding: 56px 0 42px; }
+h1 { font-size: clamp(38px, 5.3vw, 66px); line-height: 1.06; letter-spacing: -.025em; margin: 20px 0 24px; }
+p { font: 400 19px/1.48 var(--serif); color: var(--tekst2); max-width: 72ch; }
+p strong { font-weight: 500; color: var(--tinta); }
+p + p { margin-top: 14px; }
+.intro p { font-size: clamp(21px, 2.2vw, 25px); line-height: 1.38; max-width: 66ch; }
+section { scroll-margin-top: 24px; }
+ol { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); margin: 24px 0 48px; gap: 28px; }
+li { border-top: 1px solid var(--linija); }
+li::before { content: counter(list-item, decimal-leading-zero); display: block; color: var(--plava); margin: 14px 0; }
+li h3 { font-size: 21px; line-height: 1.2; margin-bottom: 10px; }
+li p { font-size: 17px; }
+#next, #decisions { display: grid; grid-template-columns: 21% 1fr; gap: 24px; align-items: start; padding: 40px 0; }
+#next { border-top: 3px solid var(--plava); background: #edf2f9; padding: 32px; }
+#next h2, #decisions h2 { padding-top: 4px; }
+#next h3, .row h2 { font-size: 29px; line-height: 1.14; letter-spacing: -.01em; text-wrap: balance; }
+#next h3 { margin-bottom: 18px; }
+#next p + h3 { font-size: 21px; margin: 24px 0 8px; }
+#next p { color: #27354b; }
+#history { margin: 56px 0 12px; }
+.row { margin-bottom: 20px; }
+button { padding: 7px 16px; background: transparent; border: 1px solid currentColor; cursor: pointer; }
+button:hover { background: white; color: var(--plava); }
+details { border-top: 1px solid var(--linija); }
+details:last-child { border-bottom: 1px solid var(--linija); }
+summary { display: grid; grid-template-columns: 16% auto 24px; gap: 20px; align-items: center; padding: 20px 0; font-size: 21px; line-height: 1.24; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary:hover, summary span, summary::after, details a, #decisions a { color: var(--plava); }
+summary span { font-size: 16px; font-variant-numeric: tabular-nums; }
+summary::after { content: "+"; text-align: center; }
+details[open] summary::after { content: "−"; }
+details > div { margin: 0 28px 28px calc(16% + 20px); }
+details a, #decisions a { font: 400 16px var(--sans); }
+@media (max-width: 900px) {
+  ol { grid-template-columns: repeat(2, 1fr); }
+  #next, #decisions { grid-template-columns: 1fr; gap: 16px; }
+}
+@media (max-width: 650px) {
+  body { padding: 0 20px; }
+  header { padding: 20px 0; }
+  nav { gap: 16px; font-size: 15px; }
+  .intro { padding: 32px 0; }
+  .kicker { display: grid; gap: 3px; }
+  ol { grid-template-columns: 1fr; gap: 16px; margin: 16px 0 32px; }
+  li { padding: 16px 0 0 40px; position: relative; }
+  li::before { position: absolute; left: 0; top: 16px; margin: 0; }
+  li h3 { margin-bottom: 4px; }
+  #next { padding: 18px; }
+  #next h3, .row h2 { font-size: 25px; }
+  #next p + h3 { font-size: 20px; }
+  #history { margin-top: 32px; }
+  summary { grid-template-columns: 1fr 24px; gap: 6px; font-size: 19px; }
+  summary span { grid-column: 1 / -1; }
+  details > div { margin-left: 0; margin-right: 0; }
+  p { font-size: 18px; }
+}
+@media print {
+  header, footer, .row button, summary::after { display: none; }
+  body { padding: 0; background: white; }
+  .intro, #next, #decisions { padding: 14px 0; }
+  h1 { font-size: 34px; }
+  p, li p, .intro p { font-size: 12pt; }
+  #history { margin-top: 20px; }
+  details, li { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+}

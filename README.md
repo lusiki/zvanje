@@ -2,6 +2,8 @@
 
 **[Open Zvanje](https://lusiki.github.io/zvanje/)** · The app runs in Croatian.
 
+**[Product direction and progress](https://lusiki.github.io/zvanje/direction/)** · [Decision history](DIRECTION.md#decisions-behind-the-releases) · [What to try next](DIRECTION.md#what-to-try-next)
+
 A browser app that checks a promotion case at a Croatian university against the Act on Higher Education and Scientific Activity (NN 119/22 and 110/26) and the National University, Scientific and Artistic Criteria (NN 42/26), and drafts the report of the expert committee as a Word file.
 
 **Build 2.19.0 · 23 December 2026.** Open **Kako početi** on the first screen for a four-step guide, or visit [Kako radi](https://lusiki.github.io/zvanje/#kako) at any time. The app produces editable drafts. Automated checks cover scientific and teaching posts in Economics (5.01). Other fields can use the manual Word draft and evidence archive. A committee still needs to verify the evidence and conclusions.
@@ -214,11 +216,11 @@ node testovi/pokreni.js
 
 `node testovi/pokreni.js --sve` adds independent scoring and browser tests. `neovisno/bodovanje.py` is a second scorer written from the regulation text and compared with the engine on random cases (Python with numpy and scipy). `preglednik/novi_pristupnik.py` walks the whole path of a new candidate in a real browser at desktop and phone width, with real uploads, the archive and its import into a fresh browser (Python with playwright). `preglednik/ulaz.py` walks the quick check, the calendar file, the criteria pages, the start of an own case from the quick check, the list of what is missing, the DOI lookup against an intercepted registry, the report preview and the camera button on a touch device. `preglednik/isprave.py` tests document reading, dated evidence, manual mode, Word and ZIP with generated files. `preglednik/predaja.py` tests the checklist, letters, submission records, extended report and restoration. `preglednik/unos.py` starts with a blank case and checks the local document review, selection, import and repeat detection at phone width. The workflow in `.github/workflows` runs all of it on every push.
 
-See [PROVJERA.md](PROVJERA.md) for the verification notes.
+See [PROVJERA.md](PROVJERA.md) for the verification notes. [DIRECTION.md](DIRECTION.md) records why the experience changed and how to assess the next proposal. [Update the record](AGENTS.md#keep-the-record-useful) when a change teaches us something worth keeping.
 
 ## Feedback
 
-Please report anything that looks wrong, unclear or missing under **Issues** in this repository. A short description of the screen, the route and what you expected is enough.
+[Suggest an improvement](https://github.com/lusiki/zvanje/issues/new?template=improvement.md) or report a problem under **Issues**. The form asks where you got stuck, what the app could reuse and what you would want to decide yourself. Issues are public. Use fictional examples and keep personal information, screenshots and case files private.
 
 ## Ukratko na hrvatskom
 

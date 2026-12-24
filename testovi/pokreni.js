@@ -8,6 +8,9 @@
 const { spawnSync } = require("child_process");
 const path = require("path"), fs = require("fs"), os = require("os");
 const ovdje = __dirname, sve = process.argv.indexOf("--sve") >= 0;
+const build = require("../package.json").version;
+if (!fs.readFileSync(path.join(ovdje, "../DIRECTION.md"), "utf8").includes("Reviewed through build " + build + " ·"))
+  console.warn("::warning file=DIRECTION.md::Review product direction for build " + build + " and run node alati/smjer.js");
 const koraci = ["01_pravila.js", "02_putovi.js", "03_granice.js", "04_svojstva.js", "05_pohrana.js", "06_izvjesce.js", "07_datoteke.js", "08_ulaz.js", "09_objasnjenje.js", "10_razdoblja.js", "11_odbor.js", "12_razdoblja_ui.js", "13_evidencija.js", "14_opsirno.js", "15_boduj.js", "16_tablice.js", "17_rad_uvoz.js", "18_ranije.js", "19_dokaz_analiza.js", "20_dokaz_izvoz.js", "21_opci_analiza.js", "22_opci_dokazi.js", "23_pocetak_ispocetka.js", "24_profil.js", "25_crosbi.js"].map((f) => [process.execPath, [path.join(ovdje, f)], f]);
 if (sve) {
   const python = process.platform === "win32" ? "python" : "python3";

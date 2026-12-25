@@ -1,5 +1,9 @@
 # Checks through 25 December 2026
 
+## Build 2.24.1 · paper counts in the overview
+
+[Paper views](testovi/preglednik/popis.py) check that the earlier and excluded counts each have their own labelled line on desktop and phone.
+
 ## Build 2.24.0 · typography, layout and navigation
 
 [Layout checks](testovi/preglednik/izgled.py) exercise the landing page, profile form, paper list, overview and contributions at 360, 390, 768, 1024 and 1440 pixels. They check font loading, the print view, keyboard focus, URL selection, a long fictional title and whether the controls fit. A separate local pass through all eight sections checked for horizontal page overflow at 21 widths between 320 and 1600 pixels. The two contribution actions now stay together on tablets.

@@ -58,6 +58,8 @@ def run(browser, width, polje):
     if polje == "5|5.01":
         expect(q("tr.zbroj")).to_contain_text("0 radova")
     q('.nav-veze a[href="#pregled"]').click()
+    counts = q(".napredovanje > div:first-child .tekst").inner_text().splitlines()
+    assert "Ranije vrednovano 11" in counts and "Izvan vrednovanja 2" in counts, counts
     q('.moji-radovi [href="#radovi-izvan"]').click()
     expect(visible).to_have_count(2)
     expect(q('#radovi-popis [data-cb-rad]:visible')).to_have_count(0)

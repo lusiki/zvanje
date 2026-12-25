@@ -1,6 +1,6 @@
 # From data entry to guided review
 
-Reviewed through build 2.24.0 · 25 December 2026
+Reviewed through build 2.24.1 · 25 December 2026
 
 **A professor should supply each piece of evidence once.** Zvanje should carry it through the case, show what it supports and ask for the next decision that needs human judgment. A committee member should be able to trace a statement in the draft back to its source.
 
@@ -82,9 +82,9 @@ Can someone pick up a saved case and immediately see what is blocking progress? 
 
 ## Decisions behind the releases
 
-### 2.24.0 · Follow papers, points and deadlines across screens
+### 2.24.0–2.24.1 · Follow papers, points and deadlines across screens
 
-The opening page and the overview presented the same information in different ways. A geometric illustration introduces the three subjects. Their labels use a blue circle, a red square and a yellow triangle in the same order on both screens. The overview lines up the figures and places each explanation and link underneath. The navigation moves above the work area on tablets.
+The opening page and the overview presented the same information in different ways. A geometric illustration introduces the three subjects. Their labels use a blue circle, a red square and a yellow triangle in the same order on both screens. The overview lines up the figures and places each explanation and link underneath. Each paper count has its own labelled line so the number stays with the group it describes. The navigation moves above the work area on tablets.
 
 **Keep** labels beside the shapes, keyboard focus visible and publication titles readable at phone width. The screen typefaces travel with the app. The illustration stays out of print and the report keeps its own layout. [Layout checks](testovi/preglednik/izgled.py)
 

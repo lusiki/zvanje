@@ -531,7 +531,7 @@
   }
   function sazetakNapredovanja(o) {
     const p = o.odabrani, {ubrojeno, ceka, prije} = stanjeRadova(p), broj = predmet.radovi.length;
-    const radovi = [p && "U zbroju " + ubrojeno, ceka && "Za provjeru " + ceka, prije && "Ranije vrednovano " + prije, predmet.radovi.some(M.izvanVrednovanja) && "Izvan vrednovanja " + predmet.radovi.filter(M.izvanVrednovanja).length].filter(Boolean).join(" · ");
+    const radovi = [p && "U zbroju " + ubrojeno, ceka && "Za provjeru " + ceka, prije && "Ranije vrednovano " + prije, predmet.radovi.some(M.izvanVrednovanja) && "Izvan vrednovanja " + predmet.radovi.filter(M.izvanVrednovanja).length].filter(Boolean).join("\n");
     const nakon = p?.uvjet("bodovi_nakon"), karijera = p?.uvjet("bodovi_kumulativno");
     const bodovi = nakon || karijera;
     const red = u => u.ostvareno_broj == null ? "Čeka podatke" : M.fmt(u.ostvareno_broj) + " od " + M.broj(u.potrebno_broj);

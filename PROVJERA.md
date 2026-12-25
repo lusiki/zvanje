@@ -1,5 +1,9 @@
 # Checks through 25 December 2026
 
+## Build 2.23.1 · dedicated reader for public profile URLs
+
+[Browser checks](testovi/preglednik/profil.py) cover one URL per request, a suppressed referrer, omitted credentials, dismissal, existing values, unknown fields, fallback and switching off remote lookup. [Worker checks](testovi/28_profil_worker.mjs) verify URL and redirect restrictions, allowed origins and the response fields. The [fictional public profile](testovi/preglednik/profil-primjer.html) is available for a live paste test. Confirm that the name, title, institution, department and position appear for review without being saved. The public reader also returned profile suggestions for a university staff page and a personal biography when called from the GitHub Pages origin.
+
 ## Build 2.23.0 · review a publication record in stages
 
 [Paper views](testovi/preglednik/popis.py) exercise a fictional 34-paper list on desktop and phone, with and without automatic scoring. Search, pending drafts, blue earlier awards, exclusion, reload, overview links and restoration are checked. [Model and exports](testovi/27_izvan_vrednovanja.js) compare a case containing excluded papers with an active-only baseline, including the report, attachments and backups.

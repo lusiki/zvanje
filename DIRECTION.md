@@ -1,6 +1,6 @@
 # From data entry to guided review
 
-Reviewed through build 2.23.0 · 25 December 2026
+Reviewed through build 2.23.1 · 25 December 2026
 
 **A professor should supply each piece of evidence once.** Zvanje should carry it through the case, show what it supports and ask for the next decision that needs human judgment. A committee member should be able to trace a statement in the draft back to its source.
 
@@ -69,6 +69,12 @@ Carry known publication details into a reviewable suggestion. A prompt can help 
 Can someone pick up a saved case and immediately see what is blocking progress? Can a reviewer follow a score or paragraph back to the exact passage and any correction? Test these questions before adding more fields or another screen.
 
 ## Decisions behind the releases
+
+### 2.23.1 · Return only the profile fields a visitor can review
+
+The initial online reader returned a whole web page for local parsing. The dedicated Zvanje reader now extracts the fields on the server and returns only the source URL and suggestions. It can resolve an old CROSBI link through the official service. Reader settings are available below the address field. This replaces the external reader used in 2.23.0.
+
+**Keep** profile retrieval separate from case storage. Pasting an address can request a preview. Saving and replacing fields still require the visitor’s decision. A blocked profile must leave a local path available. [Reader checks](testovi/28_profil_worker.mjs) · [Browser checks](testovi/preglednik/profil.py)
 
 ### 2.23.0 · Separate the record from the current evaluation
 

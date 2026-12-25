@@ -210,4 +210,4 @@
 #profil .profil-auto {margin-top:12px}
 #profil .profil-auto .kvacica {align-items:baseline}
 #profil:has(.profil-lokalno:checked) .profil-mrezni {display:none}
-#profil:not(:has(#profil-mrezni:checked)) p.profil-mrezni {display:none}
+#profil:not(:has(#profil-mrezni:checked)) .profil-auto .profil-mrezni {display:none}

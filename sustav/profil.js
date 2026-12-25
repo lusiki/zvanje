@@ -164,7 +164,7 @@
   const naGithubu=()=>Z.veze.stranicaProjekta() && document.documentElement.dataset.veze===undefined;
   // Odabir vrijedi samo u ovoj kartici. Čitaču se ne šalje sadržaj obrasca.
   let automatski=true, mrezni=true;
-  const citacProfila="https://r.jina.ai/";
+  const citacProfila="https://zvanje-profili.luxxio.chatgpt.site/profil";
   async function javniProfil(url) {
     const u=new URL(url);
     if ([...u.searchParams.keys()].some(k=>/(?:token|auth|pass|key|sess|secret|sign|^code$|cred)/i.test(k))) {
@@ -174,12 +174,17 @@
     try {
       const r=await fetch(citacProfila,{method:"POST",mode:"cors",cache:"no-store",credentials:"omit",
         referrerPolicy:"no-referrer",redirect:"error",signal:controller.signal,
-        headers:{"Content-Type":"application/json","X-Return-Format":"html","X-Engine":"direct","X-No-Cache":"true"},
-        body:JSON.stringify({url})});
-      if(!r.ok || !/^text\/(plain|html)\b/i.test(r.headers.get("content-type")||"")) throw Error();
-      const html=await Z.veze.tekstStranice(await Z.veze.procitajOdgovor(r));
-      if(!/<(?:html|title|h1|main|body)\b/i.test(html))throw Error();
-      return {url,html,citac:"Jina Reader"};
+        headers:{"Content-Type":"application/json"},body:JSON.stringify({url})});
+      if(!r.ok || !r.headers.get("content-type")?.includes("application/json"))throw Error();
+      const data=await r.json(), profil={};
+      for(const k of Object.keys(oznake)) {
+        const v=cisto(data.profil?.[k]);
+        if(!v || (k==="sadasnje" && !Object.hasOwn(razine,v)))continue;
+        if(k==="croris" && !poveznicaOsobe(v) && !/^\d{1,15}$/.test(v))continue;
+        profil[k]=v;
+      }
+      if(!Object.keys(profil).length)throw Error();
+      return {url:Z.veze.adresa(data.url),profil,citac:"Čitač Zvanja"};
     } catch {
       return Z.veze.dohvati(url);
     } finally {clearTimeout(timer);}
@@ -248,10 +253,9 @@
   });
   Z.profil.prikaz = () =>
     '<details id="profil" class="uvoz-profila"><summary>Popuni podatke s osobne ili sveučilišne stranice</summary>' +
-    (naGithubu() ? '<p class="tekst">Zalijepite javnu HTTPS adresu profila jedne osobe. Provjerite prijedloge prije spremanja.</p>' +
-      '<div class="profil-auto stupac g8"><label class="kvacica profil-mrezni"><input type="checkbox" id="profil-mrezni"'+(mrezni?' checked':'')+'>Dohvati putem usluge Jina Reader</label>' +
-      '<p class="tekst profil-mrezni">Vanjskoj usluzi šalje se samo javna poveznica. Ne unosite privatne adrese ni poveznice za prijavu. Za izravan dohvat u pregledniku isključite tu opciju.</p>' +
-      '<label class="kvacica"><input type="checkbox" id="profil-auto"'+(automatski?' checked':'')+'>Automatski dohvati nakon lijepljenja adrese</label></div>' :
+    (naGithubu() ? '<p class="tekst">Zalijepite javnu HTTPS adresu profila jedne osobe. Za dohvat se šalje samo javna poveznica. Provjerite prijedloge prije spremanja.</p>' +
+      '<div class="profil-auto"><label class="kvacica"><input type="checkbox" id="profil-auto"'+(automatski?' checked':'')+'>Automatski dohvati nakon lijepljenja adrese</label>' +
+      '<p class="tekst profil-mrezni">Poveznicu čita mrežni čitač Zvanja. Ne unosite privatne adrese ni poveznice za prijavu.</p></div>' :
       '<p class="tekst">Unesite javnu poveznicu ili zalijepite sadržaj profila jedne osobe. Sami birate što ćete spremiti.</p>') +
     '<div class="profil-adresa"><label class="polje">Poveznica na profil<input type="url" autocomplete="off" placeholder="https://…" maxlength="2048" aria-describedby="profil-stanje"></label>' +
     '<button class="gumb puni" type="button" data-profil="link">Dohvati podatke</button></div>' +
@@ -263,14 +267,17 @@
     '<label class="polje">Sadržaj profila<textarea autocomplete="off" rows="4" maxlength="90000" placeholder="Ovdje zalijepite kopirani tekst ili upišite podatke."></textarea></label>' +
     '<div class="gumbi"><button class="gumb mali" type="button" data-profil="tekst">Pročitaj tekst</button>' +
     '<label class="gumb mali ucitaj">Učitaj HTML do 6 MB<input type="file" class="vh" accept=".htm,.html" id="profil-html"></label></div></details>' +
-    (naGithubu()?'<div class="profil-citac"><label class="kvacica"><input type="checkbox" class="profil-lokalno"'+
+    (naGithubu()?'<details class="profil-nacini"'+(Z.veze.koristiLokalni()?' open':'')+'><summary>Postavke dohvata profila</summary>'+
+      '<label class="kvacica profil-mrezni"><input type="checkbox" id="profil-mrezni"'+(mrezni?' checked':'')+'>Koristi mrežni čitač Zvanja</label>'+
+      '<p class="tekst profil-mrezni">Isključite za izravan dohvat u pregledniku. Neke stranice to ne dopuštaju.</p>'+
+      '<div class="profil-citac"><label class="kvacica"><input type="checkbox" class="profil-lokalno"'+
       (Z.veze.koristiLokalni()?" checked":"")+'>Koristi čitač pokrenut na ovom računalu</label>'+
       '<button class="gumb mali" type="button" data-profil="lokalno">Dohvati lokalnim čitačem</button></div>'+
       '<p class="tekst profil-dozvola">Preglednik može zatražiti dopuštenje za pristup lokalnoj mreži radi povezivanja s čitačem.</p>'+
       '<details class="profil-upute"><summary>Kako pokrenuti čitač za profil i radove?</summary>' +
       '<p class="tekst">Za dohvat profila i provjeru starog CROSBI profila čitaču se šalju samo javne poveznice.</p>' +
       '<p class="tekst">Na računalu s Node.js 22.14 ili novijim <a href="https://github.com/lusiki/zvanje/archive/refs/heads/main.zip" rel="noopener noreferrer" target="_blank">preuzmite Zvanje</a> i raspakirajte ZIP. U mapi pokrenite <b>Pokreni-Zvanje.cmd</b> (Windows) ili <code>npm run desktop</code> (macOS, Linux). Ostavite prozor otvoren i vratite se ovdje.</p>' +
-      '<p class="tekst">Dopustite pristup lokalnoj mreži ako preglednik to zatraži. Odabir čitača vrijedi i za uvoz radova u ovoj kartici. <a href="https://github.com/lusiki/zvanje#local-profile-reader" target="_blank" rel="noopener noreferrer">Detaljne upute</a></p></details>':"")+
+      '<p class="tekst">Dopustite pristup lokalnoj mreži ako preglednik to zatraži. Odabir čitača vrijedi i za uvoz radova u ovoj kartici. <a href="https://github.com/lusiki/zvanje#local-profile-reader" target="_blank" rel="noopener noreferrer">Detaljne upute</a></p></details></details>':"")+
     '</div></details>';
   function prijedlog(novo, p) {
     return '<fieldset><legend>Koje podatke želite preuzeti?</legend>' +
@@ -353,10 +360,11 @@
     stanje.textContent="Čitam profil…";
     let izvorPodataka="Iz zalijepljenog teksta";
     try {
-      let info;
+      let info, prijedlozi;
       if (akcija==="link") {
         const r=naGithubu() && !prekoRacunala && mrezni ? await javniProfil(url) : await Z.veze.dohvati(url,{lokalniCitac:prekoRacunala});
-        info=Z.veze.procitaj(r.html,r.url);
+        if(r.profil)prijedlozi=r.profil;
+        else info=Z.veze.procitaj(r.html,r.url);
         izvorPodataka="Sa stranice "+new URL(r.url).hostname+(r.citac?" · "+r.citac:"");
       } else if (akcija==="html") {
         if(!/\.html?$/i.test(file.name))throw Error("Odaberite spremljenu stranicu u obliku HTML (.html ili .htm).");
@@ -367,7 +375,7 @@
         info=izKopiranogTeksta(text,html);
       }
       if (!korijen.isConnected || ui.predmet()!==p) return;
-      const novo=izvor(info);
+      const novo=prijedlozi || izvor(info);
       if (akcija==="link" && novo.croris?.startsWith(pretvornik) &&
           (prekoRacunala || document.documentElement.dataset.veze==="true")) {
         stanje.textContent="Provjeravam poveznicu na CroRIS…";
@@ -390,6 +398,8 @@
         ? "Profil nije dostupan za izravno čitanje. Provjerite adresu ili zalijepite tekst s imenom i ustanovom."
         : poruka;
       korijen.querySelector(".profil-tekst").open=true;
+      const opcije=korijen.querySelector(".profil-nacini");
+      if(opcije && akcija==="link")opcije.open=true;
     } finally {
       kontrole.forEach(x=>x.disabled=false);
       if(korijen.isConnected && korijen.open && ui.predmet()===p &&

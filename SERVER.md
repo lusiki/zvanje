@@ -40,12 +40,12 @@ For deployment, set `ZVANJE_ORIGIN=https://zvanje.example` and run the process u
 Build from the public checkout. Configure the HTTPS reverse proxy before opening the site. The service runs as the image's unprivileged `node` user. The named volume must be writable by that user with directory permissions 0700. Keep it when replacing the container.
 
 ```bash
-docker build -t zvanje:2.23.0 .
+docker build -t zvanje:2.23.1 .
 docker run -d --name zvanje --restart unless-stopped \
   --read-only --cap-drop=ALL --security-opt=no-new-privileges \
   -p 127.0.0.1:3000:3000 -v zvanje-data:/data \
   -e ZVANJE_DATA_DIR=/data -e ZVANJE_ORIGIN=https://zvanje.example \
-  zvanje:2.23.0
+  zvanje:2.23.1
 
 read -rsp 'Password for primjer: ' pw
 printf '%s\n' "$pw" | docker exec -i zvanje node server/user.js add primjer
@@ -138,6 +138,6 @@ A local profile is still accessible on the device after sign-out. Use a private 
 
 ## Profile-only worker
 
-The GitHub Pages profile form currently uses [Jina Reader](https://jina.ai/reader/) when the visitor leaves the online reader enabled. The separate Worker in this repository is an optional deployment for testing. The public app does not depend on it. Build its Worker entry point with `node alati/profil-worker.mjs path/to/worker/index.js`. It includes the same extraction function used by the local form. Deploy only the generated module in a Worker with public Internet access and no private network bindings, cookies, account credentials, file storage or case data. Rebuild whenever the shared extraction logic changes.
+The GitHub Pages profile form uses the [Zvanje profile reader](https://zvanje-profili.luxxio.chatgpt.site/) by default. Build its Worker entry point with `node alati/profil-worker.mjs path/to/worker/index.js`. It includes the same extraction function used by the local form. Deploy only the generated module in a Worker with public Internet access and no private network bindings, cookies, account credentials, file storage or case data. Rebuild whenever the shared extraction logic changes.
 
 The worker accepts a single public HTTPS URL in a JSON POST to `/profil`. The browser origin is restricted to the project’s GitHub Pages origin. CORS is a browser control and does not authenticate callers. Use host-level rate limits when available. The worker checks redirects, limits input to 4 KiB and HTML to 6 MiB, and uses a 12-second request timeout. It returns the source URL and selected profile fields. A recognized legacy CROSBI link may be checked through the official resolver. The worker has no publication import or general-purpose page download endpoint. The account and local readers retain their separate controls.

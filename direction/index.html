@@ -15,7 +15,7 @@
 </header>
 <main>
   <div class="intro">
-    <div class="kicker"><b>Product direction</b> <span>Reviewed through build 2.23.0 · 25 December 2026</span></div>
+    <div class="kicker"><b>Product direction</b> <span>Reviewed through build 2.23.1 · 25 December 2026</span></div>
     <h1>From data entry to guided review</h1>
     <p><strong>A professor should supply each piece of evidence once.</strong> Zvanje should carry it through the case, show what it supports and ask for the next decision that needs human judgment. A committee member should be able to trace a statement in the draft back to its source.</p>
   </div>
@@ -58,6 +58,11 @@
   <section id="history">
     <div class="row"><h2>Decisions behind the releases</h2><button type="button" hidden>Expand all</button></div>
     <details open>
+<summary><span>2.23.1</span>Return only the profile fields a visitor can review</summary>
+<div><p>The initial online reader returned a whole web page for local parsing. The dedicated Zvanje reader now extracts the fields on the server and returns only the source URL and suggestions. It can resolve an old CROSBI link through the official service. Reader settings are available below the address field. This replaces the external reader used in 2.23.0.</p>
+<p><strong>Keep</strong> profile retrieval separate from case storage. Pasting an address can request a preview. Saving and replacing fields still require the visitor’s decision. A blocked profile must leave a local path available. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/28_profil_worker.mjs">Reader checks</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/profil.py">Browser checks</a></p></div>
+</details>
+<details>
 <summary><span>2.23.0</span>Separate the record from the current evaluation</summary>
 <div><p>A long list repeated the same controls for pending, assessed and already credited publications. Current work, counted papers, pending imports, earlier awards and papers set aside now have separate views with counts and search. Previously assessed papers retain their blue label. Setting a paper aside takes it out of scoring, review prompts and generated drafts while retaining its record and evidence.</p>
 <p><strong>Keep</strong> inclusion reversible. A temporary scoring comparison is different from setting a paper aside. Match duplicates against the entire record. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/popis.py">Browser checks</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/27_izvan_vrednovanja.js">Scoring and exports</a></p></div>

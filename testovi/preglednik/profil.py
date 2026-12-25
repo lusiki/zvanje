@@ -194,7 +194,7 @@ def local_reader(browser):
     p = ctx.new_page()
     p.set_default_timeout(6000)
     calls, online = [], []
-    reader = "https://r.jina.ai/"
+    reader = "https://zvanje-profili.luxxio.chatgpt.site/profil"
 
     def handle(route):
         req = route.request
@@ -210,9 +210,9 @@ def local_reader(browser):
             online.append(req.post_data_json)
             if len(online) > 1:
                 return route.abort()
-            assert req.headers["x-return-format"] == "html" and req.headers["x-no-cache"] == "true"
-            return route.fulfill(content_type="text/plain", body=(root / "testovi/preglednik/profil-primjer.html").read_bytes(),
-                                 headers={"Access-Control-Allow-Origin":"https://lusiki.github.io"})
+            assert req.headers["content-type"] == "application/json"
+            return route.fulfill(json={"url": staff, "profil": {"ime": "Nika Proba", "ustanova": "Institut", "croris": personal,
+                "sadasnje": "docent", "privatno": "nepoznato"}}, headers={"Access-Control-Allow-Origin":"https://lusiki.github.io"})
         if req.url == actor and req.method == "POST":
             assert req.headers.get("x-zvanje-user") == "desktop"
             assert "cookie" not in req.headers
@@ -260,9 +260,10 @@ def local_reader(browser):
     assert not online
     paste(field, staff + "#opis")
     expect(loc("[data-prijedlog=ime]")).to_be_visible()
-    expect(loc("#profil-stanje")).to_contain_text("Jina Reader")
+    expect(loc("#profil-stanje")).to_contain_text("Čitač Zvanja")
     expect(loc("[data-prijedlog=ime] + label input")).to_have_value("Nika Proba")
     expect(loc("[data-prijedlog=ime]")).not_to_be_checked()
+    expect(loc("[data-prijedlog=privatno]")).to_have_count(0)
     expect(loc("[data-prijedlog=sadasnje] + label select")).to_have_value("docent")
     expect(loc('[data-a=pristupnik][data-k=ime]')).to_have_value("Ana Proba")
     assert online == [{"url": staff}] and len(calls) == 2

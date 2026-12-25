@@ -5,6 +5,23 @@ from pocetak import zapocni
 import re
 
 
+def paste(field, text, html=""):
+    """Simuliraj lijepljenje bez pristupa međuspremniku računala."""
+    field.focus()
+    field.evaluate("""(el, [text, html]) => {
+        const data = new DataTransfer();
+        data.setData("text/plain", text);
+        if (html) data.setData("text/html", html);
+        el.select();
+        const event = new ClipboardEvent("paste", {clipboardData:data, bubbles:true, cancelable:true});
+        // Sintetički događaj nema zadani unos teksta ako ga aplikacija ne obradi.
+        if (el.dispatchEvent(event)) {
+            el.setRangeText(text, el.selectionStart, el.selectionEnd, "end");
+            el.dispatchEvent(new Event("input", {bubbles:true}));
+        }
+    }""", [text, html])
+
+
 def run(browser, width):
     p = browser.new_page(viewport={"width": width, "height": 900})
     p.set_default_timeout(5000)
@@ -39,7 +56,9 @@ def run(browser, width):
     expect(loc('#profil input[type="url"]')).to_be_focused()
     expect(loc('#profil input[type="url"]')).to_have_attribute("aria-invalid", "true")
     expect(loc('#profil textarea')).not_to_be_visible()
-    loc('#profil input[type="url"]').fill(url)
+    paste(loc('#profil input[type="url"]'), url)
+    expect(loc('#profil input[type="url"]')).to_have_value(url)
+    expect(loc('[data-prijedlog]')).to_have_count(0)
     assert not zahtjevi
     loc('[data-profil="link"]').click()
     expect(loc('#profil-stanje')).to_contain_text("university.example.org")
@@ -72,6 +91,44 @@ def run(browser, width):
     loc('#profil input[type="url"]').fill(url+"/blokirano")
     loc('[data-profil="link"]').click()
     expect(loc('#profil textarea')).to_be_visible()
+    expect(loc('.profil-tekst')).to_have_js_property("open", True)
+    expect(loc('.profil-tekst a#profil-otvori')).to_have_attribute("href", url + "/blokirano")
+    paste(loc("#profil textarea"), url + "/drugi")
+    expect(loc("#profil-stanje")).to_contain_text("Kopirali ste adresu")
+    expect(loc("#profil-otvori")).to_have_attribute("href", url + "/drugi")
+    expect(loc("#profil input[type=url]")).to_have_value(url + "/drugi")
+    assert zahtjevi == [url, url + "/blokirano"]
+
+    # U vidljivom tekstu piše samo CroRIS. Poveznica je dostupna isključivo u HTML-u.
+    croris = "https://www.croris.hr/osobe/profil/98765"
+    text = "doc. dr. sc. Petra Ogledna\nUstanova: Sveučilište Pokus\nCroRIS\nkontakt@example.org"
+    rich = ('<h1>doc. dr. sc. Petra Ogledna</h1><p>Ustanova: Sveučilište Pokus</p>'
+            f'<a href="{croris}">CroRIS</a><p>kontakt@example.org</p>'
+            '<img src="https://blocked.example.org/image"><script>document.title="unsafe"</script>')
+    def check_paste(selector, current_name):
+        before = p.evaluate("JSON.stringify([localStorage, sessionStorage])")
+        paste(loc(selector), text, rich)
+        expect(loc("#profil-prijedlog a")).to_have_attribute("href", croris)
+        for key, value in {"ime": "Petra Ogledna", "ustanova": "Sveučilište Pokus", "croris": croris}.items():
+            check = loc(f'[data-prijedlog="{key}"]')
+            expect(check.locator('..').locator('label input')).to_have_value(value)
+            expect(check).not_to_be_checked()
+        expect(name).to_have_value(current_name)
+        expect(loc('[data-a="pristupnik"][data-k="ustanova"]')).to_have_value("Sveučilište Primjer")
+        expect(loc('[data-a="pristupnik"][data-k="croris"]')).to_have_value("https://www.croris.hr/crosbi/searchByContext/2/00123")
+        assert p.evaluate("JSON.stringify([localStorage, sessionStorage])") == before
+        assert p.title() != "unsafe" and not loc("#profil-prijedlog img").count()
+        assert zahtjevi == [url, url + "/blokirano"]
+        assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+    check_paste('#profil textarea', "Iva Proba")
+    loc('[data-profil="odustani"]').click()
+    loc('#profil textarea').fill(text.replace("Petra Ogledna", "Marta Proba"))
+    expect(loc('[data-prijedlog]')).to_have_count(0)
+    loc('[data-profil="tekst"]').click()
+    expect(loc('#profil-prijedlog input[type="text"]').first).to_have_value("Marta Proba")
+    expect(loc('[data-prijedlog="croris"]')).to_have_count(0)
+    loc('[data-profil="odustani"]').click()
     loc('#profil textarea').fill("doc. dr. sc. Eva Osoba\nUstanova: Druga ustanova\nCroRIS ID: 00009")
     loc('[data-profil="tekst"]').click()
     expect(loc('#profil-prijedlog input[type="text"]').first).to_have_value("Eva Osoba")
@@ -106,7 +163,18 @@ def run(browser, width):
     expect(loc('[data-a="pristupnik"][data-k="jedinica"]')).to_have_value("Sveučilišni odjel za statistiku")
     expect(loc('[data-a="pristupnik"][data-k="ustanova"]')).to_have_value("Sveučilište Primjer")
     expect(loc('[data-a="pristupnik"][data-k="croris"]')).to_have_value("https://www.croris.hr/crosbi/searchByContext/2/00123")
-    assert p.evaluate("!JSON.stringify(localStorage).includes('primjer@example.org')")
+    # Lijepljenje izravno u adresu, bez prethodnog otvaranja tekstualnog unosa.
+    loc('#profil > summary').click()
+    expect(loc('#profil textarea')).not_to_be_visible()
+    check_paste('#profil input[type="url"]', "Žana Školjić")
+    loc('[data-prijedlog="croris"]').check()
+    loc('[data-profil="prihvati"]').click()
+    expect(loc('[data-a="pristupnik"][data-k="croris"]')).to_have_value(croris)
+    p.reload()
+    expect(name).to_have_value("Žana Školjić")
+    expect(loc('[data-a="pristupnik"][data-k="ustanova"]')).to_have_value("Sveučilište Primjer")
+    expect(loc('[data-a="pristupnik"][data-k="croris"]')).to_have_value(croris)
+    assert p.evaluate("!JSON.stringify([localStorage, sessionStorage]).includes('@example.org')")
     assert zahtjevi == [url, url+"/blokirano"]
     p.close()
 
@@ -129,6 +197,9 @@ def local_reader(browser):
 
     def handle(route):
         req = route.request
+        if req.url == staff and req.is_navigation_request():
+            assert "referer" not in req.headers
+            return route.fulfill(content_type="text/html", body=html)
         if req.url.startswith(pages) and req.method == "GET":
             path = req.url[len(pages):].split("?")[0] or "index.html"
             file = (root / path).resolve()
@@ -168,16 +239,30 @@ def local_reader(browser):
     assert len(calls) == 2
     loc('#profil input[type=url]').fill(staff)
     loc('#profil input[type=url]').press("Enter")
-    expect(loc('#profil-stanje')).to_contain_text("učitajte spremljenu stranicu")
-    expect(loc('[data-profil=lokalno]')).to_be_visible()
+    expect(loc('#profil-stanje')).to_contain_text("izravno")
+    expect(loc('.profil-tekst')).to_have_js_property("open", True)
+    expect(loc('#profil textarea')).to_be_visible()
+    expect(loc('.profil-upute')).to_be_visible()
+    expect(loc('.profil-upute')).to_have_js_property("open", False)
+    expect(loc('.profil-opcije [data-profil=lokalno]')).to_be_visible()
+    expect(loc('.profil-upute [data-profil=lokalno]')).to_have_count(0)
+    source = loc('.profil-tekst a#profil-otvori')
+    expect(source).to_have_attribute("href", staff)
+    expect(source).to_have_attribute("target", "_blank")
+    assert {"noopener", "noreferrer"} <= set(source.get_attribute("rel").split())
+    with ctx.expect_page() as tab:
+        source.click()
+    expect(tab.value).to_have_url(staff)
+    assert tab.value.evaluate("window.opener === null")
+    tab.value.close()
     assert calls[2:] == [staff]
-    loc('.profil-tekst summary').click()
     saved = html + '<img src="https://blocked.example.org/image"><script>document.body.innerText="wrong"</script>'
     upload = loc('#profil-html')
     upload.set_input_files(dict(name="osoba.html", mimeType="text/html", buffer=saved.encode()))
     expect(loc('#profil-stanje')).to_contain_text("osoba.html")
     expect(loc('#profil-stanje')).to_be_in_viewport()
     expect(loc('#profil-prijedlog a')).to_have_attribute("href", resolver)
+    expect(loc('#profil-prijedlog')).to_contain_text("konačnu adresu profila")
     expect(loc('[data-prijedlog=croris]')).not_to_be_checked()
     expect(loc('#profil-prijedlog .profil-razlika')).to_contain_text("Za zamjenu označite polje")
     loc('[data-prijedlog=croris]').check()
@@ -207,6 +292,6 @@ if __name__ == "__main__":
             run(browser, 1360)
             run(browser, 390)
             local_reader(browser)
-            print("Preglednik · profil, početni postupak, rokovi i prijenos podataka · prošlo")
+            print("Preglednik · profil, lijepljenje, poveznice, rokovi i prijenos podataka · prošlo")
         finally:
             browser.close()

@@ -129,8 +129,14 @@
 #profil > summary {font-size:17px;}
 .profil-adresa {display:flex; align-items:flex-end; flex-wrap:wrap; gap:12px 20px; margin-top:16px;}
 .profil-adresa label {flex:1 1 270px; min-width:0;}
-.profil-tekst textarea {margin-bottom:12px;}
-.profil-tekst .ucitaj, .profil-upute .gumb {margin:10px 0 16px;}
+.profil-tekst {margin-top:8px;}
+.profil-tekst[open] {padding-bottom:18px;border-bottom:1px solid var(--linija);}
+.profil-tekst .polje {margin-top:14px;}
+.profil-tekst textarea {width:100%; min-width:0;}
+#profil-otvori:not([href]) {display:none;}
+#profil-otvori[href] {display:inline-block;color:var(--plava);text-underline-offset:3px;margin:2px 0 10px;}
+.profil-citac {display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:8px;}
+#profil:not(:has(#profil-otvori[href])) [data-profil=lokalno] {display:none;}
 .profil-upute p + p {margin-top:8px;}
 #profil #profil-stanje, #profil input[type=url] {scroll-margin-top:100px;}
 #profil #profil-stanje:not(:empty) {padding:10px 12px;border-left:2px solid var(--plava);background:#e8effa;color:var(--tinta);overflow-wrap:anywhere;}

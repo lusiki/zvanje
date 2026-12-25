@@ -1,6 +1,6 @@
 # From data entry to guided review
 
-Reviewed through build 2.22.0 · 24 December 2026
+Reviewed through build 2.22.1 · 25 December 2026
 
 **A professor should supply each piece of evidence once.** Zvanje should carry it through the case, show what it supports and ask for the next decision that needs human judgment. A committee member should be able to trace a statement in the draft back to its source.
 
@@ -24,6 +24,14 @@ Carry the same values and qualifications into the overview, the draft and the ar
 
 ## What to try next
 
+### Check whether people can recover from a blocked profile
+
+**Observation.** A public page may load in a separate tab while the app cannot read it. Setting up a local reader interrupted the first visit.
+
+**Next trial.** Give a visitor a blocked link and a personal biography with no page title. Ask them to import the profile on a phone and a desktop and check the suggested fields before saving.
+
+**How we will know.** Can they identify which fields came from the copy, notice a missing or redirected CroRIS link and keep a previously confirmed institution?
+
 ### Test a return visit before an application is planned
 
 **Observation.** A first visit suggested a committee report and an existing appointment in a particular field. Someone building a publication record may know neither the procedure nor the date yet.
@@ -45,6 +53,12 @@ Carry the same values and qualifications into the overview, the draft and the ar
 Can someone pick up a saved case and immediately see what is blocking progress? Can a reviewer follow a score or paragraph back to the exact passage and any correction? Test these questions before adding more fields or another screen.
 
 ## Decisions behind the releases
+
+### 2.22.1 · Copy a profile when direct reading fails
+
+A failed link left visitors with setup instructions before they could enter any data. The form now opens a paste field and a link back to the source. A formatted copy can carry the CroRIS link, and a short first-person biography can supply a position and institution. The local reader and saved HTML remain available.
+
+**Keep** pasted content in the browser until review. Never fetch a page on paste. Preserve existing conflicting values unless the user chooses the replacements. [Browser checks](testovi/preglednik/profil.py) · [Biography checks](testovi/24_profil.js)
 
 ### 2.22.0 · Start with your own work and see your progress
 

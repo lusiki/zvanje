@@ -26,8 +26,8 @@
     const result=[];
     const ime=!ima(osoba.ime)||osoba.ime==="Ime i prezime";
     if(ime && !ima(osoba.ustanova))result.push(start("profil","Preuzmite podatke s profila",
-      "Poveznica može popuniti ime, ustanovu i CroRIS. Prije spremanja birate što želite preuzeti. Možete i sami upisati podatke.",
-      "Unesite poveznicu","#profil input[type=url]"));
+      "Unesite poveznicu ili zalijepite sadržaj profila. Provjerite ime, ustanovu i CroRIS pa odaberite što želite spremiti.",
+      "Otvori unos profila","#profil input[type=url]"));
     if(ime || !ima(osoba.ustanova))result.push(start("osoba",ime?"Upišite ime i prezime":"Dopunite naziv ustanove",
       "Provjerite svoje podatke i naziv ustanove koja provodi izbor.",ime?"Upišite ime":"Upišite ustanovu",
       '[data-a="pristupnik"][data-k="'+(ime?"ime":"ustanova")+'"]'));

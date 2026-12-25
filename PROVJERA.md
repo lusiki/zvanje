@@ -1,4 +1,8 @@
-# Checks through 24 December 2026
+# Checks through 25 December 2026
+
+## Build 2.22.1 · copy a profile when a link is blocked
+
+[Browser checks](testovi/preglednik/profil.py) use fictional pages on phone and desktop. They cover a blocked link, opening the source separately, both paste targets, a CroRIS link present only in formatted content, editing the text, saving selected fields, reopening the case and retrying through the local reader. The test checks that pasted markup stays inactive and no request or storage change occurs on paste. [Parser checks](testovi/24_profil.js) cover first-person biographies, conflicting names, past jobs and hypothetical roles.
 
 ## Build 2.22.0 · personal records and promotion dates
 

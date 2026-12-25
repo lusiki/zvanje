@@ -15,7 +15,7 @@
 </header>
 <main>
   <div class="intro">
-    <div class="kicker"><b>Product direction</b> <span>Reviewed through build 2.22.0 · 24 December 2026</span></div>
+    <div class="kicker"><b>Product direction</b> <span>Reviewed through build 2.22.1 · 25 December 2026</span></div>
     <h1>From data entry to guided review</h1>
     <p><strong>A professor should supply each piece of evidence once.</strong> Zvanje should carry it through the case, show what it supports and ask for the next decision that needs human judgment. A committee member should be able to trace a statement in the draft back to its source.</p>
   </div>
@@ -32,7 +32,11 @@
   </section>
   <section id="next">
     <h2>What to try next</h2>
-    <div><h3>Test a return visit before an application is planned</h3>
+    <div><h3>Check whether people can recover from a blocked profile</h3>
+<p><strong>Observation.</strong> A public page may load in a separate tab while the app cannot read it. Setting up a local reader interrupted the first visit.</p>
+<p><strong>Next trial.</strong> Give a visitor a blocked link and a personal biography with no page title. Ask them to import the profile on a phone and a desktop and check the suggested fields before saving.</p>
+<p><strong>How we will know.</strong> Can they identify which fields came from the copy, notice a missing or redirected CroRIS link and keep a previously confirmed institution?</p>
+<h3>Test a return visit before an application is planned</h3>
 <p><strong>Observation.</strong> A first visit suggested a committee report and an existing appointment in a particular field. Someone building a publication record may know neither the procedure nor the date yet.</p>
 <p><strong>Next trial.</strong> Ask a new visitor to add a paper without selecting a field. On the next visit give them a field, position and appointment date. Ask which figures changed and which inputs they still need.</p>
 <p><strong>How we will know.</strong> Check whether the visitor can retrieve the same paper, distinguish unavailable points from zero and find the next date without opening the report. Repeat with and without automatic scoring on a phone and a desktop.</p>
@@ -46,6 +50,11 @@
   <section id="history">
     <div class="row"><h2>Decisions behind the releases</h2><button type="button" hidden>Expand all</button></div>
     <details open>
+<summary><span>2.22.1</span>Copy a profile when direct reading fails</summary>
+<div><p>A failed link left visitors with setup instructions before they could enter any data. The form now opens a paste field and a link back to the source. A formatted copy can carry the CroRIS link, and a short first-person biography can supply a position and institution. The local reader and saved HTML remain available.</p>
+<p><strong>Keep</strong> pasted content in the browser until review. Never fetch a page on paste. Preserve existing conflicting values unless the user chooses the replacements. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/profil.py">Browser checks</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/24_profil.js">Biography checks</a></p></div>
+</details>
+<details>
 <summary><span>2.22.0</span>Start with your own work and see your progress</summary>
 <div><p>The earlier demonstration put a fictional person, an appointment and a field ahead of the visitor’s own data. It also suggested that everyone was preparing a report. A first visit now starts with optional entries. The overview lists papers and shows working points, the career total when available and upcoming dates. A report remains a separate choice. This supersedes opening an example on first visit in 2.10.1–2.11.</p>
 <p><strong>Keep</strong> existing personal records and attachments. A missing selection is distinct from a first appointment. Allow entry before choosing criteria and never substitute another field’s points. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/napredovanje.py">First visit and saved progress</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/rucni_unos.py">Manual entry</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/novi_pristupnik.py">Scored case</a></p></div>

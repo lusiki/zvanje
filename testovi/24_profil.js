@@ -47,6 +47,26 @@ assert.deepEqual(procitaj("Doc. dr. sc. Ivan Test bio je zaposlen na Sveučiliš
 assert.equal(procitaj(stranica+"\nHR-10000 Zagreb").mjesto,undefined);
 assert.equal(procitaj(stranica+"\nUstanova: Druga ustanova").ustanova,"Druga ustanova");
 assert.equal(procitaj("Ime i prezime: Iva Proba\nIzvanredna profesorica").sadasnje,"izvanredni");
+const uvod = "I'm an Assistant Professor of Linguistics at the Example University in London. My research concerns language.";
+const kopija = "Skip to content\nIva Proba\n" + uvod;
+const prijedlog = {ime:"Iva Proba", sadasnje:"docent", ustanova:"Example University", mjesto:"London"};
+assert.deepEqual(procitaj(kopija),prijedlog);
+assert.deepEqual(procitaj(kopija.replace("I'm","I’m").replace(/\n/g,"\r\n")),prijedlog);
+assert.deepEqual(procitaj("Žana Školjić\nI am currently an associate professor at the University of New Town."),
+  {ime:"Žana Školjić",sadasnje:"izvanredni",ustanova:"University of New Town"});
+assert.deepEqual(procitaj(uvod),{});
+assert.deepEqual(procitaj("About Me\n"+uvod),{});
+assert.deepEqual(procitaj("Iva Proba\nNika Primjer\n"+uvod),{});
+assert.deepEqual(procitaj(kopija+"\nNika Primjer\n"+uvod),{});
+assert.deepEqual(izvor({text:kopija,jsonld:[{"@type":"Person",name:"Nika Primjer"},{"@type":"Person",name:"Iva Proba"}]}),{});
+assert.deepEqual(izvor({text:kopija,h1:"Nika Primjer"}),{ime:"Nika Primjer"});
+assert.deepEqual(izvor({text:kopija,jsonld:[{"@type":"Person",name:"Iva Proba",jobTitle:"Full Professor",
+  worksFor:{name:"Sveučilište Primjer"}}]}),{ime:"Iva Proba",sadasnje:"redoviti",ustanova:"Sveučilište Primjer"});
+for (const pocetak of ["I was","I would be","I hope to become","If I am","I am no longer","I used to be"]) {
+  assert.deepEqual(procitaj(kopija.replace("I'm",pocetak)),{});
+}
+assert.deepEqual(procitaj(kopija.replace("an Assistant","a former Assistant")),{});
+assert.deepEqual(procitaj(kopija.replace("in London.","until 2018.")),{});
 assert.deepEqual(izvor({text:stranica,jsonld:[{"@type":"Person",name:"Nika Primjer",jobTitle:"Full Professor",
   worksFor:{name:"Sveučilište Primjer",address:{addressLocality:"Pula"}}}]}).sadasnje,"redoviti");
 console.log("Uvoz profila · biografija, kartica, odjel, sjedište, višeznačni podaci i odabir osobe · prošlo");

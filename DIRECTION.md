@@ -1,6 +1,6 @@
 # From data entry to guided review
 
-Reviewed through build 2.22.1 · 25 December 2026
+Reviewed through build 2.23.0 · 25 December 2026
 
 **A professor should supply each piece of evidence once.** Zvanje should carry it through the case, show what it supports and ask for the next decision that needs human judgment. A committee member should be able to trace a statement in the draft back to its source.
 
@@ -22,15 +22,31 @@ Give one useful next action in Croatian. Explain its effect where the decision h
 
 Carry the same values and qualifications into the overview, the draft and the archive. Keep the report editable. The committee owns the assessment.
 
+### Keep the publication record independent of each decision
+
+A paper can belong in the permanent record while being outside the current evaluation. Show which view it belongs to and how to bring it back. Keep the evidence, the earlier award and the current calculation distinct. A saved draft or an empty field must never silently become an award.
+
+### Give a starting point for writing
+
+Carry known publication details into a reviewable suggestion. A prompt can help someone explain a result or their own contribution. Leave the answer to the author and keep empty prompts out of evidence and exports.
+
 ## What to try next
 
-### Check whether people can recover from a blocked profile
+### Follow one paper through a change in scope
+
+**Observation.** A mixed list obscured which papers needed review. Earlier totals, publication dates and transfer buttons appeared to be compulsory even when someone was only recording new work.
+
+**Next trial.** Give a visitor a long fictional list with a prior award, an unconfirmed draft and an unrelated publication. Ask them to set one aside, add an issue number, leave a missing value open and restore the paper after reloading.
+
+**How we will know.** Can they explain why the current score changed, identify where earlier credit comes from and distinguish an editable prompt from something they wrote? Repeat on a phone.
+
+### Check whether people can identify the source of a profile suggestion
 
 **Observation.** A public page may load in a separate tab while the app cannot read it. Setting up a local reader interrupted the first visit.
 
-**Next trial.** Give a visitor a blocked link and a personal biography with no page title. Ask them to import the profile on a phone and a desktop and check the suggested fields before saving.
+**Next trial.** Give a visitor one public profile and one page that requires a login. Ask them to import the first by pasting the URL, then use the browser-only path for the second.
 
-**How we will know.** Can they identify which fields came from the copy, notice a missing or redirected CroRIS link and keep a previously confirmed institution?
+**How we will know.** Can they tell which service receives the link, notice a missing or redirected CroRIS link and keep a previously confirmed institution?
 
 ### Test a return visit before an application is planned
 
@@ -53,6 +69,30 @@ Carry the same values and qualifications into the overview, the draft and the ar
 Can someone pick up a saved case and immediately see what is blocking progress? Can a reviewer follow a score or paragraph back to the exact passage and any correction? Test these questions before adding more fields or another screen.
 
 ## Decisions behind the releases
+
+### 2.23.0 · Separate the record from the current evaluation
+
+A long list repeated the same controls for pending, assessed and already credited publications. Current work, counted papers, pending imports, earlier awards and papers set aside now have separate views with counts and search. Previously assessed papers retain their blue label. Setting a paper aside takes it out of scoring, review prompts and generated drafts while retaining its record and evidence.
+
+**Keep** inclusion reversible. A temporary scoring comparison is different from setting a paper aside. Match duplicates against the entire record. [Browser checks](testovi/preglednik/popis.py) · [Scoring and exports](testovi/27_izvan_vrednovanja.js)
+
+### 2.23.0 · Ask for earlier points only when they help
+
+The earlier decision, special dates and line items interrupted entry of new papers. One collapsed section explains the purpose of the career total. Dates and the supporting list open separately. Saving edits preserves unfinished work. A separate action transfers a complete, applicable list.
+
+**Keep** unknown values blank and official totals protected. A prior award enters the career total once. [History checks](testovi/preglednik/ranije.py)
+
+### 2.23.0 · Reuse the bibliographic details already supplied
+
+Fourteen blank fields asked professors to transcribe material or start writing without guidance. The editor offers selected bibliographic details for empty fields, an optional abstract and prompts for the parts that need judgment.
+
+**Keep** previous writing intact. Cite only available evidence. The author supplies the analysis and describes their contribution. [Form and export checks](testovi/preglednik/obrazac_rada.py)
+
+### 2.23.0 · Read a public profile from one pasted address
+
+Copying a biography or starting a desktop reader still interrupted first use. On GitHub Pages, pasting one public HTTPS address into the address field starts a lookup through the named external service. The visitor can switch off automatic lookup or the service. This replaces the earlier no-fetch-on-paste rule for that address field only.
+
+**Keep** the destination visible before the user pastes. Send only the public link. Copied biographies and uploaded files remain local. Review conflicting values before saving. Bulk publication import is a separate action. [Browser checks](testovi/preglednik/profil.py)
 
 ### 2.22.1 · Copy a profile when direct reading fails
 

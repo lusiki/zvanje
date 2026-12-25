@@ -193,7 +193,8 @@ def local_reader(browser):
     ctx = browser.new_context(viewport={"width": 390, "height": 890}, service_workers="block")
     p = ctx.new_page()
     p.set_default_timeout(6000)
-    calls = []
+    calls, online = [], []
+    reader = "https://r.jina.ai/"
 
     def handle(route):
         req = route.request
@@ -204,6 +205,14 @@ def local_reader(browser):
             path = req.url[len(pages):].split("?")[0] or "index.html"
             file = (root / path).resolve()
             return route.fulfill(path=file) if file.is_relative_to(root) and file.is_file() else route.abort()
+        if req.url == reader:
+            assert req.method == "POST" and "cookie" not in req.headers and "referer" not in req.headers
+            online.append(req.post_data_json)
+            if len(online) > 1:
+                return route.abort()
+            assert req.headers["x-return-format"] == "html" and req.headers["x-no-cache"] == "true"
+            return route.fulfill(content_type="text/plain", body=(root / "testovi/preglednik/profil-primjer.html").read_bytes(),
+                                 headers={"Access-Control-Allow-Origin":"https://lusiki.github.io"})
         if req.url == actor and req.method == "POST":
             assert req.headers.get("x-zvanje-user") == "desktop"
             assert "cookie" not in req.headers
@@ -236,7 +245,28 @@ def local_reader(browser):
     p.goto(pages + "#pocetak")
     loc('#profil > summary').click()
     expect(loc('.profil-lokalno')).not_to_be_checked()
-    assert len(calls) == 2
+    assert len(calls) == 2 and not online
+    auto = loc("#profil-auto")
+    field = loc("#profil input[type=url]")
+    auto.uncheck()
+    paste(field, staff)
+    assert not online
+    auto.check()
+    paste(field, "https://127.0.0.1/")
+    expect(field).to_have_attribute("aria-invalid", "true")
+    assert not online
+    paste(field, staff + "?access_token=secret")
+    expect(loc("#profil-stanje")).to_contain_text("bez pristupnih podataka")
+    assert not online
+    paste(field, staff + "#opis")
+    expect(loc("[data-prijedlog=ime]")).to_be_visible()
+    expect(loc("#profil-stanje")).to_contain_text("Jina Reader")
+    expect(loc("[data-prijedlog=ime] + label input")).to_have_value("Nika Proba")
+    expect(loc("[data-prijedlog=ime]")).not_to_be_checked()
+    expect(loc("[data-prijedlog=sadasnje] + label select")).to_have_value("docent")
+    expect(loc('[data-a=pristupnik][data-k=ime]')).to_have_value("Ana Proba")
+    assert online == [{"url": staff}] and len(calls) == 2
+    loc('[data-profil=odustani]').click()
     loc('#profil input[type=url]').fill(staff)
     loc('#profil input[type=url]').press("Enter")
     expect(loc('#profil-stanje')).to_contain_text("izravno")
@@ -255,7 +285,7 @@ def local_reader(browser):
     expect(tab.value).to_have_url(staff)
     assert tab.value.evaluate("window.opener === null")
     tab.value.close()
-    assert calls[2:] == [staff]
+    assert calls[2:] == [staff] and online == [{"url": staff}] * 2
     saved = html + '<img src="https://blocked.example.org/image"><script>document.body.innerText="wrong"</script>'
     upload = loc('#profil-html')
     upload.set_input_files(dict(name="osoba.html", mimeType="text/html", buffer=saved.encode()))
@@ -273,9 +303,13 @@ def local_reader(browser):
     loc('[data-profil=odustani]').click()
     expect(loc('#profil input[type=url]')).to_have_value(staff)
     expect(loc('#profil input[type=url]')).to_be_focused()
+    loc("#profil-mrezni").uncheck()
+    paste(field, staff)
+    expect(loc("#profil-stanje")).to_contain_text("izravno")
+    assert calls[2:] == [staff, staff] and len(online) == 2
     loc('[data-profil=lokalno]').click()
     expect(loc('#profil-prijedlog a')).to_have_attribute("href", personal)
-    assert calls[3:] == [{"url": staff}, {"url": resolver}]
+    assert calls[4:] == [{"url": staff}, {"url": resolver}] and len(online) == 2
     assert p.evaluate("!JSON.stringify(localStorage).includes('osoba.html')")
     loc('[data-profil=odustani]').click()
     expect(loc('.profil-lokalno')).to_be_checked()

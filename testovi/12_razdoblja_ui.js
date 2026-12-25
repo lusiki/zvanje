@@ -81,7 +81,8 @@ provjera("Razvrstan rad bez pojedinačnih bodova ostaje na popisu i ne prenosi n
   ocekuj(!M.provjeriPredmet(kopija, pravila, DANAS).length);
   ocekuj(kopija.raniji_radovi[1].bodovi === null && M.bodoviRanijihRadova(kopija.raniji_radovi) === null);
   const html = R.prikaz(kopija, ocijeni(kopija).odabrani, String);
-  ocekuj(html.includes("Drugi primjer · a2 · bodovi nisu navedeni") && !html.includes("Zbroj s popisa iznosi"));
+  ocekuj(html.includes("Drugi primjer · a2 · bodovi nisu navedeni") && !html.includes("Zbroj s popisa"));
+  ocekuj(!html.includes('data-rz-gumb="prenesi"') && html.includes('data-rz-gumb="korak"'));
   ocekuj(kopija.raniji_bodovi.a1 === 1 && kopija.raniji_bodovi.a2 === 2);
   odbija(kopija, { radovi, prenesi: true });
   odbija(kopija, { radovi: [{...radovi[1], skupina: ""}] });
@@ -120,13 +121,29 @@ provjera("Smjer do prijenosa ovisi o popisu, odluci i spremljenim bodovima", () 
   ocekuj(R.korak(p) == null);
 });
 
+provjera("Datumi i raniji radovi otvaraju se po potrebi. Za prijenos treba potpun i usklađen popis.", () => {
+  const p = primjer(), html = () => R.prikaz(p, ocijeni(p).odabrani, String);
+  ocekuj(html().includes('<details id="raniji-datumi"><summary>') && html().includes('<details id="raniji-popis"><summary>'));
+  ocekuj(html().includes('data-rz-izmjene hidden') && !html().includes('data-rz-gumb="prenesi"'));
+  Object.assign(p, pripremi(p, { granica: mjesto }));
+  ocekuj(!html().includes('data-rz-gumb="prenesi"') && R.korak(p).selector.includes("granica"));
+  Object.assign(p, pripremi(p));
+  ocekuj(html().includes('data-rz-gumb="prenesi"'));
+  Object.assign(p, pripremi(p, { prenesi: true }));
+  ocekuj(!html().includes('data-rz-gumb="prenesi"'));
+});
+
 provjera("Prijenos štiti dokumentirani iznos i odbija ponovljeno bodovanje", () => {
   const p = primjer();
+  p.raniji_bodovi.stanje = "za_potvrdu";
   const rad = {oznaka:"R1",naslov:"Turizam i cijene",skupina:"a2",bodovi:1,ubrojen:true};
   odbija(p,{prenesi:true,radovi:[rad,{...rad,oznaka:"R2"}]});
   odbija(p,{prenesi:true,radovi:[{...rad,godina:2020}]});
   p.radovi[0] = {...rad,oznaka:"N1"};
   odbija(p,{prenesi:true,radovi:[rad]});
+  p.radovi[0].izvan_vrednovanja = true;
+  ocekuj(pripremi(p, {prenesi:true,radovi:[rad]}).raniji_bodovi.a2 === 1);
+  delete p.radovi[0].izvan_vrednovanja;
   p.radovi[0].ubrojen = false;
   p.raniji_bodovi.stanje = "dokumentirano";
   odbija(p,{prenesi:true,radovi:[rad]});

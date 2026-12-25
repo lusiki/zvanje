@@ -50,9 +50,7 @@
     }).join("");
   }
   function details(r){
-    const small=Object.fromEntries(Object.entries(paper).slice(0,9)),large=Object.fromEntries(Object.entries(paper).slice(9));
-    return '<details class="rl-detalji" data-rad="'+e(r.oznaka)+'"><summary>Podaci za obrazac rada i osobni doprinos</summary><div class="dva">'+
-      textFields(small,r.prikaz,"data-prikaz",false)+textFields(large,r.prikaz,"data-prikaz",true)+'</div></details>';
+    return Z.obrazacRada.prikaz(r,paper);
   }
   // Tablice se lijepe iz uredskih programa. Ne mijenjaju tvrdnje ni norme za bodovanje.
   const formats={
@@ -77,7 +75,7 @@
       '<div class="stupac g16">'+rows.map((r,i)=>r&&typeof r==="object"?renderRow(r,i):"").join("")+'</div></details>');
     }
     const proseFields={opis:paper.opis,doprinos_polju:paper.doprinos_polju,doprinos_pristupnika:paper.doprinos_pristupnika,dokaz:paper.dokaz};
-    add("radovi","Radovi i doprinosi autora",p.radovi,(r,i)=>
+    add("radovi","Radovi i doprinosi autora",p.radovi.filter(r=>r?.izvan_vrednovanja!==true),(r,i)=>
       '<details class="rl-detalji" data-rad="'+e(r.oznaka)+'"><summary>'+e([r.oznaka||i+1,r.naslov||r.kratki_naslov].filter(Boolean).join(" · "))+
       '</summary><p class="tekst">'+e([r.autori?.join(", "),r.izdanje||r.casopis].filter(Boolean).join(" · "))+'</p>'+
       '<div class="dva">'+textFields(proseFields,r.prikaz,"data-prikaz",true)+'</div></details>');
@@ -193,7 +191,7 @@
     return [...Object.entries(p.opci_uvjeti||{}).map(([k,x])=>[k,x]),...(p.doprinosi||[]).map(x=>[[x.oznaka,x.naziv,x.rezim].filter(Boolean).join(" · "),x]),...(p.horizontalni||[]).map(x=>[x.oznaka,x])].filter(x=>x[1]&&typeof x[1]==="object");
   }
   function proofs(p){
-    return [...entries(p), ...p.radovi.map(r=>[r.oznaka,r]), ...(p.mentorstva||[]).map(m=>["Mentorstvo",m]),
+    return [...entries(p), ...p.radovi.filter(r=>r.izvan_vrednovanja!==true).map(r=>[r.oznaka,r]), ...(p.mentorstva||[]).map(m=>["Mentorstvo",m]),
       ["Prethodni izbor",p.raniji_bodovi], ...(p.citiranost||[]).map(r=>[r.baza,r])].flatMap(([k,r])=>
         (r?.dokazi||[]).map(d=>[k,d]));
   }
@@ -258,6 +256,7 @@
       const set=(key,v)=>{
         r[key]=v;
         document.querySelector('#uredjivac [data-a="rad-polje"][data-k="'+key+'"]').value=v;
+        Z.obrazacRada.osvjezi(document.querySelector("#uredjivac .or-obrazac"),r,paper);
         api.save();
       };
       box.querySelector("#rl-kraj").onclick=()=>box.replaceChildren();
@@ -336,6 +335,7 @@
   }
   function bind(a){
     api=a;
+    Z.obrazacRada.povezi(api,paper);
     document.addEventListener("change",ev=>{
       const el=ev.target, p=api.get(),key=el.dataset.odbor,detail=el.dataset.prikaz;
       if(el.dataset.kljuc && el.closest("#rl-rucni")){editManual(p,el);return;}
@@ -369,6 +369,7 @@
         const r=p.radovi.find(x=>x.oznaka===el.closest("[data-rad]").dataset.rad);
         if(!r)return;
         r.prikaz={...r.prikaz,[detail]:el.value.trim()};
+        Z.obrazacRada.osvjezi(el.closest(".or-obrazac"),r,paper);
       }else return;
       const saved=api.save();
       const message=document.getElementById("rl-unos-poruka");

@@ -1,0 +1,62 @@
+/* Pogled na radove mijenja samo vidljivost. Izbor za bodovanje čuva se u predmetu. */
+#radovi-popis [hidden] {display:none!important}
+.rad-alati, .rad-kartice, .rad-radnje {display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.rad-alati {justify-content:space-between;gap:16px}
+.rad-kartice {gap:4px 8px}
+.rad-kartice button, .rad-kartice label, .rad-premjesti {
+  display:inline-flex;align-items:center;gap:7px;line-height:22px;font-size:15px;
+  min-height:40px;padding:6px 9px;border:0;border-bottom:2px solid transparent;
+  cursor:pointer;background:transparent;color:var(--tekst2);font-family:var(--sans)
+}
+.rad-kartice span {font-variant-numeric:tabular-nums;font-weight:500}
+.rad-kartice [data-kartica="prije"], .rad-kartice :is(button,label):hover,
+.rad-kartice [aria-pressed=true], .rad-kartice label:has(:checked) {color:var(--plava)}
+.rad-kartice [aria-pressed=true], .rad-kartice label:has(:checked) {border-color:currentColor;background:#edf3fd;font-weight:500}
+.rad-kartice input {accent-color:var(--plava);margin:0;width:16px;height:16px}
+#trazi-rad {width:min(100%,255px);font:inherit;padding:8px 10px;border:1px solid var(--oznaka);background:var(--list);color:var(--tinta);border-radius:4px}
+#radovi-ranije>summary {font-weight:500;font-size:17px}
+#radovi-ranije>div {margin-top:16px}
+#radovi-ranije .ri-panel {margin:0}
+.rad-rezultat {color:var(--plava)}
+.rad-rezultat:empty {display:none}
+.rad-premjesti {padding:3px 0;text-decoration:underline;text-underline-offset:3px}
+.rad-premjesti:hover {color:var(--plava)}
+.rad-zapis .sitno {display:block}
+.rad-kratko thead {display:none}
+.rad-kratko .tablica tr[data-popis="prije"] {background:#f1f5fb;border-left:3px solid var(--plava)}
+.rad-kratko .tablica td:first-child {padding-left:12px}
+.rad-kratko .tablica td:last-child {width:180px}
+.radovi-tablica tr[data-provjera] .cb-potvrdi {align-self:flex-start}
+@container(max-width:840px) {
+  .rad-kratko table.tablica tr.rad-zapis {display:grid;grid-template-columns:52px minmax(0,1fr);padding:14px 10px;gap:8px}
+  .rad-kratko table.tablica .rad-zapis td:first-child {grid-column:1;grid-row:1;padding-left:0}
+  .rad-kratko table.tablica .rad-zapis td:nth-child(2) {grid-column:2;grid-row:1}
+  .rad-kratko table.tablica .rad-zapis td:nth-child(3) {grid-column:2;grid-row:2}
+  .rad-kratko table.tablica .rad-zapis td:last-child {grid-column:2;grid-row:3;width:auto}
+}
+@media (max-width:620px) {
+  .rad-kartice {gap:4px}
+  .rad-kartice :is(button,label) {min-height:44px;padding-inline:5px}
+  #trazi-rad {width:100%}
+  .rad-premjesti {min-height:44px}
+}
+
+.raniji-iznosi, .raniji-autori {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:12px}
+.raniji-autori {grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.raniji-iznosi .polje, .raniji-iznosi input {width:100%; min-width:0}
+@media (max-width:500px) {
+  .raniji-iznosi {gap:6px}
+  .raniji-iznosi input {padding-inline:6px}
+  .raniji-iznosi input::placeholder {color:transparent}
+}
+
+#cb-rezultat:empty {display:none}
+#cb-panel:has(#cb-dodatno) {padding:0}
+#cb-dodatno .cb-red {margin-top:12px}
+.rad-razlog {align-items:flex-start;margin-bottom:6px}
+.rad-razlog > svg {margin-top:5px}
+.radovi-tablica tr[data-provjera] .kvacica:has(:disabled) {display:none}
+@container(max-width:840px) {
+  .radovi-tablica table.tablica tr[data-provjera] td.desno {display:none}
+  .radovi-tablica table.tablica tr[data-provjera] td:nth-child(5) {grid-column:1/-1}
+}

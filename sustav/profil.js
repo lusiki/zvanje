@@ -162,6 +162,32 @@
   let ui;
   Z.profil.povezi = argumenti => { ui = argumenti; };
   const naGithubu=()=>Z.veze.stranicaProjekta() && document.documentElement.dataset.veze===undefined;
+  // Odabir vrijedi samo u ovoj kartici. Čitaču se ne šalje sadržaj obrasca.
+  let automatski=true, mrezni=true;
+  const citacProfila="https://r.jina.ai/";
+  async function javniProfil(url) {
+    const u=new URL(url);
+    if ([...u.searchParams.keys()].some(k=>/(?:token|auth|pass|key|sess|secret|sign|^code$|cred)/i.test(k))) {
+      throw Error("Upotrijebite javnu adresu profila bez pristupnih podataka.");
+    }
+    const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),18000);
+    try {
+      const r=await fetch(citacProfila,{method:"POST",mode:"cors",cache:"no-store",credentials:"omit",
+        referrerPolicy:"no-referrer",redirect:"error",signal:controller.signal,
+        headers:{"Content-Type":"application/json","X-Return-Format":"html","X-Engine":"direct","X-No-Cache":"true"},
+        body:JSON.stringify({url})});
+      if(!r.ok || !/^text\/(plain|html)\b/i.test(r.headers.get("content-type")||"")) throw Error();
+      const html=await Z.veze.tekstStranice(await Z.veze.procitajOdgovor(r));
+      if(!/<(?:html|title|h1|main|body)\b/i.test(html))throw Error();
+      return {url,html,citac:"Jina Reader"};
+    } catch {
+      return Z.veze.dohvati(url);
+    } finally {clearTimeout(timer);}
+  }
+  document.addEventListener("change",ev=>{
+    if(ev.target.id==="profil-auto")automatski=ev.target.checked;
+    if(ev.target.id==="profil-mrezni")mrezni=ev.target.checked;
+  });
   document.addEventListener("keydown",ev=>{
     if(ev.key!=="Enter" || ev.isComposing || ev.repeat || !ev.target.matches?.("#profil input[type=url]"))return;
     ev.preventDefault();
@@ -176,13 +202,22 @@
     okvir.querySelector("#profil-prijedlog").replaceChildren();
     okvir.querySelector('[role="status"]').textContent="";
   });
-  // Samo sadržaj koji osoba zalijepi u ovaj obrazac. Poveznica sama ne pokreće dohvat.
+  // Automatski čitaj samo cijelu javnu adresu zalijepljenu u za to označeno polje.
   document.addEventListener("paste",ev=>{
     if (!ui || ev.defaultPrevented || !ev.clipboardData || ev.target.disabled ||
         !ev.target.matches?.("#profil input[type=url], #profil textarea")) return;
     const okvir=ev.target.closest("#profil"), polje=okvir.querySelector("textarea");
     const tekst=ev.clipboardData.getData("text/plain").trim();
-    if (!tekst || (ev.target!==polje && !/\s/.test(tekst))) return;
+    if (!tekst) return;
+    if (ev.target!==polje && !/\s/.test(tekst)) {
+      if (!okvir.querySelector("#profil-auto:checked") || !/^(?:https:\/\/|www\.)/i.test(tekst) ||
+          ev.target.selectionEnd-ev.target.selectionStart!==ev.target.value.length || tekst.length>ev.target.maxLength) return;
+      ev.preventDefault();
+      ev.target.value=tekst;
+      ev.target.dispatchEvent(new Event("input",{bubbles:true}));
+      procitajProfil(okvir,"link");
+      return;
+    }
     // Dopušteno je i ručno ispravljati postojeći tekst prije ponovne provjere.
     if (ev.target===polje && polje.selectionEnd-polje.selectionStart!==polje.value.length) return;
     ev.preventDefault();
@@ -213,7 +248,11 @@
   });
   Z.profil.prikaz = () =>
     '<details id="profil" class="uvoz-profila"><summary>Popuni podatke s osobne ili sveučilišne stranice</summary>' +
-    '<p class="tekst">Unesite javnu poveznicu ili zalijepite sadržaj profila jedne osobe. Sami birate što ćete spremiti.</p>' +
+    (naGithubu() ? '<p class="tekst">Zalijepite javnu HTTPS adresu profila jedne osobe. Provjerite prijedloge prije spremanja.</p>' +
+      '<div class="profil-auto stupac g8"><label class="kvacica profil-mrezni"><input type="checkbox" id="profil-mrezni"'+(mrezni?' checked':'')+'>Dohvati putem usluge Jina Reader</label>' +
+      '<p class="tekst profil-mrezni">Vanjskoj usluzi šalje se samo javna poveznica. Ne unosite privatne adrese ni poveznice za prijavu. Za izravan dohvat u pregledniku isključite tu opciju.</p>' +
+      '<label class="kvacica"><input type="checkbox" id="profil-auto"'+(automatski?' checked':'')+'>Automatski dohvati nakon lijepljenja adrese</label></div>' :
+      '<p class="tekst">Unesite javnu poveznicu ili zalijepite sadržaj profila jedne osobe. Sami birate što ćete spremiti.</p>') +
     '<div class="profil-adresa"><label class="polje">Poveznica na profil<input type="url" autocomplete="off" placeholder="https://…" maxlength="2048" aria-describedby="profil-stanje"></label>' +
     '<button class="gumb puni" type="button" data-profil="link">Dohvati podatke</button></div>' +
     '<p class="tekst" role="status" id="profil-stanje" tabindex="-1"></p><div id="profil-prijedlog"></div>' +
@@ -307,7 +346,7 @@
         akcija="link";
       }
     }
-    const prekoRacunala=!!korijen.querySelector(".profil-lokalno")?.checked;
+    const prekoRacunala=akcija==="link" && naGithubu() && Z.veze.koristiLokalni();
     const kontrole=korijen.querySelectorAll("[data-profil],input,textarea");
     kontrole.forEach(x=>x.disabled=true);
     prikaz.replaceChildren();
@@ -316,9 +355,9 @@
     try {
       let info;
       if (akcija==="link") {
-        const r=await Z.veze.dohvati(url,{lokalniCitac:prekoRacunala});
+        const r=naGithubu() && !prekoRacunala && mrezni ? await javniProfil(url) : await Z.veze.dohvati(url,{lokalniCitac:prekoRacunala});
         info=Z.veze.procitaj(r.html,r.url);
-        izvorPodataka="Sa stranice "+new URL(r.url).hostname;
+        izvorPodataka="Sa stranice "+new URL(r.url).hostname+(r.citac?" · "+r.citac:"");
       } else if (akcija==="html") {
         if(!/\.html?$/i.test(file.name))throw Error("Odaberite spremljenu stranicu u obliku HTML (.html ili .htm).");
         info=Z.veze.procitaj(await Z.veze.tekstStranice(file));
@@ -348,7 +387,7 @@
       const poruka=err?.message || "Profil nije dostupan.";
       if (akcija==="link") korijen.querySelector("#profil-otvori").href=url;
       stanje.textContent=akcija==="link" && poruka.startsWith("Preglednik ne može")
-        ? "Preglednik ne može pročitati profil izravno. Možete kopirati sadržaj bez instalacije čitača."
+        ? "Profil nije dostupan za izravno čitanje. Provjerite adresu ili zalijepite tekst s imenom i ustanovom."
         : poruka;
       korijen.querySelector(".profil-tekst").open=true;
     } finally {

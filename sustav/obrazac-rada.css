@@ -1,0 +1,12 @@
+.or-obrazac .stupac, .or-obrazac .polje, .or-obrazac .polje input { min-width: 0; }
+.or-obrazac :is([data-or-izbor],[data-or-poruka]):empty { display: none; }
+.or-obrazac h4 { font-size: 16px; font-weight: 500; margin: 0; }
+.or-obrazac :is(input,textarea)::placeholder { color: var(--oznaka); opacity: 1; font-size: 15px; }
+.or-izbor { padding: 16px; border-left: 3px solid var(--plava); background: var(--list); }
+.or-izbor h4 { color: var(--plava); margin-bottom: 4px; }
+.or-redci { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(270px,100%),1fr)); gap: 0 24px; margin: 8px 0 12px; }
+.or-redci label.kvacica { font-size: 15px; line-height: 1.4; padding: 6px 0; cursor: pointer; min-width: 0; }
+.or-redci b { display: block; font-size: 13px; font-weight: 500; color: var(--oznaka); }
+.or-sazetak { grid-column: 1/-1; }
+.or-sazetak p { max-height: 16em; overflow-y: auto; white-space: pre-line; }
+.or-obrazac [data-or-poruka] { color: var(--plava); }

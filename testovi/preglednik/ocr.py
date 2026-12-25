@@ -71,6 +71,7 @@ def run(browser, url):
     p.evaluate("ZVANJE.ocr.close()")
     p.locator('nav [href="#radovi"]').click()
     p.set_viewport_size({"width": 390, "height": 850})
+    p.locator("#radovi-ranije > summary").click()
     before = p.evaluate("JSON.stringify(localStorage)")
 
     def control(key):

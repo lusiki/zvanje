@@ -92,6 +92,7 @@
     if (isbn && (vrsta === "poglavlje" || polja.zbornik)) polja.svezak_kljuc = isbn;
     var doi = U.doi(m.DOI);
     if (doi) polja.doi = doi;
+    poljaObrasca(polja,m.ISSN,m.ISBN,m.publisher,jezik);
     return { ok: true, polja: polja, poruka: "" };
   };
 
@@ -137,6 +138,18 @@
   }
   function popunjeno(data) {
     return Object.fromEntries(Object.entries(data).filter(([,v])=>v !== "" && v != null));
+  }
+  // Odvojeno od rad.prikaz. Služi samo za odabir u obrascu nakon provjere uvoza.
+  function poljaObrasca(polja,issn,isbn,izdavac,jezik) {
+    const oznake=(v,re)=>[...new Set([].concat(v||[]).slice(0,6).map(x=>cisto(x,60))
+      .filter(x=>re.test(x)))].join(" / ");
+    const podaci=popunjeno({
+      issn:oznake(issn,/^\d{4}-?\d{3}[\dX]$/i),
+      isbn:oznake(isbn,/^(?:\d[- ]?){9}(?:(?:\d[- ]?){3})?[\dX]$/i),
+      izdavac:cisto(izdavac,500),jezik:cisto(jezik,24)
+    });
+    if(Object.keys(podaci).length)polja.obrazac=podaci;
+    return polja;
   }
   /* Podnožje prve stranice PDF može vratiti i prije naslova. Iza raspona
      stranica katkad još jednom stoji broj trenutačne stranice. */
@@ -213,11 +226,15 @@
     const svezak = citat.svezak || redak(vrh,/(?:\bvol(?:ume)?\.?|\bsvezak)\s*[:.]?\s*([\w.-]+)/i);
     const broj = citat.broj || redak(vrh,/(?:\bissue|\bno\.|\bbroj|\bbr\.)\s*[:.]?\s*([\w.-]+)/i);
     const stranice = citat.stranice || redak(vrh,/(?:\bstr\.|\bpp\.|\bpages)\s*[:.]?\s*(\d+\s*[-–—]\s*\d+)/i).replace(/\s*[-–—]\s*/,"–");
-    return popunjeno({naslov:cisto(naslov), ...imena(autori ? [bezOznakaAutora(autori)] : prijedlog.autori || []),
+    const polja=popunjeno({naslov:cisto(naslov), ...imena(autori ? [bezOznakaAutora(autori)] : prijedlog.autori || []),
       doi, sazetak:cisto(sazetak,6000), casopis:cisto(casopis,300), ...kada, datum_prihvata:prihvat.datum_objave,
       izdanje:cisto(redak(vrh,/^\s*(?:izdanje|edition)\s*[:–-]\s*(.+)$/im)) || izdanje(casopis,svezak,broj,stranice,kada.godina),
       vrsta:vrstaRada(redak(vrh,/^\s*(?:vrsta(?: rada)?|type)\s*[:–-]\s*(.+)$/im) ||
         redak(vrh,/^\s*((?:(?:izvorni|pregledni|stručni|znanstveni) ){1,2}rad|(?:research|review) article)\s*$/im) || (casopis && "journal"))});
+    return poljaObrasca(polja,
+      [...vrh.matchAll(/\b(?:e-?)?issn\s*:?\s*(\d{4}-?\d{3}[\dX])\b/ig)].map(m=>m[1]),
+      redak(vrh,/\bisbn\s*:?\s*([\dX -]+)\s*$/im),
+      redak(vrh,/^\s*(?:izdavač|nakladnik|publisher)\s*[:–-]\s*(.+)$/im));
   };
 
   /* Metapodaci stranice imaju prednost pred slobodnim opisom. Ne uzimamo popis
@@ -253,10 +270,15 @@
       rad.abstract || odlomak || redak(s,/(?:^|\n)\s*(?:sažetak|abstract)\b[.:\s–-]*([^\n]{30,6000})/i) ||
       rad.description || (naslov && (doi||casopis||autori.length) ? page.meta("og:description")[0] || page.meta("description")[0] : ""), 6000);
     const jezik = (meta("citation_language","dc.language") || cisto(rad.inLanguage)).toLowerCase();
-    return popunjeno({ naslov, ...imena(autori), doi, casopis, sazetak, ...kada,
+    const polja=popunjeno({ naslov, ...imena(autori), doi, casopis, sazetak, ...kada,
       izdanje:izdanje(casopis,svezak,broj,stranice,kada.godina), vrsta,
       zbornik:meta("citation_conference_title") ? true : undefined,
       hrvatski:jezik ? /^hr(?:v|-|$)/.test(jezik) : undefined });
+    const izdavac=ref(rad.publisher);
+    return poljaObrasca(polja,
+      [...page.meta("citation_issn"),...page.meta("citation_eissn"),meta("prism.issn"),rad.issn,dio.find(x=>x?.issn)?.issn],
+      meta("citation_isbn","prism.isbn") || rad.isbn || dio.find(x=>x?.isbn)?.isbn,
+      meta("citation_publisher","dc.publisher","dcterms.publisher") || izdavac?.name || izdavac,jezik);
   };
 
   U.duplikat = function (polja, radovi, izuzmi) {

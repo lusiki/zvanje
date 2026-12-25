@@ -60,7 +60,7 @@
     return radovi.find(x=>r.crosbi?.id && (x.crosbi?.id===r.crosbi.id ||
       x.url==="https://www.croris.hr/crosbi/publikacija/resolve/croris/"+r.crosbi.id)) || U.duplikat(r,radovi);
   }
-  const cekaProvjeru=r=>r.crosbi?.ceka && !r.ranije_bodovan;
+  const cekaProvjeru=r=>r.crosbi?.ceka && !r.ranije_bodovan && !r.izvan_vrednovanja;
   const sljedeci=rows=>rows.find(r=>cekaProvjeru(r) && r.crosbi.nacrt)||rows.find(cekaProvjeru);
   const api=Z.crosbi={osoba,prijedlog,postojeci,sljedeci};
   if(typeof document==="undefined")return;
@@ -77,7 +77,7 @@
        join([r.prikaz?.izdavac,v.mjesto,v.skup]),v.discipline,v.kljucne && "Ključne riječi · "+v.kljucne,
        v.jezik_naslova && "Jezik izvornog naslova · "+v.jezik_naslova].filter(Boolean).map(s=>"<p>"+e(s)+"</p>").join("")+'</details>';
   };
-  const potvrda=(r,naziv="Provjeri rad")=>r.crosbi?.ceka?'<button type="button" class="gumb mali cb-potvrdi" data-cb-rad="'+e(r.oznaka)+'">'+e(naziv)+'</button>':"";
+  const potvrda=(r,naziv="Provjeri rad")=>cekaProvjeru(r)?'<button type="button" class="gumb mali cb-potvrdi" data-cb-rad="'+e(r.oznaka)+'">'+e(naziv)+'</button>':"";
   let ctx, poruka="";
   api.povezi=c=>{ctx=c;};
   api.potvrda=potvrda;
@@ -85,11 +85,12 @@
     if(!p.vlastiti) return "";
     const link=p.pristupnik.croris||"", pending=p.radovi.filter(cekaProvjeru);
     const broj=osoba(link), prvi=sljedeci(pending);
-    const earlier=p.radovi.filter(r=>r.ranije_bodovan).length;
+    const earlier=p.radovi.filter(r=>r.ranije_bodovan && !r.izvan_vrednovanja).length;
     const ishod=poruka;
     poruka="";
     const lokalno=Z.veze.stranicaProjekta() && document.documentElement.dataset.veze===undefined;
     return '<section class="cb-panel stupac g12" id="cb-panel" aria-label="Uvoz radova iz CroRIS-a">'+
+      (p.radovi.length?'<details id="cb-dodatno" class="ru-detalji"><summary>Uvezi još radova iz CroRIS-a</summary>':"")+
       '<div class="cb-red"><div><h2>Radovi iz CroRIS-a</h2><p class="tekst">'+
       (broj?'Na <a href="#pocetak">Početku</a> je spremljen <a target="_blank" rel="noopener noreferrer" href="https://www.croris.hr/osobe/profil/'+broj+'">CroRIS profil '+broj+'</a>.':
         'Unesite poveznicu na osobu u CroRIS-u ili broj profila.')+
@@ -99,11 +100,12 @@
       (lokalno?'<label class="kvacica"><input type="checkbox" id="cb-lokalno"'+(Z.veze.koristiLokalni()?' checked':'')+'>Koristi čitač pokrenut na ovom računalu</label>'+
         '<p class="tekst">Na GitHub Pages potreban je <a target="_blank" rel="noopener noreferrer" href="https://github.com/lusiki/zvanje#local-profile-reader">lokalni čitač</a> i dopuštenje za pristup lokalnoj mreži.</p>':"")+
       '<p class="tekst">Za dohvat se šalju samo javne oznake osobe i publikacija. Zvanje ne mijenja postojeće radove.</p></details>'+
+      (p.radovi.length?'</details>':"")+
       '<p role="status" id="cb-rezultat">'+e(ishod)+'</p>'+
-      '<div class="cb-red"><span>Spremljeni radovi · '+p.radovi.length+(earlier?' &nbsp; Ranije vrednovani · '+earlier:'')+
+      (p.radovi.length?'<div class="cb-red"><span>Spremljeni radovi · '+p.radovi.length+(earlier?' &nbsp; Ranije vrednovani · '+earlier:'')+
       (pending.length?' &nbsp; Za provjeru · '+pending.length:'')+'</span>'+
       (p.radovi.length?'<button type="button" class="gumb mali" data-cb-popis>Prikaži moje radove</button>':'')+
-      (prvi?potvrda(prvi,(prvi.crosbi.nacrt?"Nastavi provjeru rada ":"Provjeri rad ")+prvi.oznaka):'')+'</div></section>';
+      (prvi?potvrda(prvi,(prvi.crosbi.nacrt?"Nastavi provjeru rada ":"Provjeri rad ")+prvi.oznaka):'')+'</div>':"")+'</section>';
   };
   function pregled(redak) {
     const r=redak.r, izvor=r.crosbi;
@@ -300,6 +302,6 @@
     if(!button)return;
     if(button.id==="cb-pokreni"){poruka="";pokreni(button.closest("#cb-panel"));return;}
     const r=ctx.predmet().radovi.find(x=>x.oznaka===button.dataset.cbRad);
-    if(r?.crosbi?.ceka)Z.radUvoz.provjeriCroRIS(r);
+    if(r && cekaProvjeru(r))Z.radUvoz.provjeriCroRIS(r);
   });
 })(typeof window!=="undefined"?window.ZVANJE:Object.assign(module.exports,{uvoz:require("./uvoz"),veze:require("./veze")}));

@@ -140,7 +140,7 @@
 .profil-upute p + p {margin-top:8px;}
 #profil #profil-stanje, #profil input[type=url] {scroll-margin-top:100px;}
 #profil #profil-stanje:not(:empty) {padding:10px 12px;border-left:2px solid var(--plava);background:#e8effa;color:var(--tinta);overflow-wrap:anywhere;}
-#profil:has(#profil-prijedlog:not(:empty)) > :is(.profil-opcije, .profil-adresa, p:not([role])) {display:none;}
+#profil:has(#profil-prijedlog:not(:empty)) > :is(.profil-opcije, .profil-adresa, .profil-auto, p:not([role])) {display:none;}
 #profil .profil-razlika {overflow-wrap:anywhere;color:var(--plava);}
 #profil .profil-red input:checked + label .profil-razlika > span:first-child,
 #profil .profil-red input:not(:checked) + label .profil-razlika > span:last-child {display:none;}
@@ -206,3 +206,8 @@
 }
 
 [aria-label="Bodovi"] .mjera .veliko.tiho {font-size:18px;line-height:22px;min-height:44px;display:flex;align-items:center;}
+
+#profil .profil-auto {margin-top:12px}
+#profil .profil-auto .kvacica {align-items:baseline}
+#profil:has(.profil-lokalno:checked) .profil-mrezni {display:none}
+#profil:not(:has(#profil-mrezni:checked)) p.profil-mrezni {display:none}

@@ -12,6 +12,7 @@
   let api,id="1",filter="sve",query="",paper="";
   function select(k){id=selected(k)||"1";filter="sve";query="";paper="";}
   function rows(){return E.pregled(api.get(),api.score());}
+  const activeFiles=p=>Z.datoteke.priloziPredmeta({...p,radovi:M.radoviZaVrednovanje(p)});
   function match(d){
     const type={sve:true,potrebno:!d.manual&&(d.prim===true||d.vrsta==="Obvezno"),otvoreno:!d.logs.length&&["otvoreno","provjera"].includes(d.code),zatrazeno:d.code==="zatrazeno"&&!d.logs.length,ucitano:d.files.some(f=>f.prilog),predano:d.logs.length>0,ustanova:d.kategorija==="Ustanova"};
     return type[filter] && M.normNaziv([d.naziv,d.izdaje,d.sto,d.temelj,d.datoteke,d.napomena].join(" ")).includes(M.normNaziv(query));
@@ -26,7 +27,7 @@
   function letter(p,o,r,d){
     const data=d.data,orig=E.dopis(p,o,r,d.id,paper);
     const changed=data.dopis&&data.izvornik!==orig;
-    const accepted=p.radovi.filter(x=>x.status_objave==="prihvacen");
+    const accepted=M.radoviZaVrednovanje(p).filter(x=>x.status_objave==="prihvacen");
     return '<section class="stupac g12 ev-letter"><h3>'+(d.id==="1"&&o.odabrani?.vrsta==="izbor"?"Zahtjev za izbor":"Dopis za ovu stavku")+'</h3>'+
       (d.id==="10"&&accepted.length>1?'<label class="polje">Odaberite prihvaćeni rad<select id="ev-rad">'+options(Object.fromEntries(accepted.map(x=>[x.oznaka,x.naslov])),paper)+'</select></label>':"")+
       (changed?'<p class="tekst16" role="status">Podaci predmeta su se promijenili. Pregledajte svoj tekst ili ga ponovno sastavite.</p>':"")+
@@ -69,7 +70,7 @@
   }
   function render(p,o,r){
     const all=E.pregled(p,o),sel=all.find(d=>d.id===id)||all[0];
-    const uploads=Z.datoteke.priloziPredmeta(p);
+    const uploads=activeFiles(p);
     const logs=all.flatMap(d=>d.logs.map(x=>({...x,naziv:d.naziv}))).sort((a,b)=>b.datum.localeCompare(a.datum));
     return '<div class="stupac g16 ev-start"><div class="gumbi">'+make("popis","Preuzmi popis u Wordu","puni")+'<a class="gumb" href="#izvjesce">Izradi izvješće</a></div>'+
       '<p class="tekst16">Učitavanje u preglednik ne znači predaju ustanovi. Evidentirajte datum, primatelja i sadržaj svake predaje. Označavanje isprave ne mijenja bodove.</p>'+
@@ -101,7 +102,7 @@
         {text:d.sto},{text:"Obratite se · "+d.izdaje},{text:d.temelj,small:true},{text:d.url,small:true},{text:d.napomena,small:true});
       if(d.datoteke)lines.push({text:"Povezane isprave\n"+d.datoteke,small:true});
     }
-    const files=Z.datoteke.priloziPredmeta(p);
+    const files=activeFiles(p);
     lines.push({text:"Učitane datoteke",bold:true,before:true});
     if(!files.length)lines.push({text:"Nema učitanih datoteka."});
     files.forEach(f=>lines.push({text:f.naziv+" · "+f.uz,small:true}));

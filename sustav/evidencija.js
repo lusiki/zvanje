@@ -45,9 +45,9 @@
       case "urednistvo":others.push(...list(p.doprinosi).filter(d=>/uredni/i.test(d.naziv)));break;
       case "projekti":others.push(...list(p.doprinosi).filter(d=>/projekt/i.test(d.naziv)));break;
       case "8": others.push(...list(p.citiranost));break;
-      case "10": others.push(...list(p.radovi).filter(r=>r.status_objave==="prihvacen"));break;
+      case "10": others.push(...M.radoviZaVrednovanje(p).filter(r=>r.status_objave==="prihvacen"));break;
       case "15": others.push(...list(p.doprinosi).filter(d=>d.oznaka==="B13"||/recenzi/i.test(d.naziv)));break;
-      case "radovi": others.push(...list(p.radovi));break;
+      case "radovi": others.push(...M.radoviZaVrednovanje(p));break;
       case "doprinosi": others.push(...list(p.doprinosi),...list(p.horizontalni));break;
       case "mentorstva": others.push(...list(p.mentorstva));break;
     }
@@ -74,9 +74,9 @@
       case "horizontalni":return put.rezim==="prijelazni"||put.vrsta==="reizbor"?false:null;
       case "11":return put.vrsta==="reizbor"||p.postupak.ciljno!=="docent";
       case "6": return prvi?false:null;
-      case "10": return list(p.radovi).some(r=>r.status_objave==="prihvacen")?true:null;
+      case "10": return M.radoviZaVrednovanje(p).some(r=>r.status_objave==="prihvacen")?true:null;
       case "13": return put.vrsta==="natjecaj"?null:true;
-      case "9":return list(p.radovi).some(r=>r.broj_autora>1)?true:null;
+      case "9":return M.radoviZaVrednovanje(p).some(r=>r.broj_autora>1)?true:null;
       case "nastupno": return put.vrsta==="natjecaj"&&prvi;
       default:return null;
     }
@@ -135,7 +135,7 @@
   function dopis(p,o,pravila,id,selected){
     const item=guidance(katalog.find(d=>d.id===id),o);
     if(!item)throw Error("Odaberite ispravu.");
-    const put=o?.odabrani, po=p.postupak, pr=p.pristupnik, papers=list(p.radovi);
+    const put=o?.odabrani, po=p.postupak, pr=p.pristupnik, papers=M.radoviZaVrednovanje(p);
     const name=pr.ime&&pr.ime!=="Ime i prezime"?[pr.titula,pr.ime].filter(Boolean).join(" "):"[ime i prezime]";
     const field=pr.polje||"[polje]", who=pr.ustanova||"[ustanova]";
     const next=pravila?.razine?.[put?.vrsta==="reizbor"?po.sadasnje:po.ciljno]?.naziv_genitiv;

@@ -140,6 +140,7 @@
       (!x.pages || x.pages===key(r.prikaz.stranice));
   }
   function proposal(r,docs,p){
+    if(M.izvanVrednovanja(r))return stop("Rad je izdvojen iz vrednovanja.");
     const po=p?.postupak, rules=Z.pravila;
     if(!po||po.polje_sifra!=="5.01"||rules?.oznaka!=="drustvene_ekonomija")
       return stop("Prijedlog bodovanja dostupan je samo za polje ekonomije (5.01).");
@@ -201,7 +202,7 @@
     const kvartil=qs[0]?.q||null;
     const lower=!!first&&kind(r)!=="poglavlje"&&!kvartil;
     const norm=M.normNaziv(r.casopis);
-    const existing=p.radovi?.find(o=>M.normNaziv(o.casopis)===norm&&o.casopis_kljuc);
+    const existing=M.radoviZaVrednovanje(p).find(o=>M.normNaziv(o.casopis)===norm&&o.casopis_kljuc);
     const patch={skupina:first?"a1":"a2",kvartil,kvartil_procjena:lower,wos_scopus:!!first&&journal,
       samostalni:r.broj_autora===1,casopis_kljuc:existing?.casopis_kljuc||norm,recenziran:r.recenziran??null,
       stanje:"za_potvrdu",ubrojen:true,razlog_iskljucenja:""};

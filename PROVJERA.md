@@ -1,5 +1,11 @@
 # Checks through 25 December 2026
 
+## Build 2.23.0 · review a publication record in stages
+
+[Paper views](testovi/preglednik/popis.py) exercise a fictional 34-paper list on desktop and phone, with and without automatic scoring. Search, pending drafts, blue earlier awards, exclusion, reload, overview links and restoration are checked. [Model and exports](testovi/27_izvan_vrednovanja.js) compare a case containing excluded papers with an active-only baseline, including the report, attachments and backups.
+
+[Previous decisions](testovi/preglednik/ranije.py) cover partial entries, correction, inferred values and explicit transfer. [Form checks](testovi/26_obrazac_rada.js) and [browser checks](testovi/preglednik/obrazac_rada.py) check imported metadata, edited fields, opt-in abstracts, private prompts and Word output. [Reader checks](testovi/28_profil_worker.mjs) cover origin, redirect, response size and field restrictions. [Profile import](testovi/preglednik/profil.py) checks URL paste, manual controls, conflicts and fallback with synthetic responses.
+
 ## Build 2.22.1 · copy a profile when a link is blocked
 
 [Browser checks](testovi/preglednik/profil.py) use fictional pages on phone and desktop. They cover a blocked link, opening the source separately, both paste targets, a CroRIS link present only in formatted content, editing the text, saving selected fields, reopening the case and retrying through the local reader. The test checks that pasted markup stays inactive and no request or storage change occurs on paste. [Parser checks](testovi/24_profil.js) cover first-person biographies, conflicting names, past jobs and hypothetical roles.

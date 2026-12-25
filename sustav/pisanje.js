@@ -26,7 +26,7 @@
     const c = p.odbor || {};
     switch (section) {
       case "doprinos_pristupnika": return "";
-      case "misljenje2": return c.analize?.znanost || c.radovi || join((p.radovi || [])
+      case "misljenje2": return c.analize?.znanost || c.radovi || join(Z.motor.radoviZaVrednovanje(p)
         .filter(r => r.ubrojen)
         .map(r => {
           const text = r.procjena ? paperSource(r) : r.prikaz?.doprinos_polju || paperSource(r);
@@ -41,7 +41,7 @@
   function open({predmet, field, request, apply, get = () => predmet,
     manual = predmet.postupak?.polje_sifra !== "5.01"}) {
     if (document.getElementById("ai-pisanje")) return;
-    const papers = predmet.radovi || [], snapshot = JSON.stringify(predmet);
+    const papers = Z.motor.radoviZaVrednovanje(predmet), snapshot = JSON.stringify(predmet);
     const dialog = document.createElement("dialog");
     dialog.id = "ai-pisanje";
     dialog.lang = "hr";
@@ -218,7 +218,7 @@
       try {
         const saved = apply(p => {
           check(p);
-          const target = current ? (p.radovi[selection.paper].prikaz ??= {}) : (p.odbor ??= {});
+          const target = current ? (Z.motor.radoviZaVrednovanje(p)[selection.paper].prikaz ??= {}) : (p.odbor ??= {});
           target[selection.key] = result();
         });
         ready = false;

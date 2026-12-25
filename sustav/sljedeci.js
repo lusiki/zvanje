@@ -42,7 +42,7 @@
       "Provjeri polje i postupak","#pocetak-postupak");
   }
   function radovi({predmet:p,put, rucno}) {
-    const steps=[], rows=p.radovi, rb=p.raniji_bodovi;
+    const steps=[], rows=M.radoviZaVrednovanje(p), rb=p.raniji_bodovi;
     const ranije=!!p.postupak.sadasnje && p.postupak.sadasnje!=="nema", datum=M.djelatniIzbor(p.postupak);
     const zbir=ranije && put?.uvjet("bodovi_kumulativno");
     const hasList=!!p.raniji_radovi.length;
@@ -63,7 +63,7 @@
     const review=draft && papers("nacrt", (draft.crosbi.nacrt?"Nastavite provjeru rada ":"Pregledajte rad ")+draft.oznaka,
       (draft.naslov?"„"+(draft.naslov.length>96?draft.naslov.slice(0,93)+"…":draft.naslov)+"” · ":"")+"Za provjeru još "+pending.length+". "+(rucno?"Dopunite bibliografske podatke.":"Za bodovanje potvrdite podatke i označite „Ubroji”.")+(draft.crosbi.nacrt?" Nacrt je spremljen.":" Nedovršen rad možete spremiti kao nacrt."),
       "Otvorite "+draft.oznaka,'#radovi-popis [data-cb-rad="'+CSS.escape(String(draft.oznaka))+'"]',true);
-    if(draft?.crosbi.nacrt)steps.unshift(review);
+    if(review)steps.unshift(review);
     if(draft?.crosbi.nacrt && pending.length>1) {
       const next=pending.find(r=>!r.crosbi.nacrt) || pending.find(r=>r!==draft);
       steps.push({...papers("drugi-rad","Pregledajte drugi rad iz CroRIS-a","Spremljeni nacrt ostaje za provjeru.",
@@ -72,8 +72,6 @@
     const previous=papers("izvjesce-radova","Usporedite popis s prethodnim izvješćem",
       "Izvješće iz prošlog izbora pomaže prepoznati već vrednovane radove i njihove skupine. Ako ga nemate pri ruci, nastavite bez njega i dodajte ga poslije.",
       "Do prethodnog izvješća",'#ranije-izvjesce [data-ri="file"]');
-    if(zbir && !hasList && group && datum)steps.push(previous);
-    if(review && !draft.crosbi.nacrt)steps.push(review);
     if(put) {
       const current=rows.filter(r=>!r.crosbi?.ceka && !r.ranije_bodovan);
       const missing=current.find(r=>r.ubrojen && (!r.skupina||r.kvartil_procjena)) ||
@@ -98,6 +96,7 @@
         "Iz bodova se ne može zaključiti na koliko ste radova bili glavni ili samostalni autor. Provjerite podatak prema ranijem izvješću.",
         "Do broja radova",'[data-a="raniji"][data-k="glavni_autor"]'));
     }
+    if(zbir && !hasList && group && datum)steps.push(previous);
     if(!hasList && ranije && !steps.includes(previous))steps.push({...previous,dodatno:true});
     if(rows.length)steps.push({...add,dodatno:true});
     return steps;
@@ -273,10 +272,8 @@
   }
   function idi(s) {
     const el=q(s.cilj);
-    if(el?.closest(".radovi-tablica") && !el.getClientRects().length) {
-      const filter=q('[data-a="samo-provjera"]');
-      if(filter?.checked)filter.click();
-    }
+    if (el?.closest("[data-popis][hidden]")) el.dispatchEvent(new Event("otkrij-rad",{bubbles:true}));
+    for(let n=el?.parentElement;n;n=n.parentElement)if(n.tagName==="DETAILS")n.open=true;
     if(!el || el.disabled || el.closest("[hidden]")) {
       const info=q("#sljedeci [role=status]");
       if(info) {

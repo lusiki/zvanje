@@ -1,0 +1,95 @@
+"""Izmišljeni zapis iz registra. Pregled i spremanje bez novih mrežnih upita."""
+import json
+import re
+from pathlib import Path
+from playwright.sync_api import sync_playwright, expect
+from pocetak import zapocni
+from isprave import download, word_text, enter
+
+DOI = "10.0000/obrazac"
+ZAPIS = {
+    "DOI": DOI, "title": ["Izmišljeni rad za provjeru"], "type": "journal-article",
+    "author": [{"given": "Ime", "family": "Proba"}, {"given": "Autor", "family": "Drugi"}],
+    "container-title": ["Probni časopis"], "publisher": "Pokusna naklada", "language": "en",
+    "page": "12-36", "volume": "11", "issue": "3", "published": {"date-parts": [[2024, 3, 5]]},
+    "ISSN": ["1234-567X"], "abstract": "Izmišljeni sažetak za uređivanje."
+}
+
+
+def run(browser, width, polje):
+    p = browser.new_page(viewport={"width": width, "height": 850})
+    p.set_default_timeout(6000)
+    errors, requests = [], []
+    p.on("pageerror", lambda err: errors.append(str(err)))
+
+    def respond(route):
+        requests.append(route.request.url)
+        if route.request.url == "https://api.crossref.org/works/" + DOI:
+            return route.fulfill(json={"message": ZAPIS}, headers={"access-control-allow-origin": "*"})
+        return route.abort()
+
+    p.route(re.compile("^https?://"), respond)
+    loc = p.locator
+    p.goto((Path(__file__).resolve().parents[2] / "index.html").as_uri())
+    zapocni(p, polje=polje)
+    loc('nav [href="#radovi"]').click()
+    loc("#ru-url").fill(DOI)
+    loc("#ru-pretraga button[type=submit]").click()
+    for k, v in [("status_objave", "objavljen"), ("recenziran", "da"), ("baza", "np"),
+                 ("uloga", "glavni"), ("ranije_bodovan", "ne")]:
+        loc(f'#ru-pregled [name="{k}"]').select_option(v)
+    loc("#ru-pregled button[type=submit]").click()
+    loc(".or-obrazac > summary").click()
+    expect(loc("[data-prikaz]")).to_have_count(14)
+    assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert loc(".or-obrazac").evaluate("e => e.scrollWidth <= e.clientWidth")
+    expect(loc('[data-prikaz="issn"]')).to_have_value("")
+    expect(loc('[data-prijedlog="opis"]')).not_to_be_checked()
+    enter(p, '[data-prikaz="izdavac"]', "Moj izdavač")
+    expect(loc('[data-prijedlog="izdavac"]')).to_have_count(0)
+    loc('[data-prijedlog="dokaz"]').uncheck()
+    loc("[data-popuni-obrazac]").click()
+    expect(loc('[data-prikaz="issn"]')).to_have_value("1234-567X")
+    expect(loc('[data-prikaz="stranice"]')).to_have_value("12–36")
+    expect(loc('[data-prikaz="broj_godina"]')).to_have_value("11(3), 2024")
+    expect(loc('[data-prikaz="jezik"]')).to_have_value("Engleski")
+    expect(loc('[data-prikaz="izdavac"]')).to_have_value("Moj izdavač")
+    for k in ["opis", "dokaz", "doprinos_pristupnika", "doprinos_polju", "opsirno", "obrazlozenje"]:
+        expect(loc(f'[data-prikaz="{k}"]')).to_have_value("")
+    loc(".or-sazetak > summary").click()
+    expect(loc(".or-sazetak")).to_contain_text(ZAPIS["abstract"])
+    loc('[data-prijedlog="opis"]').check()
+    loc("[data-popuni-obrazac]").click()
+    expect(loc('[data-prikaz="opis"]')).to_have_value("Sažetak rada. " + ZAPIS["abstract"])
+    enter(p, '[data-prikaz="opis"]', "Uređeni tekst o pokusu.")
+    p.reload()
+    loc('[data-a="uredi-rad"]').first.click()
+    loc(".or-obrazac > summary").click()
+    expect(loc('[data-prikaz="opis"]')).to_have_value("Uređeni tekst o pokusu.")
+    expect(loc('[data-prijedlog="opis"]')).to_have_count(0)
+    expect(loc('[data-prikaz="issn"]')).to_have_value("1234-567X")
+    loc('nav [href="#izvjesce"]').click()
+    paper = json.loads(download(p, "preuzmi-kopiju"))["predmet"]["radovi"][0]
+    assert "doprinos_pristupnika" not in paper["prikaz"] and "dokaz" not in paper["prikaz"]
+    assert not (paper["ubrojen"] or paper["autorstvo_dokumentirano"] or paper["skupina"])
+    assert "Moj je zadatak" not in json.dumps(paper)
+    if polje == "5|5.02":
+        text = word_text(download(p, "izradi-izvjesce"))
+        assert "Uređeni tekst o pokusu." in text and "Moj je zadatak" not in text
+    assert requests == ["https://api.crossref.org/works/" + DOI], requests
+    assert not errors, errors
+    p.close()
+
+
+if __name__ == "__main__":
+    with sync_playwright() as pw:
+        try:
+            browser = pw.chromium.launch(channel="chrome", headless=True)
+        except Exception:
+            browser = pw.chromium.launch(headless=True)
+        try:
+            run(browser, 1280, "5|5.01")
+            run(browser, 390, "5|5.02")
+            print("Preglednik · obrazac rada, uređivanje, spremanje i izvoz · prošlo")
+        finally:
+            browser.close()

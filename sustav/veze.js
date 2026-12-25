@@ -231,5 +231,5 @@
     const text=bodyText(root);
     return {url,meta,jsonld,text,title:title.slice(0,1200),h1:h1.slice(0,1200),podnaslovi,links,doi:findDoi(meta,jsonld,text,url)};
   }
-  Z.veze={adresa,dohvati,procitaj,tekstStranice,stranicaProjekta,koristiLokalni,postaviLokalni,crosbi};
+  Z.veze={adresa,dohvati,procitaj,tekstStranice,procitajOdgovor:bytes,stranicaProjekta,koristiLokalni,postaviLokalni,crosbi};
 })(typeof window!=="undefined" ? window.ZVANJE : null);

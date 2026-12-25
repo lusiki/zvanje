@@ -143,6 +143,7 @@ with sync_playwright() as p:
 
         otvori(page, "Radovi")
         ocekuj(page.locator('[data-a="ubroji-rad"]').count() == 0, "vlastiti predmet ne preuzima radove iz primjera")
+        page.locator("#radovi-ranije > summary").click()
         for k, v in [("a1", "5"), ("a2", "3"), ("a3", "2"), ("glavni_autor", "1")]:
             upisi(page, f'input[data-a="raniji"][data-k="{k}"]', v)
         n1 = dodaj_rad(page, "Prvi rad o tržištu rada", "Časopis za ekonomiju", "Q1", "2023-05-10", mapa, True)

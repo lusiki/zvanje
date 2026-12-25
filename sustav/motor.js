@@ -58,7 +58,7 @@
   /* Oznaka koda mijenja se pri svakoj izmjeni aplikacije. Zajedno s oznakom pravila ispisuje se na zaslonu,
      u izvješću, u sigurnosnoj kopiji i u zapisu u pohrani, da se uz svaki rezultat zna čime je izrađen.
      Revizija predmeta govori samo o podacima i ne mijenja se kad se promijeni kod. */
-  M.INACICA = { oznaka: "2.22.1", datum: "2026-12-25", opis: "Unos kopiranog profila i poveznice na CroRIS bez instalacije čitača" };
+  M.INACICA = { oznaka: "2.23.0", datum: "2026-12-25", opis: "Javni profil iz poveznice, pregled radova i ranijih bodova te prijedlozi za obrazac rada" };
   M.gradnja = function (pravila) {
     var pr = pravila || {};
     var g = { aplikacija: M.INACICA.oznaka, aplikacija_datum: M.INACICA.datum, pravila: pr.oznaka || null, pravila_inacica: pr.inacica || null, stanje_propisa: pr.stanje_propisa || null };
@@ -163,8 +163,20 @@
     return 0;
   };
 
+  /* Izdvajanje je neovisno o odluci o bodovanju. Povratak čuva tu odluku
+     i ponovno primjenjuje sve provjere, uključujući potvrdu uvoza. */
+  M.izvanVrednovanja = function (rad) { return rad?.izvan_vrednovanja === true; };
+  function uVrednovanju(rad) { return !M.izvanVrednovanja(rad); }
+  M.radoviZaVrednovanje = function (predmet) { return Array.isArray(predmet.radovi) ? predmet.radovi.filter(uVrednovanju) : []; };
+  M.postaviIzvanVrednovanja = function (rad, izvan) {
+    if (izvan === true) rad.izvan_vrednovanja = true;
+    else if (izvan === false) delete rad.izvan_vrednovanja;
+    return rad;
+  };
+
   /* Točna vrijednost, bez zaokruživanja. Njome se računa. */
   M.bodoviRadaTocno = function (rad, rezim) {
+    if (M.izvanVrednovanja(rad)) return 0;
     var k = M.kategorija(rad);
     if (!k || rezim.bodovi[k] == null) return 0;
     var n = +rad.broj_autora;
@@ -177,6 +189,7 @@
 
   /* Smije li se rad uopće bodovati. Posjedovanje dokumenta nije isto što i pravo na bodove. */
   M.prihvatljivost = function (rad, rezim) {
+    if (M.izvanVrednovanja(rad)) return { moze:false, razlog:"Rad je izdvojen iz vrednovanja.", izvor:"" };
     if (rad.crosbi?.ceka) return { moze:false, razlog:"Potvrdite podatke preuzete iz CroRIS-a.", izvor:"" };
     if (rad.vrsta==="ostalo" && rad.crosbi) return { moze:false, razlog:"Zapis je izvan bodovanja.", izvor:"" };
     var pr = rezim.rad || {};
@@ -310,7 +323,12 @@
       var bg = M.normNaziv(x.broj_godina), izd = M.normNaziv(rad.izdanje);
       if (razlike.indexOf("casopis") < 0) {
         if (opisPrihvacen) { if (izd && !M.spominjePrihvat(rad.izdanje)) razlike.push("izdanje"); }
-        else if (bg && (" " + izd + " ").indexOf(" " + bg + " ") < 0) razlike.push("izdanje");
+        else if (bg && (" " + izd + " ").indexOf(" " + bg + " ") < 0) {
+          // Zapis izdavača može navesti stranice između broja i godine. U obrascu imaju zasebno polje.
+          var izvor = String(rad.izdanje || ""), raspon = izvor.match(/,\s*(\d{1,5}\s*[-–—]\s*\d{1,5}),\s*((?:19|20)\d{2})\.?\s*$/);
+          if (!raspon || +raspon[2] !== g || (x.stranice && M.normNaziv(x.stranice) !== M.normNaziv(raspon[1])) ||
+              !(" " + M.normNaziv(izvor.slice(0, raspon.index)) + " " + g).endsWith(" " + bg)) razlike.push("izdanje");
+        }
       }
     }
     var vo = vrstaIzOpisa(x.vrsta_rada);
@@ -514,8 +532,9 @@
     return out;
   }
   M.zbroj = function (radovi, rezim, osnovice, opcije) {
+    radovi = radovi.filter(uVrednovanju);
     var og = rezim.ogranicenja || {}, pr = rezim.rad || {}, zadano = (opcije && opcije.odabir) || {};
-    var nakon = opcije && opcije.nakon, noviji = nakon && new Set(nakon.map(function (r) { return r.oznaka; }));
+    var nakon = opcije?.nakon?.filter(uVrednovanju), noviji = nakon && new Set(nakon.map(function (r) { return r.oznaka; }));
     var cilj = (opcije && opcije.cilj) || {}, ciljBodovi = cilj.bodovi || [], ciljZbrojevi = cilj.zbrojevi || [], ciljBroj = cilj.broj || [];
     function suma(lista) { return lista.reduce(function (a, s) { return a + s.priznato; }, 0); }
     function poVrijednosti(a, b) { return (b.bodovi - a.bodovi) || (a.red - b.red); }
@@ -977,7 +996,7 @@
       /* Stariji rad koji dosad nije bodovan ne ulazi u bodove nakon izbora, ali ulazi u karijerni zbroj.
          Traži se izričita oznaka da ranije nije bodovan, da se isti rad ne zbroji dvaput s ranijim bodovima. */
       var stariji = !bezPrethodnog && imaKumulativno && razd.razdoblje === "prije" && r.ranije_bodovan === false;
-      var razlog = null;
+      var razlog = M.izvanVrednovanja(r) ? prihv.razlog : null;
       if (r.ubrojen) {
         if (!prihv.moze) razlog = prihv.razlog;
         else if (!uRazdoblju) razlog = stariji ? "Objavljen do izbora mjerodavnog za radove, " + M.hrDatum(izborRadova) + " Ne ulazi u bodove nakon izbora. Ranije nije bodovan, pa ulazi u karijerni zbroj." : razd.napomena + (razd.razdoblje === "prije" && imaKumulativno && !bezPrethodnog && r.ranije_bodovan == null ? " U karijerni zbroj ulazi tek kad se utvrdi da ranije nije bodovan." : "");
@@ -1076,15 +1095,16 @@
       var pr = x.ulazi ? priznatoPoRadu[x.rad.oznaka] : null, puni = M.bodoviRadaTocno(x.rad, rezim);
       var prK = x.ulazi_kum ? kumPoRadu[x.rad.oznaka] : null;
       radovi[x.rad.oznaka] = {
+        izvan_vrednovanja: M.izvanVrednovanja(x.rad),
         razdoblje: x.razd.razdoblje, razdoblje_napomena: x.razd.napomena, razdoblje_pouzdano: x.razd.pouzdano, status_na_presjek: x.razd.status,
         prihvatljiv: x.prihv.moze, razlog_neprihvatljivosti: x.prihv.razlog, izvor_neprihvatljivosti: x.prihv.izvor, ceka_podatak: !!x.prihv.ceka_podatak,
         ulazi: x.ulazi, priznat: !!(pr && !pr.iskljuceno), razlog_izvan: x.razlog, bodovi: zaokruzi(puni), priznato: pr ? pr.priznato : 0, odbijeno: pr ? pr.odbijeno : [],
         iskljuceno: pr ? pr.iskljuceno : (prK ? prK.iskljuceno : null),
         ulazi_kumulativno: x.ulazi_kum, priznato_kumulativno: prK ? prK.priznato : (pr ? (kumPoRadu[x.rad.oznaka] || pr).priznato : 0), odbijeno_kumulativno: prK ? prK.odbijeno : [],
-        kategorija: M.kategorija(x.rad), provjere: M.provjereRada(x.rad)
+        kategorija: M.kategorija(x.rad), provjere: M.izvanVrednovanja(x.rad) ? [] : M.provjereRada(x.rad)
       };
     });
-    var izvanZbroja = opis.filter(function (x) { return x.rad.ubrojen && !x.ulazi && !x.ulazi_kum; }).map(function (x) { return { oznaka: x.rad.oznaka, razlog: x.razlog }; });
+    var izvanZbroja = opis.filter(function (x) { return uVrednovanju(x.rad) && x.rad.ubrojen && !x.ulazi && !x.ulazi_kum; }).map(function (x) { return { oznaka: x.rad.oznaka, razlog: x.razlog }; });
     var samoKumulativno = stariji.map(function (x) { return { oznaka: x.rad.oznaka, priznato: kumPoRadu[x.rad.oznaka] ? kumPoRadu[x.rad.oznaka].priznato : 0 }; });
     var izvor = reizbor ? rezim.reizbor_izvor : rezim.izbor_izvor;
 
@@ -1366,7 +1386,7 @@
     osnovno.doprinosi = ocjenaDoprinosa;
     osnovno.razdoblje = { od: izborD, do: presjekD };
     /* Tri različita broja radova: označeni kvačicom, oni koji ispunjavaju uvjete za bodovanje, i oni koji su stvarno priznati. */
-    osnovno.broj_radova = { oznaceno: opis.filter(function (x) { return x.rad.ubrojen; }).length, ispunjava: uRadnom.length, priznato: uRadnom.filter(function (x) { return broji(zRadno, x.rad.oznaka); }).length };
+    osnovno.broj_radova = { oznaceno: opis.filter(function (x) { return uVrednovanju(x.rad) && x.rad.ubrojen; }).length, ispunjava: uRadnom.length, priznato: uRadnom.filter(function (x) { return broji(zRadno, x.rad.oznaka); }).length };
     osnovno.provjereno = provjereno;
     osnovno.neocijenjeno = uvjeti.filter(function (u) { return u.neocijenjeno; }).map(function (u) { return u.naziv; });
     osnovno.uvjet = function (k) { return uvjeti.filter(function (u) { return u.kljuc === k; })[0] || null; };
@@ -1550,7 +1570,7 @@
      nego ih samo popisuje za pregled. */
   M.pogodjeneTvrdnje = function (predmet, oznaka) {
     var out = [];
-    (predmet.radovi || []).forEach(function (r) { if ((r.dopune || []).indexOf(oznaka) >= 0) out.push({ vrsta: "rad", oznaka: r.oznaka, naziv: r.kratki_naslov || r.naslov || "", stanje: r.stanje, zaslon: "radovi" }); });
+    M.radoviZaVrednovanje(predmet).forEach(function (r) { if ((r.dopune || []).indexOf(oznaka) >= 0) out.push({ vrsta: "rad", oznaka: r.oznaka, naziv: r.kratki_naslov || r.naslov || "", stanje: r.stanje, zaslon: "radovi" }); });
     var rb = predmet.raniji_bodovi || {};
     if (rb.dopuna === oznaka) out.push({ vrsta: "raniji_bodovi", oznaka: "Raniji bodovi", naziv: "Bodovi priznati u prethodnim izborima", stanje: rb.stanje, zaslon: "radovi" });
     var o = predmet.opci_uvjeti || {}, nazivi = { doktorat: "Doktorat", upisnik: "Upisnik znanstvenika", nastava: "Nastava", anketa: "Vrednovanje nastave", croris: "CroRIS profil", dodatni_uvjeti: "Dodatni kriteriji ustanove", nastupno_predavanje: "Nastupno predavanje" };
@@ -1665,6 +1685,7 @@
       if (!r.oznaka || !tekst(r.oznaka)) n.push("Rad na mjestu " + (i + 1) + " nema oznaku.");
       else if (oznake[r.oznaka]) n.push("Oznaka rada " + r.oznaka + " pojavljuje se dvaput.");
       else oznake[r.oznaka] = 1;
+      if ("izvan_vrednovanja" in r && typeof r.izvan_vrednovanja !== "boolean") n.push(tko + " ima neispravnu oznaku izdvajanja iz vrednovanja.");
       if (!prazno(r.skupina) && SKUPINE.indexOf(r.skupina) < 0) n.push(tko + " ima nepoznatu skupinu.");
       if (!prazno(r.kvartil) && ["Q1", "Q2", "Q3", "Q4"].indexOf(r.kvartil) < 0) n.push(tko + " ima nepoznat kvartil.");
       if (!prazno(r.objava_ne_prije) && !M.jeDatum(r.objava_ne_prije)) n.push(tko + ": donja granica datuma objave nije ispravna.");

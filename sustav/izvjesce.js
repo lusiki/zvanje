@@ -485,6 +485,7 @@
   /* Izvješće se slaže samo za odabrani put (postupak.odabrani_put). Ako taj put nije otvoren,
      izvješće se ne izrađuje, da u Wordu nikad ne piše drugi postupak od onoga na zaslonu. */
   function dokument(predmet, ocjena, pravila, meta) {
+    predmet = Object.assign({}, predmet, { radovi: M.radoviZaVrednovanje(predmet) });
     var p = ocjena.odabrani;
     if (!p) throw new Error("Odabrani put nije otvoren za ovaj predmet. Odaberite put na zaslonu Izvješće.");
     var pr = predmet.pristupnik;

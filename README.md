@@ -6,11 +6,21 @@
 
 Zvanje helps university staff in Croatia track publications, teaching, contributions and promotion dates. It checks supported procedures against the Act on Higher Education and Scientific Activity (NN 119/22 and 110/26) and the National University, Scientific and Artistic Criteria (NN 42/26).
 
-**Build 2.22.1 · 25 December 2026.** On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose your field and position if known. Enter the date of your last appointment to see the timeline. **Nastavi na unos** works even if you leave all three fields blank. Enter your details or expand **Popuni podatke s osobne ili sveučilišne stranice** to import a public profile. Check every suggestion before saving.
+**Build 2.23.0 · 25 December 2026.** On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose your field and position if known. Enter the date of your last appointment to see the timeline. **Nastavi na unos** works even if you leave all three fields blank. Enter your details or expand **Popuni podatke s osobne ili sveučilišne stranice** to import a public profile. Check every suggestion before saving.
 
 [Pregled](https://lusiki.github.io/zvanje/#pregled) shows your paper count, recent titles, available points and time to the next date. Select a title to edit it. Automatic scoring covers supported scientific and teaching posts in Economics (5.01). In other fields you can keep records and track dates. A dash means no calculation is available. If you need a committee draft later, open **Izvješće**. The committee verifies the evidence and conclusions.
 
 **[Deploy with Node.js or Docker](SERVER.md)** to enable optional accounts, private backups and reviewed AI drafting. The downloaded app and GitHub Pages keep working without a backend, account or key. Use **Ispis i PDF** on **Izvješće** for the local print view. Choose Save as PDF in the browser. Pagination can differ from Word.
+
+## Organize your papers
+
+In **Radovi → Moji radovi**, start with **Aktualni**. **U zbroju** shows the counted papers on supported scoring routes. **Za provjeru** narrows the list to pending CroRIS entries. Search the current view by title, year, code or DOI. **Ranije vrednovani** keeps earlier awards in blue.
+
+Choose **Izdvoji** for a paper outside this evaluation. It remains saved with its attachments under **Izvan vrednovanja**. **Vrati na popis** restores it to its previous group. Untick **Ubroji** for a temporary comparison while keeping the paper on the active list.
+
+Under **Uredi → Podaci za obrazac rada i osobni doprinos**, review the suggestions and choose **Preuzmi označeno**. Existing fields are preserved. An abstract requires a separate selection. Write the personal contribution and analysis yourself. Guidance in empty fields stays out of the report.
+
+Open **Prethodni izbor** if you need the career total or want to match previously credited papers. Enter confirmed a1, a2 and a3 amounts, including confirmed zeros. Leave unknown amounts blank. You can save the earlier list for later. **Prenesi zbroj u ranije bodove** is a separate step when a complete, applicable list is ready.
 
 ## Follow the next step
 
@@ -18,7 +28,7 @@ Start at **Početak**. The **Sljedeći korak** panel explains what to do next an
 
 If evidence is missing, choose **Ostavi za poslije** or **Nastavi bez izvješća**. Return through **Ostali koraci**. Deferral only changes the order in this tab. Reloading brings open tasks back in their original order. Finish or close an active import first. **Do nacrta** takes you to the report settings without starting a download. Check the paper counts, then choose **Izradi izvješće u Wordu**. The draft identifies pending CroRIS records separately from previously assessed papers.
 
-In **Radovi**, keep the report date separate from the effective appointment date. If an earlier scientific election applies, check both decisions. The end of the earlier credit period comes from the earlier assessment. Use a suggested date only if the evidence supports it. **Spremi datume i popis** saves the work without moving points. Review any estimates and transfer only when the periods and assessed list agree. A missing value can remain open.
+In **Radovi**, keep the report date separate from the effective appointment date. If an earlier scientific election applies, check both decisions. The end of the earlier credit period comes from the earlier assessment. Use a suggested date only if the evidence supports it. **Spremi izmjene** saves the work without moving points. Review any estimates and transfer only when the periods and assessed list agree. A missing value can remain open.
 
 ## From documents to a reviewed draft
 
@@ -33,10 +43,10 @@ In **Radovi**, keep the report date separate from the effective appointment date
 
 On **Početak**, enter the previous election date in day/month/year order or use the calendar. Click **Primijeni na predmet**. The saved date appears in **Radovi** next to **Promijeni datum**.
 
-1. Save your CroRIS person link on **Početak**. For an existing case, go directly to [Radovi](https://lusiki.github.io/zvanje/?citac=lokalni&build=2.22.1#radovi). On GitHub Pages start the [local reader](#local-profile-reader) first. On an account server enable the reader once for the site.
+1. Save your CroRIS person link on **Početak**. For an existing case, go directly to [Radovi](https://lusiki.github.io/zvanje/?citac=lokalni&build=2.23.0#radovi). On GitHub Pages start the [local reader](#local-profile-reader) first. On an account server enable the reader once for the site.
 2. Choose **Dohvati radove**. You can also enter a person URL or ID under **Profil i način dohvata**. Check the name and expand any title to inspect its source. Entries with an author role are preselected. Check other roles individually. Retry incomplete requests with **Pokušaj ponovno**.
 3. Use **Dodaj u Radove** to save selected drafts. Existing records matching the CROSBI ID, DOI or normalized title and year are left alone. Review close matches if two works share a title.
-4. In **Moji radovi**, use **Samo za provjeru** to focus on pending records. Choose **Provjeri rad**. The form lists missing answers in Croatian and **Pokaži prvo polje** takes you to the first one. Use **Spremi kao nacrt** to continue later. Unconfirmed drafts earn no points.
+4. For a repeat import, expand **Uvezi još radova iz CroRIS-a**. In **Moji radovi**, use **Za provjeru** to focus on pending records. Choose **Provjeri rad**. The form lists missing answers in Croatian and **Pokaži prvo polje** takes you to the first one. Use **Spremi kao nacrt** to continue later. Unconfirmed drafts earn no points.
 5. Confirm bibliographic details, publication status, authorship, peer review, indexing in the year of publication and previous evaluation. Choose **Skupina i kvartil** to preview points. Tick **Ubroji u zbroj** and use **Potvrdi i spremi rad** to include an eligible paper. The calculation then checks the period and restrictions across papers.
 
 The reader requests the person list and individual publication records from the [public CROSBI API](https://www.croris.hr/crosbi-api/swagger-ui/index.html) using numeric identifiers. The source may omit fields, include non-articles or contain outdated entries. It does not receive your case files. No API key or AI service is needed.
@@ -47,11 +57,17 @@ In **Radovi**, paste a DOI, a public article URL or a PDF URL and click **Dohvat
 
 **Učitaj rad** reads a PDF, DOCX, TXT or saved HTML file in your browser. The PDF reader looks at the first three pages and can recognize journal details in a running header or footer. Check **Izdanje i stranice** and the author order. Where an uploaded paper includes a DOI, you can choose **Dopuni iz Crossrefa** to request missing metadata using only the DOI. Check the acceptance and publication dates separately.
 
+## Import a public profile
+
+On GitHub Pages, open **Početak → Popuni podatke s osobne ili sveučilišne stranice** and paste the public HTTPS address of a single person. This starts the lookup automatically. For a typed URL, choose **Dohvati podatke** or press Enter.
+
+The form identifies [Jina Reader](https://jina.ai/reader/) before the address field. By default this external service receives the public URL. Use only a public address without credentials or access tokens. You can turn off the service for direct browser access or disable automatic lookup. The reader does not receive the case, attachments or pasted biography. Each service or source may limit access.
+
+Review the suggested fields, open the CroRIS profile to verify the person, then choose **Preuzmi označeno**. An employer may differ from the institution conducting the election.
+
+If the source blocks the lookup, select **Otvori profil u novoj kartici**. Copy the profile content including the name, institution and any CroRIS link. Paste into **Sadržaj profila**. You can also paste copied content straight into the address field. Zvanje previews the suggestions locally without installing a reader. A formatted copy can retain links that plain text omits. Check old CROSBI redirects before using a CroRIS person ID. The app saves only the fields you approve.
+
 ## Local profile reader
-
-For a public university or personal website, paste the address on **Početak** under **Popuni podatke s osobne ili sveučilišne stranice** and choose **Dohvati podatke**. Review the suggested fields, open the CroRIS profile to verify the person, then choose **Preuzmi označeno**. An employer may differ from the institution conducting the election.
-
-If the browser cannot read the page directly, select **Otvori profil u novoj kartici**. Copy the profile content including the name, institution and any CroRIS link. Paste into **Sadržaj profila**. You can also paste copied content straight into the address field. Zvanje previews the suggestions locally without installing a reader. A formatted copy can retain links that plain text omits. Check old CROSBI redirects before using a CroRIS person ID. The app saves only the fields you approve.
 
 For automatic retrieval from a URL or bulk import of CroRIS papers, you can also run the reader on your computer while keeping your case in the same browser.
 
@@ -90,9 +106,9 @@ The app keeps files in IndexedDB and records in browser storage. Clearing site d
 
 1. **Početak** offers a quick check and a full form for your details, current position, field, procedure and criteria.
 2. **Radovi** accepts a DOI, a publication link, a document or pasted text. Review the title, ordered authors and count, publication, issue, type, dates, DOI and abstract. The source may omit some fields. Confirm publication status, peer review, indexing in the publication year, your role and any previous evaluation. Check the category and quartile separately before counting the paper.
-3. **Učitaj izvješće** under **Radovi iz prethodnog izbora** reads a previous decision or report. The importer suggests a1, a2 and a3 from headings, citations and tables. Review the excerpts and correct any mistakes. Use **Označi sve razvrstane** or select individual papers. With **Idi na potvrdu**, review potential CroRIS matches and confirm only previously evaluated papers before selecting **Spremi označeno**. A confirmed match stays out of the new total.
+3. **Učitaj izvješće** under **Radovi → Prethodni izbor** reads a previous decision or report. The importer suggests a1, a2 and a3 from headings, citations and tables. Review the excerpts and correct any mistakes. Use **Označi sve razvrstane** or select individual papers. With **Idi na potvrdu**, review potential CroRIS matches and confirm only previously evaluated papers before selecting **Spremi označeno**. A confirmed match stays out of the new total.
    - Leave unreported points blank and save the matched categories. **Provjeri bodove** works for previously saved papers too. Under a supported route the app proposes individual amounts using the selected criteria, type of publication, author count and applicable quartile. For a1 articles with an unknown quartile it shows the lowest applicable estimate. You can supply a quartile, correct the inputs or change the points directly. Recorded awards stay intact.
-   - **Potvrdi bodove** saves the working amounts. Transferring a complete list into the career total requires a separate checkbox and a matching election date. Existing official totals are protected. Estimates are labeled in the Word draft. Verify restrictions and the amounts against the earlier decision.
+   - **Spremi procjenu** saves the working amounts. **Spremi i prenesi procjenu** also applies them when the list is complete, the period matches and you select the transfer option. Existing official totals are protected. Estimates are labeled in the Word draft. Verify restrictions and the amounts against the earlier decision.
    - The previous-report reader handles PDF, DOCX, TXT, PNG and JPEG files up to 35 MB. It uses local OCR on scanned pages and imports the text automatically. **Preuzmi tekst (.txt)** saves a copy. For a PDF with both readable text and embedded scans, use **Ponovi OCR na stranicama sa slikama** if text is missing. Check OCR output, especially titles, groups and decimal marks. For longer reports, split the file at 160 PDF pages or 600,000 characters. Individual images have an 80,000-character limit.
 4. **Doprinosi** and **Nastava i opći uvjeti** hold the teaching, professional and general conditions.
 5. **Dopune** lists missing documents and drafts request letters.
@@ -175,7 +191,7 @@ The calculator, the screens and the report stay as they are. The checks fail if 
 
 ## Where your data goes
 
-The browser processes documents and assembles the report locally. When you request a public link, the website receives a request for that URL. For paper lookups, the DOI may also go to Crossref. GitHub Pages and the downloaded app can read only HTTPS pages that allow direct browser access. Use a final public URL without access tokens, or paste the relevant text, enter a DOI or upload the paper if the page blocks access. GitHub Pages has no accounts or server storage. [Server configuration](SERVER.md) describes the optional authenticated link reader.
+The browser processes documents and assembles the report locally. When you request a public link, the website receives a request for that URL. For paper lookups, the DOI may also go to Crossref. GitHub Pages offers the optional external reader for public profiles. Without a reader the browser can read only HTTPS pages that allow direct access. Use a final public URL without access tokens, or paste the relevant text, enter a DOI or upload the paper if the page blocks access. GitHub Pages has no accounts or server storage. [Server configuration](SERVER.md) describes the optional authenticated link reader.
 
 On an [account-enabled server](SERVER.md), **Račun i kopija** lets you send a complete ZIP to the server, restore it elsewhere or delete the stored copy. **Pripremi odlomak uz AI**, when enabled, sends only the selected section, field, title and reviewed text through the server to OpenAI. Each action needs confirmation. Signing out leaves local files and records on the device. Use a private browser profile on shared devices.
 
@@ -240,7 +256,7 @@ Preuzeta inačica i GitHub Pages čuvaju predmet u pregledniku. Na Početku odab
 
 ## Rights
 
-Build 2.22.1 of 25 December 2026.
+Build 2.23.0 of 25 December 2026.
 
 All rights reserved. The code is published for testing and no licence for reuse is granted at this stage.
 

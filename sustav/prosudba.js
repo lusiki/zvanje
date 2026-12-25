@@ -146,7 +146,7 @@
       primary:primary?.d.file,hasAbstract:!!a,topic:topic?.[1],method:approach?.[1]};
   }
   function aggregate(p,selected){
-    const rows=p.radovi||[],scored=rows.filter(r=>r.ubrojen&&r.procjena),categories=["a1","a2","a3"];
+    const rows=M.radoviZaVrednovanje(p),scored=rows.filter(r=>r.ubrojen&&r.procjena),categories=["a1","a2","a3"];
     const linked=rows.filter(r=>r.procjena?.sazetak).length;
     const missing=rows.filter(r=>r.procjena&&!r.procjena.sazetak);
     const topics=new Map();

@@ -3,6 +3,7 @@
 (function(root) {
   "use strict";
   const node=typeof module!=="undefined" && module.exports;
+  const M=node?require("./motor.js"):root.ZVANJE.motor;
   const E=node?require("./evidencija.js"):root.ZVANJE.evidencija;
   const otvoren=u=>u && (u.stanje==="otvoreno" || u.stanje==="za_potvrdu");
   const korak=(ekran,id,naslov,razlog,akcija,cilj,opcije)=>({ekran,id,naslov,razlog,akcija,cilj,...opcije});
@@ -142,12 +143,12 @@
       rezultat.push(korak("izvjesce","izvjesce-analiza","Pregledajte podatke iz priloženih isprava",
         "Isprave su već učitane. Pregled možete pokrenuti bez ponovnog učitavanja i odabrati što želite uvesti.",
         "Do pregleda isprava","#analiza-start"));
-    } else if (!prilozi.length && !p.radovi.length && !odbor.radovi && !odbor.zivotopis) {
+    } else if (!prilozi.length && !M.radoviZaVrednovanje(p).length && !odbor.radovi && !odbor.zivotopis) {
       rezultat.push(korak("izvjesce","izvjesce-isprave","Odaberite stavku za prvu ispravu",
         "Odabir stavke povezuje dokument s dijelom nacrta. Prije uvoza možete pregledati prijedloge.",
         "Odaberite stavku","#rl-odabir"));
     }
-    if (rucno && p.radovi.length) {
+    if (rucno && M.radoviZaVrednovanje(p).length) {
       rezultat.push(korak("izvjesce","izvjesce-pregled-radova","Provjerite radove u nacrtu",
         "Bibliografski podaci već su uneseni. Provjerite njihov prikaz i dopunite opis svojeg doprinosa.",
         "Pregledajte radove",'[data-rucno="radovi"] > summary'));

@@ -270,7 +270,7 @@
     const z = p.bodovi.radno, range = p.razdoblje_radova || p.razdoblje;
     const info = r => p.radovi[r.oznaka] || {};
     const counted = r => info(r).ulazi && !info(r).iskljuceno;
-    const papers = list(subject.radovi), scored = papers.filter(counted);
+    const papers = M.radoviZaVrednovanje(subject), scored = papers.filter(counted);
     const imports = papers.filter(pendingImport);
     const recognized = new Map(list(z.po_radu).map(r=>[r.oznaka,r.priznato_tocno ?? r.priznato]));
     const subtotal = rows=>number(rows.reduce((sum,r)=>sum+recognized.get(r.oznaka),0));
@@ -1103,7 +1103,7 @@
     const pr = subject.pristupnik || {}, c = subject.odbor || {}, po = subject.postupak || {};
     const expanded = meta?.opsirno===true, analysis = expanded ? c.analize || {} : {};
     const {name,who,request,senate,dates,members,roles} = identity(pr,c);
-    const papers = list(subject.radovi).filter(Boolean), contributions = list(subject.doprinosi).filter(Boolean);
+    const papers = M.radoviZaVrednovanje(subject).filter(Boolean), contributions = list(subject.doprinosi).filter(Boolean);
     const general = subject.opci_uvjeti || {};
     const earlier = M.aktivniIzbori(po), last = lastElection(po,earlier);
     const target = postName(po.ciljno);

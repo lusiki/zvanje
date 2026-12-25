@@ -34,7 +34,7 @@
   }
   // Ručno dopunjen popis mora imati istu zaštitu od dvostrukog zbrajanja kao uvoz.
   function provjeriPrijenos(raniji,sadasnji) {
-    const seen=[], current=sadasnji.filter(r=>r.ubrojen && !r.ranije_bodovan);
+    const seen=[], current=sadasnji.filter(r=>r.ubrojen && !r.ranije_bodovan && !M.izvanVrednovanja(r));
     for (const r of raniji) {
       if (!r.ubrojen) continue;
       const dupli=matches(r,seen)[0];
@@ -437,15 +437,13 @@
   function prikaz(p,scored=true,rezim) {
     if(p.postupak.sadasnje==="nema") return "";
     const imported=p.raniji_radovi.filter(r=>r.iz_izvjesca);
-    const list=imported.length?'<details><summary>Radovi preuzeti iz izvješća ('+imported.length+')</summary>'+
+    const list=imported.length?'<details id="raniji-navodi"><summary>Izvorni navodi iz izvješća ('+imported.length+')</summary>'+
       '<div class="stupac g12">'+imported.map(r=>'<div class="stupac g8"><span>'+e(r.oznaka+" · "+r.naslov+" · "+r.skupina+" · "+(r.bodovi==null?"bodovi nisu navedeni":(r.procjena_bodova?"procjena ":"")+textPoints(M.zaokruzi(r.bodovi))))+
         '</span><span class="tekst">'+e(r.iz_izvjesca.naziv)+'</span>'+source(r.iz_izvjesca.navod)+'</div>').join("")+'</div></details>':"";
     return '<section class="ri-panel stupac g12" id="ranije-izvjesce" aria-labelledby="ri-title" data-scored="'+scored+'">'+
-      '<div class="ri-intro"><div class="stupac g8"><h2 id="ri-title">Radovi iz prethodnog izbora</h2>'+
-      '<p class="tekst">Učitajte izvješće ili odluku. Zvanje čita i skenirane stranice, predlaže skupine i uspoređuje radove s vašim popisom'+
-      (p.radovi.some(r=>r.crosbi)?' iz CroRIS-a':'')+'. '+
-      (scored && rezim?'Ako bodovi nisu navedeni, spremite radove sa skupinama pa odaberite „Provjeri bodove”.':
-        'Radove i skupine možete spremiti i bez bodova.')+'</p></div>'+
+      '<div class="ri-intro"><div class="stupac g8"><h3 id="ri-title">Uvoz iz ranijeg izvješća ili odluke</h3>'+
+      '<p class="tekst">Zvanje uspoređuje radove s vašim popisom i predlaže skupine. Možete učitati i sken. '+
+      'Vi birate što ćete spremiti.</p></div>'+
       '<div class="stupac g8"><label class="gumb ucitaj">Učitaj izvješće<input class="vh" type="file" data-ri="file" accept=".pdf,.docx,.txt,.png,.jpg,.jpeg"></label>'+
       '<span class="sitno">PDF, DOCX, TXT ili slika · do 35 MB</span></div></div>'+
       (scored && rezim ? Z.ranijiBodovi.prikaz(p,rezim):"")+list+
@@ -458,7 +456,8 @@
     const r=found[0];
     if(!r)return "";
     const same=key(row.naslov)===key(entryTitle(r));
-    return (r.crosbi?"CroRIS":"Vaš popis")+" · "+r.oznaka+(same?"":" · "+entryTitle(r))+(r.godina?" ("+r.godina+")":"");
+    return (r.crosbi?"CroRIS":"Vaš popis")+" · "+r.oznaka+(same?"":" · "+entryTitle(r))+(r.godina?" ("+r.godina+")":"")+
+      (M.izvanVrednovanja(r)?" · ostaje izvan sadašnjeg vrednovanja":"");
   }
   function editor(row,i,p) {
     return '<div class="ri-row stupac g8" data-ri-row="'+i+'">'+
@@ -551,7 +550,7 @@
     all.textContent=ready.length && ready.every(el=>el.checked)?"Ukloni oznake":"Označi sve razvrstane ("+ready.length+")";
     get(div,"review").textContent="Idi na potvrdu ("+rows.length+")";
     const matched=rows.map(entry=>podudaranje(entry,p.radovi)).filter(r=>r&&!r.ranije_bodovan);
-    const description=matched.map(r=>r.oznaka+" · "+entryTitle(r)).join(", ");
+    const description=matched.map(r=>r.oznaka+" · "+entryTitle(r)+(M.izvanVrednovanja(r)?" (izvan vrednovanja)":"")).join(", ");
     if(get(div,"matchNames").textContent!==description) get(div,"confirmMatch").checked=false;
     get(div,"matchNames").textContent=description;
     get(div,"matchCount").textContent="Podudaranja s vašim popisom ("+matched.length+")";

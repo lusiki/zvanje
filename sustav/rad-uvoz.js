@@ -91,6 +91,8 @@
         const izvorni=podaci;
         podaci = citat?{...dopuna,...izvorni}:{...izvorni,...dopuna};
         const drugo=citat?dopuna:izvorni;
+        if(podaci.obrazac && (!drugo.godina || drugo.godina===podaci.godina))
+          podaci.obrazac={...drugo.obrazac,...podaci.obrazac};
         if ((!drugo.godina || drugo.godina===podaci.godina) && !stranice(podaci.izdanje) && stranice(drugo.izdanje))
           podaci.izdanje=drugo.izdanje;
         if(podaci.datum_objave && +podaci.datum_objave.slice(0,4)!==podaci.godina)delete podaci.datum_objave;
@@ -159,6 +161,7 @@
   }
   function prikazi(box, prijedlog, r) {
     const {polja,izvor,izvorUrl,napomena,lokalno} = prijedlog;
+    let metapodaci=polja;
     const data = {...(r||{}),...polja};
     if (!r?.naslov && !polja.godina) data.godina="";
     const predmet = ctx.get();
@@ -375,6 +378,7 @@
         try {
           const reg = await registar(doi);
           if (!modal.open || U.doi(f.doi.value)!==doi) return;
+          metapodaci={...reg,obrazac:{...polja.obrazac,...reg.obrazac}};
           for (const [k,v] of Object.entries(reg)) {
             if (f[k] && !f[k].value) f[k].value = Array.isArray(v)?v.join("\n"):v;
           }
@@ -402,6 +406,10 @@
         hrvatski:f.hrvatski.checked,zbornik:f.zbornik.checked,urednik:f.urednik.checked,
         skupina:null,kvartil:null,ubrojen:false,stanje:"otvoreno",autorstvo_dokumentirano:false};
       if (polja.svezak_kljuc) rezultat.svezak_kljuc = polja.svezak_kljuc;
+      if(metapodaci.obrazac && ["doi","naslov","casopis","godina"].every(k=>!metapodaci[k] || metapodaci[k]===rezultat[k])){
+        const {doi,naslov,casopis,godina}=rezultat;
+        rezultat.prijedlog_obrasca={...metapodaci.obrazac,doi,naslov,casopis,godina};
+      }
       if(rezim) {
         const [grupa,kvartil]=f.skupina.value.split("|");
         if(grupa && ctx.skupine.some(([v])=>v===f.skupina.value)) {

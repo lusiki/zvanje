@@ -6,7 +6,7 @@
 
 Zvanje helps university staff in Croatia track publications, teaching, contributions and promotion dates. It checks supported procedures against the Act on Higher Education and Scientific Activity (NN 119/22 and 110/26) and the National University, Scientific and Artistic Criteria (NN 42/26).
 
-**Build 2.23.1 · 25 December 2026.** On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose your field and position if known. Enter the date of your last appointment to see the timeline. **Nastavi na unos** works even if you leave all three fields blank. Enter your details or expand **Popuni podatke s osobne ili sveučilišne stranice** to import a public profile. Check every suggestion before saving.
+**Build 2.24.0 · 25 December 2026.** On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose your field and position if known. Enter the date of your last appointment to see the timeline. **Nastavi na unos** works even if you leave all three fields blank. Enter your details or expand **Popuni podatke s osobne ili sveučilišne stranice** to import a public profile. Check every suggestion before saving.
 
 [Pregled](https://lusiki.github.io/zvanje/#pregled) shows your paper count, recent titles, available points and time to the next date. Select a title to edit it. Automatic scoring covers supported scientific and teaching posts in Economics (5.01). In other fields you can keep records and track dates. A dash means no calculation is available. If you need a committee draft later, open **Izvješće**. The committee verifies the evidence and conclusions.
 
@@ -43,7 +43,7 @@ In **Radovi**, keep the report date separate from the effective appointment date
 
 On **Početak**, enter the previous election date in day/month/year order or use the calendar. Click **Primijeni na predmet**. The saved date appears in **Radovi** next to **Promijeni datum**.
 
-1. Save your CroRIS person link on **Početak**. For an existing case, go directly to [Radovi](https://lusiki.github.io/zvanje/?citac=lokalni&build=2.23.1#radovi). On GitHub Pages start the [local reader](#local-profile-reader) first. On an account server enable the reader once for the site.
+1. Save your CroRIS person link on **Početak**. For an existing case, go directly to [Radovi](https://lusiki.github.io/zvanje/?citac=lokalni&build=2.24.0#radovi). On GitHub Pages start the [local reader](#local-profile-reader) first. On an account server enable the reader once for the site.
 2. Choose **Dohvati radove**. You can also enter a person URL or ID under **Profil i način dohvata**. Check the name and expand any title to inspect its source. Entries with an author role are preselected. Check other roles individually. Retry incomplete requests with **Pokušaj ponovno**.
 3. Use **Dodaj u Radove** to save selected drafts. Existing records matching the CROSBI ID, DOI or normalized title and year are left alone. Review close matches if two works share a title.
 4. For a repeat import, expand **Uvezi još radova iz CroRIS-a**. In **Moji radovi**, use **Za provjeru** to focus on pending records. Choose **Provjeri rad**. The form lists missing answers in Croatian and **Pokaži prvo polje** takes you to the first one. Use **Spremi kao nacrt** to continue later. Unconfirmed drafts earn no points.
@@ -256,8 +256,8 @@ Preuzeta inačica i GitHub Pages čuvaju predmet u pregledniku. Na Početku odab
 
 ## Rights
 
-Build 2.23.1 of 25 December 2026.
+Build 2.24.0 of 25 December 2026.
 
 All rights reserved. The code is published for testing and no licence for reuse is granted at this stage.
 
-Third party components are included under their own licences. The docx library and JSZip are available under the MIT licence, PDF.js under Apache 2.0, and the Jost and Newsreader typefaces are under the SIL Open Font Licence. The licence texts are in `sustav/`.
+Third party components are included under their own licences. The docx library and JSZip are available under the MIT licence, PDF.js under Apache 2.0, and the Inter, Jost and Newsreader typefaces are under the SIL Open Font Licence. The licence texts are in `sustav/`.

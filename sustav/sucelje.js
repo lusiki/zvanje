@@ -378,11 +378,11 @@
   }
   function nav(t, o) {
     var p = predmet.pristupnik, po = predmet.postupak;
-    const logo = '<a class="znak-rijec" href="' + (dobrodoslica ? '#pocetak' : '#pregled') + '"><svg aria-hidden="true" width="46" height="14" viewBox="0 0 46 14"><circle cx="7" cy="7" r="7" fill="#1D4E9E"/><rect x="16" y="0" width="14" height="14" fill="#C4331C"/><path d="M39 0 L46 14 L32 14 Z" fill="#E2A400"/></svg>zvanje</a>';
+    const logo = '<a class="znak-rijec" href="' + (dobrodoslica ? '#pocetak' : '#pregled') + '"><svg aria-hidden="true" width="55" height="16" viewBox="0 0 55 16"><circle cx="8" cy="8" r="8" fill="var(--plava)"/><rect x="19" width="16" height="16" fill="var(--cinober, #C4331C)"/><path d="M46 0 55 16H37Z" fill="var(--zuta)"/></svg>zvanje</a>';
     const prijava = racun ? '<button class="gumb" type="button" data-racun-otvori>' +
       (korisnik ? "Račun i kopija" : "Prijavi se") + '</button>' : "";
     if (dobrodoslica) return '<nav class="ulaz-nav" aria-label="Glavna navigacija">' + logo +
-      (t === "kako" ? '<a href="#pocetak">Natrag na početak</a>' : '<a href="#kako">Kako radi</a>') +
+      (t === "kako" ? '<a href="#pocetak">Natrag na početak</a>' : '<a href="#kako">Kako radi<svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 16 16 4M4 4h12v12"/></svg></a>') +
       prijava + '</nav>';
     return '<nav class="nav" aria-label="Glavna navigacija">' + logo +
       '<div class="nav-predmet"><span class="oznaka">Moj profil</span><b>' + (p.ime === "Ime i prezime" ? "Moji podaci" : e(p.ime)) + '</b><span class="tekst">' + e(opisMjesta(po, o.odabrani)) + '</span>' + iznova.gumb() + '</div>' +
@@ -541,7 +541,7 @@
       if (nakon && !p.bez_prethodnog && !o.rokovi.izbor) dijelovi.push("Privremeno, bez datuma izbora");
       else if (nakon) dijelovi.push("Dokumentirano " + M.fmt(nakon.dokumentirano_broj));
       if (bodovi.prijenos && !bodovi.prijenos.ispunjeno) dijelovi.push("Nedostaje " + M.fmtManjak(bodovi.prijenos.manjak_ukupno));
-      if (karijera && nakon) dijelovi.push("Karijerni zbroj " + red(karijera));
+      if (karijera && nakon) dijelovi.push("Karijerni zbroj · " + red(karijera));
       else if (karijera) dijelovi.push(karijera.ostvareno_broj == null ? "Provjerite ranije bodove." : "Karijerni zbroj");
       opis = dijelovi.join("\n");
     }
@@ -1753,25 +1753,39 @@
     podaci.textContent = "";
   }
 
+  // Crtež prati mrežu od tri kvadrata. Služi samo kao ukras.
+  function grafikaUlaza() {
+    const lukovi=Array.from({length:11},(_,i)=>{
+      const r=40+i*16;
+      return "M"+(600-r)+" 200a"+r+" "+r+" 0 0 1 "+r+" -"+r;
+    }).join("");
+    return '<svg class="ulaz-grafika" aria-hidden="true" focusable="false" viewBox="0 0 600 200" fill="none">' +
+      '<path d="M0 200V100a100 100 0 0 1 200 0v100h-50V100a50 50 0 0 0-100 0v100Z" fill="var(--plava)"/>' +
+      '<circle cx="244" cy="44" r="44" fill="var(--cinober)"/>' +
+      '<path d="M200 200v-40h40v-40h40V80h40V40h40V0h40v200Z" fill="currentColor"/>' +
+      '<path d="M400 0a200 200 0 0 1 200 200H400Z" fill="var(--zuta)"/>' +
+      '<path d="'+lukovi+'" stroke="currentColor" stroke-width="2.4"/>' +
+      '</svg>';
+  }
   function pocetak() {
     var o = ocjena(), p = predmet.pristupnik, po = predmet.postupak;
     var prilozi = D ? jedinstveniPrilozi(D.priloziPredmeta(predmet)) : [], velicina = prilozi.reduce(function (z, x) { return z + (+x.velicina || 0); }, 0);
     var poruka = '<p class="tekst" role="status" id="pocetak-poruka">' + e(pogled.napomene.pristupnik || "") + "</p>";
-    var uvozGumb = '<label class="gumb ucitaj">Učitaj predmet iz arhive<input type="file" class="vh" accept=".zip,.json,application/zip,application/json" data-a="uvoz-arhive"></label>';
+    var uvozGumb = '<label class="gumb ucitaj"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 12v5h16v-5M10 13V2M5 7l5-5 5 5"/></svg>Učitaj predmet iz arhive<input type="file" class="vh" accept=".zip,.json,application/zip,application/json" data-a="uvoz-arhive"></label>';
     var privatnost = '<section class="stupac g8"><h2>Gdje su vaši podaci</h2><p class="tekst16" style="max-width:720px">' + privatnostPodataka() + '</p></section>';
     const kop = kopije();
     if (dobrodoslica) {
       return '<div class="ulaz-sadrzaj"><div class="ulaz-uvod"><header>' +
         '<h1 id="naslov" tabindex="-1">Pratite svoje napredovanje</h1>' +
         '<p class="uvod">Unesite radove, nastavu i doprinose. Pratite bodove i rokove za sljedeći izbor.</p></header>' +
+        grafikaUlaza() + '</div>' + brzaProvjeraHtml() + '</div>' +
         '<ul class="ulaz-popis">' +
         '<li><h3>Radovi i doprinosi</h3><p>Uvezite radove iz CroRIS-a ili ih dodajte ručno. Zabilježite nastavu, mentorstva i druge aktivnosti.</p></li>' +
         '<li><h3>Bodovi</h3><p>Za polja s dostupnim pravilima vidjet ćete koliko vam bodova donosi svaki rad i koliko vam još nedostaje.</p></li>' +
-        '<li><h3>Rokovi</h3><p>Prema datumu posljednjeg izbora provjerite kada možete pokrenuti postupak i koliko vam je vremena ostalo.</p></li></ul></div>' +
-        brzaProvjeraHtml() + '</div>' +
+        '<li><h3>Rokovi</h3><p>Prema datumu posljednjeg izbora provjerite kada možete pokrenuti postupak i koliko vam je vremena ostalo.</p></li></ul>' +
         '<footer class="ulaz-dno"><div>' + uvozGumb +
         (kop.some(prethodniPredmet) ? '<button type="button" class="gumb" data-a="ponisti-vracanje">Vrati prethodni predmet</button>' : "") +
-        '</div><span class="tekst">' + (pohrana.radi ? "Podaci se čuvaju u ovom pregledniku." : "Spremanje u pregledniku nije dostupno.") +
+        '</div><span class="tekst"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="9" width="12" height="9" rx="1"/><path d="M6 9V6a4 4 0 1 1 8 0v3M10 12v3"/></svg>' + (pohrana.radi ? "Podaci se čuvaju u ovom pregledniku." : "Spremanje u pregledniku nije dostupno.") +
         (racun && !korisnik ? " Ako imate račun, prijavite se prije unosa." : "") + '</span></footer>' + sacuvaneKopije(kop, true);
     }
     const naslov = p.ime === "Ime i prezime" ? "Moji podaci" : p.ime;

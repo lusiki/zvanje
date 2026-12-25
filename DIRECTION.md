@@ -1,6 +1,6 @@
 # From data entry to guided review
 
-Reviewed through build 2.23.1 · 25 December 2026
+Reviewed through build 2.24.0 · 25 December 2026
 
 **A professor should supply each piece of evidence once.** Zvanje should carry it through the case, show what it supports and ask for the next decision that needs human judgment. A committee member should be able to trace a statement in the draft back to its source.
 
@@ -30,7 +30,19 @@ A paper can belong in the permanent record while being outside the current evalu
 
 Carry known publication details into a reviewable suggestion. A prompt can help someone explain a result or their own contribution. Leave the answer to the author and keep empty prompts out of evidence and exports.
 
+### Keep the same landmarks from entry to review
+
+Give papers, points and deadlines a consistent order, shape and label. Align the figures so people can compare them. Every status needs a text description that still makes sense without colour. At narrow widths, keep each value next to its explanation and action.
+
 ## What to try next
+
+### Find the next deadline on a small screen
+
+**Observation.** At some tablet widths the navigation took up most of the first screen. A long points label could also push its value below the other figures.
+
+**Next trial.** Ask a visitor to start with a fictional appointment date, find the next deadline, add one paper and return to the overview. Repeat with a larger text setting and a monochrome display.
+
+**How we will know.** Can they find the date, distinguish a provisional score from a documented one and return to the paper without relying on colour?
 
 ### Follow one paper through a change in scope
 
@@ -69,6 +81,12 @@ Carry known publication details into a reviewable suggestion. A prompt can help 
 Can someone pick up a saved case and immediately see what is blocking progress? Can a reviewer follow a score or paragraph back to the exact passage and any correction? Test these questions before adding more fields or another screen.
 
 ## Decisions behind the releases
+
+### 2.24.0 · Follow papers, points and deadlines across screens
+
+The opening page and the overview presented the same information in different ways. A geometric illustration introduces the three subjects. Their labels use a blue circle, a red square and a yellow triangle in the same order on both screens. The overview lines up the figures and places each explanation and link underneath. The navigation moves above the work area on tablets.
+
+**Keep** labels beside the shapes, keyboard focus visible and publication titles readable at phone width. The screen typefaces travel with the app. The illustration stays out of print and the report keeps its own layout. [Layout checks](testovi/preglednik/izgled.py)
 
 ### 2.23.1 · Return only the profile fields a visitor can review
 

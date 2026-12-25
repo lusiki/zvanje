@@ -27,7 +27,7 @@ if (sve) {
   koraci.push([python, [path.join(ovdje, "preglednik/unos.py")], "preglednik/unos.py"]);
   koraci.push([python, [path.join(ovdje, "preglednik/ocr.py")], "preglednik/ocr.py"]);
   koraci.push([python, [path.join(ovdje, "preglednik/procjena.py")], "preglednik/procjena.py"]);
-  for (const ime of ["pisanje", "ispis", "posluzitelj", "kartice", "rucni", "rucni_unos", "prvi_predmet", "putovi", "veze", "rad_uvoz", "ranije", "profil", "dokaz_pdf", "dokaz_kriterija", "opci_dokaz", "iznova", "reset_racun", "crosbi", "obrazac_rada", "popis"]) {
+  for (const ime of ["pisanje", "ispis", "posluzitelj", "kartice", "rucni", "rucni_unos", "prvi_predmet", "putovi", "veze", "rad_uvoz", "ranije", "profil", "dokaz_pdf", "dokaz_kriterija", "opci_dokaz", "iznova", "reset_racun", "crosbi", "obrazac_rada", "popis", "izgled"]) {
     koraci.push([python, [path.join(ovdje, "preglednik", ime + ".py")], "preglednik/" + ime + ".py"]);
   }
 }

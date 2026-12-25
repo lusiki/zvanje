@@ -15,7 +15,7 @@
 </header>
 <main>
   <div class="intro">
-    <div class="kicker"><b>Product direction</b> <span>Reviewed through build 2.23.1 · 25 December 2026</span></div>
+    <div class="kicker"><b>Product direction</b> <span>Reviewed through build 2.24.0 · 25 December 2026</span></div>
     <h1>From data entry to guided review</h1>
     <p><strong>A professor should supply each piece of evidence once.</strong> Zvanje should carry it through the case, show what it supports and ask for the next decision that needs human judgment. A committee member should be able to trace a statement in the draft back to its source.</p>
   </div>
@@ -32,11 +32,17 @@
 <li><h3>Keep the publication record independent of each decision</h3>
 <p>A paper can belong in the permanent record while being outside the current evaluation. Show which view it belongs to and how to bring it back. Keep the evidence, the earlier award and the current calculation distinct. A saved draft or an empty field must never silently become an award.</p></li>
 <li><h3>Give a starting point for writing</h3>
-<p>Carry known publication details into a reviewable suggestion. A prompt can help someone explain a result or their own contribution. Leave the answer to the author and keep empty prompts out of evidence and exports.</p></li></ol>
+<p>Carry known publication details into a reviewable suggestion. A prompt can help someone explain a result or their own contribution. Leave the answer to the author and keep empty prompts out of evidence and exports.</p></li>
+<li><h3>Keep the same landmarks from entry to review</h3>
+<p>Give papers, points and deadlines a consistent order, shape and label. Align the figures so people can compare them. Every status needs a text description that still makes sense without colour. At narrow widths, keep each value next to its explanation and action.</p></li></ol>
   </section>
   <section id="next">
     <h2>What to try next</h2>
-    <div><h3>Follow one paper through a change in scope</h3>
+    <div><h3>Find the next deadline on a small screen</h3>
+<p><strong>Observation.</strong> At some tablet widths the navigation took up most of the first screen. A long points label could also push its value below the other figures.</p>
+<p><strong>Next trial.</strong> Ask a visitor to start with a fictional appointment date, find the next deadline, add one paper and return to the overview. Repeat with a larger text setting and a monochrome display.</p>
+<p><strong>How we will know.</strong> Can they find the date, distinguish a provisional score from a documented one and return to the paper without relying on colour?</p>
+<h3>Follow one paper through a change in scope</h3>
 <p><strong>Observation.</strong> A mixed list obscured which papers needed review. Earlier totals, publication dates and transfer buttons appeared to be compulsory even when someone was only recording new work.</p>
 <p><strong>Next trial.</strong> Give a visitor a long fictional list with a prior award, an unconfirmed draft and an unrelated publication. Ask them to set one aside, add an issue number, leave a missing value open and restore the paper after reloading.</p>
 <p><strong>How we will know.</strong> Can they explain why the current score changed, identify where earlier credit comes from and distinguish an editable prompt from something they wrote? Repeat on a phone.</p>
@@ -58,6 +64,11 @@
   <section id="history">
     <div class="row"><h2>Decisions behind the releases</h2><button type="button" hidden>Expand all</button></div>
     <details open>
+<summary><span>2.24.0</span>Follow papers, points and deadlines across screens</summary>
+<div><p>The opening page and the overview presented the same information in different ways. A geometric illustration introduces the three subjects. Their labels use a blue circle, a red square and a yellow triangle in the same order on both screens. The overview lines up the figures and places each explanation and link underneath. The navigation moves above the work area on tablets.</p>
+<p><strong>Keep</strong> labels beside the shapes, keyboard focus visible and publication titles readable at phone width. The screen typefaces travel with the app. The illustration stays out of print and the report keeps its own layout. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/izgled.py">Layout checks</a></p></div>
+</details>
+<details>
 <summary><span>2.23.1</span>Return only the profile fields a visitor can review</summary>
 <div><p>The initial online reader returned a whole web page for local parsing. The dedicated Zvanje reader now extracts the fields on the server and returns only the source URL and suggestions. It can resolve an old CROSBI link through the official service. Reader settings are available below the address field. This replaces the external reader used in 2.23.0.</p>
 <p><strong>Keep</strong> profile retrieval separate from case storage. Pasting an address can request a preview. Saving and replacing fields still require the visitor’s decision. A blocked profile must leave a local path available. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/28_profil_worker.mjs">Reader checks</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/profil.py">Browser checks</a></p></div>

@@ -1,5 +1,11 @@
 # Checks through 25 December 2026
 
+## Build 2.24.0 · typography, layout and navigation
+
+[Layout checks](testovi/preglednik/izgled.py) exercise the landing page, profile form, paper list, overview and contributions at 360, 390, 768, 1024 and 1440 pixels. They check font loading, the print view, keyboard focus, URL selection, a long fictional title and whether the controls fit. A separate local pass through all eight sections checked for horizontal page overflow at 21 widths between 320 and 1600 pixels. The two contribution actions now stay together on tablets.
+
+For a visual check, compare the order of the three symbols and labels on entry and in the overview. Check alignment of the figures, the links below them and the stacked layout on a phone. [Paper views](testovi/preglednik/popis.py) use a longer list with a prior award and a paper set aside.
+
 ## Build 2.23.1 · dedicated reader for public profile URLs
 
 [Browser checks](testovi/preglednik/profil.py) cover one URL per request, a suppressed referrer, omitted credentials, dismissal, existing values, unknown fields, fallback and switching off remote lookup. [Worker checks](testovi/28_profil_worker.mjs) verify URL and redirect restrictions, allowed origins and the response fields. The [fictional public profile](testovi/preglednik/profil-primjer.html) is available for a live paste test. Confirm that the name, title, institution, department and position appear for review without being saved. The public reader also returned profile suggestions for a university staff page and a personal biography when called from the GitHub Pages origin.

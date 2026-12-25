@@ -78,6 +78,7 @@ jobs:
       - run: python3 testovi/preglednik/crosbi.py
       - run: python3 testovi/preglednik/obrazac_rada.py
       - run: python3 testovi/preglednik/popis.py
+      - run: python3 testovi/preglednik/izgled.py
       - run: python3 testovi/preglednik/dokaz_pdf.py
       - run: python3 testovi/preglednik/dokaz_kriterija.py
       - run: python3 testovi/preglednik/opci_dokaz.py

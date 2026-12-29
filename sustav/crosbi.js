@@ -83,9 +83,7 @@
   api.potvrda=potvrda;
   api.panel=p=>{
     if(!p.vlastiti) return "";
-    const link=p.pristupnik.croris||"", pending=p.radovi.filter(cekaProvjeru);
-    const broj=osoba(link), prvi=sljedeci(pending);
-    const earlier=p.radovi.filter(r=>r.ranije_bodovan && !r.izvan_vrednovanja).length;
+    const link=p.pristupnik.croris||"", broj=osoba(link);
     const ishod=poruka;
     poruka="";
     const naStranici=Z.veze.stranicaProjekta() && document.documentElement.dataset.veze===undefined;
@@ -105,11 +103,7 @@
       (postavke?'<details id="cb-postavke" class="ru-detalji"><summary>'+(broj?(naStranici?'Profil i način dohvata':'Promijeni profil'):'Način dohvata')+'</summary>'+postavke+'</details>':"")+
       '</div></div>'+
       (p.radovi.length?'</details>':"")+
-      '<p role="status" id="cb-rezultat">'+e(ishod)+'</p>'+
-      (p.radovi.length?'<div class="cb-red"><span>Spremljeni radovi · '+p.radovi.length+(earlier?' &nbsp; Ranije vrednovani · '+earlier:'')+
-      (pending.length?' &nbsp; Za provjeru · '+pending.length:'')+'</span>'+
-      (p.radovi.length?'<button type="button" class="gumb mali" data-cb-popis>Prikaži moje radove</button>':'')+
-      (prvi?potvrda(prvi,(prvi.crosbi.nacrt?"Nastavi provjeru rada ":"Provjeri rad ")+prvi.oznaka):'')+'</div>':"")+'</section>';
+      '<p role="status" id="cb-rezultat">'+e(ishod)+'</p></section>';
   };
   function pregled(redak) {
     const r=redak.r, izvor=r.crosbi;
@@ -185,8 +179,8 @@
       }
       if(!novi.length)return;
       zatvori();
-      poruka=ctx.dodaj(novi)||"Dodano u Radove · "+novi.length+". "+
-        (novi.some(cekaProvjeru)?"Nacrte pregledajte prije potvrde.":"Svi su već vrednovani u prethodnom izboru.");
+      poruka=ctx.dodaj(novi)||"Dodano u Radove · "+novi.length+
+        (novi.some(cekaProvjeru)?"":" · svi su već vrednovani u prethodnom izboru.");
       ctx.osvjezi();
     };
     function ponudiNastavak(ponovi,unos) {
@@ -201,6 +195,7 @@
       el("#cb-ponovi").onclick=ponovi;
       if(unos)el("#cb-pojedinacno").onclick=()=>{
         zatvori();
+        document.getElementById("ru-pojedinacno")?.setAttribute("open","");
         document.getElementById("ru-url")?.focus();
       };
     }
@@ -311,6 +306,10 @@
     const cilj=ev.target.closest?.("[data-cb-popis],[data-izvjesce-radova]");
     if(cilj){
       const blok=document.getElementById(cilj.hasAttribute("data-cb-popis")?"radovi-popis":"ranije-izvjesce");
+      if(blok?.id==="radovi-popis") {
+        const redak=blok.querySelector('[data-popis="sada"]') || blok.querySelector("[data-popis]");
+        redak?.dispatchEvent(new Event("otkrij-rad",{bubbles:true}));
+      }
       if(blok){blok.scrollIntoView({block:"start"});(blok.querySelector("[data-ri=file]")||blok).focus({preventScroll:true});}
       return;
     }

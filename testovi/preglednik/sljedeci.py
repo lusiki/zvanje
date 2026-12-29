@@ -66,8 +66,13 @@ def run(browser, width):
       {id:123,ime:"Ana Proba",radovi:[{id:1234,godina:2024}]};}""")
     q("#cb-pokreni").click()
     q("#cb-dodaj").click()
-    alternative("izvjesce-radova")
+    expect(q("#ru-url")).to_be_hidden()
+    expect(q("#cb-dodatno")).to_be_visible()
+    with p.expect_file_chooser():
+        go("izvjesce-radova")
     expect(q('[data-ri="file"]')).to_be_focused()
+    expect(panel.locator("[data-odgodi]")).to_have_text("Nastavi bez izvješća")
+    panel.locator("[data-odgodi]").click()
     go("nacrt")
     expect(q("#ru-pregled")).to_be_visible()
     q("#ru-pregled [name=casopis]").fill("Časopis za provjeru")
@@ -83,6 +88,7 @@ def run(browser, width):
         "buffer":"Rad „Cijene goriva“ vrednovan je u skupini a1 s 1,50 bodova.".encode("utf-8")})
     q('[data-ri=naslov]').fill("Ručno ispravljen naslov")
     go("pregled-uvoza")
+    expect(q(".sk-nastavak button")).to_have_count(0)
     expect(q("[data-ri=naslov]")).to_have_value("Ručno ispravljen naslov")
     q("[data-ri=dismiss]").click()
     q("#raniji-datumi > summary").click()
@@ -138,6 +144,99 @@ def run(browser, width):
     alternative("izvjesce-radovi")
     expect(q('[data-odbor=radovi]')).to_be_focused()
     expect(panel).not_to_contain_text("karijerni zbroj")
+    assert not errors, errors
+    p.close()
+
+
+def nakon_procjene(browser, width):
+    """Raniji rad, aktualni rad i izdvojeni rad. Nastavak ne potvrđuje procjenu."""
+    p = browser.new_page(viewport={"width": width, "height": 850})
+    p.set_default_timeout(5000)
+    q, errors = p.locator, []
+    p.on("pageerror", lambda e: errors.append(str(e)))
+    p.on("request", lambda r: errors.append(r.url) if r.url.startswith(("http:", "https:")) else None)
+    p.goto(URL)
+    zapocni(p, datum="15/03/2022")
+    q('[data-a=pristupnik][data-k=ime]').fill("Ana Proba")
+    q('[data-a=pristupnik][data-k=ustanova]').fill("Ogledno sveučilište")
+    q('[data-a=pristupnik][data-k=ustanova]').blur()
+    q('nav [href="#radovi"]').click()
+    p.evaluate("""() => {
+      const lista=[{id:21,naslov:"Model rasta grada",godina:2020},{id:22,naslov:"Kretanje cijena",godina:2024},
+        {id:23,naslov:"Tržište rada u proljeće",godina:2025}];
+      ZVANJE.veze.crosbi=async data=>data.publikacija?
+        {...lista.find(x=>x.id===data.publikacija),autori:"Proba, Ana",uloge:["autor"],vrsta:"Rad u časopisu",status:"Objavljeno"}:
+        {id:123,ime:"Ana Proba",radovi:lista};
+    }""")
+    q("#cb-profil").fill("123")
+    q("#cb-pokreni").click()
+    q("#cb-dodaj").click()
+    main = q("#sljedeci .sk-red button")
+    expect(main).to_have_text("Učitaj prethodno izvješće")
+    with p.expect_file_chooser() as picker:
+        main.click()
+    picker.value.set_files({"name":"Prijašnji izbor.txt","mimeType":"text/plain",
+        "buffer":"1. Model rasta grada\nSkupina: a2".encode()})
+    q("[data-ri=select]").check()
+    q("[data-ri=confirmMatch]").check()
+    q("[data-ri=save]").click()
+    expect(q("[data-ri=status]")).to_contain_text("Spremljeno")
+    q("[data-ri=status] button").click()
+    q("[data-rb=transfer]").check()
+    q("#rb-dialog [type=submit]").click()
+    expect(q("[data-ri=status]")).to_contain_text("Procjena je spremljena")
+    after = q("#radovi-ranije .sk-nastavak button")
+    expect(after).to_be_in_viewport()
+    expect(after).to_have_attribute("data-sk", "nacrt")
+    q("[data-cb-popis]").click()
+    q("[data-a=izvan-vrednovanja][data-o=N1]").click()
+    expect(main).to_have_text("Provjeri rad N2")
+    main.click()
+    form = q("#ru-pregled")
+    form.locator("[name=casopis]").fill("Pregled gospodarstva")
+    for field, value in [("recenziran","da"),("baza","scopus"),("uloga","samostalni"),
+                         ("ranije_bodovan","ne"),("skupina","a2|")]:
+        form.locator("[name="+field+"]").select_option(value)
+    form.locator("[name=ubrojen]").check()
+    form.locator("[type=submit]").click()
+    expect(main).to_have_text("Nastavi na doprinose")
+    expect(main).to_be_in_viewport()
+    for tab in ("prije","izvan","zbroj"):
+        expect(q("[data-kartica="+tab+"] span")).to_have_text("1")
+    p.reload()
+    expect(main).to_have_text("Nastavi na doprinose")
+    expect(q("#sljedeci .sk-red")).to_contain_text("U radnom zbroju · 1 rad")
+    expect(q("#sljedeci .sk-red")).to_contain_text("Raniji bodovi ostaju procjena")
+    expect(q("#ru-url")).to_be_hidden()
+    expect(q("#cb-profil")).to_be_hidden()
+    q("[data-kartica=izvan]").click()
+    q("#trazi-rad").fill("Ne postoji")
+    q("[data-cb-popis]").click()
+    expect(q("#trazi-rad")).to_have_value("")
+    expect(q('[data-broj=N2]')).to_be_visible()
+    before = p.evaluate("JSON.stringify(localStorage)")
+    for button in (main, after, q("#radovi-popis .sk-nastavak button")):
+        if button is after:
+            q("#sljedeci [data-sk=procjena]").click()
+            expect(q("[data-a=raniji][data-k=a1]")).to_be_focused()
+        expect(button).to_have_text("Nastavi na doprinose")
+        button.click()
+        expect(q('nav [href="#doprinosi"]')).to_have_attribute("aria-current","page")
+        expect(q("#naslov")).to_be_focused()
+        expect(q("dialog[open]")).to_have_count(0)
+        q('nav [href="#radovi"]').click()
+        expect(q("[data-a=raniji-stanje]")).to_have_value("za_potvrdu")
+        assert p.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+        assert before == p.evaluate("JSON.stringify(localStorage)")
+    # Samo izričita potvrda prema odluci uklanja procjenu i kad su iznosi isti.
+    q("#sljedeci [data-sk=procjena]").click()
+    totals = q(".raniji-iznosi input").evaluate_all("els=>els.map(el=>el.value)")
+    q("[data-a=raniji-stanje]").select_option("dokumentirano")
+    expect(q("#sljedeci [data-sk=procjena]")).to_have_count(0)
+    p.reload()
+    expect(q("[data-a=raniji-stanje]")).to_have_value("dokumentirano")
+    expect(q("#sljedeci .sk-red")).not_to_contain_text("Raniji bodovi ostaju procjena")
+    assert totals == q(".raniji-iznosi input").evaluate_all("els=>els.map(el=>el.value)")
     assert not errors, errors
     p.close()
 
@@ -208,14 +307,10 @@ def od_profila_do_nacrta(browser, width):
     q("#cb-pokreni").click()
     q("#cb-dodaj").click()
     expect(primary).to_be_in_viewport()
-    expect(primary).to_have_attribute("data-sk", "nacrt")
-    defer.click()
     expect(primary).to_have_attribute("data-sk", "izvjesce-radova")
-    primary.click()
-    expect(q('[data-ri="file"]')).to_be_focused()
+    expect(guide).to_contain_text("Nacrti iz CroRIS-a · 2")
     defer.click()
-    guide.locator("summary").click()
-    guide.locator("[data-sk=nacrt]").click()
+    step("nacrt")
     q("#ru-pregled [name=casopis]").fill("Pregled tržišta")
     q("[data-ru=nacrt]").click()
     expect(guide).to_be_focused()
@@ -223,6 +318,8 @@ def od_profila_do_nacrta(browser, width):
     expect(q("#ru-pregled [name=casopis]")).not_to_have_value("Pregled tržišta")
     q("[data-ru=odustani]").click()
     defer.click()
+    step("nastavak")
+    expect(q('.nav-veze a[href="#doprinosi"]')).to_have_attribute("aria-current", "page")
     step("doprinos-izvor")
     d = evidence("Recenzije", "Ana Proba recenzirala je pet znanstvenih članaka za časopis Primjer u 2025. godini.")
     expect(d.locator("[name=kod]")).to_have_value("B13")
@@ -271,6 +368,7 @@ if __name__ == "__main__":
             browser = pw.chromium.launch(headless=True)
         try:
             for width in (1280, 390):
+                nakon_procjene(browser, width)
                 run(browser, width)
                 od_profila_do_nacrta(browser, width)
             print("Sljedeći korak · prijedlozi, fokus, nastavak nakon obnove i ručni nacrt · prošlo")

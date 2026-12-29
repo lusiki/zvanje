@@ -51,24 +51,24 @@
     const add=papers("doi","Dodajte rad poveznicom ili datotekom","DOI, poveznica ili PDF mogu popuniti bibliografske podatke. Pregledajte ih prije spremanja.",
       "Dodajte pojedini rad","#ru-url");
     const cro=Z.crosbi.osoba(p.pristupnik.croris);
-    if(!rows.length)steps.push(papers("uvoz",cro?"Preuzmite radove iz CroRIS-a":"Dodajte radove",
+    if(!p.radovi.length)steps.push(papers("uvoz",cro?"Preuzmite radove iz CroRIS-a":"Dodajte radove",
       cro?"Poveznica je spremljena. U Radovima odaberite „Dohvati radove” pa provjerite popis.":"Radove možete dodati ručno, iz datoteke ili s CroRIS profila.",
       "Otvori radove",cro?"#cb-pokreni":"#cb-profil"),add);
     if(raniji)steps.push({...raniji,ekran:"radovi",cilj:raniji.selector,klik:raniji.id==="raniji-bodovi",povijest:true});
     const pending=rows.filter(r=>r.crosbi?.ceka && !r.ranije_bodovan);
     const draft=Z.crosbi.sljedeci(pending);
     const review=draft && papers("nacrt", (draft.crosbi.nacrt?"Nastavite provjeru rada ":"Pregledajte rad ")+draft.oznaka,
-      (draft.naslov?"„"+(draft.naslov.length>96?draft.naslov.slice(0,93)+"…":draft.naslov)+"” · ":"")+"Za provjeru još "+pending.length+". "+(rucno?"Dopunite bibliografske podatke.":"Za bodovanje potvrdite podatke i označite „Ubroji”.")+(draft.crosbi.nacrt?" Nacrt je spremljen.":" Nedovršen rad možete spremiti kao nacrt."),
-      "Otvorite "+draft.oznaka,'#radovi-popis [data-cb-rad="'+CSS.escape(String(draft.oznaka))+'"]',true);
+      "Za provjeru iz CroRIS-a · "+pending.length+". "+(rucno?"Provjerite naslov, autore i godinu.":"Provjerite podatke i skupinu rada. Za bodovanje označite „Ubroji u zbroj” i potvrdite rad.")+" Ako vam nešto nedostaje, spremite nacrt.",
+      "Provjeri rad "+draft.oznaka,'#radovi-popis [data-cb-rad="'+CSS.escape(String(draft.oznaka))+'"]',true);
     if(review)steps.unshift(review);
     if(draft?.crosbi.nacrt && pending.length>1) {
       const next=pending.find(r=>!r.crosbi.nacrt) || pending.find(r=>r!==draft);
       steps.push({...papers("drugi-rad","Pregledajte drugi rad iz CroRIS-a","Spremljeni nacrt ostaje za provjeru.",
         "Otvori "+next.oznaka,'#radovi-popis [data-cb-rad="'+CSS.escape(String(next.oznaka))+'"]',true),dodatno:true});
     }
-    const previous=papers("izvjesce-radova","Usporedite popis s prethodnim izvješćem",
-      "Izvješće iz prošlog izbora pomaže prepoznati već vrednovane radove i njihove skupine. Ako ga nemate pri ruci, nastavite bez njega i dodajte ga poslije.",
-      "Do prethodnog izvješća",'#ranije-izvjesce [data-ri="file"]');
+    const previous={...papers("izvjesce-radova",pending.length?"Nacrti iz CroRIS-a · "+pending.length:"Izdvojite već vrednovane radove",
+      "Učitajte izvješće iz prošlog izbora da biste izdvojili već vrednovane radove. Ako ga nemate, pregledajte radove jedan po jedan.",
+      "Učitaj prethodno izvješće",'#ranije-izvjesce [data-ri="file"]'),povijest:true};
     if(put) {
       const current=rows.filter(r=>!r.crosbi?.ceka && !r.ranije_bodovan);
       const missing=current.find(r=>r.ubrojen && (!r.skupina||r.kvartil_procjena)) ||
@@ -86,17 +86,34 @@
       if(zbir && datum && group) steps.push({...papers("raniji-rucno","Imate ukupne bodove iz odluke?",
         "Ako su u odluci navedeni zbrojevi, prepišite ih po skupinama. Za nepoznat iznos ostavite prazno polje.",
         "Do ranijih bodova",'[data-a="raniji"][data-k="'+group+'"]'),povijest:true,dodatno:!!raniji || !hasList});
-      if(zbir && !group && rb.izracun_iz_popisa && !raniji)steps.push(papers("procjena","Usporedite procjenu s odlukom",
-        "Raniji zbroj uključuje procjenu. Provjerite iznose i stanje prema izvornoj odluci.",
-        "Do ranijeg zbroja",'[data-a="raniji"][data-k="a1"]'));
-      if(zbir && !group && !ima(rb.glavni_autor) && put.uvjet("glavni_autor"))steps.push(papers("glavni","Provjerite ranije autorstvo",
+      if(zbir && !group && rb.izracun_iz_popisa && !raniji)steps.push({...papers("procjena","Usporedite procjenu s odlukom",
+        "Iznose provjerite prema odluci prije nego ih označite kao dokumentirane.",
+        "Provjeri ranije bodove",'[data-a="raniji"][data-k="a1"]'),povijest:true});
+      if(zbir && !group && !ima(rb.glavni_autor) && put.uvjet("glavni_autor"))steps.push({...papers("glavni","Provjerite ranije autorstvo",
         "Iz bodova se ne može zaključiti na koliko ste radova bili glavni ili samostalni autor. Provjerite podatak prema ranijem izvješću.",
-        "Do broja radova",'[data-a="raniji"][data-k="glavni_autor"]'));
+        "Do broja radova",'[data-a="raniji"][data-k="glavni_autor"]'),povijest:true});
     }
-    if(zbir && !hasList && group && datum)steps.push(previous);
+    if(zbir && !hasList && group && datum) {
+      if(draft && pending.length===p.radovi.length && !draft.crosbi.nacrt && !["a1","a2","a3"].some(k=>ima(rb[k]))) {
+        previous.povijest=false;
+        steps.unshift(previous);
+      }
+      else steps.push(previous);
+    }
     if(!hasList && ranije && !steps.includes(previous))steps.push({...previous,dodatno:true});
-    if(rows.length)steps.push({...add,dodatno:true});
+    if(p.radovi.length)steps.push({...add,dodatno:true});
     return steps;
+  }
+  function nakonRadova(ctx,onward) {
+    const ekran=onward[0]?.ekran || (ctx.rucno?"izvjesce":"pregled");
+    const kamo={doprinosi:"na doprinose",opci:"na nastavu i opće uvjete",dopune:"na dopune",izvjesce:"na izvješće",pregled:"na pregled"};
+    const {ubrojeno,ceka,prije,izdvojeno}=ctx.stanjeRadova;
+    const naslov=ctx.put?"U radnom zbroju · "+ctx.hrBroj(ubrojeno,"rad","rada","radova"):"Radovi na popisu · "+ctx.predmet.radovi.length;
+    const napomena=[ceka && "Za provjeru · "+ceka+". Nacrti ostaju na popisu bez bodova.",
+      ctx.put?.uvjet("bodovi_kumulativno") && !ctx.put.bez_prethodnog && ctx.predmet.raniji_bodovi.izracun_iz_popisa &&
+        "Raniji bodovi ostaju procjena. Možete ih provjeriti poslije."].filter(Boolean).join(" ") || "Radove možete naknadno dopuniti.";
+    const sazetak=[prije && "Ranije vrednovano · "+prije,izdvojeno && "Izvan vrednovanja · "+izdvojeno].filter(Boolean);
+    return korak(ekran,"nastavak",naslov,[...sazetak,napomena].join(". "),"Nastavi "+kamo[ekran],"#naslov");
   }
   // Odgoda mijenja samo redoslijed u otvorenoj kartici. Ne zapisuje se u predmet.
   const kljuc=s=>s.id+"|"+s.cilj;
@@ -113,9 +130,13 @@
     // Na svakom zaslonu najprije njegov posao. Drugdje samo prvi korak po području.
     const order=rucno?["radovi","dopune","izvjesce"]:["radovi","doprinosi","opci","dopune","izvjesce"];
     const current=order.indexOf(ekran);
-    const first=key=>sections[key].find(s=>!s.dodatno && !odgodeno(s));
+    const first=key=>sections[key].find(s=>!s.dodatno && !odgodeno(s) && !(s.povijest && ctx.predmet.radovi.length));
     const onward=order.slice(current+1).map(first).filter(Boolean);
-    const local=sections[ekran]||[];
+    let local=sections[ekran]||[];
+    if(ekran==="radovi" && ctx.predmet.radovi.length) {
+      // Usporedba s odlukom može pričekati. Provjeru nacrta ponudimo prije nastavka.
+      local=[...list.filter(s=>!s.povijest),nakonRadova(ctx,onward),...list.filter(s=>s.povijest)];
+    }
     const date=setup.find(s=>s.id==="datum");
     const priority=ekran==="radovi" && date && put?[date]:[];
     if(ekran==="pocetak" && !date && Z.crosbi.osoba(ctx.predmet.pristupnik.croris))
@@ -204,13 +225,17 @@
     const block=s=>'<div class="sk-opis"><b>'+esc(s.naslov)+'</b><p>'+esc(s.razlog)+'</p></div>';
     const go=(s,i)=>'<button type="button" class="gumb '+(i?'mali':'puni')+'" data-sk="'+esc(s.id)+'">'+esc(s.akcija)+'</button>';
     const kasnije=rest.filter(odgodeno);
-    const odgodi=!unsaved && !ctx.izmjena && !ctx.bezPuta && !["primijeni","izvjesce-izvoz","nakon-izvoza"].includes(main.id)
+    const nastavak=ctx.ekran==="radovi" && ["izvan","skupina","ukljuci"].includes(main.id) && rest.find(s=>s.id==="nastavak");
+    const odgodi=!nastavak && !unsaved && !ctx.izmjena && !ctx.bezPuta && !["primijeni","izvjesce-izvoz","nakon-izvoza","nastavak"].includes(main.id)
       && rest.some(s=>!s.dodatno && !odgodeno(s));
     const preskoci={"izvjesce-radova":"Nastavi bez izvješća",nacrt:"Provjeru radova ostavi za poslije"};
     const drugi=main.id==="datum"||main.id==="primijeni"?"postupak":main.id==="nacrt"?"drugi-rad":"";
-    const brzi=rest.filter(s=>s.id===drugi || (s.id==="izvjesce-izvoz" && main.ekran!=="pocetak" && main.id!=="izvjesce-naslovnica"));
+    const popis=ctx.ekran==="radovi" && ctx.predmet.radovi.length && !unsaved;
+    const raniji=main.id==="nastavak" && rest.find(s=>s.povijest && !s.dodatno && !odgodeno(s));
+    const brzi=rest.filter(s=>s.id===drugi || s===raniji || s===nastavak || (!popis && s.id==="izvjesce-izvoz" && main.ekran!=="pocetak" && main.id!=="izvjesce-naslovnica"));
     const alat=(oznaka,tekst)=>'<button type="button" class="sk-veza" '+oznaka+'>'+esc(tekst)+'</button>';
     const alati=(odgodi?alat('data-odgodi="'+esc(main.id)+'"',preskoci[main.id]||"Ostavi za poslije"):"")+
+      (popis?alat("data-cb-popis","Prikaži moje radove"):"")+
       brzi.map(s=>alat('data-sk="'+esc(s.id)+'"',s.id==="izvjesce-izvoz"?"Do nacrta":s.akcija)).join("");
     const ostalo=rest.filter(s=>!brzi.includes(s));
     const alternatives=ostalo.length ? '<details class="sk-vise"><summary>Ostali koraci'+(kasnije.length?" · za poslije "+kasnije.length:"")+'</summary><div>'+
@@ -227,9 +252,15 @@
     }
     const aside=q("#sk-zbroj");
     if(aside) {
-      const s=targets.find(s=>s.povijest||s.id==="datum"||s.id==="izvjesce-radova"||s===unsaved);
-      aside.hidden=!s;
+      const s=targets.find(s=>s!==main && !odgodeno(s) && (s.povijest || s.id==="datum") && s!==raniji);
+      aside.hidden=!s || !!popis;
       if(s)aside.innerHTML='<span>'+esc(s.razlog)+'</span>'+go(s,1);
+    }
+    const dalje=popis && targets.find(s=>s.id==="nastavak");
+    const iduci=dalje && (targets.find(s=>s.id==="nacrt" && !odgodeno(s)) || dalje);
+    const tekst=iduci?'<span>'+esc(iduci===dalje?"Nastavak ne mijenja bodove.":iduci.naslov)+'</span>'+go(iduci,0):"";
+    for(const node of document.querySelectorAll(".sk-nastavak")) {
+      if(node._zadnje!==tekst) { node.innerHTML=tekst; node._zadnje=tekst; }
     }
   }
   function uskoro() {
@@ -273,6 +304,11 @@
     el.focus({preventScroll:true});
     el.scrollIntoView({block:"start"});
   }
+  function nakonSpremanja(poruka) {
+    const nastavak=poruka.closest("#radovi-ranije")?.querySelector(".sk-nastavak");
+    if(nastavak)poruka.after(nastavak);
+    poruka.scrollIntoView({block:"center"});
+  }
   function idi(s) {
     const el=q(s.cilj);
     if (el?.closest("[data-popis][hidden]")) el.dispatchEvent(new Event("otkrij-rad",{bubbles:true}));
@@ -291,7 +327,13 @@
       el.click();
       return;
     }
+    if(s.id==="nastavak") {
+      el.focus({preventScroll:true});
+      window.scrollTo(0,0);
+      return;
+    }
     prikaziCilj(el);
+    if(s.id==="izvjesce-radova" && el.matches('input[type="file"]'))el.click();
     if(s.id==="izvjesce-izvoz") {
       const izvoz=q("#izvjesce-izvoz");
       if(izvoz && el.getBoundingClientRect().bottom-izvoz.getBoundingClientRect().top<innerHeight-90)
@@ -313,7 +355,7 @@
     if(ekran==="doprinosi")return {ekran,cilj:'[data-dk=""]'};
     if(k==="bodovi_kumulativno" && ctx.predmet.postupak.sadasnje!=="nema" && ctx.put?.uvjet(k)?.ostvareno_broj==null) {
       if(!M.djelatniIzbor(ctx.predmet.postupak))return odluka("");
-      return {ekran,cilj:"#sk-zbroj"};
+      return {ekran,cilj:"#radovi-ranije > summary"};
     }
     if(k==="glavni_autor" && ctx.predmet.postupak.sadasnje!=="nema" &&
        ctx.put?.uvjet("bodovi_kumulativno") && !ima(ctx.predmet.raniji_bodovi.glavni_autor))
@@ -374,5 +416,5 @@
       location.hash=hash;
     });
   }
-  Z.sljedeci={plan,povezi,prikazi,nakonAdrese,uskoro,prikaziKorak};
+  Z.sljedeci={plan,povezi,prikazi,nakonAdrese,uskoro,prikaziKorak,nakonSpremanja};
 })(window.ZVANJE);

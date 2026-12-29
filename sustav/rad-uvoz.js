@@ -2,11 +2,16 @@
 (function (Z) {
   "use strict";
   const U = Z.uvoz;
-  let ctx;
+  let ctx, prikazaniRadovi;
   const naGithubu=()=>Z.veze.stranicaProjekta() && document.documentElement.dataset.veze===undefined;
   const e = v => String(v ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
   function panel() {
-    return '<section id="ru-uvoz" class="stupac g12" aria-label="Uvoz rada">' +
+    prikazaniRadovi=ctx.get().radovi;
+    const prazno=!prikazaniRadovi.length;
+    return '<details class="ru-detalji" id="ru-pojedinacno"'+(prazno?' open data-prazno':'')+'>'+
+      '<summary>Dodaj pojedini rad'+(prazno?'':' (neobavezno)')+'</summary>'+
+      '<section id="ru-uvoz" class="stupac g12" aria-label="Uvoz rada">' +
+      (prazno?'':'<p class="tekst">Ako na popisu nedostaje rad, dodajte ga poveznicom, datotekom ili ručno.</p>')+
       '<form class="ru-traka" id="ru-pretraga"><label class="polje">DOI ili poveznica na rad' +
       '<input id="ru-url" type="text" autocomplete="off" placeholder="10.… ili https://…" required maxlength="2000"></label>' +
       '<button class="gumb puni" type="submit">Dohvati podatke</button>' +
@@ -20,7 +25,23 @@
       '<p role="status" class="ru-status tekst"></p>' +
       '<details class="ru-detalji"><summary>Zalijepi tekst rada</summary><label class="polje">Kopirajte početak rada s naslovom, autorima i sažetkom' +
       '<textarea id="ru-tekst" rows="5" maxlength="32000"></textarea></label>' +
-      '<button class="gumb mali" type="button" data-ru="tekst">Prepoznaj podatke</button></details></section>';
+      '<button class="gumb mali" type="button" data-ru="tekst">Prepoznaj podatke</button></details></section></details>';
+  }
+
+  // Pri osvježavanju popisa sačuvaj unos i dohvat u tijeku samo u istom predmetu.
+  function sacuvajUnos(predmet) {
+    const stari=document.getElementById("ru-pojedinacno");
+    if(!stari || prikazaniRadovi!==predmet.radovi) return;
+    const unos=stari.querySelector("#ru-uvoz");
+    if(unos.hasAttribute("data-spremljeno")) return;
+    const zapocet=unos.hasAttribute("aria-busy") || unos.querySelector("#ru-url").value || unos.querySelector("#ru-tekst").value;
+    if(stari.hasAttribute("data-prazno")!==(predmet.radovi.length===0) && !zapocet) return;
+    return ()=>{
+      const novi=document.getElementById("ru-pojedinacno");
+      if(!novi || novi===stari) return;
+      novi.open=stari.open;
+      novi.querySelector("#ru-uvoz").replaceWith(unos);
+    };
   }
 
   async function registar(doi) {
@@ -420,6 +441,7 @@
         }
       }
       modal.close();
+      if(!r) box.setAttribute("data-spremljeno","");
       ctx.potvrdi(rezultat,r,izvor);
     };
     modal.showModal();
@@ -458,5 +480,5 @@
     const v=r.crosbi;
     prikazi(document.getElementById("cb-panel"),{polja:{},izCroRIS:true,izvor:"CroRIS · CROSBI "+v.id,napomena:v.opis,ubroji},r);
   }
-  Z.radUvoz = { bind, panel, dohvatiDoi, provjeriCroRIS };
+  Z.radUvoz = { bind, panel, sacuvajUnos, dohvatiDoi, provjeriCroRIS };
 })(window.ZVANJE);

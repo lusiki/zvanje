@@ -190,8 +190,8 @@ def run(browser, width):
     page.reload()
     expect(panel).to_contain_text("bodovi nisu navedeni")
     expect(page.locator(".rad-ranije")).to_contain_text("Prethodni izbor · a2")
-    expect(page.locator("#cb-panel")).to_contain_text("Ranije vrednovani · 1")
-    expect(page.locator("#cb-panel")).not_to_contain_text("Za provjeru")
+    expect(page.locator('[data-kartica="prije"] span')).to_have_text("1")
+    expect(page.locator('[data-a="samo-provjera"]')).to_have_count(0)
     expect(page.locator('[data-a="skupina-rada"]')).to_have_count(0)
     page.locator('.nav-veze a[href="#izvjesce"]').click()
     after = json.loads(download(page, "preuzmi-kopiju"))["predmet"]
@@ -258,7 +258,11 @@ def dates(browser, width):
     loc('[data-ri="useDate"]').check()
     loc('[data-ri="all"]').click()
     expect(loc('[data-ri="select"]:checked')).to_have_count(1)
+    loc('[data-ri="attachment"]').check()
     loc('[data-ri="save"]').click()
+    # Pričekaj ponovni prikaz nakon pohrane priloga pa provjeri ishod i sljedeći korak.
+    expect(loc('#radovi-ranije .veza-prilog')).to_have_text("Primjer.txt")
+    expect(loc('[data-ri="status"]')).to_contain_text("Raniji zbroj nije promijenjen.")
     expect(loc('#raniji-datumi > summary')).to_contain_text("15. 3. 2022.")
     expect(loc('#raniji-popis > summary')).to_contain_text("(1)")
     expect(loc('[data-rz-polje="granica"]')).to_be_hidden()

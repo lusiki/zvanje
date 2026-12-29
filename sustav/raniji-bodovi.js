@@ -234,7 +234,7 @@
         const partial=patch.raniji_radovi.some(r=>r.ubrojen && r.bodovi==null);
         message.textContent=(partial?"Djelomičan unos je spremljen. ":"Procjena je spremljena. ")+(move?"Prenesena je u karijerni zbroj na provjeru.":"Karijerni zbroj nije promijenjen.");
         if(cumulative && !move) Z.razdoblja.dodajKorak(message,app.predmet());
-        message.scrollIntoView({block:"center"});
+        Z.sljedeci.nakonSpremanja(message);
       }
     };
     modal.showModal();

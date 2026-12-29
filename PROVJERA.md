@@ -1,5 +1,11 @@
 # Checks through 29 December 2026
 
+## Build 2.26.0 · Continuing from the paper list
+
+[Guide checks](testovi/preglednik/sljedeci.py) at 1280 and 390 pixels compare a fictional report with CroRIS drafts, transfer an estimate, set a paper aside and include another in the working total. They check all three routes to contributions, including after reload, and compare the stored case before and after navigation. A separate path skips the report, saves an incomplete paper, resumes review and checks the exported draft.
+
+The same case checks that explicitly marking an unchanged total as documented clears the estimate prompt. [Prior report checks](testovi/preglednik/ranije.py) verify that the next action survives saving the attachment. [Individual entry checks](testovi/preglednik/rad_uvoz.py) cover the optional form and preservation of unfinished input. [CroRIS checks](testovi/preglednik/crosbi.py) exercise review, repeat imports and duplicates.
+
 ## Build 2.25.0 · profile entry and CroRIS
 
 [Profile checks](testovi/preglednik/profil.py) use fictional public pages with and without a CroRIS link. They cover switching methods, protecting a manual edit, invalid links, adding the missing link in the preview, reloading and reaching the publication import without sending a request. [Layout checks](testovi/preglednik/izgled.py) cover both forms at five widths. [Archive checks](testovi/preglednik/isprave.py) start with a blank opening form and restore from Arhiva predmeta.

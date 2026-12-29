@@ -656,7 +656,7 @@
       if(panel.isConnected && !area.firstElementChild) lockHistory(false);
     }
   }
-  function apply(div,app) {
+  async function apply(div,app) {
     const {p,file,result}=formState.get(div);
     if(app.predmet()!==p) throw Error("Predmet je promijenjen. Učitajte dokument ponovno.");
     if(unsavedHistory(p)) throw Error("Sačuvajte ručne izmjene u popisu ranijih radova prije ponovnog uvoza.");
@@ -690,17 +690,29 @@
     Object.assign(p,patch);
     if(data.datum) app.osvjeziDatum(before,data.datum);
     const saved=app.spremi();
-    app.crtaj(true);
+    let problemPriloga="";
+    if(attach) {
+      // Pohrana priloga ponovno crta zaslon. Poruku i poveznicu dodaj tek na kraju.
+      const current=div.closest(".ri-panel");
+      get(current,"file").disabled=true;
+      div.inert=true;
+      get(current,"status").textContent="Spremam prilog…";
+      try { await app.prilozi(file); }
+      catch {
+        problemPriloga=" Prilog nije spremljen. Možete ga dodati uz ranije bodove.";
+        if(div.isConnected) app.crtaj(true);
+      }
+      if(app.predmet()!==p) return;
+    } else app.crtaj(true);
     const panel=document.querySelector("#ranije-izvjesce");
     if(panel) {
       const status=get(panel,"status");
       status.textContent=(saved?"Spremljeno. ":"Promjene vrijede samo u ovoj kartici. ")+
         (data.datum?"Upisan je datum izbora. ":"")+(data.radovi.length?"Broj dodanih ranijih radova "+data.radovi.length+". ":"")+
-        (data.zbroj||data.prenesi?"Priznati bodovi preneseni su na provjeru.":"Raniji zbroj nije promijenjen.");
+        (data.zbroj||data.prenesi?"Priznati bodovi preneseni su na provjeru.":"Raniji zbroj nije promijenjen.")+problemPriloga;
       if(app.kumulativno()) Z.razdoblja.dodajKorak(status,app.predmet());
-      status.scrollIntoView({block:"center"});
+      Z.sljedeci.nakonSpremanja(status);
     }
-    if(attach) app.prilozi(file);
   }
   function povezi(app) {
     document.addEventListener("change",ev=>{
@@ -721,7 +733,7 @@
         refresh(div);
       }
     });
-    document.addEventListener("click",ev=>{
+    document.addEventListener("click",async ev=>{
       const btn=ev.target.closest?.("button[data-ri]");
       if(!btn) return;
       const panel=btn.closest(".ri-panel"), area=get(panel,"preview");
@@ -760,7 +772,7 @@
           break;
         }
         case "save":
-          try { apply(div,app); }
+          try { await apply(div,app); }
           catch(err) { get(div,"error").textContent=err.message; }
       }
     });

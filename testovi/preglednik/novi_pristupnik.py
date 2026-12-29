@@ -65,7 +65,7 @@ def prati(page):
 
 
 def dodaj_rad(page, naslov, casopis, kvartil, datum, mapa, s_datotekom):
-    page.get_by_role("button", name="Dodaj rad").click()
+    page.get_by_role("button", name="Dodaj rad ručno", exact=True).click()
     page.wait_for_timeout(300)
     oznaka = page.locator("#uredjivac").get_attribute("aria-label").split()[-1]
     o = f'[data-o="{oznaka}"]'
@@ -147,6 +147,8 @@ with sync_playwright() as p:
         for k, v in [("a1", "5"), ("a2", "3"), ("a3", "2"), ("glavni_autor", "1")]:
             upisi(page, f'input[data-a="raniji"][data-k="{k}"]', v)
         n1 = dodaj_rad(page, "Prvi rad o tržištu rada", "Časopis za ekonomiju", "Q1", "2023-05-10", mapa, True)
+        ocekuj(page.locator("#ru-uvoz").is_hidden(), "nakon prvog rada dodatni unos je sklopljen")
+        page.locator("#ru-pojedinacno > summary").click()
         n2 = dodaj_rad(page, "Drugi rad o inflaciji", "Ekonomski pregled proba", "Q2", "2024-03-12", mapa, sirina > 500)
         tekst = page.inner_text("main")
         ocekuj("4,50" in tekst, "dva rada, Q1 i Q2, daju 4,50 bodova u skupini a1 čim su razvrstani")

@@ -15,7 +15,7 @@
 </header>
 <main>
   <div class="intro">
-    <div class="kicker"><b>Product direction</b> <span>Reviewed through build 2.25.0 · 29 December 2026</span></div>
+    <div class="kicker"><b>Product direction</b> <span>Reviewed through build 2.26.0 · 29 December 2026</span></div>
     <h1>From data entry to guided review</h1>
     <p><strong>A professor should supply each piece of evidence once.</strong> Zvanje should carry it through the case, show what it supports and ask for the next decision that needs human judgment. A committee member should be able to trace a statement in the draft back to its source.</p>
   </div>
@@ -38,7 +38,11 @@
   </section>
   <section id="next">
     <h2>What to try next</h2>
-    <div><h3>Can a first-time visitor finish a profile and find their papers?</h3>
+    <div><h3>Can someone continue with a provisional total?</h3>
+<p><strong>Observation.</strong> After comparing an earlier report with imported papers, the guide kept pointing back to the same values. A form for adding another paper also looked like a required step.</p>
+<p><strong>Next trial.</strong> Give a visitor a fictional list and an earlier report with one match and no confirmed total. Ask them to review a new paper, move on to contributions, then return to add a missing paper. Repeat without the report.</p>
+<p><strong>How we will know.</strong> Can they explain which papers count, leave the estimate open and find both the next section and the optional paper form unaided?</p>
+<h3>Can a first-time visitor finish a profile and find their papers?</h3>
 <p><strong>Observation.</strong> A restore action looked like a way to start a new case. The profile form showed multiple ways to start at once. A successful profile lookup could still lead to an installation prompt when the visitor asked for publications.</p>
 <p><strong>Next trial.</strong> On a phone, ask two people to begin with the same fictional profile. One types the details and one uses a public page that omits the CroRIS link. Give both the person link separately. Then ask them to preview papers and reopen a saved case.</p>
 <p><strong>How we will know.</strong> Can they find where to paste the missing link, identify the person before adding drafts, explain what was saved and locate the archive without help?</p>
@@ -68,6 +72,11 @@
   <section id="history">
     <div class="row"><h2>Decisions behind the releases</h2><button type="button" hidden>Expand all</button></div>
     <details open>
+<summary><span>2.26.0</span>Continue after reviewing papers</summary>
+<div><p>The previous report helps identify papers that already earned credit. The guide now offers that comparison after a first import when applicable, with a direct route to paper review for anyone without the report. Adding a missing paper takes one separate action. A saved comparison leads back to pending papers or on to the next section. The same choice is available at the end of the list.</p>
+<p><strong>Keep</strong> the earlier estimate open until the user checks it. Continuing must leave points, saved drafts and papers set aside unchanged. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/sljedeci.py">Check</a></p></div>
+</details>
+<details>
 <summary><span>2.25.0</span>Choose manual entry or a public page</summary>
 <div><p>The overview, a next-step banner, the profile importer and blank fields competed for attention. Početak now shows one form at a time. A public page can supply the name, institution and CroRIS link. When the link is missing the visitor can paste it during review. Progress figures remain on Pregled. Restoring a saved case is in Arhiva predmeta after the optional opening form.</p>
 <p><strong>Keep</strong> existing values unless the visitor chooses a replacement. Copied text stays in the browser. The preview and switching methods must leave saved details intact. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/profil.py">Profile checks</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/izgled.py">Layout checks</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/isprave.py">Archive checks</a></p></div>

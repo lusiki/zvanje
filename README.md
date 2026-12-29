@@ -6,7 +6,7 @@
 
 Zvanje helps university staff in Croatia track publications, teaching, contributions and promotion dates. It checks supported procedures against the Act on Higher Education and Scientific Activity (NN 119/22 and 110/26) and the National University, Scientific and Artistic Criteria (NN 42/26).
 
-**Build 2.25.0 · 29 December 2026.** On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose your field and position if known. Enter the date of your last appointment to see the timeline. **Nastavi na unos** works even if you leave all three fields blank.
+**Build 2.26.0 · 29 December 2026.** On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose your field and position if known. Enter the date of your last appointment to see the timeline. **Nastavi na unos** works even if you leave all three fields blank.
 
 * **Unesi ručno** lets you enter your name and institution. To import papers, paste your CroRIS person link or type the profile number. You can do this later.
 * **Preuzmi s poveznice** looks for your details on a university page or another public profile. If the preview has no CroRIS link, paste it in the optional field. Check the suggestions and choose **Preuzmi označeno**.
@@ -49,14 +49,18 @@ On **Početak**, enter the previous election date in day/month/year order or use
 1. Open [Radovi](https://lusiki.github.io/zvanje/#radovi). Zvanje reuses the CroRIS profile from **Početak**. If it is missing, paste the person link or enter the profile number here.
 2. Choose **Dohvati radove**. GitHub Pages uses the [Zvanje reader](https://zvanje-profili.luxxio.chatgpt.site/) by default. Check the name and expand any title to inspect its source. Entries with an author role are preselected. Check other roles individually. Retry incomplete requests with **Pokušaj ponovno**.
 3. Use **Dodaj u Radove** to save selected drafts. Existing records matching the CROSBI ID, DOI or normalized title and year are left alone. Review close matches if two works share a title.
-4. For a repeat import, expand **Uvezi još radova iz CroRIS-a**. In **Moji radovi**, use **Za provjeru** to focus on pending records. Choose **Provjeri rad**. The form lists missing answers in Croatian and **Pokaži prvo polje** takes you to the first one. Use **Spremi kao nacrt** to continue later. Unconfirmed drafts earn no points.
-5. Confirm bibliographic details, publication status, authorship, peer review, indexing in the year of publication and previous evaluation. Choose **Skupina i kvartil** to preview points. Tick **Ubroji u zbroj** and use **Potvrdi i spremi rad** to include an eligible paper. The calculation then checks the period and restrictions across papers.
+4. If you have an earlier assessment, choose **Učitaj prethodno izvješće** when offered. Check the matches before saving. Choose **Nastavi bez izvješća** to go straight to the papers instead. You can add the report later under **Prethodni izbor**.
+5. Choose **Provjeri rad** for the next draft. Review the publication details, authorship, peer review, indexing and previous evaluation. **Pokaži prvo polje** takes you to a missing answer. Choose **Spremi kao nacrt** to continue later. Drafts earn no points.
+6. To include an eligible paper, choose **Skupina i kvartil**, tick **Ubroji u zbroj** and use **Potvrdi i spremi rad**. The calculation checks the period and restrictions across papers. Use **Izdvoji** in the list to set a paper aside.
+7. Check the working count and use **Nastavi na doprinose** or the next section offered for your procedure. Continuing leaves the values and their status unchanged. You can check earlier points later. If the decision confirms the amounts, set **Stanje ranijih bodova** to **Dokumentirano** even if the numbers need no edits.
+
+For a repeat import, expand **Uvezi još radova iz CroRIS-a**. Use **Dodaj pojedini rad** only if a paper is missing.
 
 The reader requests the person list and individual publication records from the [public CROSBI API](https://www.croris.hr/crosbi-api/swagger-ui/index.html) using numeric identifiers. The source may omit fields, include non-articles or contain outdated entries. It does not receive your case files. No API key or AI service is needed.
 
 ## Import a single paper
 
-In **Radovi**, paste a DOI, a public article URL or a PDF URL and click **Dohvati podatke**. Pages such as Hrčak require the [local reader](#local-profile-reader) when you use GitHub Pages. The paper form shares its reader setting with the profile and CroRIS forms. On an enabled Node server, the server handles these requests.
+In **Radovi → Dodaj pojedini rad**, paste a DOI, a public article URL or a PDF URL and click **Dohvati podatke**. Pages such as Hrčak require the [local reader](#local-profile-reader) when you use GitHub Pages. The paper form shares its reader setting with the profile and CroRIS forms. On an enabled Node server, the server handles these requests.
 
 **Učitaj rad** reads a PDF, DOCX, TXT or saved HTML file in your browser. The PDF reader looks at the first three pages and can recognize journal details in a running header or footer. Check **Izdanje i stranice** and the author order. Where an uploaded paper includes a DOI, you can choose **Dopuni iz Crossrefa** to request missing metadata using only the DOI. Check the acceptance and publication dates separately.
 
@@ -259,7 +263,7 @@ Preuzeta inačica i GitHub Pages čuvaju predmet u pregledniku. Na Početku odab
 
 ## Rights
 
-Build 2.25.0 of 29 December 2026.
+Build 2.26.0 of 29 December 2026.
 
 All rights reserved. The code is published for testing and no licence for reuse is granted at this stage.
 

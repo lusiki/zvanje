@@ -1,6 +1,6 @@
 # From data entry to guided review
 
-Reviewed through build 2.25.0 · 29 December 2026
+Reviewed through build 2.26.0 · 29 December 2026
 
 **A professor should supply each piece of evidence once.** Zvanje should carry it through the case, show what it supports and ask for the next decision that needs human judgment. A committee member should be able to trace a statement in the draft back to its source.
 
@@ -35,6 +35,14 @@ Carry known publication details into a reviewable suggestion. A prompt can help 
 Give papers, points and deadlines a consistent order, shape and label. Align the figures so people can compare them. Every status needs a text description that still makes sense without colour. At narrow widths, keep each value next to its explanation and action.
 
 ## What to try next
+
+### Can someone continue with a provisional total?
+
+**Observation.** After comparing an earlier report with imported papers, the guide kept pointing back to the same values. A form for adding another paper also looked like a required step.
+
+**Next trial.** Give a visitor a fictional list and an earlier report with one match and no confirmed total. Ask them to review a new paper, move on to contributions, then return to add a missing paper. Repeat without the report.
+
+**How we will know.** Can they explain which papers count, leave the estimate open and find both the next section and the optional paper form unaided?
 
 ### Can a first-time visitor finish a profile and find their papers?
 
@@ -89,6 +97,12 @@ Give papers, points and deadlines a consistent order, shape and label. Align the
 Can someone pick up a saved case and immediately see what is blocking progress? Can a reviewer follow a score or paragraph back to the exact passage and any correction? Test these questions before adding more fields or another screen.
 
 ## Decisions behind the releases
+
+### 2.26.0 · Continue after reviewing papers
+
+The previous report helps identify papers that already earned credit. The guide now offers that comparison after a first import when applicable, with a direct route to paper review for anyone without the report. Adding a missing paper takes one separate action. A saved comparison leads back to pending papers or on to the next section. The same choice is available at the end of the list.
+
+**Keep** the earlier estimate open until the user checks it. Continuing must leave points, saved drafts and papers set aside unchanged. [Check](testovi/preglednik/sljedeci.py)
 
 ### 2.25.0 · Choose manual entry or a public page
 

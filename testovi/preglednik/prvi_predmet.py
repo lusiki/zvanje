@@ -2,6 +2,7 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 from isprave import download, enter, word_text
+from pocetak import arhiva_predmeta, vrati_kopiju
 
 
 def run(browser):
@@ -46,13 +47,12 @@ def run(browser):
 
     page.reload()
     expect(loc(field)).to_have_value("geofizika")
-    loc('nav a[href="#pocetak"]').click()
-    page.on("dialog", lambda dialog: dialog.accept())
-    loc("summary",has_text="Privatnost i novi početak").click()
+    arhiva_predmeta(page)
+    page.once("dialog", lambda dialog: dialog.accept())
     loc('[data-a="novi-predmet"]').click()
-    expect(loc(name)).not_to_have_value("Nika Proba")
+    expect(loc(name)).to_have_value("")
+    vrati_kopiju(page)
     loc('nav a[href="#izvjesce"]').click()
-    loc('[data-a="vrati-kopiju"]').first.click()
     expect(loc(name)).to_have_value("Nika Proba")
     expect(loc(field)).to_have_value("geofizika")
     jump("tekst", bio)

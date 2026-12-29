@@ -121,6 +121,10 @@ with sync_playwright() as p:
         tekst = brza.inner_text()
         ocekuj("15. 3. 2026." in tekst and "15. 3. 2027." in tekst and "izvanrednog profesora" in tekst, "datum izbora daje najraniji dan pokretanja i istek izbora")
         ocekuj("14 (7 / 4 / 3)" in tekst and "8 (4 / 2 / 2)" in tekst and "Redovni kriteriji" in tekst and "Prijelazni kriteriji" in tekst, "uvjeti za izvanrednog profesora ispisani su uz redovne i uz prijelazne kriterije")
+        izvori = brza.locator("#propisi a")
+        ocekuj(izvori.count() == 11 and all(a.get_attribute("href").startswith("https://narodne-novine.nn.hr/") and
+               a.get_attribute("target") == "_blank" and "noreferrer" in a.get_attribute("rel") for a in izvori.all()),
+               "uvjeti vode izravno na propise i priloge u novoj kartici")
         ocekuj(nastavi.is_enabled(), "s datumom se može nastaviti")
         bez_prelijevanja(page, "brza provjera")
         if SLIKE:
@@ -271,15 +275,13 @@ with sync_playwright() as p:
         except Exception as e:
             ocekuj(False, "cijeli nacrt i dalje se preuzima u Wordu: " + str(e)[:160])
 
-        # Područja su dostupna na zahtjev na Početku.
         otvori(page, "Početak")
-        pregled_podrucja = page.locator("#putovi-podrucja table")
-        ocekuj(pregled_podrucja.count() == 1 and pregled_podrucja.is_hidden(), "usporedba područja početno je sklopljena")
+        ocekuj(not page.locator("#putovi-podrucja, .putovi-izvori, [data-a=uvoz-arhive], main [href='#izvjesce-isprave']").count(),
+               "na Početku nema dodatnih izbornika o propisima, ispravama i arhivi")
+        propisi = page.locator('nav a[href$="index.html#propisi"]')
+        ocekuj(propisi.is_visible() and propisi.get_attribute("target") == "_blank", "propisi ostaju dostupni iz izbornika")
+        ocekuj(page.locator('nav a[href="#arhiva"]').is_visible(), "arhiva je izvan koraka za unos")
         bez_prelijevanja(page, "Postupak")
-        page.locator("#putovi-podrucja summary").click()
-        ocekuj(pregled_podrucja.is_visible(), "usporedba područja otvara se na zahtjev")
-        ocekuj("Tko je provjerio" not in page.inner_text("main") and "Unesena: ekonomija" in page.inner_text("main"), "usporedba pokazuje dostupna polja bez podataka o autoru")
-        bez_prelijevanja(page, "Postupak s otvorenom usporedbom područja")
         man = page.evaluate("() => fetch(document.querySelector('link[rel=manifest]').href).then(r => r.json())")
         ikone = page.evaluate("(popis) => Promise.all(popis.map(s => fetch(s).then(r => r.ok)))", [i["src"] for i in man["icons"]])
         ocekuj(man["name"] == "Zvanje" and man["display"] == "standalone" and all(ikone), "stranica nosi manifest i ikone, pa se može dodati na početni zaslon")

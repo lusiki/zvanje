@@ -1,5 +1,11 @@
 # Checks through 29 December 2026
 
+## Build 2.28.0 · Criteria, sources and simpler entry
+
+[Initial setup](testovi/preglednik/ulaz.py) and [procedure changes](testovi/preglednik/putovi.py) check the available criteria, persistence across steps and the fallback when the selected procedure changes. The [generated pages](testovi/09_objasnjenje.js) share the official links with the app. The national criteria PDF links point to Article 98 and Annexes I–IV.
+
+[Profile checks](testovi/preglednik/profil.py) use fictional public profiles, including a blocked page, pasted text and a missing CroRIS link. [Bibliography checks](testovi/preglednik/crosbi.py) exercise simulated lookups and recovery. [Individual papers](testovi/preglednik/rad_uvoz.py) and [archive transfer](testovi/preglednik/isprave.py) cover the separate entry and recovery actions. These tests use controlled responses. They do not measure availability of external websites.
+
 ## Build 2.27.0 · From profile to draft in seven steps
 
 [Navigation checks](testovi/preglednik/sljedeci.py) exercise the numbered route with fictional cases on desktop and phone, including continuing with provisional earlier points, returning to a saved paper and reaching a Word draft. [Manual entry](testovi/preglednik/rucni_unos.py) checks that switching topics retains entries and attachments without automatic scoring.

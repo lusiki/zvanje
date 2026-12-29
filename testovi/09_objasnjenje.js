@@ -34,7 +34,14 @@ Object.keys(stranice).forEach((ime) => provjera("stranica " + ime + " je čitlji
   const smece = tekst.match(/\b(undefined|NaN|Infinity)\b|\[object Object\]|\bnull\b/g);
   ocekuj(!smece, "u tekstu stranice: " + (smece || []).slice(0, 3).join(", "));
   ocekuj(html.indexOf("<script") < 0, "stranica ne smije nositi skripte");
-  ocekuj(!/(?:src|href)="https?:\/\/(?!github\.com\/lusiki\/zvanje\/issues")/.test(html), "stranica ne smije učitavati ništa s drugog poslužitelja");
+  // Vanjske poveznice smiju se otvoriti samo odabirom čitatelja.
+  const izvori = [...html.matchAll(/<a href="(https:\/\/narodne-novine\.nn\.hr\/[^"]+)" target="_blank" rel="noopener noreferrer">/g)];
+  const putanje = izvori.map(x => x[1].split("/").pop());
+  const obvezno = ["2022_10_119_1834.html","2026_09_110_1308.html","2026_04_42_506.html","2024_01_3_70.html","2024_07_82_1407.html","2024_01_3_69.html"];
+  ocekuj(obvezno.every(akt => putanje.includes(akt)), "nedostaje izvor ili izmjena propisa");
+  ocekuj([42,43,56,59,60].every(str => putanje.includes("pdf#page="+str)), "nedostaju prijelazne odredbe ili prilozi");
+  const bezVeza=html.replace(/<a href="https:\/\/(?:narodne-novine\.nn\.hr\/[^"]+" target="_blank" rel="noopener noreferrer"|github\.com\/lusiki\/zvanje\/issues")/g, "");
+  ocekuj(!/(?:src|href)="https?:\/\//.test(bezVeza), "stranica ne smije učitavati ništa s drugog poslužitelja");
   (html.match(/(?:src|href)="(\.\.\/[^"#]+|[a-z0-9-]+\.html)"/g) || []).forEach((v) => { const cilj = v.replace(/^.*="/, "").replace(/"$/, ""); ocekuj(fs.existsSync(path.join(KORIJEN, Alat.MAPA, cilj)), "veza na " + cilj + " ne vodi nikamo"); });
   ocekuj(html.indexOf('href="../index.html"') > 0, "stranica mora voditi u aplikaciju");
 }));

@@ -15,7 +15,7 @@
 </header>
 <main>
   <div class="intro">
-    <div class="kicker"><b>Product direction</b> <span>Reviewed through build 2.27.0 · 29 December 2026</span></div>
+    <div class="kicker"><b>Product direction</b> <span>Reviewed through build 2.28.0 · 29 December 2026</span></div>
     <h1>From data entry to guided review</h1>
     <p><strong>A professor should supply each piece of evidence once.</strong> Zvanje should carry it through the case, show what it supports and ask for the next decision that needs human judgment. A committee member should be able to trace a statement in the draft back to its source.</p>
   </div>
@@ -38,7 +38,11 @@
   </section>
   <section id="next">
     <h2>What to try next</h2>
-    <div><h3>Can a first-time visitor move on without a guide?</h3>
+    <div><h3>Can a visitor find the basis for a requirement?</h3>
+<p><strong>Observation.</strong> Repeated choices about criteria looked like separate decisions. The references named articles without providing a direct way to read them.</p>
+<p><strong>Next trial.</strong> Give a visitor a fictional case and ask them to choose a procedure, find the relevant annex, add a missing paper and reopen their case on the same device.</p>
+<p><strong>How we will know.</strong> Can they find the source, identify which criteria are in use and change the choice without losing the paper?</p>
+<h3>Can a first-time visitor move on without a guide?</h3>
 <p><strong>Observation.</strong> Two prompts for the same evidence looked like separate tasks. A visitor who finished one part could not see how to continue.</p>
 <p><strong>Next trial.</strong> Give a visitor a fictional reviewing certificate and a case with a saved paper. Ask them to add the contribution, leave a missing teaching record open, reach the draft and return to the missing record on a phone.</p>
 <p><strong>How we will know.</strong> Can they find both directions, explain what remains open and identify what would be downloaded without help?</p>
@@ -76,6 +80,11 @@
   <section id="history">
     <div class="row"><h2>Decisions behind the releases</h2><button type="button" hidden>Expand all</button></div>
     <details open>
+<summary><span>2.28.0</span>Choose criteria once and keep sources close</summary>
+<div><p>Reader settings, document tools and repeated choices obscured the next step. The initial form offers the applicable criteria. Početak is where to change them. Propisi links to official texts, amendments and annexes. The profile form looks up a pasted link automatically and offers a short text fallback. Radovi labels the option for a paper missing from CroRIS. Arhiva keeps transfers and recovery separate from first entry.</p>
+<p><strong>Keep</strong> approval of suggested fields and evidence with the applicant. Choosing criteria changes the working calculation without filing a request with the institution. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/putovi.py">Check</a></p></div>
+</details>
+<details>
 <summary><span>2.27.0</span>One route through the case</summary>
 <div><p>A changing recommendation and another prompt on the same screen made it hard to tell when to move on. Seven steps now follow the same order in the menu and the controls at the bottom of the screen. This replaces the earlier list of alternative next steps. A contribution starts with a document or manual entry. Teaching and requests show one topic at a time. The last step puts the draft download first.</p>
 <p><strong>Keep</strong> unfinished papers and estimates open. Moving through the steps never awards credit or submits evidence. Unfinished reviews lead back to the data before continuing. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/sljedeci.py">Check</a></p></div>

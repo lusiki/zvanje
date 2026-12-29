@@ -1,7 +1,7 @@
 """Početna kartica ne smije prebrisati predmet koji je započet u drugoj kartici."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
-from pocetak import odaberi_mjesto_i_polje
+from pocetak import arhiva_predmeta, odaberi_mjesto_i_polje
 
 
 def run(browser):
@@ -37,8 +37,9 @@ def run(browser):
     field.fill("Sveučilište Proba")
     field.blur()
     expect(first.locator("input[data-k=ustanova]")).to_have_value("Sveučilište Proba")
-    stale.locator("summary",has_text="Privatnost i novi početak").click()
+    arhiva_predmeta(stale)
     stale.locator(start).click()
+    expect(stale.locator('nav a[href="#pocetak"]')).to_have_attribute("aria-current", "page")
     expect(stale.locator("input[data-k=ustanova]")).to_have_value("Sveučilište Proba")
     first.reload()
     expect(first.locator(name)).to_have_value("Ivana Proba")

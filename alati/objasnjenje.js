@@ -15,6 +15,7 @@ const fs = require("fs"), path = require("path");
 const KORIJEN = path.resolve(__dirname, "..");
 const M = require(path.join(KORIJEN, "sustav/motor.js"));
 const Registar = require(path.join(KORIJEN, "sustav/registar.js"));
+const propisi = require(path.join(KORIJEN, "sustav/propisi.js"));
 const SVA = require(path.join(KORIJEN, "pravila/popis.js"));
 const MAPA = "kriteriji";
 
@@ -41,7 +42,7 @@ function okvir(naslov, opis, sadrzaj) {
     "  @media (max-width: 720px) { .stranica { padding: 28px 20px 64px; } }",
     "</style>", "</head>", "<body>", '<main class="stranica">',
     '<div class="vrh"><a class="znak-rijec" href="../index.html"><svg aria-hidden="true" width="46" height="14" viewBox="0 0 46 14"><circle cx="7" cy="7" r="7" fill="#1D4E9E"/><rect x="16" y="0" width="14" height="14" fill="#C4331C"/><path d="M39 0 L46 14 L32 14 Z" fill="#E2A400"/></svg>zvanje</a><a class="gumb puni" href="../index.html">Provjerite svoj predmet</a></div>',
-    '<div class="wrap">', sadrzaj, "</div>", "</main>", "</body>", "</html>", ""
+    '<div class="wrap">', sadrzaj, propisi(), "</div>", "</main>", "</body>", "</html>", ""
   ].join("\n");
 }
 const odjeljak = (id, naslov, uvod, sadrzaj) => '<section class="stupac g16" id="' + id + '"><div class="stupac g8"><h2>' + e(naslov) + "</h2>" + (uvod ? '<p class="tekst16" style="max-width:760px">' + uvod + "</p>" : "") + "</div>" + sadrzaj + "</section>";

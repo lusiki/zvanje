@@ -25,11 +25,9 @@
   .radovi-tablica table.tablica td .stanje { max-width:100%; }
 }
 #cb-panel { padding-block: 12px; }
-#cb-postavke[open] { flex: 1 1 100%; }
-#cb-postavke .polje { margin-bottom: 12px; }
-#cb-panel .cb-lokalni, #cb-panel:has(#cb-lokalno:checked) .cb-mrezni { display: none; }
-#cb-panel:has(#cb-lokalno:checked) .cb-lokalni { display: inline; }
-#cb-panel .tekst { margin-top: 6px; }
+.cb-profil { flex: 1 1 270px; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
+#cb-promjena[open] { flex: 1 1 100%; min-width: 0; }
+#cb-promjena > summary { margin: 0; }
 .cb-izvori { display: flex; flex-wrap: wrap; gap: 6px 16px; }
 .cb-red { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 #cb-rezultat:empty, #cb-uvoz [hidden] { display: none; }
@@ -60,8 +58,6 @@
 .ru-traka, .ru-dopuna, .ru-spremi { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .ru-traka .polje, .ru-spremi .tekst { flex: 1 1 260px; min-width: 0; }
 .ru-status:empty, #ru-upozorenje:empty { display: none; }
-#ru-izbor[hidden] { display: none; }
-#ru-izbor { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
 #ru-pregled textarea[name="izdanje"] { min-height: 5.5em; }
 .ru-detalji summary { cursor: pointer; color: var(--plava); font-weight: 500; padding-block: 10px; }
 .ru-detalji[open] summary, .ru-detalji textarea { margin-bottom: 12px; }

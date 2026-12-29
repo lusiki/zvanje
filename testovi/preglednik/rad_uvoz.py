@@ -5,6 +5,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 from pocetak import zapocni
 from isprave import download
+from crosbi import DESKTOP, PAGES, static_file
 
 DOI = "10.0000/proba"
 PUBLIC = "https://casopis.example/clanak"
@@ -99,6 +100,7 @@ def run(browser, width):
     validate()
     expect(loc('[data-a="ubroji-rad"]')).not_to_be_checked()
     expect(loc("#ru-pojedinacno")).to_have_js_property("open", False)
+    expect(loc("#ru-pojedinacno > summary")).to_have_text("Dodaj rad koji nedostaje u CroRIS-u")
     page.reload()
     expect(loc("#ru-uvoz")).to_be_hidden()
     loc("#ru-pojedinacno > summary").press("Enter")
@@ -154,10 +156,9 @@ def run(browser, width):
     context.close()
 
 
-def reader(browser, width):
-    root = Path(__file__).resolve().parents[2]
-    pages = "https://lusiki.github.io/zvanje/"
-    actor = "http://127.0.0.1:41763/api/link"
+def publisher(browser, width):
+    base = DESKTOP if width > 500 else PAGES
+    blocked = "https://nedostupan.example/test"
     article = "https://hrcak.srce.hr/clanak/123456789"
     file_url = "https://hrcak.srce.hr/file/123456789"
     pdf_url = "https://casopis.example/test.pdf"
@@ -180,20 +181,26 @@ def reader(browser, width):
 
     def serve(route):
         req = route.request
-        if req.url.startswith(pages) and req.method == "GET":
-            source = (root / (req.url[len(pages):].split("?")[0] or "index.html")).resolve()
-            return route.fulfill(path=source) if source.is_relative_to(root) and source.is_file() else route.abort()
-        if req.url == actor and req.method == "POST":
-            assert req.headers.get("x-zvanje-user") == "desktop" and "cookie" not in req.headers
+        if req.url.startswith(base) and req.method == "GET":
+            return static_file(route, base)
+        assert "cookie" not in req.headers and "referer" not in req.headers
+        if base == DESKTOP and req.url == DESKTOP + "api/link" and req.method == "POST":
+            assert req.headers.get("x-zvanje-user") == "desktop"
             data = req.post_data_json
             assert data in ({"url": article}, {"url": pdf_url})
             url = data["url"]
             calls.append(url)
             return route.fulfill(content_type="application/octet-stream", headers={
-                "Access-Control-Allow-Origin": "https://lusiki.github.io",
-                "Access-Control-Expose-Headers": "X-Zvanje-URL, X-Zvanje-Type",
                 "X-Zvanje-URL": url, "X-Zvanje-Type": "application/pdf" if url == pdf_url else "text/html"},
                 body=pdf if url == pdf_url else html)
+        if base == PAGES and req.url in (article, pdf_url, blocked) and req.method == "GET":
+            assert "x-zvanje-user" not in req.headers and not req.post_data
+            calls.append(req.url)
+            if req.url == blocked:
+                return route.abort("connectionrefused")
+            return route.fulfill(headers={"Access-Control-Allow-Origin": "*"},
+                content_type="application/pdf" if req.url == pdf_url else "text/html; charset=utf-8",
+                body=pdf if req.url == pdf_url else html)
         if req.url == CROSSREF and req.method == "GET":
             calls.append(req.url)
             return route.fulfill(headers={"Access-Control-Allow-Origin": "*"}, json={
@@ -202,16 +209,13 @@ def reader(browser, width):
         return route.abort()
 
     ctx.route("**/*", serve)
-    p.goto(pages + ("?citac=lokalni" if width > 500 else "") + "#pocetak")
+    p.goto(base + ("?citac=lokalni" if base == PAGES else "") + "#pocetak")
     loc = p.locator
     zapocni(p)
     loc('nav [href="#radovi"]').click()
     loc('#ru-url').fill(article)
-    if width <= 500:
-        expect(loc("#ru-lokalno")).not_to_be_checked()
-        loc("#ru-lokalno").check()
-        expect(loc("#cb-lokalno")).to_be_checked()
-    expect(loc("#ru-lokalno")).to_be_checked()
+    expect(loc("#ru-lokalno, #ru-izbor, #cb-lokalno")).to_have_count(0)
+    assert "čitač" not in loc("#ru-uvoz").text_content().lower()
     assert not calls
     form = loc("#ru-pregled")
     for url in (article, file_url):
@@ -241,6 +245,13 @@ def reader(browser, width):
         expect(form.locator("[name=recenziran]")).to_have_value("")
         form.locator('[data-ru="odustani"]').click()
         assert calls == [article, CROSSREF, article, CROSSREF] + ([] if upload else [pdf_url])
+    if base == PAGES:
+        loc("#ru-url").fill(blocked)
+        loc("#ru-pretraga [type=submit]").click()
+        expect(loc("#ru-uvoz .ru-status")).to_contain_text("Unesite DOI, učitajte PDF ili zalijepite tekst rada.")
+        expect(loc("#ru-pretraga [data-a=dodaj-rad]")).to_be_visible()
+        assert calls == [article, CROSSREF, article, CROSSREF, pdf_url, blocked]
+    assert p.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
     assert not errors, errors
     ctx.close()
 
@@ -254,8 +265,8 @@ if __name__ == "__main__":
         try:
             run(browser, 1280)
             run(browser, 390)
-            reader(browser, 1280)
-            reader(browser, 390)
+            publisher(browser, 1280)
+            publisher(browser, 390)
             print("Preglednik · DOI, poveznica izdavača, PDF, potvrda, duplikati i privatnost · prošlo")
         finally:
             browser.close()

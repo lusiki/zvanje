@@ -55,7 +55,7 @@ def run(browser, url):
         }""")
 
     p = nova(1200)
-    zapocni(p)
+    zapocni(p, datum="15/03/2022")
     enter(p, '[data-a="pristupnik"][data-k="ime"]', "Ana Proba")
     p.click('nav [href="#doprinosi"]')
     expect(p.locator("#katalog")).to_be_hidden()
@@ -157,7 +157,7 @@ def run(browser, url):
     p.click('nav [href="#izvjesce"]')
     report = word_text(download(p, "izradi-izvjesce"))
     assert "Dokaz-B13-" in report and "recenzirala" in report
-    p.click('nav [href="#pocetak"]')
+    p.click('nav [href="#arhiva"]')
     archive = download(p, "preuzmi-arhivu")
     with ZipFile(BytesIO(archive)) as z:
         files = [z.read(n) for n in z.namelist() if n.startswith("prilozi/")]
@@ -183,7 +183,14 @@ def run(browser, url):
     mobile.locator('[data-kriterij="B13"] summary').click()
     expect(mobile.locator("blockquote:visible")).to_contain_text("recenzirala")
     sirina(mobile)
-    mobile.click('[data-a="rezim"][data-v="prijelazni"]')
+    def promijeni_kriterije(rezim):
+        expect(mobile.locator(".prekidac, [data-a=rezim]")).to_have_count(0)
+        mobile.click('nav [href="#pocetak"]')
+        mobile.locator(f'[data-a=kriteriji-puta][value="{rezim}"]').check()
+        mobile.click('[data-a=primijeni-odgovore]')
+        expect(mobile.locator('#cb-panel')).to_be_visible()
+        mobile.click('nav [href="#doprinosi"]')
+    promijeni_kriterije("prijelazni")
     expect(mobile.locator(".dk-sazetak")).to_contain_text("Ubrojeno 0 od 4")
     mobile.locator("#dk-rucno").click()
     expect(mobile.locator("#dk-trazi")).to_be_focused()
@@ -214,7 +221,7 @@ def run(browser, url):
     mobile.click("[data-dk-radnja=ukloni]")
     expect(mobile.locator(".veza-prilog")).to_have_count(1)
     expect(mobile.locator('[data-a="doprinos-polje"]')).to_have_value("")
-    mobile.click('[data-a="rezim"][data-v="redovni"]')
+    promijeni_kriterije("redovni")
     expect(mobile.locator(".dk-zapis")).to_have_count(3)
     mobile.click('[data-kriterij="A1"] [data-dk]')
     mobile.locator('dialog input[type="file"]').set_input_files(

@@ -91,9 +91,6 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; colo
 .traka i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--tinta); }
 .traka u { position: absolute; top: -6px; bottom: -6px; width: 2px; background: var(--crvena); }
 
-.prekidac { display: inline-flex; border: 1px solid var(--tinta); }
-.prekidac button { height: 44px; padding: 0 20px; border: 0; background: transparent; cursor: pointer; font-size: 15px; }
-.prekidac button[aria-pressed="true"] { background: var(--tinta); color: #fff; font-weight: 500; }
 
 .gumb { display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 18px; border: 1px solid var(--tinta); background: transparent; color: var(--tinta); font-size: 15px; cursor: pointer; text-decoration: none; }
 .gumb:hover { background: var(--traka); color: var(--tinta); }
@@ -162,8 +159,6 @@ h1:focus-visible { outline: 2px solid var(--plava); outline-offset: 6px; }
 select, input { max-width: 100%; }
 button:disabled, input:disabled, select:disabled { opacity: 0.45; cursor: not-allowed; }
 
-.nav-put { margin-top: 8px; }
-.nav-put select { height: 40px; font-size: 14px; width: 100%; text-overflow: ellipsis; }
 .nav-status { display: block; color: var(--tekst2); }
 .nav-pravila { display: block; margin-top: 16px; }
 
@@ -222,7 +217,6 @@ label.gumb:focus-within { outline: 2px solid var(--plava); outline-offset: 2px; 
   .nav { flex: 1 1 100%; padding: 16px 20px 12px; gap: 12px; border-right: 0; border-bottom: 1px solid var(--linija); }
   .nav-predmet { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
   .nav-predmet .oznaka { display: none; }
-  .nav-predmet .nav-put { flex: 1 1 100%; }
   .nav > * { min-width: 0; max-width: 100%; }
   .nav-veze { flex-direction: row; flex-wrap: wrap; gap: 0 16px; }
   .nav-veze a { flex: none; white-space: nowrap; height: 40px; font-size: 15px; }
@@ -237,8 +231,6 @@ label.gumb:focus-within { outline: 2px solid var(--plava); outline-offset: 2px; 
   .dopis { padding: 24px 20px; }
   .put .redni { flex-basis: 40px; font-size: 30px; }
   .stavka .radnje { flex: 1 1 100%; flex-direction: row; flex-wrap: wrap; align-items: center; }
-  .prekidac { display: flex; flex-wrap: wrap; max-width: 100%; }
-  .prekidac button { flex: 1 1 auto; padding: 0 12px; }
 }
 
 /* Sažetak rada i provjere uz uređivač */

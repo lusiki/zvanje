@@ -3,26 +3,20 @@
   "use strict";
   const U = Z.uvoz;
   let ctx, prikazaniRadovi;
-  const naGithubu=()=>Z.veze.stranicaProjekta() && document.documentElement.dataset.veze===undefined;
   const e = v => String(v ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
   function panel() {
     prikazaniRadovi=ctx.get().radovi;
     const prazno=!prikazaniRadovi.length;
     const rucno=prazno && !Z.crosbi?.osoba(ctx.get().pristupnik.croris);
     return '<details class="ru-detalji" id="ru-pojedinacno"'+(prazno?' data-prazno':'')+(rucno?' open':'')+'>'+
-      '<summary>Dodaj pojedini rad'+(rucno?'':' (neobavezno)')+'</summary>'+
+      '<summary>'+(rucno?'Dodaj rad bez CroRIS-a':'Dodaj rad koji nedostaje u CroRIS-u')+'</summary>'+
       '<section id="ru-uvoz" class="stupac g12" aria-label="Uvoz rada">' +
-      (prazno?'':'<p class="tekst">Ako na popisu nedostaje rad, dodajte ga poveznicom, datotekom ili ručno.</p>')+
       '<form class="ru-traka" id="ru-pretraga"><label class="polje">DOI ili poveznica na rad' +
       '<input id="ru-url" type="text" autocomplete="off" placeholder="10.… ili https://…" required maxlength="2000"></label>' +
       '<button class="gumb puni" type="submit">Dohvati podatke</button>' +
       '<button class="gumb" type="button" data-ru="datoteka">Učitaj rad</button>' +
       '<input hidden type="file" id="ru-datoteka" accept=".pdf,.docx,.txt,.html,.htm">' +
       '<button class="gumb" type="button" data-a="dodaj-rad">Dodaj rad ručno</button></form>' +
-      (naGithubu()?'<div id="ru-izbor" hidden><label class="kvacica"><input type="checkbox" id="ru-lokalno"'+
-        (Z.veze.koristiLokalni()?' checked':'')+'>Koristi čitač pokrenut na ovom računalu</label>'+
-        '<a class="sitno" href="https://github.com/lusiki/zvanje#local-profile-reader" target="_blank" rel="noopener noreferrer">Kako pokrenuti čitač</a></div>':"")+
-      '<p class="sitno">Dohvat otvara javnu poveznicu i provjerava DOI u registru Crossref. Učitane datoteke čitaju se u pregledniku.</p>' +
       '<p role="status" class="ru-status tekst"></p>' +
       '<details class="ru-detalji"><summary>Zalijepi tekst rada</summary><label class="polje">Kopirajte početak rada s naslovom, autorima i sažetkom' +
       '<textarea id="ru-tekst" rows="5" maxlength="32000"></textarea></label>' +
@@ -58,7 +52,7 @@
   }
   const citajPdf=(file,status)=>Z.ocr.read(file,"rad.pdf",{maxPages:3,layout:true,progress:s=>{status.textContent=s;}});
   async function izdavac(url,status) {
-    const options={lokalniCitac:Z.veze.koristiLokalni(),izvorniPdf:true};
+    const options={izvorniPdf:true};
     // Hrčak uz PDF nudi stranicu istog priloga s potpunim bibliografskim podacima.
     const id=url.match(/^https:\/\/hrcak\.srce\.hr\/file\/(\d+)\/?$/)?.[1];
     if(id) {
@@ -97,9 +91,8 @@
       stranica = true;
     } catch (err) {
       if (!doiIzAdrese) {
-        if(naGithubu() && !Z.veze.koristiLokalni()) throw Error("Preglednik ne može otvoriti poveznicu. Pokrenite i označite lokalni čitač pa ponovite dohvat. Možete i učitati PDF.");
-        if(naGithubu() || document.documentElement.dataset.veze!==undefined) throw err;
-        throw Error("Stranica nije dostupna aplikaciji. Unesite DOI, učitajte PDF ili spremljeni HTML ili zalijepite tekst rada.");
+        if(document.documentElement.dataset.veze!==undefined) throw err;
+        throw Error("Stranica nije dostupna. Unesite DOI, učitajte PDF ili zalijepite tekst rada.");
       }
       napomena = "Stranica se nije otvorila. Prikazani su podaci za DOI iz poveznice.";
     }
@@ -449,18 +442,10 @@
   }
   function bind(context) {
     ctx = context;
-    function nacinDohvata(input) {
-      const izbor=document.getElementById("ru-izbor");
-      if (izbor) izbor.hidden=!/^https:\/\//i.test(input.value.trim()) || !!U.doi(input.value);
-    }
-    document.addEventListener("input",ev=>{
-      if (ev.target.id==="ru-url") nacinDohvata(ev.target);
-    });
     document.addEventListener("submit", ev=>{
       if (ev.target.id!=="ru-pretraga") return;
       ev.preventDefault();
       const input = document.getElementById("ru-url");
-      nacinDohvata(input);
       pokreni(ev.target.closest("#ru-uvoz"),status=>izAdrese(input.value,status));
     });
     document.addEventListener("click", ev=>{

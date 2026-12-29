@@ -3,7 +3,7 @@ from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile
 from playwright.sync_api import sync_playwright, expect
-from pocetak import otvori_arhivu, zapocni
+from pocetak import arhiva_predmeta, otvori_arhivu, zapocni
 from isprave import download, word_text, enter, docx
 
 
@@ -190,6 +190,7 @@ def run(browser, url):
     p.click('nav [href="#pocetak"]')
     expect(p.locator('[data-a="pristupnik"][data-k="croris"]')).to_have_value("https://www.croris.hr/osobe/12345")
     expect(p.locator('[data-a="pristupnik"][data-k="mbz"]')).to_have_value("001234")
+    arhiva_predmeta(p)
     archive = download(p, "preuzmi-arhivu")
     with ZipFile(BytesIO(archive)) as z:
         files = [z.read(n) for n in z.namelist() if n.startswith("prilozi/")]

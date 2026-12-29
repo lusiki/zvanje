@@ -4,7 +4,7 @@ from pathlib import Path
 from zipfile import ZipFile
 from xml.etree import ElementTree as ET
 from playwright.sync_api import sync_playwright, expect
-from pocetak import otvori_arhivu, zapocni
+from pocetak import arhiva_predmeta, otvori_arhivu, zapocni
 
 
 def docx(text):
@@ -97,13 +97,13 @@ def run(browser, url):
         name.fill("Testni Predmet")
         institution.fill("Testna ustanova")
         # A normal pointer click after typing must survive the field's change event.
-        case.locator('main a[href="#izvjesce-isprave"]').click(delay=120)
+        case.locator('nav a[href="#izvjesce"]').click(delay=120)
+        case.locator('main a[href="#izvjesce-isprave"]').click()
         expect(case.locator("#rl-odabir")).to_be_focused()
         expect(case.locator("#rl-odabir")).to_be_in_viewport()
         expect(case.locator("#izvoz-podaci")).to_be_hidden()
         # A fresh case should retain a backup without leaking previous selections.
-        case.locator('nav a[href="#pocetak"]').click()
-        case.locator("summary", has_text="Privatnost i novi početak").click()
+        arhiva_predmeta(case)
         case.once("dialog", lambda dialog: dialog.accept())
         case.locator('[data-a="novi-predmet"]').click()
         expect(case.locator('select[data-a="odgovor"][data-k="podrucje"]')).to_have_value("")
@@ -188,7 +188,10 @@ def run(browser, url):
             {"name": "arhiva.zip", "mimeType": "application/zip", "buffer": data})
         if data != archive:
             expect(restore.locator("#arhiva-poruka")).to_contain_text("ne odgovara zapisu")
+            expect(restore.locator('nav a[href="#arhiva"]')).to_have_attribute("aria-current", "page")
             expect(restore.locator("body")).not_to_contain_text("Testni Predmet")
+    expect(restore.locator("#pocetak-poruka")).to_contain_text("Predmet je učitan")
+    expect(restore.locator('nav a[href="#pocetak"]')).to_have_attribute("aria-current", "page")
     expect(restore.locator("h1")).to_have_text("Testni Predmet")
     restore.locator('nav [href="#izvjesce"]').click()
     expect(restore.locator("#rl-stanje")).to_have_value("za_potvrdu")

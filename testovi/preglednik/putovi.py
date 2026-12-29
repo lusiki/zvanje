@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 from isprave import download
-from pocetak import zapocni
+from pocetak import zapocni, odaberi_mjesto_i_polje
 
 
 def run(browser, width, profile):
@@ -118,6 +118,41 @@ def run(browser, width, profile):
     context.close()
 
 
+def prvi_odabir(browser, width):
+    p = browser.new_page(viewport={"width": width, "height": 844}, accept_downloads=True)
+    p.set_default_timeout(5000)
+    q = p.locator
+    p.goto((Path(__file__).resolve().parents[2] / "index.html").as_uri())
+    izbor = q('#brza [data-k=rezim]')
+    expect(izbor).to_have_count(0)
+    odaberi_mjesto_i_polje(p)
+    expect(izbor).to_have_value("redovni")
+    izbor.select_option("prijelazni")
+    q('#brza [data-k=vrsta]').select_option("natjecaj")
+    expect(izbor).to_have_count(0)
+    q('#brza [data-k=vrsta]').select_option("izbor")
+    expect(izbor).to_have_value("redovni")
+    izbor.select_option("prijelazni")
+    q("#izbor-brza").fill("15/03/2022")
+    q("#izbor-brza").blur()
+    q("[data-a=novi-predmet]").click()
+    expect(q('[data-a=kriteriji-puta][value=prijelazni]')).to_be_checked()
+    q("[data-tijek=dalje]").click()
+    for naslov in ["Radovi pristupnika", "Doprinosi"]:
+        expect(q("#naslov")).to_have_text(naslov)
+        expect(q("header .oznaka")).to_contain_text("Prijelazni kriteriji")
+        expect(q(".prekidac, [data-a=rezim], [data-a=kriteriji-puta]")).to_have_count(0)
+        assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        q("[data-tijek=dalje]").click()
+    q('nav a[href="#izvjesce"]').click()
+    p.reload()
+    expect(q("#izvjesce-izvoz")).to_contain_text("prijelazni kriteriji")
+    expect(q('[data-a=odabrani-put]')).to_have_count(0)
+    case = json.loads(download(p, "preuzmi-kopiju"))["predmet"]
+    assert case["postupak"]["odabrani_put"] == "visi_prijelazni"
+    p.close()
+
+
 if __name__ == "__main__":
     with sync_playwright() as pw:
         try:
@@ -127,6 +162,8 @@ if __name__ == "__main__":
         try:
             run(browser, 1280, "00042")
             run(browser, 390, "https://www.croris.hr/crosbi/searchByContext/2/00042")
+            for width in [390, 1280]:
+                prvi_odabir(browser, width)
             print("Preglednik · Putovi, CroRIS, reizbor i ručni nacrt · prošlo")
         finally:
             browser.close()

@@ -20,7 +20,7 @@ import threading
 import zipfile
 
 from playwright.sync_api import sync_playwright
-from pocetak import otvori_arhivu, zapocni
+from pocetak import arhiva_predmeta, otvori_arhivu, vrati_kopiju, zapocni
 
 APP = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SLIKE = sys.argv[2] if len(sys.argv) > 2 else None
@@ -246,6 +246,8 @@ with sync_playwright() as p:
         if SLIKE:
             page.screenshot(path=os.path.join(SLIKE, f"novi_pocetak_{naziv}.png"), full_page=True)
         ocekivano_datoteka = 4 if sirina > 500 else 3
+        arhiva_predmeta(page)
+        bez_prelijevanja(page, "Arhiva predmeta")
         try:
             with page.expect_download(timeout=20000) as d:
                 page.get_by_role("button", name="Preuzmi cijeli predmet s prilozima").click()
@@ -253,6 +255,7 @@ with sync_playwright() as p:
             z = zipfile.ZipFile(arhiva)
             imena = z.namelist()
             prilozi = [i for i in imena if i.startswith("prilozi/")]
+            ocekuj("U izborniku Arhiva" in z.read("PROCITAJ.txt").decode("utf-8"), "upute za vraćanje kopije vode do izbornika Arhiva")
             ocekuj(z.testzip() is None and "predmet.json" in imena and "PROCITAJ.txt" in imena and len(prilozi) == ocekivano_datoteka, f"arhiva je ispravan zip s predmetom i {len(prilozi)} datoteka ({d.value.suggested_filename})")
             ocekuj(any(z.read(i) == PDF for i in prilozi) and any(z.read(i) == PNG for i in prilozi), "datoteke u arhivi jednake su učitanima, bajt po bajt")
             pred = json.loads(z.read("predmet.json").decode("utf-8"))["predmet"]
@@ -274,8 +277,8 @@ with sync_playwright() as p:
                p2.locator('[data-a="novi-predmet"]').is_visible() and p2.evaluate("localStorage.length") == 0,
                "novi preglednik otvara početnu stranicu bez spremljenog predmeta")
         otvori_arhivu(p2).set_input_files(arhiva)
-        p2.wait_for_timeout(1200)
-        ocekuj("Ivana Proba" in p2.inner_text("body") and "Predmet je učitan" in p2.inner_text("main"), "arhiva se učitava u novom pregledniku: " + p2.inner_text("#arhiva-poruka")[:90])
+        p2.locator("#pocetak-poruka").filter(has_text="Predmet je učitan").wait_for()
+        ocekuj("Ivana Proba" in p2.inner_text("body") and p2.url.endswith("#pocetak"), "arhiva se učitava u novom pregledniku: " + p2.inner_text("#pocetak-poruka")[:90])
         otvori(p2, "Radovi")
         ocekuj("4,50" in p2.inner_text("main"), "bodovi su nakon učitavanja arhive isti")
         otvori(p2, "Doprinosi")
@@ -290,18 +293,15 @@ with sync_playwright() as p:
             ocekuj(False, "datoteka iz arhive otvara se u novom pregledniku: " + str(e)[:120])
         losa_arhiva = os.path.join(mapa, "nije_arhiva.zip")
         open(losa_arhiva, "wb").write(b"ovo nije arhiva nego obican tekst " * 20)
-        otvori(p2, "Početak")
-        p2.locator('input[data-a="uvoz-arhive"]').first.set_input_files(losa_arhiva)
-        p2.wait_for_timeout(600)
-        ocekuj("Arhiva nije učitana" in p2.inner_text("main") and "Ivana Proba" in p2.inner_text("body"), "datoteka koja nije arhiva se odbija, a predmet ostaje")
-        p2.locator("summary", has_text="Privatnost i novi početak").click()
+        arhiva_predmeta(p2).set_input_files(losa_arhiva)
+        p2.locator("#arhiva-poruka").filter(has_text="Arhiva nije učitana").wait_for()
+        ocekuj(p2.url.endswith("#arhiva") and "Ivana Proba" in p2.inner_text("body"), "datoteka koja nije arhiva se odbija, a predmet ostaje")
         p2.once("dialog", lambda dialog: dialog.accept())
         p2.locator('[data-a="novi-predmet"]').click()
         ocekuj(p2.locator('[data-a="pristupnik"][data-k="ime"]').input_value() == "" and
                all(p2.locator(f'select[data-a="odgovor"][data-k="{k}"]').input_value() == "" for k in ("sadasnje", "podrucje")),
                "novi unos uz kopiju ne preuzima ime, radno mjesto ni područje iz arhive")
-        otvori(p2, "Izvješće")
-        p2.locator('[data-a="vrati-kopiju"]').first.click()
+        vrati_kopiju(p2)
         otvori(p2, "Radovi")
         ocekuj("Ivana Proba" in p2.inner_text("body") and "4,50" in p2.inner_text("main"), "kopija vraća unesene podatke i bodove")
         ctx2.close()

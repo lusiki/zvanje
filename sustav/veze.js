@@ -53,32 +53,21 @@
 
   const stranicaProjekta=()=>location.origin==="https://lusiki.github.io" && location.pathname.startsWith("/zvanje/");
   const javniCitac="https://zvanje-profili.luxxio.chatgpt.site";
-  let lokalniOdabir;
-  const koristiLokalni=()=>stranicaProjekta() && (lokalniOdabir ?? (new URLSearchParams(location.search).get("citac")==="lokalni"));
-  function postaviLokalni(da){
-    lokalniOdabir=!!da;
-    for (const izbor of document.querySelectorAll(".profil-lokalno,#cb-lokalno,#ru-lokalno"))
-      izbor.checked=lokalniOdabir;
-  }
-  document.addEventListener("change",ev=>{
-    if(ev.target.matches?.("#cb-lokalno,#ru-lokalno"))postaviLokalni(ev.target.checked);
-  });
-  function citac(lokalniCitac){
+  function citac(){
     const cfg=document.documentElement.dataset;
-    const most=lokalniCitac && cfg.veze===undefined && stranicaProjekta();
-    const desktop=most || cfg.lokalno==="true", server=most || cfg.veze!==undefined;
-    if (!most && server && cfg.veze!=="true") throw Error("Dohvat stranica na ovom poslužitelju nije uključen.");
+    const desktop=cfg.lokalno==="true", server=cfg.veze!==undefined;
+    if (server && cfg.veze!=="true") throw Error("Dohvat stranica na ovom poslužitelju nije uključen.");
     if (server && !desktop && !cfg.racun) throw Error("Za dohvat na poslužitelju prijavite se u svoj račun.");
-    const post=(route,data,signal)=>fetch((most?"http://127.0.0.1:41763":"")+"/api/"+route,{
+    const post=(route,data,signal)=>fetch("/api/"+route,{
       method:"POST",cache:"no-store",redirect:"error",referrerPolicy:"no-referrer",signal,
       headers:{"Content-Type":"application/json","X-Zvanje-User":desktop?"desktop":cfg.racun},
-      body:JSON.stringify(data),credentials:desktop?"omit":"same-origin",mode:most?"cors":"same-origin"});
-    return {most,server,post};
+      body:JSON.stringify(data),credentials:desktop?"omit":"same-origin",mode:"same-origin"});
+    return {server,post};
   }
   let sljedeciDohvat=0;
-  async function crosbi({osoba,publikacija},signal,lokalni=koristiLokalni()) {
-    const api=citac(lokalni), javni=!api.server && stranicaProjekta();
-    if(!api.server && !javni) throw Error("Za skupni uvoz otvorite Zvanje na GitHub Pages ili na poslužitelju.");
+  async function crosbi({osoba,publikacija},signal) {
+    const api=citac(), javni=!api.server && stranicaProjekta();
+    if(!api.server && !javni) throw Error("U ovoj inačici nije dostupan skupni uvoz iz CroRIS-a.");
     const id=n=>Number.isSafeInteger(n) && n>0 && n<=2147483647;
     if(!id(osoba) || (publikacija!==undefined && !id(publikacija))) throw Error("Provjerite oznaku osobe ili rada u CroRIS-u.");
     const data={osoba,publikacija};
@@ -102,12 +91,11 @@
       }
       const result=await res.json();
       if(publikacija===undefined && (!Array.isArray(result?.radovi) || !result.radovi.every(row=>id(row?.id))))
-        throw Error("Čitač nije vratio ispravan popis radova.");
+        throw Error("Nije moguće prikazati popis radova iz CroRIS-a.");
       return result;
     } catch(err) {
       if (timeout.aborted) throw Error("CroRIS nije odgovorio na vrijeme.");
       if (err instanceof TypeError || err instanceof SyntaxError) {
-        if(api.most) throw Error("Čitač na ovom računalu nije dostupan.");
         throw Error("Dohvat iz CroRIS-a nije uspio. Provjerite vezu ili pokušajte kasnije.");
       }
       throw err;
@@ -122,8 +110,8 @@
     try { decoder=new TextDecoder(charset); } catch { decoder=new TextDecoder(); }
     return decoder.decode(data);
   }
-  async function dohvati(input, {izvorniPdf=false,lokalniCitac=false}={}) {
-    const url=adresa(input), {most,server,post}=citac(lokalniCitac);
+  async function dohvati(input, {izvorniPdf=false}={}) {
+    const url=adresa(input), {server,post}=citac();
     const ctrl=new AbortController(), timer=setTimeout(()=>ctrl.abort(),16000);
     try {
       const options={cache:"no-store",redirect:"error",referrerPolicy:"no-referrer",signal:ctrl.signal};
@@ -150,7 +138,6 @@
       return {url:finalUrl,html:/^text\/plain/i.test(type) ? "<pre>"+escape(text)+"</pre>" : text};
     } catch (error) {
       if (ctrl.signal.aborted) throw Error("Dohvat je predugo trajao. "+fallback);
-      if (error instanceof TypeError && most) throw Error("Ne mogu se povezati s lokalnim čitačem. Provjerite je li pokrenut i ima li preglednik dopuštenje za pristup lokalnoj mreži.");
       if (error instanceof TypeError) throw Error("Preglednik ne može pročitati stranicu. "+fallback);
       throw error;
     } finally { clearTimeout(timer); }
@@ -252,5 +239,5 @@
     const text=bodyText(root);
     return {url,meta,jsonld,text,title:title.slice(0,1200),h1:h1.slice(0,1200),podnaslovi,links,doi:findDoi(meta,jsonld,text,url)};
   }
-  Z.veze={adresa,dohvati,procitaj,tekstStranice,stranicaProjekta,javniCitac,koristiLokalni,postaviLokalni,crosbi};
+  Z.veze={adresa,dohvati,procitaj,tekstStranice,stranicaProjekta,javniCitac,crosbi};
 })(typeof window!=="undefined" ? window.ZVANJE : null);

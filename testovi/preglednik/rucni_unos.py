@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 from isprave import download, enter, word_text
-from pocetak import zapocni
+from pocetak import arhiva_predmeta, zapocni
 
 
 def run(browser, width, polje):
@@ -54,10 +54,9 @@ def run(browser, width, polje):
     # Uvezene retke ispravite bez ponovnog unosa i bez gubitka već spremljene isprave.
     case["opci_uvjeti"]["nastava"]["redovi"] = [{"kolegij": "Metodologija", "radni_sati": 10}]
     case["mentorstva"] = [{"naslov": "Povijest škole", "uloga": "mentor"}]
-    nav("pocetak")
-    loc('[data-a="uvoz-arhive"]').set_input_files(
+    arhiva_predmeta(p).set_input_files(
         {"name": "unos.json", "mimeType": "application/json", "buffer": json.dumps(backup).encode()})
-    expect(loc("#arhiva-poruka")).to_contain_text("Predmet je učitan")
+    expect(loc("#pocetak-poruka")).to_contain_text("Predmet je učitan")
     nav("opci")
     expect(loc('[data-rucno="mentorstva"]')).to_have_count(0)
     loc('[data-rucno="nastava"] summary').click()

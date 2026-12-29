@@ -40,12 +40,12 @@ For deployment, set `ZVANJE_ORIGIN=https://zvanje.example` and run the process u
 Build from the public checkout. Configure the HTTPS reverse proxy before opening the site. The service runs as the image's unprivileged `node` user. The named volume must be writable by that user with directory permissions 0700. Keep it when replacing the container.
 
 ```bash
-docker build -t zvanje:2.27.0 .
+docker build -t zvanje:2.28.0 .
 docker run -d --name zvanje --restart unless-stopped \
   --read-only --cap-drop=ALL --security-opt=no-new-privileges \
   -p 127.0.0.1:3000:3000 -v zvanje-data:/data \
   -e ZVANJE_DATA_DIR=/data -e ZVANJE_ORIGIN=https://zvanje.example \
-  zvanje:2.27.0
+  zvanje:2.28.0
 
 read -rsp 'Password for primjer: ' pw
 printf '%s\n' "$pw" | docker exec -i zvanje node server/user.js add primjer
@@ -71,7 +71,7 @@ Allow up to 100 MiB per backup, three minutes for a transfer, and more than a mi
 
 ## Optional public profile, paper and contribution links
 
-For a single workstation, `npm run desktop` starts the app and link reader at `http://127.0.0.1:41763`. It ignores account and hosting settings. The reader accepts requests from its own origin and the exact GitHub Pages origin `https://lusiki.github.io` only on `/api/link` and `/api/crosbi`. The latter origin includes other projects under that GitHub account. Use it only on a trusted workstation and stop it when finished. Other browser origins cannot read through this service. Do not forward the desktop port or put it behind a reverse proxy. [Opening an existing Pages case](README.md#local-profile-reader) uses the same browser storage as before.
+For a single workstation, `npm run desktop` starts the app and link reader at `http://127.0.0.1:41763`. It ignores account and hosting settings. The reader accepts requests from its own origin and the exact GitHub Pages origin `https://lusiki.github.io` only on `/api/link` and `/api/crosbi`. The latter origin includes other projects under that GitHub account. Use it only on a trusted workstation and stop it when finished. Other browser origins cannot read through this service. Do not forward the desktop port or put it behind a reverse proxy. The [desktop app](README.md#desktop-app) has separate browser storage.
 
 On a shared host use the normal server entry point below. It requires a signed-in account and same-origin requests. A university or personal site can provide the profile. A legacy CROSBI address is converted to the CroRIS resolver URL and, when available, the final person link. This second lookup counts against the same quotas. The person ID may differ from the bibliography ID. Check the identity before accepting the suggestion.
 
@@ -119,7 +119,7 @@ The model would return each proposed value with a supporting quote. If the recor
 
 ## Move or restore a case
 
-Browser storage is separate for GitHub Pages, the new domain, and each signed-in workspace. Before switching, choose **Preuzmi cijeli predmet s prilozima** on the old site. On a fresh start, choose **Nastavi na unos** with the fields blank. After signing in on the new site, choose **Početak → Arhiva predmeta → Učitaj predmet iz arhive**. Check the files, dates and calculations.
+Browser storage is separate for GitHub Pages, the new domain, and each signed-in workspace. Before switching, choose **Preuzmi cijeli predmet s prilozima** on the old site. On a fresh start, choose **Nastavi na unos** with the fields blank. After signing in on the new site, choose **Arhiva → Učitaj predmet iz arhive**. Check the files, dates and calculations.
 
 **Račun i kopija → Spremi na poslužitelj** sends a complete ZIP including attachments only after confirmation. A newer save replaces the previous server copy. Check the displayed date first. The server rejects a change made against a version superseded while the dialog was open. **Otvori kopiju** restores into the current browser and **Izbriši kopiju** deletes only the server copy. There is no background synchronization. Local ZIPs may exceed the server limit. Keep an independent private backup.
 
@@ -138,8 +138,8 @@ A local profile is still accessible on the device after sign-out. Use a private 
 
 ## Profile-only worker
 
-The GitHub Pages profile form uses the [Zvanje profile reader](https://zvanje-profili.luxxio.chatgpt.site/) by default. Build its Worker entry point with `node alati/profil-worker.mjs path/to/worker/index.js`. It includes the same extraction function used by the local form. Deploy only the generated module in a Worker with public Internet access and no private network bindings, cookies, account credentials, file storage or case data. Rebuild whenever the shared extraction logic changes.
+The GitHub Pages profile form uses the [Zvanje profile reader](https://zvanje-profili.luxxio.chatgpt.site/) automatically. Build its Worker entry point with `node alati/profil-worker.mjs path/to/worker/index.js`. It includes the same extraction function used by the local form. Deploy only the generated module in a Worker with public Internet access and no private network bindings, cookies, account credentials, file storage or case data. Rebuild whenever the shared extraction logic changes.
 
 The worker accepts a single public HTTPS URL in a JSON POST to `/profil`. The browser origin is restricted to the project’s GitHub Pages origin. CORS is a browser control and does not authenticate callers. Use host-level rate limits when available. The worker checks redirects, limits input to 4 KiB and HTML to 6 MiB, and uses a 12-second request timeout. It returns the source URL and selected profile fields. A recognized legacy CROSBI link may be checked through the official resolver.
 
-For bibliography imports, `POST /crosbi` accepts the same numeric identifiers as the Node reader. It uses the shared CROSBI lookup, response limits and field selection described above. Requests are paced within each Worker isolate and each browser tab. Separate isolates can still encounter an upstream rate limit. A user who selects the local reader can retry a failed lookup through the public service for one import. The account and local readers retain their separate controls.
+For bibliography imports, `POST /crosbi` accepts the same numeric identifiers as the Node reader. It uses the shared CROSBI lookup, response limits and field selection described above. Requests are paced within each Worker isolate and each browser tab. Separate isolates can still encounter an upstream rate limit. GitHub Pages uses the hosted reader automatically. The desktop and account installations use their own endpoints when enabled.

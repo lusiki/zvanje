@@ -3,6 +3,7 @@ from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile
 from playwright.sync_api import sync_playwright, expect
+from pocetak import arhiva_predmeta
 
 
 def run(browser, url=None):
@@ -56,8 +57,7 @@ def run(browser, url=None):
         return p.evaluate("async () => (await ZVANJE.datoteke.popis()).map(x=>x.naziv).sort()")
 
     create("Prvi Primjer")
-    p.locator('nav [href="#pocetak"]').click()
-    p.locator("summary", has_text="Privatnost i novi početak").click()
+    arhiva_predmeta(p)
     p.once("dialog", lambda ev: ev.accept())
     create("Drugi Primjer")
     reset.click()

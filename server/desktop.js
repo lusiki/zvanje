@@ -18,7 +18,6 @@ server.on("error",err=>{
 });
 server.listen(Number(new URL(desktopOrigin).port),"127.0.0.1",()=>{
   console.log("Zvanje na ovom računalu · "+desktopOrigin+"/");
-  console.log("Za predmet na GitHub Pages otvorite https://lusiki.github.io/zvanje/?citac=lokalni#pocetak");
   console.log("Za zaustavljanje pritisnite Ctrl+C.");
 });
 for (const signal of ["SIGTERM","SIGINT"]) process.once(signal,()=>server.close());

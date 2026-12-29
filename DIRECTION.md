@@ -1,6 +1,6 @@
 # From data entry to guided review
 
-Reviewed through build 2.27.0 · 29 December 2026
+Reviewed through build 2.28.0 · 29 December 2026
 
 **A professor should supply each piece of evidence once.** Zvanje should carry it through the case, show what it supports and ask for the next decision that needs human judgment. A committee member should be able to trace a statement in the draft back to its source.
 
@@ -35,6 +35,14 @@ Carry known publication details into a reviewable suggestion. A prompt can help 
 Give papers, points and deadlines a consistent order, shape and label. Align the figures so people can compare them. Every status needs a text description that still makes sense without colour. At narrow widths, keep each value next to its explanation and action.
 
 ## What to try next
+
+### Can a visitor find the basis for a requirement?
+
+**Observation.** Repeated choices about criteria looked like separate decisions. The references named articles without providing a direct way to read them.
+
+**Next trial.** Give a visitor a fictional case and ask them to choose a procedure, find the relevant annex, add a missing paper and reopen their case on the same device.
+
+**How we will know.** Can they find the source, identify which criteria are in use and change the choice without losing the paper?
 
 ### Can a first-time visitor move on without a guide?
 
@@ -105,6 +113,12 @@ Give papers, points and deadlines a consistent order, shape and label. Align the
 Can someone pick up a saved case and immediately see what is blocking progress? Can a reviewer follow a score or paragraph back to the exact passage and any correction? Test these questions before adding more fields or another screen.
 
 ## Decisions behind the releases
+
+### 2.28.0 · Choose criteria once and keep sources close
+
+Reader settings, document tools and repeated choices obscured the next step. The initial form offers the applicable criteria. Početak is where to change them. Propisi links to official texts, amendments and annexes. The profile form looks up a pasted link automatically and offers a short text fallback. Radovi labels the option for a paper missing from CroRIS. Arhiva keeps transfers and recovery separate from first entry.
+
+**Keep** approval of suggested fields and evidence with the applicant. Choosing criteria changes the working calculation without filing a request with the institution. [Check](testovi/preglednik/putovi.py)
 
 ### 2.27.0 · One route through the case
 

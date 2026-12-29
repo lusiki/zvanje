@@ -8,8 +8,9 @@
   function panel() {
     prikazaniRadovi=ctx.get().radovi;
     const prazno=!prikazaniRadovi.length;
-    return '<details class="ru-detalji" id="ru-pojedinacno"'+(prazno?' open data-prazno':'')+'>'+
-      '<summary>Dodaj pojedini rad'+(prazno?'':' (neobavezno)')+'</summary>'+
+    const rucno=prazno && !Z.crosbi?.osoba(ctx.get().pristupnik.croris);
+    return '<details class="ru-detalji" id="ru-pojedinacno"'+(prazno?' data-prazno':'')+(rucno?' open':'')+'>'+
+      '<summary>Dodaj pojedini rad'+(rucno?'':' (neobavezno)')+'</summary>'+
       '<section id="ru-uvoz" class="stupac g12" aria-label="Uvoz rada">' +
       (prazno?'':'<p class="tekst">Ako na popisu nedostaje rad, dodajte ga poveznicom, datotekom ili ručno.</p>')+
       '<form class="ru-traka" id="ru-pretraga"><label class="polje">DOI ili poveznica na rad' +

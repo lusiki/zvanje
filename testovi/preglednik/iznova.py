@@ -46,6 +46,7 @@ def run(browser, url=None):
         name.fill(person)
         name.blur()
         p.locator('nav [href="#opci"]').click()
+        p.locator("#opci-odabir").select_option("doktorat")
         row = p.locator('[data-uvjet="doktorat"]')
         row.locator('[data-a="ucitaj-prilog"]').set_input_files(
             {"name": person + ".txt", "mimeType": "text/plain", "buffer": person.encode()})

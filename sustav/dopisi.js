@@ -24,63 +24,75 @@
       '<span>'+e(d.naziv)+'</span><span class="sitno">'+e(d.kategorija)+' · '+e(d.stanje)+(d.files.length?' · '+d.files.length+' pril.':'')+'</span></button>').join("")+
       (!a.length?'<p class="tekst">Nema rezultata za ovaj filtar.</p>':"");
   }
+  function letterLabel(o,d){
+    const zahtjev=d.id==="1"&&o.odabrani?.vrsta==="izbor";
+    return (d.data.dopis?"Uredi ":"Sastavi ")+(zahtjev?"zahtjev":"dopis");
+  }
   function letter(p,o,r,d){
     const data=d.data,orig=E.dopis(p,o,r,d.id,paper);
     const changed=data.dopis&&data.izvornik!==orig;
     const accepted=M.radoviZaVrednovanje(p).filter(x=>x.status_objave==="prihvacen");
-    return '<section class="stupac g12 ev-letter"><h3>'+(d.id==="1"&&o.odabrani?.vrsta==="izbor"?"Zahtjev za izbor":"Dopis za ovu stavku")+'</h3>'+
+    return '<section class="stupac g12 ev-letter"><div class="red-izmedju"><h3>'+(d.id==="1"&&o.odabrani?.vrsta==="izbor"?"Zahtjev za izbor":"Dopis za ovu stavku")+'</h3>'+
+      make("zatvori-dopis","Natrag na stavku","mali")+'</div>'+
       (d.id==="10"&&accepted.length>1?'<label class="polje">Odaberite prihvaćeni rad<select id="ev-rad">'+options(Object.fromEntries(accepted.map(x=>[x.oznaka,x.naslov])),paper)+'</select></label>':"")+
       (changed?'<p class="tekst16" role="status">Podaci predmeta su se promijenili. Pregledajte svoj tekst ili ga ponovno sastavite.</p>':"")+
-      '<label class="polje">Provjerite primatelja i uredite tekst prije slanja<textarea rows="14" maxlength="80000" id="dopis-tekst">'+e(data.dopis||orig)+'</textarea></label>'+
+      '<p class="tekst">Dopis šaljete sami. Nakon slanja na stavci upišite datum upita.</p>'+
+      '<label class="polje">Provjerite primatelja i uredite tekst<textarea rows="12" maxlength="80000" id="dopis-tekst">'+e(data.dopis||orig)+'</textarea></label>'+
       '<div class="gumbi">'+make("kopiraj","Kopiraj tekst","puni")+make("word","Preuzmi dopis u Wordu")+make("ponovno","Ponovno sastavi","mali")+'</div>'+
-      '<p class="tekst">Aplikacija ne šalje dopise. Nakon slanja upišite datum upita.</p><p id="ev-poruka" role="status" class="tekst"></p></section>';
+      '<p id="ev-poruka" role="status" class="tekst"></p></section>';
   }
   function logged(d){
     return d.logs.map((x,i)=>'<article class="ev-log"><b>Predano '+e(M.hrDatum(x.datum))+' · '+e(x.kome)+'</b><p class="tekst">'+e(x.sadrzaj)+'</p><p class="sitno">'+e(x.potvrda||"Bez oznake potvrde")+'</p><button class="gumb mali" type="button" data-ukloni-zapis="'+i+'">Ukloni zapis</button></article>').join("");
   }
   function submission(d){
-    return '<section class="stupac g12" id="ev-predaja"><h3>Predaja dokumentacije</h3>'+logged(d)+
-      '<details class="rl-detalji"><summary>Evidentiraj predaju</summary><div class="stupac g12">'+
-      '<p class="tekst">Označite predane datoteke. Možete upisati i naziv isprave koju ste predali izvan aplikacije.</p>'+
-      d.files.filter(f=>f.prilog).map(f=>'<label class="kvacica"><input type="checkbox" data-predaj="'+e(f.prilog)+'">'+e(file(f))+'</label>').join("")+
-      '<label class="polje">Ostale predane isprave<input id="ev-sadrzaj" maxlength="1500"></label>'+
+    const files=d.files.filter(f=>f.prilog);
+    return '<section class="stupac g12" id="ev-predaja"><h3>Zapis o predaji</h3>'+
+      '<p class="tekst">Zabilježite samo ono što ste već predali ustanovi.</p>'+
+      files.map(f=>'<label class="kvacica"><input type="checkbox" data-predaj="'+e(f.prilog)+'">'+e(file(f))+'</label>').join("")+
+      '<label class="polje">'+(files.length?"Ostale predane isprave":"Što ste predali?")+'<input id="ev-sadrzaj" maxlength="1500"></label>'+
       '<div class="dva"><label class="polje">Datum predaje<input id="ev-datum" type="date" max="'+api.today()+'"></label><label class="polje">Kome je predano<input id="ev-kome" maxlength="300"></label></div>'+
       '<label class="polje">Potvrda primitka ili urudžbeni broj (neobvezno)<input id="ev-potvrda" maxlength="300"></label>'+
-      '<div>'+make("predaj","Spremi zapis o predaji","puni")+'</div><p class="tekst" role="status" id="ev-greska"></p></div></details></section>';
+      '<div class="gumbi">'+make("predaj","Spremi zapis o predaji","puni")+make("odustani","Odustani od unosa")+'</div>'+
+      '<p class="tekst" role="status" tabindex="-1" id="ev-greska"></p></section>';
   }
-  function detail(p,o,r,d){
+  function detail(p,o,d){
     const num=!!d.veza&&/^\d+$/.test(d.id),cilj=num?"odbor":"evidencija",data=d.data;
     const own=num?(p.odbor?.stavke?.find(s=>s.id===d.id)?.dokazi||[]):(data.dokazi||[]);
     const more=d.files.filter(x=>!own.includes(x));
     const links=[...new Set([d.url,...(d.temelj.includes("42/26")?["https://narodne-novine.nn.hr/clanci/sluzbeni/2026_04_42_506.html"]:[]),...(d.temelj.includes("119/22")?["https://narodne-novine.nn.hr/clanci/sluzbeni/2022_10_119_1834.html"]:[]),...(d.temelj.includes("110/26")?["https://narodne-novine.nn.hr/clanci/sluzbeni/2026_09_110_1308.html"]:[])])].map((u,i)=>typeof u==="string"&&/^https:\/\//.test(u)?'<a href="'+e(u)+'" target="_blank" rel="noopener noreferrer">'+(u.includes("119_1834")?"Zakon":u.includes("110_1308")?"Izmjene Zakona":u.includes("42_506")?"Nacionalni kriteriji":"Službeni izvor")+' ↗</a>':"").join(" ");
     const old=p.dopune.find(x=>E.stare[x.oznaka]===d.id);
     return '<article id="ev-detalji" class="stupac g16" tabindex="-1"><div class="gumbi">'+tag(d.vrsta)+tag(d.stanje,d.logs.length?"ok":"")+'</div>'+
-      '<h2>'+e(d.naziv)+'</h2><p class="tekst16">'+e(d.sto)+'</p>'+
-      '<dl class="ev-info">'+[["Kada je potrebno",d.kada],["Kome se obratiti",d.izdaje],["Osnova",d.temelj]].map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+e(v)+'</dd></div>').join("")+'</dl><div class="gumbi">'+links+'</div>'+
+      '<h2>'+e(d.naziv)+'</h2><div id="ev-stavka" class="stupac g16"><p class="tekst16">'+e(d.sto)+'</p>'+
+      '<dl class="ev-info"><div><dt>Kome se obratiti</dt><dd>'+e(d.izdaje)+'</dd></div>'+
+      '<div><dt>Kada je potrebno</dt><dd>'+e(d.kada)+'</dd></div>'+
+      '<div><dt>Osnova</dt><dd>'+e(d.temelj)+' '+links+'</dd></div></dl>'+
       (d.prim===false?'<p class="tekst">Ova stavka u pravilu se odnosi na drugi postupak. Potvrdite s ustanovom.</p>':"")+
       (old?'<p class="sitno">Povezano sa stavkom '+e(old.oznaka)+' · '+e(old.naziv)+'</p>':"")+
-      '<div class="gumbi">'+make("dopis",d.id==="1"&&o.odabrani?.vrsta==="izbor"?"Sastavi zahtjev":"Sastavi dopis","puni")+make("predaja","Evidentiraj predaju")+'</div>'+
-      '<section class="stupac g12 ev-proof"><h3>Isprave i praćenje</h3><div class="dva">'+
+      '<div class="gumbi ev-radnje">'+api.upload(cilj,d.id,"Učitaj isprave")+make("dopis",letterLabel(o,d),"mali")+make("predaja","Evidentiraj predaju","mali")+'</div>'+
+      '<p class="tekst">Ovdje spremate isprave za sebe. Ustanovi ih predajete zasebno.</p>'+
+      api.note(cilj,d.id)+api.list(own,cilj,d.id)+
+      (more.length?'<p class="sitno">Povezano iz drugih dijelova predmeta. Provjerite što isprave potvrđuju.</p><div class="gumbi">'+more.map(f=>f.prilog?api.link(f):e(file(f))).join(" ")+'</div>':"")+
+      (num?'<div><a href="#izvjesce-'+d.id+'">Uredi u izvješću</a></div>':"")+
+      '<section class="stupac g12 ev-proof"><h3>Praćenje upita</h3><div class="dva">'+
       '<label class="polje">Stanje pribavljanja<select id="ev-stanje">'+options({auto:"Prema ispravama",...E.stanja},data.stanje||"auto")+'</select></label>'+
       '<label class="polje">Datum poslanog upita<input type="date" max="'+api.today()+'" id="ev-upit" value="'+e(data.datumUpita)+'"></label></div>'+
       '<label class="polje">Bilješka o pribavljanju<textarea rows="2" maxlength="1600" id="ev-biljeska">'+e(data.biljeska)+'</textarea></label>'+
-      '<div class="gumbi">'+api.upload(cilj,d.id,"Učitaj isprave")+(num?'<a class="gumb mali" href="#izvjesce-'+d.id+'">Uredi u izvješću</a>':"")+'</div>'+api.note(cilj,d.id)+api.list(own,cilj,d.id)+
-      (more.length?'<p class="sitno">Povezano iz drugih dijelova predmeta. Provjerite što isprave potvrđuju.</p><div class="gumbi">'+more.map(f=>f.prilog?api.link(f):e(file(f))).join(" ")+'</div>':"")+
-      '</section>'+submission(d)+letter(p,o,r,d)+'</article>';
+      '</section>'+logged(d)+'</div><div id="ev-obrazac" hidden></div></article>';
   }
-  function render(p,o,r){
+  function render(p,o){
     const all=E.pregled(p,o),sel=all.find(d=>d.id===id)||all[0];
+    id=sel.id;
     const uploads=activeFiles(p);
     const logs=all.flatMap(d=>d.logs.map(x=>({...x,naziv:d.naziv}))).sort((a,b)=>b.datum.localeCompare(a.datum));
-    return '<div class="stupac g16 ev-start"><div class="gumbi">'+make("popis","Preuzmi popis u Wordu","puni")+'<a class="gumb" href="#izvjesce">Izradi izvješće</a></div>'+
-      '<p class="tekst16">Učitavanje u preglednik ne znači predaju ustanovi. Evidentirajte datum, primatelja i sadržaj svake predaje. Označavanje isprave ne mijenja bodove.</p>'+
-      (!o.odabrani?'<p class="tekst">Ovo je orijentacijski popis za sveučilišne postupke. Pravila odabranog polja provjerite s ustanovom.</p>':"")+
+    return '<div class="ev-grid"><div class="ev-menu stupac g12">'+
+      (!o.odabrani?'<p class="tekst">Popis je orijentacijski. Provjerite s ustanovom koje su vam isprave potrebne.</p>':"")+
+      '<label class="polje">Pretraži popis<input type="search" id="ev-trazi" value="'+e(query)+'" placeholder="npr. nastava ili knjižnica"></label>'+
+      '<label class="polje">Prikaži<select id="ev-filter">'+options(lists,filter)+'</select></label>'+
+      '<div id="ev-redovi">'+menu(all)+'</div></div>'+detail(p,o,sel)+'</div>'+
+      '<section class="stupac g16 ev-start"><div class="red-izmedju"><h2>Sve isprave</h2>'+make("popis","Preuzmi popis u Wordu","mali")+'</div>'+
       '<details class="rl-detalji" id="ev-zapisi"><summary>Predane isprave · '+logs.length+(logs.length===1?' zapis':' zapisa')+'</summary>'+
       (logs.length?logs.map(x=>'<div class="ev-log"><b>'+e(M.hrDatum(x.datum))+' · '+e(x.kome)+'</b><p>'+e(x.naziv)+'</p><p class="tekst">'+e(x.sadrzaj)+'</p><p class="sitno">'+e(x.potvrda)+'</p></div>').join(""):'<p class="tekst">Još nema evidentiranih predaja.</p>')+'</details>'+
-      '<details class="rl-detalji"><summary>Učitane datoteke · '+uploads.length+' poveznica</summary>'+uploads.map(x=>'<div class="ev-log">'+api.link({prilog:x.id,naziv:x.naziv})+' · '+e(x.uz)+'</div>').join("")+'</details><p class="tekst" id="ev-izvoz" role="status"></p></div>'+
-      '<div class="ev-grid"><div class="ev-menu stupac g12"><label class="polje">Prikaži<select id="ev-filter">'+options(lists,filter)+'</select></label>'+
-      '<label class="polje">Pretraži popis<input type="search" id="ev-trazi" value="'+e(query)+'" placeholder="npr. nastava ili knjižnica"></label><div id="ev-redovi">'+menu(all)+'</div></div>'+
-      detail(p,o,r,sel)+'</div>';
+      '<details class="rl-detalji"><summary>Učitane datoteke · '+uploads.length+' poveznica</summary>'+uploads.map(x=>'<div class="ev-log">'+api.link({prilog:x.id,naziv:x.naziv})+' · '+e(x.uz)+'</div>').join("")+'</details><p class="tekst" id="ev-izvoz" role="status"></p></section>';
   }
   function word(title,lines){
     const children=lines.flatMap(({text,bold,small,before})=>String(text||"").split("\n").map((part,i)=>new D.Paragraph({
@@ -111,25 +123,59 @@
   const get=k=>document.getElementById(k);
   function focus(k){const x=get(k);if(x){x.focus({preventScroll:true});x.scrollIntoView({block:"start"});}}
   function redraw(){api.save();api.draw();}
+  function nedovrsenaPredaja(){
+    return [...document.querySelectorAll("#ev-predaja input")].some(el=>el.type==="checkbox"?el.checked:el.value!==el.defaultValue);
+  }
+  function zadrziPredaju(){
+    if(!nedovrsenaPredaja())return false;
+    get("ev-greska").textContent="Prije promjene stavke spremite zapis o predaji ili odustanite od unosa.";
+    get("ev-greska").focus();
+    return true;
+  }
+  function prikaziObrazac(action){
+    const p=api.get(),o=api.score(),d=E.pregled(p,o).find(x=>x.id===id);
+    const box=get("ev-obrazac");
+    box.innerHTML=action==="dopis"?letter(p,o,api.rules(),d):submission(d);
+    get("ev-stavka").hidden=true;
+    box.hidden=false;
+    box.querySelector("textarea,input").focus({preventScroll:true});
+    get("ev-detalji").scrollIntoView({block:"start"});
+  }
+  function vratiStavku(action){
+    const box=get("ev-obrazac");
+    box.replaceChildren();
+    box.hidden=true;
+    get("ev-stavka").hidden=false;
+    const button=get("ev-stavka").querySelector('[data-ev="'+action+'"]');
+    if(action==="dopis")button.textContent=letterLabel(api.score(),rows().find(x=>x.id===id));
+    button.focus();
+    Z.sljedeci?.uskoro();
+  }
   function refresh(){
     const all=rows(),first=all.find(match);
     get("ev-redovi").innerHTML=menu(all);
     if(first&&!all.some(x=>x.id===id&&match(x))){
       id=first.id;paper="";
       get("ev-redovi").innerHTML=menu(all);
-      get("ev-detalji").outerHTML=detail(api.get(),api.score(),api.rules(),first);
+      get("ev-detalji").outerHTML=detail(api.get(),api.score(),first);
     }
     get("ev-detalji").hidden=!first;
   }
   function bind(a){
     api=a;
     document.addEventListener("input",ev=>{
-      if(ev.target.id==="ev-trazi"){query=ev.target.value;refresh();}
+      if(ev.target.id==="ev-trazi"){
+        if(zadrziPredaju()){ev.target.value=query;return;}
+        query=ev.target.value;refresh();
+      }
     });
     document.addEventListener("change",ev=>{
       const el=ev.target;
-      if(el.id==="ev-filter"){filter=el.value;refresh();return;}
-      if(el.id==="ev-rad"){paper=el.value;api.draw();focus("dopis-tekst");return;}
+      if(el.id==="ev-filter"){
+        if(zadrziPredaju()){el.value=filter;return;}
+        filter=el.value;refresh();return;
+      }
+      if(el.id==="ev-rad"){paper=el.value;prikaziObrazac("dopis");return;}
       if(!["ev-biljeska","ev-stanje","ev-upit","dopis-tekst"].includes(el.id))return;
       const p=api.get(),x=E.zapis(p,id);
       if(el.id==="dopis-tekst"){
@@ -151,9 +197,10 @@
       if(!btn)return;
       const p=api.get(),d=btn.dataset,action=d.ev;
       if(d.stavka){
+        if(zadrziPredaju())return;
         const y=get("ev-redovi").scrollTop;
         id=d.stavka;paper="";api.draw();get("ev-redovi").scrollTop=y;
-        if(matchMedia("(max-width: 930px)").matches)focus("ev-detalji");
+        focus("ev-detalji");
         return;
       }
       if(d.ukloniZapis!=null){
@@ -162,8 +209,9 @@
         }
         return;
       }
-      if(action==="dopis"){focus("dopis-tekst");return;}
-      if(action==="predaja"){get("ev-predaja").querySelector("details").open=true;focus("ev-sadrzaj");return;}
+      if(action==="dopis"||action==="predaja"){prikaziObrazac(action);return;}
+      if(action==="zatvori-dopis"){vratiStavku("dopis");return;}
+      if(action==="odustani"){vratiStavku("predaja");return;}
       if(action==="predaj"){
         const datum=get("ev-datum").value,kome=get("ev-kome").value.trim();
         const oznake=Array.from(document.querySelectorAll("[data-predaj]:checked"),el=>el.dataset.predaj);
@@ -174,15 +222,15 @@
         const x=E.zapis(p,id);
         x.predaje=x.predaje||[];
         x.predaje.push({datum,kome,sadrzaj,oznake,potvrda:get("ev-potvrda").value.trim()});
-        redraw();get("ev-zapisi").open=true;focus("ev-zapisi");return;
+        redraw();focus("ev-detalji");return;
       }
       const msg=get(action==="popis"?"ev-izvoz":"ev-poruka");
       try{
-        const text=get("dopis-tekst").value;
+        const text=get("dopis-tekst")?.value;
         if(action==="ponovno"){
           const x=E.zapis(p,id);
           if(x.dopis&&!confirm("Zamijeniti uređeni tekst novim dopisom iz trenutačnih podataka?"))return;
-          delete x.dopis;delete x.izvornik;redraw();focus("dopis-tekst");return;
+          delete x.dopis;delete x.izvornik;api.save();prikaziObrazac("dopis");return;
         }
         if(action==="kopiraj"){
           await navigator.clipboard.writeText(text);msg.textContent="Tekst je kopiran.";return;
@@ -197,5 +245,5 @@
       }finally{btn.disabled=false;}
     });
   }
-  Z.dopisi={bind,render,select};
+  Z.dopisi={bind,render,select,nedovrsenaPredaja};
 })(window.ZVANJE);

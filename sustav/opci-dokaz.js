@@ -32,9 +32,7 @@
     return popis;
   }
   function uvod() {
-    return '<div class="dk-pocni"><div><h2>Popunite podatke iz isprave</h2>'+
-      '<p>Dodajte poveznicu ili dokument. Provjerite podatke i potvrdite što želite spremiti.</p></div>'+
-      '<button class="gumb puni" type="button" data-opci-dokaz="">Provjeri dokaz</button></div>';
+    return '<button class="gumb" type="button" data-opci-dokaz="">Prepoznaj uvjete iz isprave</button>';
   }
   function gumb(k,i,prilog) {
     const o=k===obrana && i!=null?' data-obrana="'+e(i)+'"':"";

@@ -302,14 +302,6 @@ label.gumb:focus-within { outline: 2px solid var(--plava); outline-offset: 2px; 
 .katalog .opis { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 16px; }
 .katalog .opis b { font-weight: 500; }
 .katalog .dodano, .katalog .gumb { flex: 0 0 auto; align-self: center; }
-.koraci { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--linija); max-width: 860px; }
-.korak { display: flex; align-items: flex-start; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--linija); }
-.korak > .stupac { flex: 1 1 0; }
-.korak .redni { flex: 0 0 28px; font-size: 24px; line-height: 28px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--oznaka); }
-.korak.gotov .redni { color: var(--tinta); }
-.korak a { font-size: 18px; font-weight: 500; }
-.korak .stanje-koraka { margin-left: auto; white-space: nowrap; align-self: center; }
-.korak.gotov .stanje-koraka { color: var(--plava); font-weight: 500; }
 .trebat-cete { margin: 0; padding-left: 20px; max-width: 720px; display: flex; flex-direction: column; gap: 4px; }
 .red-mentorstva { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 32px; padding: 16px 0; border-top: 1px solid var(--linija); }
 .red-mentorstva .prilozi, .red-mentorstva > .tekst { grid-column: 1 / -1; }
@@ -396,7 +388,8 @@ label.gumb:focus-within { outline: 2px solid var(--plava); outline-offset: 2px; 
 #izvjesce-poruka { overflow-wrap: anywhere; }
 
 /* Evidencija i dopisi */
-.ev-start { max-width: 860px; overflow-wrap: anywhere; gap: 8px; }
+.ev-start { border-block-start: 1px solid var(--linija); padding-block-start: 20px; overflow-wrap: anywhere; gap: 8px; }
+.ev-start .red-izmedju, .ev-letter .red-izmedju { align-items: center; gap: 12px; }
 .ev-start #ev-izvoz:empty { display: none; }
 .ev-start summary { padding-block: 4px; }
 .ev-grid { display: grid; grid-template-columns: minmax(230px, .75fr) minmax(0, 1.55fr); gap: clamp(24px, 3vw, 56px); align-items: start; }
@@ -405,7 +398,7 @@ label.gumb:focus-within { outline: 2px solid var(--plava); outline-offset: 2px; 
 .ev-grid .dva { gap: 18px; }
 .ev-grid input:not([type="checkbox"]), .ev-grid textarea, .ev-grid select, .ev-izbor select { width: 100%; min-width: 0; }
 .ev-menu { position: sticky; top: 24px; }
-#ev-redovi { max-height: min(64vh, 840px); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+#ev-redovi { max-height: clamp(185px, 100vh - 270px, 720px); overflow: auto; scrollbar-width: thin; }
 .ev-row { display: block; font: 500 16px/1.35 var(--sans); color: var(--tinta); text-align: left; width: 100%; border: 0; border-top: 1px solid var(--linija); background: transparent; padding: 14px 12px; cursor: pointer; }
 .ev-row span { display: block; }
 .ev-row .sitno { margin-top: 4px; font-size: 13px; font-weight: 400; }
@@ -418,8 +411,12 @@ label.gumb:focus-within { outline: 2px solid var(--plava); outline-offset: 2px; 
 .ev-info div { display: grid; gap: 8px; grid-template-columns: minmax(105px, 1fr) 2.8fr; padding-block: 12px; border-block-start: 1px solid var(--linija); }
 .ev-info dt { font-weight: 500; }
 .ev-info dd { margin: 0; font: 17px/1.4 var(--serif); }
+.ev-info dd a { display: inline-block; font: 500 14px/1.4 var(--sans); }
 .ev-grid .gumbi { gap: 10px; }
-.ev-grid .gumb { white-space: normal; }
+.ev-grid .gumb { white-space: normal; min-height: 40px; height: auto; padding-block: 8px; }
+.ev-radnje .ucitaj:first-child { color: white; background: var(--plava); border-color: var(--plava); }
+.ev-radnje .ucitaj:first-child:hover { background: var(--tinta); border-color: var(--tinta); }
+#ev-greska:empty, #ev-poruka:empty { display: none; }
 #dopis-tekst { font: 17px/1.45 var(--serif); background: var(--list); padding: 16px; color: var(--tinta); border: 1px solid var(--linija); }
 .ev-letter, .ev-proof, #ev-predaja, .ev-log { padding-top: 20px; border-top: 1px solid var(--linija); }
 .ev-grid [id], #radni-list { scroll-margin-block: 22px; }
@@ -430,8 +427,11 @@ label.gumb:focus-within { outline: 2px solid var(--plava); outline-offset: 2px; 
   .ev-grid { display: flex; flex-direction: column; }
   .ev-menu { position: static; }
   .ev-grid > * { width: 100%; }
-  #ev-redovi { max-height: 255px; }
+  #ev-redovi { max-height: min(30vh, 245px); }
   .ev-info div { grid-template-columns: 1fr; gap: 3px; }
+}
+@media(max-width: 530px) {
+  .ev-grid .gumb, .ev-start .gumb { width: 100%; min-height: 44px; }
 }
 
 #analiza { border-block: 1px solid #aebcb7; padding-block: 18px; overflow-wrap: anywhere; min-width: 0 }

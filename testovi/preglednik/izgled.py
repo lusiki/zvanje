@@ -19,6 +19,12 @@ def check_sizes(page, screen, selectors):
             const nav = document.querySelector(".nav");
             if (nav && width <= 930 && nav.offsetHeight > window.innerHeight / 2)
                 problems.push("previsok izbornik");
+            const bar = document.getElementById("tijek");
+            if (bar) {
+                const rect = bar.getBoundingClientRect();
+                if (rect.top < 0 || rect.bottom > innerHeight + 1 || bar.scrollWidth > bar.clientWidth + 1)
+                    problems.push("koraci izvan prikaza");
+            }
             for (const selector of ["h1", ...selectors]) {
                 const visible = [...document.querySelectorAll(selector)].filter(el => el.getClientRects().length);
                 if (!visible.length) problems.push("nije prikazano " + selector);
@@ -86,7 +92,12 @@ def run(browser):
     expect(q(".moji-radovi")).to_contain_text(TITLE)
     check_sizes(p, "Pregled", [".napredovanje strong", ".moji-radovi li", "#pregled-rokovi"])
     q('.nav-veze a[href="#doprinosi"]').press("Enter")
-    check_sizes(p, "Doprinosi", [".katalog .dk-alati", "[data-a=dodaj-doprinos]"])
+    expect(q("#katalog")).to_be_hidden()
+    check_sizes(p, "Doprinosi", [".dk-dodaj button", ".dk-sazetak"])
+    q("#dk-rucno").press("Enter")
+    check_sizes(p, "Odabir kriterija", ["#dk-trazi", ".katalog .dk-alati", "[data-a=dodaj-doprinos]"])
+    q("#dk-zatvori-popis").click()
+    expect(q("#dk-rucno")).to_be_focused()
     assert not errors, errors
     p.close()
 

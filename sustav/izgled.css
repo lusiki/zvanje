@@ -41,14 +41,14 @@ h1,h2,h3,h4 {color:var(--tinta);overflow-wrap:anywhere}
 h1 {font-weight:690;font-size:clamp(34px,3.55vw,52px);line-height:1.04;letter-spacing:-.028em}
 h2 {font-size:clamp(23px,2vw,29px);line-height:1.15;font-weight:650;letter-spacing:-.021em}
 h3 {font-size:19px;line-height:1.25;font-weight:640;letter-spacing:-.017em}
-.oznaka, .sk-naziv, table.tablica th {
+.oznaka, table.tablica th {
   font:650 11.5px/1.45 var(--sans);letter-spacing:.105em;text-transform:uppercase;
 }
-.tekst, .tekst16, .uvod, .sk-opis p, #sk-zbroj, .sk-precac span {
+.tekst, .tekst16, .uvod, .sk-opis p {
   font-family:var(--sans);letter-spacing:-.01em;line-height:1.5;
 }
-.tekst, .sk-precac span {font-size:14px}
-.tekst16, .sk-opis p, #sk-zbroj {font-size:15px}
+.tekst {font-size:14px}
+.tekst16, .sk-opis p {font-size:15px}
 .uvod {font-size:17px}
 .sitno {font-size:13px;line-height:1.5}
 .oznaka, .sitno, .polje, .nav, .gumb {overflow-wrap:anywhere}
@@ -227,11 +227,10 @@ input[type=checkbox], input[type=radio] {accent-color:var(--plava)}
 .app:not(.ulaz) .wrap {margin-inline:auto;max-width:1160px;gap:40px}
 .app:not(.ulaz) header .oznaka {color:var(--plava)}
 .app:not(.ulaz) header:has(h1) {gap:12px}
-#sljedeci, #sk-zbroj {background:var(--hladna)}
-#sljedeci {border-left:4px solid var(--plava)}
+#sljedeci {background:var(--hladna);border-left:4px solid var(--plava)}
 .wrap > #sljedeci {margin-block:-10px}
 .sk-opis b, #profil legend {font-weight:630;letter-spacing:-.02em}
-.sk-veza, .sk-vise summary, .sk-precac, .sk-povratak {font-size:14px;font-weight:570}
+.sk-veza {font-size:14px;font-weight:570}
 #radovi-ranije>summary {font-weight:590;font-size:16px;padding-block:14px}
 #profil summary:hover, .po-pomoc > summary:hover, #radovi-ranije>summary:hover {text-decoration:underline}
 .po-ime .polje input, #cb-profil, #ru-url, #profil input[type=url], #trazi-rad {border:1px solid var(--rub-polja);background:var(--list);padding-inline:12px;border-radius:0}
@@ -291,7 +290,9 @@ table.tablica th {letter-spacing:.075em;color:var(--tekst2)}
   .nav-veze a[href="#kako"][aria-current=page] {box-shadow:none}
   .nav-dno {display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;justify-content:space-between;font-size:12px}
   .nav-dno button, .nav-gradnja {margin-top:0}
-  .sk-precac:not([hidden]) {box-shadow:none}
+  .app:not(.ulaz):has(#tijek) {display:flex;flex-flow:column nowrap;min-height:100dvh}
+  .app:has(#tijek) .nav {flex:none}
+  .app:has(#tijek) .main {flex:1 0 auto}
 }
 @media(max-width:720px) {
   .app:not(.ulaz) .wrap {gap:32px}
@@ -307,4 +308,16 @@ table.tablica th {letter-spacing:.075em;color:var(--tekst2)}
   .uvod, #trazi-rad {font-size:16px}
   #profil .profil-adresa .gumb {flex-grow:1}
   .rad-kartice {gap:4px}
+}
+
+/* Nastava i opći uvjeti */
+.opci-unos [data-opci-odjeljak][hidden], #mentorstva .red-mentorstva[hidden] {display:none}
+.opci-izbor {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px 24px}
+#opci-odabir {width:100%;text-overflow:ellipsis;border:1px solid var(--rub-polja);background:var(--list);padding-inline:12px}
+#opci-odabir:hover {border-color:var(--tinta)}
+.opci-unos [data-uvjet="nastava"] .cetiri {grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 32px;align-items:end}
+@media(max-width:640px) {
+  .opci-izbor, .opci-unos [data-uvjet="nastava"] .cetiri {grid-template-columns:minmax(0,1fr)}
+  .opci-unos .stavka {display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px}
+  .opci-unos .stavka .radnje {grid-column:2}
 }

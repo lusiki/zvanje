@@ -58,7 +58,15 @@ def run(browser, url):
     def opci(key):
         return p.locator(f'[data-uvjet="{key}"]')
 
+    def odaberi(key):
+        p.locator("#opci-odabir").select_option(key)
+        aktivno = p.locator('[data-opci-odjeljak]:visible')
+        expect(aktivno).to_have_count(1)
+        expect(aktivno).to_have_attribute("data-opci-odjeljak", key)
+
     def start(key):
+        if key:
+            odaberi("mentorstva" if key == "mentorstvo" else key)
         p.locator(f'button[data-opci-dokaz="{key}"]').first.click()
 
     def web(key, path):
@@ -79,6 +87,13 @@ def run(browser, url):
         assert p.evaluate("""() => [document.documentElement,...document.querySelectorAll('dialog[open]')]
               .every(e=>e.scrollWidth<=e.clientWidth+1)""")
 
+    expect(opci("nastava")).to_be_visible()
+    expect(opci("nastava").locator('[href="#dopune-D03"]')).to_have_text("Kako do potvrde o održanoj nastavi?")
+    expect(opci("doktorat")).to_be_hidden()
+    p.click('nav [href="#pregled"]')
+    p.locator('[data-sk-uvjet="croris"]').click()
+    expect(p.locator("#opci-odabir")).to_have_value("croris")
+    expect(opci("croris")).to_be_focused()
     web("", host+"nastava")
     expect(field("kod")).to_have_value("nastava")
     expect(field("normi_kumulativno")).to_have_value("4,5")
@@ -115,6 +130,9 @@ def run(browser, url):
     expect(p.locator('[data-a="postupak-udio"]')).to_have_value("80")
     expect(opci("nastava").locator('[data-k="normi_nakon_izbora"]')).to_have_value("2.25")
     expect(opci("anketa").locator('[data-a="opci-stanje"]')).to_have_value("za_potvrdu")
+    expect(opci("anketa")).to_be_visible()
+    expect(p.locator("#opci-odabir")).to_have_value("anketa")
+    odaberi("nastava")
     with p.expect_download() as downloaded:
         opci("nastava").locator("[data-dk-radnja=preuzmi]").click()
     potvrda = Path(downloaded.value.path()).read_bytes()
@@ -145,12 +163,25 @@ def run(browser, url):
                        ("uloga", "mentor"), ("datum", "2025-03-15"), ("ustanova", "Ekonomski fakultet")]:
         expect(field(key)).to_have_value(value)
     save()
+    expect(opci("mentorstvo-0")).to_be_visible()
     expect(opci("mentorstvo-0").locator('[data-k="student"]')).to_have_value("Ivan Primjer")
     upload("mentorstvo", "Obrana.txt", mentor.encode())
     field("potvrdi").check()
     d.locator(".dk-potvrda .puni").click()
     expect(d.locator("[role=status]")).to_contain_text("već u predmetu")
     p.keyboard.press("Escape")
+    expect(p.locator(".red-mentorstva")).to_have_count(1)
+    p.locator('[data-a="dodaj-mentorstvo"]').click()
+    expect(opci("mentorstvo-0")).to_be_hidden()
+    expect(opci("mentorstvo-1").locator('[data-k="student"]')).to_be_focused()
+    enter(p, '[data-uvjet="mentorstvo-1"] [data-k="student"]', "Drugi Primjer")
+    opci("mentorstvo-1").locator('[data-a="zatvori-mentorstvo"]').click()
+    expect(p.locator(".red-mentorstva:visible")).to_have_count(0)
+    p.get_by_role("button", name="Uredi obranu · Ivan Primjer").click()
+    expect(opci("mentorstvo-0")).to_be_visible()
+    p.get_by_role("button", name="Uredi obranu · Drugi Primjer").click()
+    expect(p.locator(".red-mentorstva:visible")).to_have_count(1)
+    opci("mentorstvo-1").locator('[data-a="ukloni-mentorstvo"]').click()
     expect(p.locator(".red-mentorstva")).to_have_count(1)
     p.click('nav [href="#izvjesce"]')
     report = word_text(download(p, "izradi-izvjesce"))
@@ -176,10 +207,16 @@ def run(browser, url):
     expect(p.locator(".dk-greska")).to_have_count(0)
     opci("nastava").locator("summary").click()
     sirina()
+    odaberi("mentorstva")
+    p.get_by_role("button", name="Uredi obranu · Ivan Primjer").click()
+    expect(opci("mentorstvo-0")).to_be_visible()
+    sirina()
+    odaberi("anketa")
     p.once("dialog", lambda ev: ev.accept())
     opci("anketa").locator("[data-dk-radnja=ukloni]").click()
     expect(opci("anketa").locator('[data-a="opci-stanje"]')).to_have_value("otvoreno")
     expect(opci("anketa").locator('[data-a="opci-polje"]')).to_have_value("4,68")
+    expect(opci("anketa")).to_be_visible()
     expect(opci("nastava").locator(".dk-zapis")).to_have_count(1)
     web("anketa", host+"blokirano")
     expect(d.locator('[role="status"]')).to_contain_text("ne može")

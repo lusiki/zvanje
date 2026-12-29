@@ -30,7 +30,10 @@ def run(browser, width, polje):
     enter(p, '[data-odbor="doprinosi"]', values["doprinosi"])
     nav("opci")
     for key in ["nastava", "ankete", "doktorat"]:
+        loc("#opci-odabir").select_option("anketa" if key == "ankete" else key)
+        expect(loc("#rl-unos [data-opci-odjeljak]:visible")).to_have_count(1)
         enter(p, f'[data-odbor="{key}"]', values[key])
+    loc("#opci-odabir").select_option("nastava")
     loc('[data-uvjet="nastava"] [data-a="ucitaj-prilog"]').set_input_files(
         {"name": "nastava.txt", "mimeType": "text/plain", "buffer": b"Potvrda za provjeru"})
     expect(loc(".veza-prilog")).to_have_text("nastava.txt")

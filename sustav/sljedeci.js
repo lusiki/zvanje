@@ -3,8 +3,6 @@
 (function (Z) {
   "use strict";
   const M=Z.motor;
-  const nazivi={pocetak:"Početak",radovi:"Radovi",doprinosi:"Doprinosi",opci:"Nastava i opći uvjeti",
-    dopune:"Dopune",pregled:"Pregled",izvjesce:"Izvješće"};
   const ima=v=>v!=null && String(v).trim()!=="";
   const korak=(ekran,id,naslov,razlog,akcija,cilj,klik=false)=>({ekran,id,naslov,razlog,akcija,cilj,klik});
   const start=(...args)=>korak("pocetak",...args);
@@ -15,26 +13,11 @@
 
   function pocetak(ctx) {
     const {predmet:p, izmjena, pogreskaDatuma, rucno, bezPuta}=ctx;
-    const od=izmjena||p.postupak, osoba=p.pristupnik;
+    const od=izmjena||p.postupak;
     const izbor=!rucno && od.sadasnje!=="nema" && !M.jeDatum(od.datum_posljednjeg_izbora);
-    if(izmjena) {
-      if(bezPuta) return [postupak(true)];
-      if(pogreskaDatuma || izbor)return [odluka(pogreskaDatuma,ctx.odabir),postupak(false)];
-      return [start("primijeni","Spremite odabrani postupak",(ctx.odabir?ctx.odabir+". ":"")+"Ako odabir odgovara vašem postupku, odaberite „Primijeni na predmet”.",
-        "Do spremanja",'[data-a="primijeni-odgovore"]'),postupak(false)];
-    }
-    const result=[];
-    const ime=!ima(osoba.ime)||osoba.ime==="Ime i prezime";
-    if(ime && !ima(osoba.ustanova))result.push(start("profil","Unesite svoje podatke",
-      "Upišite ih ručno ili ih preuzmite s javne stranice.",
-      "Odaberi način unosa",".profil-izbor button"));
-    else if(ime || !ima(osoba.ustanova))result.push(start("osoba",ime?"Upišite ime i prezime":"Dopunite naziv ustanove",
-      "Provjerite svoje podatke i naziv ustanove koja provodi izbor.",ime?"Upišite ime":"Upišite ustanovu",
-      '[data-a="pristupnik"][data-k="'+(ime?"ime":"ustanova")+'"]'));
-    if(ctx.ocjena.nadjeno.nepotpun)result.push(postupak(false));
-    else if(bezPuta)result.push(postupak(true));
-    else if(izbor || pogreskaDatuma)result.push(odluka(pogreskaDatuma,ctx.odabir));
-    return result;
+    if(bezPuta) return [postupak(true)];
+    if(izbor || pogreskaDatuma)return [odluka(pogreskaDatuma,ctx.odabir)];
+    return [];
   }
   function postupak(problem) {
     return start("postupak",problem?"Uskladite sadašnje i ciljno mjesto":"Provjerite postupak i polje",
@@ -48,12 +31,6 @@
     const hasList=!!p.raniji_radovi.length;
     const group=["a1","a2","a3"].find(k=>!ima(rb[k]));
     const raniji=zbir && datum && hasList && Z.razdoblja.korak(p);
-    const add=papers("doi","Dodajte rad poveznicom ili datotekom","DOI, poveznica ili PDF mogu popuniti bibliografske podatke. Pregledajte ih prije spremanja.",
-      "Dodajte pojedini rad","#ru-url");
-    const cro=Z.crosbi.osoba(p.pristupnik.croris);
-    if(!p.radovi.length)steps.push(papers("uvoz",cro?"Preuzmite radove iz CroRIS-a":"Dodajte radove",
-      cro?"Poveznica je spremljena. U Radovima odaberite „Dohvati radove” pa provjerite popis.":"Radove možete dodati ručno, iz datoteke ili s CroRIS profila.",
-      "Otvori radove",cro?"#cb-pokreni":"#cb-profil"),add);
     if(raniji)steps.push({...raniji,ekran:"radovi",cilj:raniji.selector,klik:raniji.id==="raniji-bodovi",povijest:true});
     const pending=rows.filter(r=>r.crosbi?.ceka && !r.ranije_bodovan);
     const draft=Z.crosbi.sljedeci(pending);
@@ -101,68 +78,40 @@
       else steps.push(previous);
     }
     if(!hasList && ranije && !steps.includes(previous))steps.push({...previous,dodatno:true});
-    if(p.radovi.length)steps.push({...add,dodatno:true});
     return steps;
   }
-  function nakonRadova(ctx,onward) {
-    const ekran=onward[0]?.ekran || (ctx.rucno?"izvjesce":"pregled");
-    const kamo={doprinosi:"na doprinose",opci:"na nastavu i opće uvjete",dopune:"na dopune",izvjesce:"na izvješće",pregled:"na pregled"};
+  function nakonRadova(ctx) {
     const {ubrojeno,ceka,prije,izdvojeno}=ctx.stanjeRadova;
     const naslov=ctx.put?"U radnom zbroju · "+ctx.hrBroj(ubrojeno,"rad","rada","radova"):"Radovi na popisu · "+ctx.predmet.radovi.length;
     const napomena=[ceka && "Za provjeru · "+ceka+". Nacrti ostaju na popisu bez bodova.",
       ctx.put?.uvjet("bodovi_kumulativno") && !ctx.put.bez_prethodnog && ctx.predmet.raniji_bodovi.izracun_iz_popisa &&
         "Raniji bodovi ostaju procjena. Možete ih provjeriti poslije."].filter(Boolean).join(" ") || "Radove možete naknadno dopuniti.";
     const sazetak=[prije && "Ranije vrednovano · "+prije,izdvojeno && "Izvan vrednovanja · "+izdvojeno].filter(Boolean);
-    return korak(ekran,"nastavak",naslov,[...sazetak,napomena].join(". "),"Nastavi "+kamo[ekran],"#naslov");
+    return papers("nastavak",naslov,[...sazetak,napomena].join(". "));
   }
-  // Odgoda mijenja samo redoslijed u otvorenoj kartici. Ne zapisuje se u predmet.
-  const kljuc=s=>s.id+"|"+s.cilj;
-  const odgode=new Set();
-  const odgodeno=s=>odgode.has(kljuc(s));
+  // Odabir bez izvješća vrijedi samo za otvoreni predmet u ovoj kartici.
+  let bezIzvjesca=false;
   function plan(ctx) {
-    const {ekran, vlastiti, put, rucno}=ctx;
-    if(!vlastiti) return [];
-    const setup=pocetak(ctx);
-    if(ctx.izmjena || ctx.bezPuta)return setup;
-    const list=radovi(ctx), other=Z.vodicUvjeti(ctx);
-    const sections={radovi:list,doprinosi:other.doprinosi,opci:other.opci,dopune:other.dopune,izvjesce:other.izvjesce};
-    const exportStep=other.izvjesce.find(s=>s.id==="izvjesce-izvoz");
-    // Na svakom zaslonu najprije njegov posao. Drugdje samo prvi korak po području.
-    const order=rucno?["radovi","dopune","izvjesce"]:["radovi","doprinosi","opci","dopune","izvjesce"];
-    const current=order.indexOf(ekran);
-    const first=key=>sections[key].find(s=>!s.dodatno && !odgodeno(s) && !(s.povijest && ctx.predmet.radovi.length));
-    const onward=order.slice(current+1).map(first).filter(Boolean);
-    let local=sections[ekran]||[];
-    if(ekran==="radovi" && ctx.predmet.radovi.length) {
-      // Usporedba s odlukom može pričekati. Provjeru nacrta ponudimo prije nastavka.
-      local=[...list.filter(s=>!s.povijest),nakonRadova(ctx,onward),...list.filter(s=>s.povijest)];
-    }
-    const date=setup.find(s=>s.id==="datum");
-    const priority=ekran==="radovi" && date && put?[date]:[];
-    if(ekran==="pocetak" && !date && Z.crosbi.osoba(ctx.predmet.pristupnik.croris))
-      priority.push(...list.filter(s=>s.id==="uvoz"));
-    const overview=korak("pregled","pregled","Provjerite što još nedostaje",
-      "Pregled razlikuje otvorene uvjete, radnu procjenu i dokumentirane rezultate za vaš postupak.",
-      "Pregledajte uvjete","#nedostaje");
-    const sve=[...setup,...Object.values(sections).flat()];
-    const options=[...priority,...local.filter(s=>!s.dodatno),
-      ...(put && ekran==="dopune"?[overview]:[]),
-      ...(current<0?setup:[]),...onward,exportStep,...local.filter(s=>s.dodatno),...setup,
-      ...order.slice(0,Math.max(0,current)).map(first).filter(Boolean),
-      ...(put && ekran!=="pregled"?[overview]:[]),...(ekran==="pocetak"?[postupak(false)]:[]),
-      ...sve.filter(odgodeno)];
-    const seen=new Set();
-    return options.filter(s=>{
-      if(!s || seen.has(s.id) || (s.id==="izvjesce-naslovnica" && ekran!=="izvjesce"))return false;
-      if((ekran==="pocetak" || (ekran==="pregled" && rucno)) && s.ekran==="izvjesce")return false;
-      seen.add(s.id);
-      return true;
-    }).sort((a,b)=>Number(odgodeno(a))-Number(odgodeno(b)));
+    if(!ctx.vlastiti)return [];
+    if(ctx.ekran==="pocetak")return pocetak(ctx);
+    if(ctx.ekran!=="radovi" || !ctx.predmet.radovi.length)return [];
+    const list=radovi(ctx).filter(s=>!bezIzvjesca || s.id!=="izvjesce-radova");
+    return [...list.filter(s=>!s.povijest && !s.dodatno),nakonRadova(ctx),...list.filter(s=>s.povijest || s.dodatno)];
   }
   // Ne napuštaj započeti uvoz ni lokalni obrazac zbog preporuke.
   const q=selector=>document.querySelector(selector);
   function uTijeku(ctx) {
+    if(ctx.ekran==="pocetak") {
+      if(q('#profil:not([hidden]) [data-profil=prihvati]'))return start("profil-pregled","Pregledajte prijedlog profila",
+        "Preuzmite odabrane podatke ili odustanite.","Pregledaj profil","#profil-prijedlog");
+      if(q('#profil:not([hidden]) input[type=url]:disabled'))return start("profil-citanje","Dohvat profila je u tijeku",
+        "Pričekajte dohvat profila.","Prikaži tijek","#profil-stanje");
+      if(q("#profil-rucno:not([hidden]) [aria-invalid=true]"))return start("profil-greska","Provjerite unos",
+        "Ispravite podatak ili uklonite neispravnu poveznicu.","Ispravi unos","#profil-rucno [aria-invalid=true]");
+    }
     if(ctx.ekran==="radovi") {
+      if(q("#rl-rad #rl-sazetak:enabled, #rl-rad #rl-postavi-doi:enabled"))
+        return papers("prijepis-rada","Dovršite pregled rada","Dodajte podatke iz rada ili zatvorite pregled.","Nastavi pregled","#rl-rad");
       if(q('[data-ri="preview"] > .stupac'))return papers("pregled-uvoza","Dovršite pregled ranijeg izvješća",
         "Označeni radovi još nisu spremljeni. Pregledajte podudaranja i odaberite što želite zadržati.",
         "Nastavite pregled",q('[data-ri=overview]')?.getClientRects().length?'[data-ri=overview]':'[data-ri=summary]');
@@ -172,120 +121,99 @@
         "Izmjene još nisu spremljene. Možete ih sačuvati bez prijenosa bodova i nastaviti poslije.",
         "Do spremanja",'[data-rz-gumb="spremi-datume"]');
     }
-    const preview=["#analiza-izbor","#rl-prijepis","#rl-rad"].find(s=>q(s)?.childElementCount);
-    if(preview)return korak("izvjesce","prijepis","Nastavite pregled isprave",
-      "Pregled je još otvoren. Provjerite što želite prenijeti prije odlaska s ovog zaslona.","Nastavite pregled",preview);
-    if(q("#ev-predaja") && [...document.querySelectorAll("#ev-predaja input")].some(el=>el.type==="checkbox"?el.checked:el.value!==el.defaultValue))
+    if(ctx.ekran==="izvjesce") {
+      const tablica=q("#rl-redovi");
+      if(tablica && tablica.value!==tablica.defaultValue)return korak("izvjesce","tablica","Spremite izmjene tablice",
+        "Spremite tablicu ili odustanite od izmjena.","Do spremanja","#rl-spremi-retke");
+      const preview=["#analiza-potvrdi","#analiza-start:disabled","#rl-prijepis > *"].map(q).find(Boolean);
+      if(preview)return korak("izvjesce","prijepis","Dovršite pregled isprave",
+        "Spremite odabrane podatke ili zatvorite pregled.","Nastavi pregled",
+        preview.id==="analiza-start"?"#analiza-rezultat":preview.id==="analiza-potvrdi"?"#analiza-izbor":"#"+preview.parentElement.id);
+    }
+    if(ctx.ekran==="dopune" && Z.dopisi.nedovrsenaPredaja?.())
       return korak("dopune","predaja","Dovršite zapis o predaji","Uneseni podaci još nisu spremljeni. Zapis spremite samo za već predane isprave.",
         "Do zapisa o predaji","[data-ev=predaj]");
     return null;
   }
 
   const esc=s=>String(s??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
-  let app, targets=[], pending, anchor, prevCase, prevPath, refreshTimer, pointerDown=false, waiting=false;
-  const visibility=window.IntersectionObserver && new IntersectionObserver(records=>{
-    for (const record of records) {
-      if(record.target.isConnected && q(".sk-precac"))q(".sk-precac").hidden=record.target.hidden || record.isIntersecting || record.boundingClientRect.top>0;
-    }
-  });
+  let app, targets=[], pending, anchor, prevCase, prevPath, refreshTimer;
   const observer=new MutationObserver(()=>uskoro());
+
+  // Isti redoslijed i nazivi kao u glavnom izborniku. Kretanje ne potvrđuje podatke.
+  function tijek(ctx,unsaved) {
+    const bar=q("#tijek");
+    if(!bar)return;
+    const i=app.koraci.findIndex(([id])=>id===ctx.ekran);
+    const next=app.koraci[i+1], back=app.koraci[i-1];
+    const apply=ctx.ekran==="pocetak" && ctx.izmjena && !unsaved;
+    const label=unsaved?.akcija || (apply ? "Primijeni i nastavi" : next?.[2]);
+    const gumb=(tip,text,attr="")=>'<button type="button" class="gumb '+(tip==="dalje"?"puni":"")+'" data-tijek="'+tip+'" '+attr+'>'+text+'</button>';
+    const html='<div class="tk-polozaj"><span>Korak '+(i+1)+' od '+app.koraci.length+'</span><b>'+esc(app.koraci[i][1])+'</b></div>'+
+      (unsaved?'<span class="tk-opis">'+esc(unsaved.naslov)+'</span>':"")+
+      (back && !unsaved?gumb("natrag",'<span aria-hidden="true">←</span> Natrag','aria-label="Natrag · '+esc(back[1])+'"'):"")+
+      (label?gumb("dalje",esc(label)+' <span aria-hidden="true">→</span>',apply?'data-a="primijeni-odgovore"'+(ctx.bezPuta?' disabled':""):""):"");
+    if(bar._html!==html){
+      const fokus=bar.contains(document.activeElement) && document.activeElement.dataset.tijek;
+      bar.innerHTML=html; bar._html=html;
+      if(fokus)bar.querySelector('[data-tijek="'+fokus+'"]')?.focus({preventScroll:true});
+    }
+  }
   function osvjezi(ocjena) {
     const panel=q("#sljedeci");
     if(!panel || !app)return;
     const ctx=app.ctx(ocjena);
+    // Adresa se može promijeniti prije nego što hashchange zamijeni stari zaslon.
+    if(ctx.ekran!==panel.dataset.ekran)return;
     if(ctx.predmet!==prevCase || ctx.put?.oznaka!==prevPath) {
       prevCase=ctx.predmet;
       prevPath=ctx.put?.oznaka;
       pending=null;
-      odgode.clear();
+      bezIzvjesca=false;
     }
     const unsaved=uTijeku(ctx);
-    targets=unsaved?[unsaved]:plan(ctx);
-    if(ctx.vlastiti && ctx.ekran==="izvjesce" && !unsaved && !ctx.izmjena && q("#izvjesce-poruka[data-word]")) {
-      const treba=ctx.put?.uvjeti.some(u=>u.stanje==="otvoreno" || u.stanje==="za_potvrdu");
-      const kor=treba?korak("pregled","nakon-izvoza","Otvorite nacrt u Wordu",
-        "Usporedite sadržaj s ispravama. Pregled pokazuje što još čeka provjeru. Nakon dopune izradite novi nacrt.",
-        "Provjeri otvorene uvjete","#nedostaje"):
-        korak("izvjesce","nakon-izvoza","Otvorite nacrt u Wordu",
-          "Provjerite tekst i priloge. Za nastavak rada na drugom uređaju možete zasebno sačuvati ZIP s predmetom i ispravama.",
-          "Do sigurnosne kopije",'[data-a="paket-izvjesca"]');
-      targets=[kor,...targets.filter(s=>!treba || s.id!=="pregled")];
-    }
+    tijek(ctx,unsaved);
+    targets=unsaved?[]:plan(ctx);
     const [main,...rest]=targets;
-    // Unos i provjera prijedloga već su otvoreni pred korisnikom.
-    panel.hidden=!main || ctx.ekran==="pocetak" && (q("#profil:not([hidden]), #profil-rucno [aria-invalid=true]") || ["profil","osoba"].includes(main.id))
-      || ctx.ekran==="radovi" && main.id==="uvoz";
-    if(q(".sk-povratak"))q(".sk-povratak").hidden=panel.hidden;
-    if(panel.hidden) {
-      if(q(".sk-precac"))q(".sk-precac").hidden=true;
-      return;
-    }
-    const shortcut=q(".sk-precac");
-    if(shortcut)shortcut.querySelector("span").textContent=main.naslov;
-    const block=s=>'<div class="sk-opis"><b>'+esc(s.naslov)+'</b><p>'+esc(s.razlog)+'</p></div>';
-    const go=(s,i)=>'<button type="button" class="gumb '+(i?'mali':'puni')+'" data-sk="'+esc(s.id)+'">'+esc(s.akcija)+'</button>';
-    const kasnije=rest.filter(odgodeno);
-    const nastavak=ctx.ekran==="radovi" && ["izvan","skupina","ukljuci"].includes(main.id) && rest.find(s=>s.id==="nastavak");
-    const odgodi=!nastavak && !unsaved && !ctx.izmjena && !ctx.bezPuta && !["primijeni","izvjesce-izvoz","nakon-izvoza","nastavak"].includes(main.id)
-      && rest.some(s=>!s.dodatno && !odgodeno(s));
-    const preskoci={"izvjesce-radova":"Nastavi bez izvješća",nacrt:"Provjeru radova ostavi za poslije"};
-    const drugi=main.id==="datum"||main.id==="primijeni"?"postupak":main.id==="nacrt"?"drugi-rad":"";
-    const popis=ctx.ekran==="radovi" && ctx.predmet.radovi.length && !unsaved;
-    const raniji=main.id==="nastavak" && rest.find(s=>s.povijest && !s.dodatno && !odgodeno(s));
-    const brzi=rest.filter(s=>s.id===drugi || s===raniji || s===nastavak || (!popis && s.id==="izvjesce-izvoz" && main.ekran!=="pocetak" && main.id!=="izvjesce-naslovnica"));
-    const alat=(oznaka,tekst)=>'<button type="button" class="sk-veza" '+oznaka+'>'+esc(tekst)+'</button>';
-    const alati=(odgodi?alat('data-odgodi="'+esc(main.id)+'"',preskoci[main.id]||"Ostavi za poslije"):"")+
-      (popis?alat("data-cb-popis","Prikaži moje radove"):"")+
-      brzi.map(s=>alat('data-sk="'+esc(s.id)+'"',s.id==="izvjesce-izvoz"?"Do nacrta":s.akcija)).join("");
-    const ostalo=rest.filter(s=>!brzi.includes(s));
-    const alternatives=ostalo.length ? '<details class="sk-vise"><summary>Ostali koraci'+(kasnije.length?" · za poslije "+kasnije.length:"")+'</summary><div>'+
-      (kasnije.length?'<p class="tekst">Odgođeni koraci ostaju otvoreni. Vratite im se ovdje ili osvježite stranicu za izvorni redoslijed.</p>':"")+
-      ostalo.map((s,i)=>'<div class="sk-stavka"><div><span class="sk-naziv">'+esc(nazivi[s.ekran])+(odgodeno(s)?" · za poslije":"")+'</span><div>'+esc(s.naslov)+'</div></div>'+go(s,i+1)+'</div>').join("")+'</div></details>':"";
-    const html='<div class="sk-red"><div><div class="sk-naziv">Sljedeći korak'+(main.ekran!==ctx.ekran?' · '+esc(nazivi[main.ekran]):'')+'</div>'+
-      block(main)+'</div>'+go(main,0)+'</div>'+(alati||alternatives?'<div class="sk-alati">'+alati+alternatives+'</div>':"")+'<p class="tekst" role="status" hidden></p>';
-    if(panel._zadnje!==html) {
-      const expanded=panel.querySelector("details")?.open;
-      const active=panel.contains(document.activeElement), selected=document.activeElement?.dataset.sk;
-      panel.innerHTML=html; panel._zadnje=html;
-      if(expanded && panel.querySelector("details"))panel.querySelector("details").open=true;
-      if(active)([...panel.querySelectorAll("[data-sk]")].find(b=>b.dataset.sk===selected && b.getClientRects().length)||panel.querySelector("button")).focus({preventScroll:true});
-    }
-    const aside=q("#sk-zbroj");
-    if(aside) {
-      const s=targets.find(s=>s!==main && !odgodeno(s) && (s.povijest || s.id==="datum") && s!==raniji);
-      aside.hidden=!s || !!popis;
-      if(s)aside.innerHTML='<span>'+esc(s.razlog)+'</span>'+go(s,1);
-    }
-    const dalje=popis && targets.find(s=>s.id==="nastavak");
-    const iduci=dalje && (targets.find(s=>s.id==="nacrt" && !odgodeno(s)) || dalje);
-    const tekst=iduci?'<span>'+esc(iduci===dalje?"Nastavak ne mijenja bodove.":iduci.naslov)+'</span>'+go(iduci,0):"";
+    panel.hidden=!main || ctx.ekran==="pocetak" && !!q("#profil:not([hidden])");
+    const go=s=>'<button type="button" class="gumb" data-sk="'+esc(s.id)+'">'+esc(s.akcija)+'</button>';
+    const draft=targets.find(s=>s.id==="nacrt");
     for(const node of document.querySelectorAll(".sk-nastavak")) {
+      const tekst=draft?go(draft):"";
       if(node._zadnje!==tekst) { node.innerHTML=tekst; node._zadnje=tekst; }
+    }
+    panel.dataset.korak=main?.id||"";
+    if(panel.hidden)return;
+    const alat=(oznaka,tekst)=>'<button type="button" class="sk-veza" '+oznaka+'>'+esc(tekst)+'</button>';
+    const drugi=rest.find(s=>s.id==="drugi-rad");
+    const raniji=main.id==="nastavak" && rest.find(s=>s.povijest && !s.dodatno);
+    const alati=(main.id==="izvjesce-radova"?alat("data-odgodi","Nastavi bez izvješća"):"")+
+      (drugi?alat('data-sk="drugi-rad"',drugi.akcija):"")+
+      (ctx.ekran==="radovi"?alat("data-cb-popis","Prikaži moje radove"):"")+
+      (raniji?alat('data-sk="'+esc(raniji.id)+'"',raniji.akcija):"");
+    const html='<div class="sk-red"><div class="sk-opis"><b>'+esc(main.naslov)+'</b><p>'+esc(main.razlog)+'</p></div>'+
+      (main.akcija?go(main):"")+'</div>'+(alati?'<div class="sk-alati">'+alati+'</div>':"")+'<p class="tekst" role="status" hidden></p>';
+    if(panel._zadnje!==html) {
+      panel.innerHTML=html; panel._zadnje=html;
     }
   }
   function uskoro() {
     clearTimeout(refreshTimer);
-    refreshTimer=setTimeout(()=>{
-      if(pointerDown)waiting=true;
-      else osvjezi();
-    },60);
+    refreshTimer=setTimeout(()=>osvjezi(),40);
   }
   function prikazi(ocjena) {
     observer.disconnect();
-    visibility?.disconnect();
     clearTimeout(refreshTimer);
     const header=q("#sadrzaj header");
     if(!header || q("#dobrodoslica-korak") || q('[data-a="preuzmi-nesacuvano"]'))return;
-    (q("#pocetak-podaci") || q(".moji-radovi") || q(".napredovanje") || header).insertAdjacentHTML("afterend",'<section id="sljedeci" tabindex="-1" aria-label="Sljedeći korak"></section>');
-    if(visibility && app.ctx(ocjena).vlastiti) {
-      q(".nav").insertAdjacentHTML("beforeend",'<button type="button" class="sk-precac" hidden>↑ Sljedeći korak<span></span></button>');
-      visibility.observe(q("#sljedeci"));
-    }
+    const ekran=app.ctx(ocjena).ekran;
+    if(!app.koraci.some(([id])=>id===ekran))return;
+    (q("#pocetak-podaci") || header).insertAdjacentHTML("afterend",'<section id="sljedeci" data-ekran="'+esc(ekran)+'" tabindex="-1" aria-label="Upute za unos" hidden></section>');
+    q("#sadrzaj").insertAdjacentHTML("beforeend",'<div id="tijek" role="navigation" aria-label="Koraci predmeta"></div>');
     osvjezi(ocjena);
-    for(const node of document.querySelectorAll('[data-ri="preview"],[data-rz-popis],#analiza-izbor,#rl-prijepis,#rl-rad')) {
-      observer.observe(node,{childList:true});
+    for(const node of document.querySelectorAll('#profil-prijedlog,#profil-stanje,[data-ri="preview"],[data-rz-popis],#analiza-izbor,#analiza-rezultat,#rl-prijepis,#rl-rad,#ev-predaja')) {
+      observer.observe(node,{childList:true,subtree:node.id==="rl-rad",attributeFilter:["disabled"]});
     }
-    q(".wrap").insertAdjacentHTML("beforeend",'<button type="button" class="sk-povratak"'+(q("#sljedeci").hidden?" hidden":"")+'>↑ Što je sljedeće?</button>');
   }
   function prikaziCilj(el) {
     for(let n=el.parentElement;n;n=n.parentElement)if(n.tagName==="DETAILS")n.open=true;
@@ -311,13 +239,19 @@
   }
   function idi(s) {
     const el=q(s.cilj);
+    const grupa=el?.closest("[data-opci-odjeljak]");
+    if(grupa){
+      const izbor=q("#opci-odabir");
+      izbor.value=grupa.dataset.opciOdjeljak;
+      izbor.dispatchEvent(new Event("change",{bubbles:true}));
+    }
     if (el?.closest("[data-popis][hidden]")) el.dispatchEvent(new Event("otkrij-rad",{bubbles:true}));
     for(let n=el?.parentElement;n;n=n.parentElement)if(n.tagName==="DETAILS")n.open=true;
     if(!el || el.disabled || el.closest("[hidden]")) {
       const info=q("#sljedeci [role=status]");
       if(info) {
         info.hidden=false;
-        info.textContent="Ovaj korak više nije dostupan. Provjerite trenutačni odabir ili otvorite druge korake.";
+        info.textContent="Ovaj korak više nije dostupan. Provjerite trenutačni odabir.";
         prikaziCilj(info);
       }
       return;
@@ -327,18 +261,8 @@
       el.click();
       return;
     }
-    if(s.id==="nastavak") {
-      el.focus({preventScroll:true});
-      window.scrollTo(0,0);
-      return;
-    }
     prikaziCilj(el);
     if(s.id==="izvjesce-radova" && el.matches('input[type="file"]'))el.click();
-    if(s.id==="izvjesce-izvoz") {
-      const izvoz=q("#izvjesce-izvoz");
-      if(izvoz && el.getBoundingClientRect().bottom-izvoz.getBoundingClientRect().top<innerHeight-90)
-        izvoz.scrollIntoView({block:"start"});
-    }
   }
   function nakonAdrese() {
     const skok=pending;
@@ -364,57 +288,60 @@
   }
   function povezi(a) {
     app=a;
-    // Izlazak iz polja sprema podatak. Ne pomiči poveznicu pod prstom prije klika.
-    document.addEventListener("pointerdown",()=>{pointerDown=true;},true);
-    function release() {
-      pointerDown=false;
-      if(waiting) {waiting=false;uskoro();}
-    }
-    window.addEventListener("pointerup",release,true);
-    window.addEventListener("pointercancel",release,true);
-    window.addEventListener("blur",release);
     document.addEventListener("input",ev=>{
-      if(ev.target.closest("[data-rz], #ev-predaja, .izbor-unos"))uskoro();
+      if(ev.target.closest("[data-rz], #ev-predaja, .izbor-unos, #rl-redovi"))uskoro();
     });
     document.addEventListener("change",ev=>{
-      if(ev.target.closest("dialog"))return;
-      q("#izvjesce-poruka[data-word]")?.removeAttribute("data-word");
-      uskoro();
+      if(!ev.target.closest("dialog"))uskoro();
+    });
+    // Promjena vrijednosti pri izlasku iz polja može ponovno nacrtati zaslon prije klika.
+    document.addEventListener("mousedown",ev=>{
+      if(ev.button===0 && ev.target.closest("#tijek button"))ev.preventDefault();
     });
     document.addEventListener("click",ev=>{
-      if(ev.target.closest(".sk-povratak,.sk-precac"))return prikaziKorak();
+      const gumb=ev.target.closest("[data-tijek]");
       const odgodi=ev.target.closest("[data-odgodi]");
       const button=ev.target.closest("[data-sk]"), link=ev.target.closest("[data-sk-uvjet]");
-      if(!button && !link && !odgodi)return;
-      if(link && (ev.defaultPrevented || ev.button!==0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey))return;
-      const ctx=app.ctx(), current=uTijeku(ctx);
+      const skok=ev.target.closest('a[href^="#"]');
+      if(!button && !skok && !odgodi && !gumb)return;
+      if(skok && (ev.defaultPrevented || ev.button!==0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey))return;
+      if(skok && !q("#tijek"))return;
+      if(gumb)document.activeElement?.blur();
+      const ctx=app.ctx();
+      // Skok na drugi dio istog izvješća zadržava otvorene obrasce.
+      if(skok && ctx.ekran==="izvjesce" && /^#izvjesce-(isprave|tekst|izvoz|podaci|pregled)$/.test(skok.hash))return;
       if(link && !ctx.vlastiti)return;
-      if(link)ev.preventDefault();
-      if(current) {osvjezi(); idi(current); return;}
-      if(odgodi) {
-        const s=targets[0];
-        if(!s || s.id!==odgodi.dataset.odgodi || ctx.izmjena || ctx.bezPuta)return osvjezi();
-        odgode.add(kljuc(s));
+      const current=uTijeku(ctx);
+      if(current) {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
         osvjezi();
-        const panel=q("#sljedeci");
-        panel.querySelector("details")?.removeAttribute("open");
+        idi(current);
+        return;
+      }
+      if(skok && !link)return;
+      if(link)ev.preventDefault();
+      if(gumb) {
+        if(gumb.dataset.a==="primijeni-odgovore")return;
+        if(ctx.ekran==="pocetak" && ctx.izmjena) {osvjezi();return;}
+        const i=app.koraci.findIndex(([id])=>id===ctx.ekran);
+        const next=app.koraci[i+(gumb.dataset.tijek==="dalje"?1:-1)];
+        if(next)location.hash="#"+next[0];
+        return;
+      }
+      if(odgodi) {
+        bezIzvjesca=true;
+        osvjezi();
         prikaziKorak();
         return;
       }
       const s=link?uvjet(link,ctx):targets.find(k=>k.id===button.dataset.sk);
       if(!s)return;
-      if(button && odgode.delete(kljuc(s)))osvjezi();
-      if(button)q("#sljedeci details")?.removeAttribute("open");
-      const hash="#"+s.ekran+(s.dopuna?"-"+s.dopuna:"");
-      if(ctx.ekran===s.ekran && !s.dopuna)return idi(s);
-      if(ctx.ekran===s.ekran && s.dopuna) {
-        Z.dopisi.select(s.dopuna);
-        app.crtaj(true);
-        return idi(s);
-      }
+      if(ctx.ekran===s.ekran)return idi(s);
+      const hash="#"+s.ekran;
       pending={hash,predmet:ctx.predmet,korak:s};
       location.hash=hash;
-    });
+    },true);
   }
   Z.sljedeci={plan,povezi,prikazi,nakonAdrese,uskoro,prikaziKorak,nakonSpremanja};
 })(window.ZVANJE);

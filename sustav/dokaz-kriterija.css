@@ -8,8 +8,18 @@
 .katalog .dk-alati .gumb, .katalog .dk-alati .dodano {margin-left:0}
 .dk-alati .dodano {width:64px;text-align:center}
 .katalog .dk-gumb, .stavka .dk-gumb {color:var(--plava);border-color:#9bafd1}
-#katalog summary, .dk summary, .dk-zapis summary {color:var(--plava);cursor:pointer}
-#katalog [hidden], .dk [hidden] {display:none}
+.dk-dodaj p {max-width:65ch;color:var(--tinta)}
+.dk-dodaj .gumbi {gap:12px}
+.dk-sazetak {border-top:1px solid var(--linija);padding-top:16px;display:grid;gap:6px}
+.dk-sazetak > div {display:flex;align-items:baseline;gap:4px 20px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.dk-sazetak strong {font-size:18px;font-weight:625}
+.dk-sazetak .sitno {display:inline-block;margin-left:6px}
+.dk-unos :is(button,input), [data-kriterij] :is(button,input,select) {scroll-margin-block:28px 98px}
+#katalog {border-top:1px solid var(--linija);padding-top:20px}
+#dk-trazi {width:100%;max-width:560px;min-height:44px;background:var(--list);border:1px solid var(--rub-polja,var(--linija));padding-inline:12px}
+#dk-zatvori-popis {align-self:flex-start;min-height:44px}
+.dk summary, .dk-zapis summary {color:var(--plava);cursor:pointer}
+#katalog[hidden], #katalog [hidden], .dk [hidden] {display:none}
 [data-kriterij] {scroll-margin-top:88px}
 .dk {width:min(760px,96vw);max-width:96vw;max-height:90dvh;padding:0 28px 24px;border:1px solid var(--linija);background:var(--list);color:var(--tinta);overscroll-behavior:contain}
 .dk::backdrop {background:rgb(19 26 40 / 40%)}
@@ -47,6 +57,8 @@ body:has(.dk[open]) {overflow:hidden}
 .dk-zapis .veza-prilog {max-width:100%;overflow-wrap:anywhere}
 @media (max-width:720px) {
   .dk-pocni {padding:16px}
+  .dk-sazetak .sitno {display:block;margin:4px 0 0}
+  .dk-dodaj .gumbi .gumb {flex:1 1 auto;min-height:44px}
   .dk-alati {margin-left:52px;flex-wrap:wrap}
   .dk {padding:0 14px 18px;max-height:95dvh}
   .dk header {padding:12px 0}

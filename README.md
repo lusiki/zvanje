@@ -6,7 +6,7 @@
 
 Zvanje helps university staff in Croatia track publications, teaching, contributions and promotion dates. It checks supported procedures against the Act on Higher Education and Scientific Activity (NN 119/22 and 110/26) and the National University, Scientific and Artistic Criteria (NN 42/26).
 
-**Build 2.26.0 · 29 December 2026.** On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose your field and position if known. Enter the date of your last appointment to see the timeline. **Nastavi na unos** works even if you leave all three fields blank.
+**Build 2.27.0 · 29 December 2026.** On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose your field and position if known. Enter the date of your last appointment to see the timeline. **Nastavi na unos** works even if you leave all three fields blank.
 
 * **Unesi ručno** lets you enter your name and institution. To import papers, paste your CroRIS person link or type the profile number. You can do this later.
 * **Preuzmi s poveznice** looks for your details on a university page or another public profile. If the preview has no CroRIS link, paste it in the optional field. Check the suggestions and choose **Preuzmi označeno**.
@@ -27,9 +27,9 @@ Open **Prethodni izbor** if you need the career total or want to match previousl
 
 ## Follow the next step
 
-Start at **Početak**. The **Sljedeći korak** panel explains what to do next and why. Use its button to reach the field, document, review or export control. **Ostali koraci** shows alternatives. On a long page, **Što je sljedeće?** returns to the guide. **Pregled** uses the saved case to suggest where to resume. The guide works locally without AI, a separate account or a new copy of the case.
+Start at **Početak**. The bottom bar shows your position and names the next screen. Use **Nastavi** to move on, **Natrag** to return or the menu to jump to a section. You can leave gaps and fill them later. Finish or close an active review first. Continuing never confirms a claim or submits a document.
 
-If evidence is missing, choose **Ostavi za poslije** or **Nastavi bez izvješća**. Return through **Ostali koraci**. Deferral only changes the order in this tab. Reloading brings open tasks back in their original order. Finish or close an active import first. **Do nacrta** takes you to the report settings without starting a download. Check the paper counts, then choose **Izradi izvješće u Wordu**. The draft identifies pending CroRIS records separately from previously assessed papers.
+The order is **Početak → Radovi → Doprinosi → Nastava i opći uvjeti → Dopune → Pregled → Izvješće**. Use **Pregled** to find open requirements. At the final step, check the paper counts, then choose **Izradi izvješće u Wordu**. The draft identifies pending CroRIS records separately from previously assessed papers.
 
 In **Radovi**, keep the report date separate from the effective appointment date. If an earlier scientific election applies, check both decisions. The end of the earlier credit period comes from the earlier assessment. Use a suggested date only if the evidence supports it. **Spremi izmjene** saves the work without moving points. Review any estimates and transfer only when the periods and assessed list agree. A missing value can remain open.
 
@@ -44,7 +44,7 @@ In **Radovi**, keep the report date separate from the effective appointment date
 
 ## Import publications from CroRIS
 
-On **Početak**, enter the previous election date in day/month/year order or use the calendar. Click **Primijeni na predmet**. The saved date appears in **Radovi** next to **Promijeni datum**.
+On **Početak**, enter the previous election date in day/month/year order or use the calendar. Click **Primijeni i nastavi**. The saved date appears in **Radovi** next to **Promijeni datum**.
 
 1. Open [Radovi](https://lusiki.github.io/zvanje/#radovi). Zvanje reuses the CroRIS profile from **Početak**. If it is missing, paste the person link or enter the profile number here.
 2. Choose **Dohvati radove**. GitHub Pages uses the [Zvanje reader](https://zvanje-profili.luxxio.chatgpt.site/) by default. Check the name and expand any title to inspect its source. Entries with an author role are preselected. Check other roles individually. Retry incomplete requests with **Pokušaj ponovno**.
@@ -52,7 +52,7 @@ On **Početak**, enter the previous election date in day/month/year order or use
 4. If you have an earlier assessment, choose **Učitaj prethodno izvješće** when offered. Check the matches before saving. Choose **Nastavi bez izvješća** to go straight to the papers instead. You can add the report later under **Prethodni izbor**.
 5. Choose **Provjeri rad** for the next draft. Review the publication details, authorship, peer review, indexing and previous evaluation. **Pokaži prvo polje** takes you to a missing answer. Choose **Spremi kao nacrt** to continue later. Drafts earn no points.
 6. To include an eligible paper, choose **Skupina i kvartil**, tick **Ubroji u zbroj** and use **Potvrdi i spremi rad**. The calculation checks the period and restrictions across papers. Use **Izdvoji** in the list to set a paper aside.
-7. Check the working count and use **Nastavi na doprinose** or the next section offered for your procedure. Continuing leaves the values and their status unchanged. You can check earlier points later. If the decision confirms the amounts, set **Stanje ranijih bodova** to **Dokumentirano** even if the numbers need no edits.
+7. Check the working count and use **Nastavi na doprinose** at the bottom of the screen. Continuing leaves the values and their status unchanged. You can check earlier points later. If the decision confirms the amounts, set **Stanje ranijih bodova** to **Dokumentirano** even if the numbers need no edits.
 
 For a repeat import, expand **Uvezi još radova iz CroRIS-a**. Use **Dodaj pojedini rad** only if a paper is missing.
 
@@ -125,7 +125,7 @@ The app keeps files in IndexedDB and records in browser storage. Clearing site d
 
 ## Evidence for A, B and C
 
-Open [Doprinosi](https://lusiki.github.io/zvanje/#doprinosi) in a case with a supported procedure. **Provjeri dokaz** suggests a criterion from the current list. If you already know the code, search for it and choose **+ Dokaz** beside it.
+Open [Doprinosi](https://lusiki.github.io/zvanje/#doprinosi) in a case with a supported procedure. Choose **Dodaj doprinos iz dokaza** to see a suggested criterion. To choose a criterion yourself, select **Unesi ručno** and search by code or description.
 
 1. Paste a public HTTPS address or choose a PDF, DOCX, TXT, PNG, JPEG or WebP file. Use **Provjeri** to review an existing attachment. On GitHub Pages the source must allow direct browser access. If it blocks access, upload the document or paste a passage. The record identifies manually entered text and any unverified URL. Keep private access links out of reports.
 2. Compare the highlighted terms, the original passage and the criterion. You can switch criteria, select another passage and edit the explanation. The app matches Croatian terms, names and dates locally. It cannot certify eligibility or authenticity.
@@ -134,7 +134,7 @@ Open [Doprinosi](https://lusiki.github.io/zvanje/#doprinosi) in a case with a su
 
 ## Teaching and general requirements
 
-Open [Nastava i opći uvjeti](https://lusiki.github.io/zvanje/#opci) and select **Provjeri dokaz**, or choose **+ Dokaz** for a specific condition. Paste a public link or upload a file. You can also review an attachment already on that row.
+Open [Nastava i opći uvjeti](https://lusiki.github.io/zvanje/#opci) and select **Prepoznaj uvjete iz isprave**, or select a topic under **Što želite unijeti?** and choose **+ Dokaz**. Paste a public link or upload a file. You can also review an attachment already on that row.
 
 * Compare the passage with the proposed values. The reader looks for explicitly stated annual teaching loads and employment percentages. It does not convert teaching hours into loads. Review cumulative and post-appointment totals separately.
 * Check the doctoral, registry, lecture, evaluation, CroRIS or institution-specific details that apply to your procedure. You can also copy a confirmed researcher ID or CroRIS profile to **Početak**. Horizontal criteria have a separate **Ubroji** choice. A confirmed formal start date updates the deadline calculation.
@@ -152,11 +152,11 @@ Signed-in users can separately select deletion of their server backup. The defau
 Start on **Početak**. **Nastavi na unos** carries your answers into a new case. You can finish setting up the procedure later.
 
 1. Enter your name, institution and optional CroRIS ID or profile URL. To import the bibliography, choose **Dohvati radove** in **Radovi**.
-2. Select your current and target positions, field, employment, date of the last appointment, procedure and criteria. Save changes with **Primijeni na predmet**.
+2. Select your current and target positions, field, employment, date of the last appointment, procedure and criteria. Save changes with **Primijeni i nastavi**.
 3. On **Radovi**, import the previous report if available. Add new publications from a DOI, paper URL or local file. Review each record before saving it.
-4. Tick your special criteria on **Doprinosi**, from the full list of the regulation. Describe each one and upload the confirmation as a PDF or a photo. On a phone or tablet a second button opens the camera, so a certificate can be photographed the day it arrives.
+4. On **Doprinosi**, start with evidence or select a criterion manually. Describe each one and upload the confirmation as a PDF or a photo. On a phone or tablet a second button opens the camera, so a certificate can be photographed the day it arrives.
 5. Enter teaching, general conditions and supervised theses on **Nastava i opći uvjeti**, with their documents.
-6. Check **Pregled** for your papers, points and dates. Open **Izvješće** if you need a Word draft.
+6. Use **Dopune** to request missing documents if needed, then check **Pregled** for your papers, points and dates. Open **Izvješće** for a Word draft.
 
 Local changes stay in your browser until you explicitly transfer them. **Preuzmi cijeli predmet s prilozima** saves one zip archive with the case and every upload. **Učitaj predmet iz arhive** opens it on another computer.
 
@@ -263,7 +263,7 @@ Preuzeta inačica i GitHub Pages čuvaju predmet u pregledniku. Na Početku odab
 
 ## Rights
 
-Build 2.26.0 of 29 December 2026.
+Build 2.27.0 of 29 December 2026.
 
 All rights reserved. The code is published for testing and no licence for reuse is granted at this stage.
 

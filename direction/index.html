@@ -15,7 +15,7 @@
 </header>
 <main>
   <div class="intro">
-    <div class="kicker"><b>Product direction</b> <span>Reviewed through build 2.26.0 · 29 December 2026</span></div>
+    <div class="kicker"><b>Product direction</b> <span>Reviewed through build 2.27.0 · 29 December 2026</span></div>
     <h1>From data entry to guided review</h1>
     <p><strong>A professor should supply each piece of evidence once.</strong> Zvanje should carry it through the case, show what it supports and ask for the next decision that needs human judgment. A committee member should be able to trace a statement in the draft back to its source.</p>
   </div>
@@ -38,7 +38,11 @@
   </section>
   <section id="next">
     <h2>What to try next</h2>
-    <div><h3>Can someone continue with a provisional total?</h3>
+    <div><h3>Can a first-time visitor move on without a guide?</h3>
+<p><strong>Observation.</strong> Two prompts for the same evidence looked like separate tasks. A visitor who finished one part could not see how to continue.</p>
+<p><strong>Next trial.</strong> Give a visitor a fictional reviewing certificate and a case with a saved paper. Ask them to add the contribution, leave a missing teaching record open, reach the draft and return to the missing record on a phone.</p>
+<p><strong>How we will know.</strong> Can they find both directions, explain what remains open and identify what would be downloaded without help?</p>
+<h3>Can someone continue with a provisional total?</h3>
 <p><strong>Observation.</strong> After comparing an earlier report with imported papers, the guide kept pointing back to the same values. A form for adding another paper also looked like a required step.</p>
 <p><strong>Next trial.</strong> Give a visitor a fictional list and an earlier report with one match and no confirmed total. Ask them to review a new paper, move on to contributions, then return to add a missing paper. Repeat without the report.</p>
 <p><strong>How we will know.</strong> Can they explain which papers count, leave the estimate open and find both the next section and the optional paper form unaided?</p>
@@ -72,6 +76,11 @@
   <section id="history">
     <div class="row"><h2>Decisions behind the releases</h2><button type="button" hidden>Expand all</button></div>
     <details open>
+<summary><span>2.27.0</span>One route through the case</summary>
+<div><p>A changing recommendation and another prompt on the same screen made it hard to tell when to move on. Seven steps now follow the same order in the menu and the controls at the bottom of the screen. This replaces the earlier list of alternative next steps. A contribution starts with a document or manual entry. Teaching and requests show one topic at a time. The last step puts the draft download first.</p>
+<p><strong>Keep</strong> unfinished papers and estimates open. Moving through the steps never awards credit or submits evidence. Unfinished reviews lead back to the data before continuing. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/sljedeci.py">Check</a></p></div>
+</details>
+<details>
 <summary><span>2.26.0</span>Continue after reviewing papers</summary>
 <div><p>The previous report helps identify papers that already earned credit. The guide now offers that comparison after a first import when applicable, with a direct route to paper review for anyone without the report. Adding a missing paper takes one separate action. A saved comparison leads back to pending papers or on to the next section. The same choice is available at the end of the list.</p>
 <p><strong>Keep</strong> the earlier estimate open until the user checks it. Continuing must leave points, saved drafts and papers set aside unchanged. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/sljedeci.py">Check</a></p></div>

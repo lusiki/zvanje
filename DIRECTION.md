@@ -1,6 +1,6 @@
 # From data entry to guided review
 
-Reviewed through build 2.26.0 · 29 December 2026
+Reviewed through build 2.27.0 · 29 December 2026
 
 **A professor should supply each piece of evidence once.** Zvanje should carry it through the case, show what it supports and ask for the next decision that needs human judgment. A committee member should be able to trace a statement in the draft back to its source.
 
@@ -35,6 +35,14 @@ Carry known publication details into a reviewable suggestion. A prompt can help 
 Give papers, points and deadlines a consistent order, shape and label. Align the figures so people can compare them. Every status needs a text description that still makes sense without colour. At narrow widths, keep each value next to its explanation and action.
 
 ## What to try next
+
+### Can a first-time visitor move on without a guide?
+
+**Observation.** Two prompts for the same evidence looked like separate tasks. A visitor who finished one part could not see how to continue.
+
+**Next trial.** Give a visitor a fictional reviewing certificate and a case with a saved paper. Ask them to add the contribution, leave a missing teaching record open, reach the draft and return to the missing record on a phone.
+
+**How we will know.** Can they find both directions, explain what remains open and identify what would be downloaded without help?
 
 ### Can someone continue with a provisional total?
 
@@ -97,6 +105,12 @@ Give papers, points and deadlines a consistent order, shape and label. Align the
 Can someone pick up a saved case and immediately see what is blocking progress? Can a reviewer follow a score or paragraph back to the exact passage and any correction? Test these questions before adding more fields or another screen.
 
 ## Decisions behind the releases
+
+### 2.27.0 · One route through the case
+
+A changing recommendation and another prompt on the same screen made it hard to tell when to move on. Seven steps now follow the same order in the menu and the controls at the bottom of the screen. This replaces the earlier list of alternative next steps. A contribution starts with a document or manual entry. Teaching and requests show one topic at a time. The last step puts the draft download first.
+
+**Keep** unfinished papers and estimates open. Moving through the steps never awards credit or submits evidence. Unfinished reviews lead back to the data before continuing. [Check](testovi/preglednik/sljedeci.py)
 
 ### 2.26.0 · Continue after reviewing papers
 

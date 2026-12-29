@@ -46,20 +46,44 @@ def run(browser, url):
         assert page.evaluate("""() => [document.documentElement,...document.querySelectorAll('dialog[open]')]
               .every(e=>e.scrollWidth<=e.clientWidth+1)""")
 
+    def dostupno(polje):
+        expect(polje).to_be_in_viewport()
+        assert polje.evaluate("""el => {
+            const b=el.getBoundingClientRect();
+            return b.top>=0 && b.bottom<=innerHeight-76 &&
+                el.contains(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2));
+        }""")
+
     p = nova(1200)
     zapocni(p)
     enter(p, '[data-a="pristupnik"][data-k="ime"]', "Ana Proba")
     p.click('nav [href="#doprinosi"]')
+    expect(p.locator("#katalog")).to_be_hidden()
+    expect(p.locator('[data-dk=""]')).to_be_visible()
+    expect(p.locator(".dk-sazetak")).to_contain_text("Ubrojeno 0 od 5")
+    expect(p.locator(".dk-sazetak")).to_contain_text("tablica 22")
+    expect(p.locator("main")).not_to_contain_text("Uvjet još nije ispunjen")
+    p.locator("#dk-rucno").press("Enter")
+    expect(p.locator("#dk-trazi")).to_be_focused()
     expect(p.locator("#katalog [data-dk]")).to_have_count(41)
-    p.fill("#dk-trazi", "recenz")
+    p.fill("#dk-trazi", "recenzija")
     expect(p.locator('[data-dk="B13"]')).to_be_visible()
     expect(p.locator('[data-dk="A1"]')).not_to_be_visible()
+    p.fill("#dk-trazi", "a 1")
+    expect(p.locator("#katalog li:visible")).to_have_count(1)
+    p.fill("#dk-trazi", "nema takvog kriterija")
+    expect(p.locator("#dk-nema")).to_be_visible()
     p.fill("#dk-trazi", "")
+    p.keyboard.press("Escape")
+    expect(p.locator("#dk-rucno")).to_be_focused()
+    expect(p.locator("#katalog")).to_be_hidden()
     d = p.locator("dialog.dk")
     field = lambda key: d.locator(f'[name="{key}"]')
     check = d.locator('.dk-potvrda [type="submit"]')
 
     def web(code, path):
+        if code and p.locator("#katalog").is_hidden():
+            p.locator("#dk-rucno").click()
         p.locator(f'#katalog [data-dk="{code}"]' if code else '[data-dk=""]').click()
         field("url").fill(host+path)
         d.locator(".dk-url button").click()
@@ -99,6 +123,8 @@ def run(browser, url):
     p.evaluate("() => {Storage.prototype.setItem=window.upis}")
     assert p.evaluate("async () => (await ZVANJE.datoteke.popis()).length") == 0
     save("B13")
+    expect(p.locator(".dk-sazetak")).to_contain_text("Ubrojeno 1 od 5")
+    expect(p.locator(".dk-sazetak")).to_contain_text("Dokumentirano 1")
     b = p.locator('[data-kriterij="B13"]')
     expect(b.locator('[data-a="stanje-doprinosa"]')).to_have_value("dokumentirano")
     expect(b.locator('[data-a="ubroji-doprinos"]')).to_be_checked()
@@ -158,7 +184,13 @@ def run(browser, url):
     expect(mobile.locator("blockquote:visible")).to_contain_text("recenzirala")
     sirina(mobile)
     mobile.click('[data-a="rezim"][data-v="prijelazni"]')
+    expect(mobile.locator(".dk-sazetak")).to_contain_text("Ubrojeno 0 od 4")
+    mobile.locator("#dk-rucno").click()
+    expect(mobile.locator("#dk-trazi")).to_be_focused()
+    dostupno(mobile.locator("#dk-trazi"))
     expect(mobile.locator("#katalog [data-dk]")).to_have_count(31)
+    mobile.locator("#dk-zatvori-popis").focus()
+    dostupno(mobile.locator("#dk-zatvori-popis"))
     mobile.locator('[data-dk="B6"]').click()
     mobile.locator('dialog input[type="file"]').set_input_files(
         {"name": "opis.txt", "mimeType": "text/plain", "buffer": recenzije.encode()})
@@ -168,6 +200,9 @@ def run(browser, url):
     expect(mobile.locator("[data-kriterij]")).to_have_count(0)
     # Postojeću ispravu možemo potvrditi bez stvaranja duplikata.
     mobile.click('[data-a="dodaj-doprinos"][data-o="B6"]')
+    expect(mobile.locator('#katalog')).to_be_hidden()
+    expect(mobile.locator('[data-a="doprinos-polje"]')).to_be_focused()
+    dostupno(mobile.locator('[data-a="doprinos-polje"]'))
     mobile.locator('input[data-a="ucitaj-prilog"][data-cilj="doprinos"]').set_input_files(
         {"name": "opis.txt", "mimeType": "text/plain", "buffer": recenzije.encode()})
     mobile.locator("[data-dk-postojeci]").click()

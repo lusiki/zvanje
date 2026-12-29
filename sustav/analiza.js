@@ -193,7 +193,7 @@
           items.map(item=>'<label class="analiza-red" data-vrsta="'+e(type)+'"><input type="checkbox" value="'+available.indexOf(item)+'" '+(item.check===false?'':'checked')+'><span>'+
             e(description(type,item.row).filter(Boolean).join(" · "))+'<small>'+e([type==="rad"||type==="ostalo"?"":item.file.naziv,item.note].filter(Boolean).join(" · "))+'</small></span></label>'+(item.choices?'<div data-procjena="'+available.indexOf(item)+'">'+presentation(item)+'</div>':presentation(item))).join("")+'</details>';
       }
-      view+='<div class="analiza-sazetak" id="analiza-sazetak" aria-live="polite"></div><div class="gumbi"><button type="button" class="gumb" id="analiza-potvrdi"></button></div><p role="status" id="analiza-poruka"></p>';
+      view+='<div class="analiza-sazetak" id="analiza-sazetak" aria-live="polite"></div><div class="gumbi"><button type="button" class="gumb" id="analiza-potvrdi"></button><button type="button" class="gumb mali" id="analiza-odustani">Zatvori bez uvoza</button></div><p role="status" id="analiza-poruka"></p>';
     }
     if(skipped.length){
       view+='<p class="tekst">Preskočeni retci podudaraju se s postojećim zapisima ili drugim retcima u ovom pregledu. Uvoz ih neće zamijeniti. '+
@@ -204,6 +204,11 @@
     panel.innerHTML=view;
     if(!available.length)return;
     const commit=panel.querySelector("#analiza-potvrdi");
+    panel.querySelector("#analiza-odustani").onclick=()=>{
+      panel.replaceChildren();
+      document.querySelector("#analiza-rezultat").textContent="Pregled je zatvoren bez uvoza.";
+      document.querySelector("#analiza-start").focus();
+    };
     const dates=panel.querySelector("#analiza-odluke");
     const selection=()=>[...panel.querySelectorAll("[data-vrsta] input:checked")].map(el=>available[+el.value]);
     const procedure=()=>dates?.checked?period.postupak:null;

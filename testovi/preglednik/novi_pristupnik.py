@@ -138,7 +138,7 @@ with sync_playwright() as p:
 
         otvori(page, "Početak")
         upisi(page, 'input[data-a="odgovor"][data-k="datum_posljednjeg_izbora"]', "2021-06-01")
-        page.get_by_role("button", name="Primijeni na predmet").click()
+        page.get_by_role("button", name="Primijeni i nastavi").click()
         page.wait_for_timeout(400)
 
         otvori(page, "Radovi")
@@ -161,6 +161,7 @@ with sync_playwright() as p:
         otvori(page, "Doprinosi")
         ocekuj(page.locator('button[data-a="dodaj-doprinos"]').count() == 41, "popis nudi svih 41 kriterij redovnih kriterija")
         for oz in ["A13", "A7", "B4", "B13", "C10"]:
+            page.locator("#dk-rucno").click()
             page.locator(f'button[data-a="dodaj-doprinos"][data-o="{oz}"]').click()
             page.wait_for_timeout(200)
         ocekuj(page.locator(".stavka").count() == 5 and page.locator('button[data-a="dodaj-doprinos"]').count() == 36, "pet odabranih kriterija je u predmetu, a u popisu stoje kao dodani")
@@ -183,6 +184,7 @@ with sync_playwright() as p:
 
         otvori(page, "Nastava i opći uvjeti")
         upisi(page, 'input[data-a="nastava"][data-k="normi_kumulativno"]', "3")
+        page.locator("#opci-odabir").select_option("doktorat")
         isprava = os.path.join(mapa, "Diploma doktorata.pdf")
         open(isprava, "wb").write(PDF + b"diploma")
         page.locator('input[data-a="ucitaj-prilog"][data-cilj="opci"][data-o="doktorat"]').set_input_files(isprava)
@@ -190,6 +192,7 @@ with sync_playwright() as p:
         upisi(page, 'input[data-a="opci-polje"][data-k="doktorat"]', "Doktorat znanosti, 12. 5. 2019.")
         page.locator('select[data-a="opci-stanje"][data-k="doktorat"]').select_option(value="dokumentirano")
         page.wait_for_timeout(250)
+        page.locator("#opci-odabir").select_option("mentorstva")
         for i, datum in enumerate(["2022-07-01", "2023-07-03", "2024-09-20"]):
             page.get_by_role("button", name="Dodaj obranu").click()
             page.wait_for_timeout(200)
@@ -199,6 +202,7 @@ with sync_playwright() as p:
         ocekuj("Obrana u tom razdoblju: 3 od 3" in page.inner_text("main"), "tri upisane obrane broje se u razdoblje nakon izbora")
         bez_prelijevanja(page, "Nastava i opći uvjeti s obranama")
         otvori(page, "Doprinosi")
+        page.locator("#dk-rucno").click()
         page.locator('button[data-a="dodaj-doprinos"][data-o="A1"]').click()
         page.wait_for_timeout(300)
         ocekuj("Prebrojano iz popisa u predmetu: 3" in page.inner_text("main"), "kriterij mentorstva A1 broji se iz upisanih obrana")
@@ -236,7 +240,9 @@ with sync_playwright() as p:
         except Exception as e:
             ocekuj(False, "izvješće u Wordu za vlastiti predmet se preuzima: " + str(e)[:160])
         otvori(page, "Početak")
-        ocekuj(page.locator(".korak.gotov").count() >= 5, f"koraci pokazuju što je upisano ({page.locator('.korak.gotov').count()} od 6)")
+        ocekuj("Korak 1 od 7" in page.inner_text("#tijek") and "Nastavi na radove" in page.inner_text("#tijek")
+               and page.locator('[data-k="ime"]').first.input_value() == "Ivana Proba",
+               "povratak na prvi korak prikazuje spremljeni profil i nastavak na radove")
         if SLIKE:
             page.screenshot(path=os.path.join(SLIKE, f"novi_pocetak_{naziv}.png"), full_page=True)
         ocekivano_datoteka = 4 if sirina > 500 else 3

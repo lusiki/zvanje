@@ -153,9 +153,19 @@
   }
 
   function uvod() {
-    return '<div class="dk-pocni"><div><h2>Koji kriterij podupire moj dokaz?</h2>'+
-      '<p>Dodajte poveznicu ili dokument. Pregledajte prijedlog i potvrdite što izvor dokazuje.</p></div>'+
-      '<button class="gumb puni" type="button" data-dk="">Provjeri dokaz</button></div>';
+    return '<div class="dk-dodaj stupac g16">'+
+      '<p class="tekst16">Priložite dokument ili poveznicu za jednu aktivnost, primjerice mentorstvo ili recenziju. Prije spremanja provjerite koji kriterij Zvanje predlaže.</p>'+
+      '<div class="gumbi"><button class="gumb puni" type="button" data-dk="">Dodaj doprinos iz dokaza</button>'+
+      '<button class="gumb" type="button" id="dk-rucno" aria-controls="katalog" aria-expanded="false">Unesi ručno</button></div></div>';
+  }
+  function katalog(otvoriPopis) {
+    const popis=document.getElementById("katalog"), gumb=document.getElementById("dk-rucno");
+    popis.hidden=!otvoriPopis;
+    gumb.setAttribute("aria-expanded",String(otvoriPopis));
+    gumb.textContent=otvoriPopis?"Zatvori popis":"Unesi ručno";
+    const cilj=otvoriPopis?document.getElementById("dk-trazi"):gumb;
+    cilj.focus({preventScroll:true});
+    cilj.scrollIntoView({block:"nearest"});
   }
   function gumb(kod,prilog) {
     return '<button type="button" class="gumb mali dk-gumb" data-dk="'+e(kod)+'" '+
@@ -445,7 +455,17 @@
   }
   function povezi(veze) {
     app=veze;
+    document.addEventListener("keydown",ev=>{
+      if(ev.key==="Escape" && ev.target.closest?.("#katalog")) {
+        ev.preventDefault();
+        katalog(false);
+      }
+    });
     document.addEventListener("click",ev=>{
+      if(ev.target.id==="dk-rucno" || ev.target.id==="dk-zatvori-popis") {
+        katalog(ev.target.id==="dk-rucno" && ev.target.getAttribute("aria-expanded")!=="true");
+        return;
+      }
       const b=ev.target.closest("button[data-dk],button[data-opci-dokaz],button[data-dk-radnja]");
       if (!b) return;
       if (!b.hasAttribute("data-dk-radnja")) otvori(b);
@@ -454,12 +474,14 @@
     document.addEventListener("input",ev=>{
       if (ev.target.id!=="dk-trazi") return;
       const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
-      const upit=norm(ev.target.value);
+      const upit=norm(ev.target.value).replace(/\brecenzij\w*\b/g,"recenz");
+      const oznaka=/^[abc]\s*\d+$/.test(upit) ? upit.replace(/\s/g,"") : "";
       let ima=false;
       document.querySelectorAll("#katalog .katalog").forEach(ul=>{
         let uSkupini=false;
         for (const li of ul.children) {
-          li.hidden=!norm(li.querySelector(".sifra").textContent+" "+li.querySelector("b").textContent).includes(upit);
+          const sifra=norm(li.querySelector(".sifra").textContent);
+          li.hidden=oznaka ? sifra!==oznaka : !(sifra+" "+norm(li.querySelector("b").textContent)).includes(upit);
           if (!li.hidden) uSkupini=ima=true;
         }
         ul.parentElement.hidden=!uSkupini;

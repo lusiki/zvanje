@@ -107,10 +107,11 @@
     const contributions=screen==="doprinosi";
     const title=contributions?"Doprinosi":"Nastava i opći uvjeti";
     const intro=contributions?"Navedite mentorstva, recenzije, projekte i druge aktivnosti. Uz svaku upišite razdoblje, svoju ulogu i izvor podataka.":
-      "Upišite kolegije i razdoblja u kojima ste izvodili nastavu. Odvojeno navedite radne sate i norma-sate.";
+      "Odaberite temu i unesite podatke koje imate.";
+    const izbor=document.getElementById("opci-odabir")?.value||"nastava";
     function section(key,label,uploadLabel,condition=key){
       const item=p.opci_uvjeti[condition];
-      return '<section class="stupac g12" data-uvjet="'+condition+'">'+
+      return '<section class="stupac g12" data-uvjet="'+condition+'" data-opci-odjeljak="'+condition+'"'+(izbor===condition?'':' hidden')+'>'+
         textFields({[key]:label},p.odbor,"data-odbor",true)+
         Z.dokazKriterija.prikaz(item,condition,"opci")+
         api.list(Z.dokazKriterija.ostali(item?.dokazi||[]),"opci",condition)+
@@ -119,12 +120,13 @@
     return '<header class="stupac g12"><h1 id="naslov" tabindex="-1">'+title+'</h1><p class="uvod">'+intro+'</p></header>'+
       '<div class="stupac g24" id="rl-unos">'+
       (contributions?textFields({doprinosi:manual.doprinosi},p.odbor,"data-odbor",true):
+        '<div class="stupac g16 opci-unos"><label class="polje">Što želite unijeti?<select id="opci-odabir" autocomplete="off">'+
+        options({nastava:"Održana nastava",anketa:"Rezultati studentskih anketa",doktorat:"Doktorat"},izbor)+'</select></label>'+
         section("nastava","Održana nastava","Priloži potvrdu o nastavi")+
         section("ankete","Rezultati studentskih anketa","Priloži rezultate anketa","anketa")+
-        section("doktorat",prose.doktorat,"Priloži potvrdu o doktoratu"))+
+        section("doktorat",prose.doktorat,"Priloži potvrdu o doktoratu")+'</div>')+
       '<p class="tekst" role="status" id="rl-unos-poruka">Unosi se spremaju pri izlasku iz polja. Uvjete i bodove provjerite zasebno.</p></div>'+
-      manualReview(p,contributions?["mentorstva"]:["nastava","anketa"])+
-      '<div class="gumbi"><a class="gumb" href="#pregled">Otvori pregled</a><a class="gumb" href="#pocetak-postupak">Provjeri polje i postupak</a></div>';
+      manualReview(p,contributions?["mentorstva"]:["nastava","anketa"]);
   }
   function editManual(p,el){
     const type=el.closest("[data-rucno]")?.dataset.rucno,key=el.dataset.kljuc;
@@ -158,7 +160,7 @@
     return '<details class="rl-detalji"><summary>'+fmt.title+' · tablica za izvješće ('+old.length+')</summary>'+
       '<div class="stupac g12"><p class="tekst">Kopirajte retke iz tablice bez zaglavlja. Stupce odvojite tabulatorom ili znakom ; i sačuvajte njihov redoslijed. Brojčano polje ostavite prazno ako podatak nedostaje. Tablica ne mijenja bodove.</p>'+
       '<label class="polje">'+e(fmt.cols.join(" · "))+'<textarea id="rl-redovi" rows="5" spellcheck="false">'+e(raw)+'</textarea></label>'+
-      '<div class="gumbi"><button type="button" class="gumb" id="rl-spremi-retke">Spremi tablicu</button><span class="tekst" role="status" id="rl-stat"></span></div></div></details>';
+      '<div class="gumbi"><button type="button" class="gumb" id="rl-spremi-retke">Spremi tablicu</button><button type="button" class="gumb mali" id="rl-odustani">Odbaci izmjene</button><span class="tekst" role="status" id="rl-stat"></span></div></div></details>';
   }
   function saveTable(btn){
     const p=api.get(),fmt=formats[id],old=source(p),msg=document.getElementById("rl-stat");
@@ -182,6 +184,7 @@
       if(id==="8")p.citiranost=data;
       else p.opci_uvjeti[id==="11"?"nastava":"anketa"].redovi=data;
       api.save();
+      document.getElementById("rl-redovi").defaultValue=input;
       btn.closest("details").querySelector("summary").textContent=fmt.title+" · tablica za izvješće ("+data.length+")";
       msg.textContent="Redaka u nacrtu "+data.length+".";
     }catch(error){msg.textContent=error.message;}
@@ -223,7 +226,7 @@
       (s.dokazi.length?'<div class="dva">'+s.dokazi.map(d=>'<label class="polje">Stanje na dan · '+e(d.naziv)+'<input type="date" data-presjek="'+e(d.prilog)+'" value="'+e(d.presjek||"")+'"></label>').join("")+'</div>':"")+
       (Z.odbor.provjeraDatuma(s,p)?'<p class="tekst16" role="status">'+e(Z.odbor.provjeraDatuma(s,p))+'</p>':"")+'<div id="rl-prijepis" class="stupac g12" aria-live="polite"></div>'+
       Z.analiza.render(count,free,p.pristupnik.ime)+
-      (count?'<p class="tekst"><a href="#izvjesce-izvoz">Idi na preuzimanje izvješća</a></p>':"")+
+      '<p class="tekst"><a href="#izvjesce-izvoz">Idi na preuzimanje izvješća</a></p>'+
       (free?manualReview(p):editor(p))+
       (fields[id]?'<div class="dva">'+textFields(fields[id],c,"data-odbor",false)+'</div>':"")+
       '<label class="polje">Bilješka za radni list<textarea id="rl-biljeska" rows="3" maxlength="16000" placeholder="Što se još čeka ili što treba provjeriti?">'+e(s.tekst)+'</textarea></label>'+
@@ -378,6 +381,12 @@
     });
     document.addEventListener("click",ev=>{
       if(ev.target.id==="rl-spremi-retke")saveTable(ev.target);
+      if(ev.target.id==="rl-odustani"){
+        const polje=document.getElementById("rl-redovi");
+        polje.value=polje.defaultValue;
+        document.getElementById("rl-stat").textContent="Prikazana je spremljena tablica.";
+      }
+      if(ev.target.matches("#rl-spremi-retke,#rl-odustani"))Z.sljedeci.uskoro();
       const btn=ev.target.closest("[data-citaj]");
       if(btn) preview(btn);
       const paperBtn=ev.target.closest("[data-citaj-rad]");

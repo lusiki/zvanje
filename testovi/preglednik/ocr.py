@@ -69,6 +69,12 @@ def run(browser, url):
     assert transcript.input_value().count("Potvrda o nastavi") == 1
     assert p.evaluate(r'ZVANJE.citanje.needsOCR("tekst\u0004\u0006\u0007\u0012".repeat(50))')
     p.evaluate("ZVANJE.ocr.close()")
+    expect(p.locator("[data-tijek=dalje]")).to_contain_text("Nastavi pregled")
+    p.locator('nav [href="#radovi"]').click()
+    expect(p.locator("#rl-prijepis")).to_be_focused()
+    expect(transcript).to_have_value(re.compile("Potvrda o nastavi", re.I))
+    p.locator("#rl-zatvori").click()
+    expect(p.locator("[data-tijek=natrag]")).to_be_visible()
     p.locator('nav [href="#radovi"]').click()
     p.set_viewport_size({"width": 390, "height": 850})
     p.locator("#radovi-ranije > summary").click()

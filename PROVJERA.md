@@ -1,5 +1,11 @@
 # Checks through 29 December 2026
 
+## Build 2.27.0 · From profile to draft in seven steps
+
+[Navigation checks](testovi/preglednik/sljedeci.py) exercise the numbered route with fictional cases on desktop and phone, including continuing with provisional earlier points, returning to a saved paper and reaching a Word draft. [Manual entry](testovi/preglednik/rucni_unos.py) checks that switching topics retains entries and attachments without automatic scoring.
+
+[Contribution checks](testovi/preglednik/dokaz_kriterija.py) cover starting with evidence and choosing a criterion manually. [Teaching checks](testovi/preglednik/opci_dokaz.py) exercise topic selection, a single mentoring editor, evidence and archive recovery. [Submission checks](testovi/preglednik/predaja.py) cover selecting a document, editing a request and recording a delivery. [Layout checks](testovi/preglednik/izgled.py) cover narrow and wide screens.
+
 ## Build 2.26.0 · Continuing from the paper list
 
 [Guide checks](testovi/preglednik/sljedeci.py) at 1280 and 390 pixels compare a fictional report with CroRIS drafts, transfer an estimate, set a paper aside and include another in the working total. They check all three routes to contributions, including after reload, and compare the stored case before and after navigation. A separate path skips the report, saves an incomplete paper, resumes review and checks the exported draft.

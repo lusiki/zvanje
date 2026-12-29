@@ -15,7 +15,7 @@
 </header>
 <main>
   <div class="intro">
-    <div class="kicker"><b>Product direction</b> <span>Reviewed through build 2.24.1 · 25 December 2026</span></div>
+    <div class="kicker"><b>Product direction</b> <span>Reviewed through build 2.25.0 · 29 December 2026</span></div>
     <h1>From data entry to guided review</h1>
     <p><strong>A professor should supply each piece of evidence once.</strong> Zvanje should carry it through the case, show what it supports and ask for the next decision that needs human judgment. A committee member should be able to trace a statement in the draft back to its source.</p>
   </div>
@@ -38,7 +38,11 @@
   </section>
   <section id="next">
     <h2>What to try next</h2>
-    <div><h3>Find the next deadline on a small screen</h3>
+    <div><h3>Can a first-time visitor finish a profile and find their papers?</h3>
+<p><strong>Observation.</strong> A restore action looked like a way to start a new case. The profile form showed multiple ways to start at once. A successful profile lookup could still lead to an installation prompt when the visitor asked for publications.</p>
+<p><strong>Next trial.</strong> On a phone, ask two people to begin with the same fictional profile. One types the details and one uses a public page that omits the CroRIS link. Give both the person link separately. Then ask them to preview papers and reopen a saved case.</p>
+<p><strong>How we will know.</strong> Can they find where to paste the missing link, identify the person before adding drafts, explain what was saved and locate the archive without help?</p>
+<h3>Find the next deadline on a small screen</h3>
 <p><strong>Observation.</strong> At some tablet widths the navigation took up most of the first screen. A long points label could also push its value below the other figures.</p>
 <p><strong>Next trial.</strong> Ask a visitor to start with a fictional appointment date, find the next deadline, add one paper and return to the overview. Repeat with a larger text setting and a monochrome display.</p>
 <p><strong>How we will know.</strong> Can they find the date, distinguish a provisional score from a documented one and return to the paper without relying on colour?</p>
@@ -64,6 +68,16 @@
   <section id="history">
     <div class="row"><h2>Decisions behind the releases</h2><button type="button" hidden>Expand all</button></div>
     <details open>
+<summary><span>2.25.0</span>Choose manual entry or a public page</summary>
+<div><p>The overview, a next-step banner, the profile importer and blank fields competed for attention. Početak now shows one form at a time. A public page can supply the name, institution and CroRIS link. When the link is missing the visitor can paste it during review. Progress figures remain on Pregled. Restoring a saved case is in Arhiva predmeta after the optional opening form.</p>
+<p><strong>Keep</strong> existing values unless the visitor chooses a replacement. Copied text stays in the browser. The preview and switching methods must leave saved details intact. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/profil.py">Profile checks</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/izgled.py">Layout checks</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/isprave.py">Archive checks</a></p></div>
+</details>
+<details>
+<summary><span>2.25.0</span>Retrieve CroRIS papers without installing a reader</summary>
+<div><p>The online reader could find a person's profile but the next step still depended on a local program. On GitHub Pages the same service now retrieves the public list and publication details when the visitor chooses Dohvati radove. A visitor who explicitly chose a local reader can retry online for one import.</p>
+<p><strong>Keep</strong> the destination visible and the two requests separate. Only public identifiers go to the bibliography endpoint. Drafts still need review before scoring. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/28_profil_worker.mjs">Reader checks</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/crosbi.py">Import checks</a></p></div>
+</details>
+<details>
 <summary><span>2.24.0–2.24.1</span>Follow papers, points and deadlines across screens</summary>
 <div><p>The opening page and the overview presented the same information in different ways. A geometric illustration introduces the three subjects. Their labels use a blue circle, a red square and a yellow triangle in the same order on both screens. The overview lines up the figures and places each explanation and link underneath. Each paper count has its own labelled line so the number stays with the group it describes. The navigation moves above the work area on tablets.</p>
 <p><strong>Keep</strong> labels beside the shapes, keyboard focus visible and publication titles readable at phone width. The screen typefaces travel with the app. The illustration stays out of print and the report keeps its own layout. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/izgled.py">Layout checks</a></p></div>

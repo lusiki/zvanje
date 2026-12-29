@@ -4,7 +4,7 @@ from pathlib import Path
 from zipfile import ZipFile
 from xml.etree import ElementTree as ET
 from playwright.sync_api import sync_playwright, expect
-from pocetak import zapocni
+from pocetak import otvori_arhivu, zapocni
 
 
 def docx(text):
@@ -120,12 +120,12 @@ def run(browser, url):
     zapocni(page)
     enter(page, 'input[data-a="pristupnik"][data-k="ime"]', "Testni Predmet")
     expect(page.locator("h1")).to_have_text("Testni Predmet")
-    page.locator('main a[href="#kako"]').click()
+    page.locator('.nav-veze a[href="#kako"]').click()
     expect(page.locator(".vodic-koraci")).to_be_visible()
     page.locator('main a[href="#pocetak-podaci"]').click()
     expect(page.locator('input[data-a="pristupnik"][data-k="ime"]')).to_be_focused()
     expect(page.locator("h1")).to_have_text("Testni Predmet")
-    page.locator('main a[href="#kako"]').click()
+    page.locator('.nav-veze a[href="#kako"]').click()
     page.locator('main a[href="#izvjesce-isprave"]').click()
     expect(page.locator("#radni-list")).to_be_in_viewport()
     upload(page, "zahtjev.pdf", "application/pdf", pdf)
@@ -172,11 +172,12 @@ def run(browser, url):
             for n in z.namelist():
                 bad.writestr(n, b"promijenjeno" if n.endswith(".pdf") else z.read(n))
     restore = open_case(390)
+    restore_input = otvori_arhivu(restore)
     for data in [changed.getvalue(), archive]:
-        restore.locator('[data-a="uvoz-arhive"]').set_input_files(
+        restore_input.set_input_files(
             {"name": "arhiva.zip", "mimeType": "application/zip", "buffer": data})
         if data != archive:
-            expect(restore.locator("#pocetak-poruka")).to_contain_text("ne odgovara zapisu")
+            expect(restore.locator("#arhiva-poruka")).to_contain_text("ne odgovara zapisu")
             expect(restore.locator("body")).not_to_contain_text("Testni Predmet")
     expect(restore.locator("h1")).to_have_text("Testni Predmet")
     restore.locator('nav [href="#izvjesce"]').click()

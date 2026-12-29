@@ -20,7 +20,7 @@ import threading
 import zipfile
 
 from playwright.sync_api import sync_playwright
-from pocetak import zapocni
+from pocetak import otvori_arhivu, zapocni
 
 APP = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SLIKE = sys.argv[2] if len(sys.argv) > 2 else None
@@ -264,8 +264,8 @@ with sync_playwright() as p:
         p2.wait_for_timeout(500)
         ocekuj("Ana Primjer" not in p2.inner_text("body") and
                p2.locator('[data-a="novi-predmet"]').is_visible() and p2.evaluate("localStorage.length") == 0,
-               "novi preglednik može učitati arhivu bez prethodnog otvaranja predmeta")
-        p2.locator('input[data-a="uvoz-arhive"]').first.set_input_files(arhiva)
+               "novi preglednik otvara početnu stranicu bez spremljenog predmeta")
+        otvori_arhivu(p2).set_input_files(arhiva)
         p2.wait_for_timeout(1200)
         ocekuj("Ivana Proba" in p2.inner_text("body") and "Predmet je učitan" in p2.inner_text("main"), "arhiva se učitava u novom pregledniku: " + p2.inner_text("#arhiva-poruka")[:90])
         otvori(p2, "Radovi")

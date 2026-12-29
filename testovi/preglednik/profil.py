@@ -51,7 +51,7 @@ def run(browser, width):
     expect(loc('[data-a="vrsta-puta"][value="reizbor"]')).to_be_checked()
     name = loc('[data-a="pristupnik"][data-k="ime"]')
     name.fill("Iva Proba Test")
-    loc('#profil > summary').click()
+    loc('.profil-izbor [aria-controls=profil]').click()
     loc('#profil input[type="url"]').press("Enter")
     expect(loc('#profil input[type="url"]')).to_be_focused()
     expect(loc('#profil input[type="url"]')).to_have_attribute("aria-invalid", "true")
@@ -69,6 +69,13 @@ def run(browser, width):
     expect(loc('[data-a="pristupnik"][data-k="ustanova"]')).to_have_value("")
     loc('[data-prijedlog="ime"]').check()
     loc('[data-prijedlog="sadasnje"]').check()
+    suggested = loc('[data-prijedlog="croris"] + label input')
+    original = suggested.input_value()
+    suggested.fill("https://example.org/pogresna")
+    loc('[data-profil="prihvati"]').click()
+    expect(suggested).to_be_focused()
+    expect(name).to_have_value("Iva Proba Test")
+    suggested.fill(original)
     assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
     loc('[data-profil="prihvati"]').click()
     expect(name).to_have_value("Iva Proba")
@@ -87,7 +94,7 @@ def run(browser, width):
     p.goto(root+"#putovi")
     expect(loc('#pocetak-postupak')).to_be_visible()
     expect(loc('select[data-k="sadasnje"]')).to_have_value("izvanredni")
-    loc('#profil > summary').click()
+    loc('.profil-izbor [aria-controls=profil]').click()
     loc('#profil input[type="url"]').fill(url+"/blokirano")
     loc('[data-profil="link"]').click()
     expect(loc('#profil textarea')).to_be_visible()
@@ -164,7 +171,7 @@ def run(browser, width):
     expect(loc('[data-a="pristupnik"][data-k="ustanova"]')).to_have_value("Sveučilište Primjer")
     expect(loc('[data-a="pristupnik"][data-k="croris"]')).to_have_value("https://www.croris.hr/crosbi/searchByContext/2/00123")
     # Lijepljenje izravno u adresu, bez prethodnog otvaranja tekstualnog unosa.
-    loc('#profil > summary').click()
+    loc('.profil-izbor [aria-controls=profil]').click()
     expect(loc('#profil textarea')).not_to_be_visible()
     check_paste('#profil input[type="url"]', "Žana Školjić")
     loc('[data-prijedlog="croris"]').check()
@@ -176,6 +183,107 @@ def run(browser, width):
     expect(loc('[data-a="pristupnik"][data-k="croris"]')).to_have_value(croris)
     assert p.evaluate("!JSON.stringify([localStorage, sessionStorage]).includes('@example.org')")
     assert zahtjevi == [url, url+"/blokirano"]
+    p.close()
+
+
+def missing_croris(browser, width):
+    p = browser.new_page(viewport={"width": width, "height": 844})
+    p.set_default_timeout(5000)
+    calls = []
+    url = "https://profile.example.org/osoba"
+    def serve(route):
+        calls.append(route.request.url)
+        if route.request.url == url:
+            return route.fulfill(content_type="text/html; charset=utf-8",
+                body="<h1>Ana Proba</h1><p>Ustanova: Sveučilište Primjer</p>",
+                headers={"Access-Control-Allow-Origin": "*"})
+        return route.abort()
+
+    p.route(re.compile("^https?://"), serve)
+    p.goto((Path(__file__).resolve().parents[2] / "index.html").as_uri())
+    q = p.locator
+    q("[data-a=novi-predmet]").click()
+    manual = q("[aria-controls=profil-rucno]")
+    link = q(".profil-izbor [aria-controls=profil]")
+    expect(manual).to_have_attribute("aria-pressed", "true")
+    expect(q("#sljedeci")).to_be_hidden()
+    link.click()
+    expect(q("#profil-rucno")).to_be_hidden()
+    q("#profil input[type=url]").fill(url)
+    q("[data-profil=link]").click()
+    expect(q("#profil-croris")).to_be_visible()
+    manual.click()
+    name = q("#profil-rucno [data-k=ime]")
+    name.fill("Mira Proba")
+    link.click()
+    expect(q("#profil-prijedlog")).to_be_empty()
+    expect(q("#profil input[type=url]")).to_have_value(url)
+    q("[data-profil=link]").click()
+    expect(q("[data-prijedlog=ime]")).not_to_be_checked()
+    extra = q("#profil-croris")
+    paste(extra, "https://example.org/pogresna")
+    q("[data-profil=prihvati]").click()
+    expect(extra).to_be_focused()
+    expect(q("#profil-croris-greska")).to_be_visible()
+    expect(q("#profil-rucno [data-k=ustanova]")).to_have_value("")
+    cro = "https://www.croris.hr/osobe/profil/123"
+    paste(extra, cro)
+    expect(q("#profil-croris-greska")).to_be_hidden()
+    assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    q("[data-profil=prihvati]").click()
+    expect(name).to_be_visible()
+    expect(name).to_have_value("Mira Proba")
+    expect(q("#profil-rucno [data-k=ustanova]")).to_have_value("Sveučilište Primjer")
+    p.reload()
+    expect(q("#profil-rucno [data-k=croris]")).to_have_value(cro)
+    invalid = q("#profil-rucno [data-k=croris]")
+    invalid.fill("https://example.org/pogresna")
+    invalid.blur()
+    expect(q("#croris-greska")).to_be_visible()
+    expect(q("#sljedeci")).to_be_hidden()
+    p.reload()
+    expect(invalid).to_have_value(cro)
+    expect(q("#sljedeci")).to_be_visible()
+    link.click()
+    expect(q("#sljedeci")).to_be_hidden()
+    expect(q(".sk-precac")).to_be_hidden()
+    expect(q(".sk-povratak")).to_be_hidden()
+    manual.click()
+    q("#sljedeci .sk-red [data-sk=uvoz]").click()
+    expect(q("#cb-profil")).to_have_value(cro)
+    expect(q("#cb-pokreni")).to_be_focused()
+    assert calls == [url, url], calls
+    p.close()
+
+
+def delayed_lookup(browser):
+    p = browser.new_page(viewport={"width": 390, "height": 750})
+    p.set_default_timeout(4000)
+    waiting = []
+    p.route("https://slow.example.org/**", lambda route: waiting.append(route))
+    p.goto((Path(__file__).resolve().parents[2] / "index.html").as_uri())
+    q = p.locator
+    q("[data-a=novi-predmet]").click()
+    link = q(".profil-izbor [aria-controls=profil]")
+    link.click()
+    url = q("#profil input[type=url]")
+    url.fill("https://slow.example.org/profil")
+    q("[data-profil=link]").click()
+    expect(url).to_be_disabled()
+    q("[aria-controls=profil-rucno]").click()
+    q("#profil-rucno [data-k=ime]").fill("Ana Proba")
+    link.click()
+    expect(url).to_be_enabled()
+    paste(url, "Ime i prezime: Iva Proba")
+    expect(q("[data-prijedlog=ime]")).not_to_be_checked()
+    waiting[0].fulfill(content_type="text/html", body="<h1>Mira Test</h1>",
+                       headers={"Access-Control-Allow-Origin": "*"})
+    expect(q("[data-prijedlog=ime] + label input")).to_have_value("Iva Proba")
+    q("[data-prijedlog=ime]").check()
+    q("[data-profil=prihvati]").click()
+    expect(q("#pocetak-poruka")).to_be_focused()
+    expect(q("#pocetak-poruka")).to_be_in_viewport()
+    expect(q("#profil-rucno [data-k=ime]")).to_have_value("Iva Proba")
     p.close()
 
 
@@ -230,7 +338,7 @@ def local_reader(browser):
     p.goto(pages + "?citac=lokalni#pocetak")
     loc = p.locator
     loc('[data-a="novi-predmet"]').click()
-    loc('#profil > summary').click()
+    loc('.profil-izbor [aria-controls=profil]').click()
     expect(loc('.profil-lokalno')).to_be_checked()
     loc('#profil input[type=url]').fill(staff)
     assert not calls
@@ -243,15 +351,19 @@ def local_reader(browser):
     expect(loc('[data-a=pristupnik][data-k=ime]')).to_have_value("Ana Proba")
     expect(loc('[data-a=pristupnik][data-k=ustanova]')).to_have_value("Example University")
     p.goto(pages + "#pocetak")
-    loc('#profil > summary').click()
+    loc('.profil-izbor [aria-controls=profil]').click()
     expect(loc('.profil-lokalno')).not_to_be_checked()
     assert len(calls) == 2 and not online
     auto = loc("#profil-auto")
     field = loc("#profil input[type=url]")
+    expect(loc("#profil-izvor")).to_contain_text("Mrežni čitač Zvanja")
+    expect(auto).to_be_hidden()
+    loc(".profil-nacini > summary").click()
     auto.uncheck()
     paste(field, staff)
     assert not online
     auto.check()
+    loc(".profil-nacini > summary").click()
     paste(field, "https://127.0.0.1/")
     expect(field).to_have_attribute("aria-invalid", "true")
     assert not online
@@ -273,6 +385,8 @@ def local_reader(browser):
     expect(loc('#profil-stanje')).to_contain_text("izravno")
     expect(loc('.profil-tekst')).to_have_js_property("open", True)
     expect(loc('#profil textarea')).to_be_visible()
+    expect(loc('.profil-nacini')).to_have_js_property("open", False)
+    loc(".profil-nacini > summary").click()
     expect(loc('.profil-upute')).to_be_visible()
     expect(loc('.profil-upute')).to_have_js_property("open", False)
     expect(loc('.profil-opcije [data-profil=lokalno]')).to_be_visible()
@@ -326,6 +440,9 @@ if __name__ == "__main__":
         try:
             run(browser, 1360)
             run(browser, 390)
+            for width in (1360, 390):
+                missing_croris(browser, width)
+            delayed_lookup(browser)
             local_reader(browser)
             print("Preglednik · profil, lijepljenje, poveznice, rokovi i prijenos podataka · prošlo")
         finally:

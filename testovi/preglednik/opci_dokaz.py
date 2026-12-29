@@ -3,7 +3,7 @@ from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile
 from playwright.sync_api import sync_playwright, expect
-from pocetak import zapocni
+from pocetak import otvori_arhivu, zapocni
 from isprave import download, word_text, enter, docx
 
 
@@ -168,7 +168,7 @@ def run(browser, url):
     p.close()
     p = nova(375)
     d = p.locator("dialog.dk")
-    p.locator('[data-a="uvoz-arhive"]').first.set_input_files(
+    otvori_arhivu(p).set_input_files(
         {"name": "arhiva.zip", "mimeType": "application/zip", "buffer": archive})
     expect(p.locator("h1")).to_have_text("Ana Proba")
     p.click('nav [href="#opci"]')
@@ -204,7 +204,7 @@ def run(browser, url):
     sirina()
     p.close()
     p = nova(1000)
-    p.locator('[data-a="uvoz-arhive"]').first.set_input_files(
+    otvori_arhivu(p).set_input_files(
         {"name": "predmet.json", "mimeType": "application/json", "buffer": metadata})
     expect(p.locator("h1")).to_have_text("Ana Proba")
     p.click('nav [href="#opci"]')

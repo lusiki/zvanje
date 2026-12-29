@@ -1,8 +1,8 @@
 "use strict";
 
-const {setTimeout:sleep}=require("node:timers/promises");
-const {adresa}=require("../sustav/veze");
+// Shared by the Node readers and the standalone Worker. No case or account data.
 const base="https://www.croris.hr/crosbi-api/";
+const limit=6*1024*1024;
 const id=n=>Number.isSafeInteger(n) && n>0 && n<=2147483647;
 const text=(s,n=400)=>typeof s==="string" || typeof s==="number" ?
   String(s).replace(/<[^<>]{1,250}>/g," ").replace(/&(?:nbsp|#160);/gi," ").replace(/&quot;/gi,'"')
@@ -21,7 +21,7 @@ function person(data,number) {
   return {id:number,ime:text(data.ime)+" "+text(data.prezime),radovi:[...items.values()]};
 }
 
-function publication(data,number,personId) {
+function publication(data,number,personId,adresa) {
   if (+data?.crosbiId!==number) fail(502);
   const roles=list(data.osobeResources?._embedded?.osobe)
     .filter(x=>+x?.crorisId===personId).map(x=>text(x.funkcija?.naziv,80)).filter(Boolean);
@@ -46,8 +46,20 @@ function publication(data,number,personId) {
   return row;
 }
 
-function createCrosbi({request=fetch,interval=700}={}) {
-  // CROSBI allows 100 requests per minute per IP. Space starts across all accounts.
+function pause(ms,signal) {
+  return new Promise(resolve=>{
+    const timer=setTimeout(done,ms);
+    function done(){
+      clearTimeout(timer);
+      signal.removeEventListener("abort",done);
+      resolve();
+    }
+    signal.addEventListener("abort",done,{once:true});
+  });
+}
+
+function createCrosbiReader(adresa,{request=fetch,interval=700}={}) {
+  // CROSBI allows 100 requests per minute per IP. Space starts per process or Worker isolate.
   let next=0;
   return async function read(input,signal) {
     if(!id(input?.osoba) || Object.keys(input).some(k=>!["osoba","publikacija"].includes(k))) fail(400);
@@ -59,28 +71,32 @@ function createCrosbi({request=fetch,interval=700}={}) {
     const timeout=AbortSignal.timeout(18000);
     const stop=AbortSignal.any([signal,timeout]);
     try {
-      if(wait) await sleep(wait,undefined,{signal:stop});
+      if(wait && !stop.aborted) await pause(wait,stop);
       stop.throwIfAborted();
       const path=detail?"publikacija/"+input.publikacija:"osoba/"+input.osoba;
-      const response=await request(base+path,{signal:stop,credentials:"omit",redirect:"error",
+      const response=await request(base+path,{method:"GET",signal:stop,credentials:"omit",redirect:"error",cache:"no-store",
         headers:{Accept:"application/hal+json, application/json","User-Agent":"Zvanje/2 (user-requested bibliography)"}});
       if(!response.ok) {
         await response.body?.cancel();
         if(response.status===429) next=Math.max(next,Date.now()+60000);
         fail([429,404].includes(response.status)?response.status:502);
       }
-      if(!/^application\/(?:hal\+)?json\b/i.test(response.headers.get("content-type")||"")) {
+      if(!/^application\/(?:hal\+)?json\s*(?:;|$)/i.test(response.headers.get("content-type")||"")) {
         await response.body?.cancel(); fail(502);
       }
-      const parts=[];
+      if(Number(response.headers.get("content-length"))>limit) {
+        await response.body?.cancel(); fail(413);
+      }
+      const decoder=new TextDecoder("utf-8",{fatal:true}), parts=[];
       let size=0;
       for await(const part of response.body) {
         size+=part.length;
-        if(size>6*1024*1024) fail(413);
-        parts.push(part);
+        if(size>limit) fail(413);
+        parts.push(decoder.decode(part,{stream:true}));
       }
-      const data=JSON.parse(Buffer.concat(parts,size).toString("utf8"));
-      return detail?publication(data,input.publikacija,input.osoba):person(data,input.osoba);
+      parts.push(decoder.decode());
+      const data=JSON.parse(parts.join(""));
+      return detail?publication(data,input.publikacija,input.osoba,adresa):person(data,input.osoba);
     } catch(err) {
       if(timeout.aborted) fail(504);
       fail([404,413,429].includes(err?.status)?err.status:502);
@@ -88,4 +104,8 @@ function createCrosbi({request=fetch,interval=700}={}) {
   };
 }
 
-module.exports={createCrosbi};
+// Node adapter
+function createCrosbi(options) {
+  return createCrosbiReader(require("../sustav/veze").adresa,options);
+}
+module.exports={createCrosbi,createCrosbiReader};

@@ -40,12 +40,12 @@ For deployment, set `ZVANJE_ORIGIN=https://zvanje.example` and run the process u
 Build from the public checkout. Configure the HTTPS reverse proxy before opening the site. The service runs as the image's unprivileged `node` user. The named volume must be writable by that user with directory permissions 0700. Keep it when replacing the container.
 
 ```bash
-docker build -t zvanje:2.24.1 .
+docker build -t zvanje:2.25.0 .
 docker run -d --name zvanje --restart unless-stopped \
   --read-only --cap-drop=ALL --security-opt=no-new-privileges \
   -p 127.0.0.1:3000:3000 -v zvanje-data:/data \
   -e ZVANJE_DATA_DIR=/data -e ZVANJE_ORIGIN=https://zvanje.example \
-  zvanje:2.24.1
+  zvanje:2.25.0
 
 read -rsp 'Password for primjer: ' pw
 printf '%s\n' "$pw" | docker exec -i zvanje node server/user.js add primjer
@@ -75,7 +75,7 @@ For a single workstation, `npm run desktop` starts the app and link reader at `h
 
 On a shared host use the normal server entry point below. It requires a signed-in account and same-origin requests. A university or personal site can provide the profile. A legacy CROSBI address is converted to the CroRIS resolver URL and, when available, the final person link. This second lookup counts against the same quotas. The person ID may differ from the bibliography ID. Check the identity before accepting the suggestion.
 
-Set `ZVANJE_LINKS=on` on an account-enabled Node server and restart it. For Docker, pass `-e ZVANJE_LINKS=on` alongside `ZVANJE_DATA_DIR`. This feature needs no model and no API key. Without it, the Node app continues to support DOI, local document and pasted text imports. GitHub Pages and downloaded copies attempt a direct browser request, which the destination may block.
+Set `ZVANJE_LINKS=on` on an account-enabled Node server and restart it. For Docker, pass `-e ZVANJE_LINKS=on` alongside `ZVANJE_DATA_DIR`. This feature needs no model and no API key. Without it, the Node app continues to support DOI, local document and pasted text imports. GitHub Pages uses the public reader for profiles and CroRIS. Other pages can block direct browser requests.
 
 A signed-in user can request one public HTTPS page at a time through the same-origin `POST /api/link` handler. It accepts a URL only. The reader checks the host and DNS results for each hop, connects to a checked address and accepts up to three redirects. It accepts HTML, PDF or plain text up to 6 MiB within 12 seconds. The limits are 12 requests per minute and 150 per 24 hours per account, with four concurrent requests across the process. It passes no account cookie to the destination. The source sees the server’s request. Avoid URLs with private tokens. Keep outbound network access limited to public destinations and exclude request bodies from proxy logs.
 
@@ -119,7 +119,7 @@ The model would return each proposed value with a supporting quote. If the recor
 
 ## Move or restore a case
 
-Browser storage is separate for GitHub Pages, the new domain, and each signed-in workspace. Before switching, choose **Preuzmi cijeli predmet s prilozima** on the old site. After signing in on the new site, choose **Početak → Učitaj predmet iz arhive**. Check the files, dates and calculations.
+Browser storage is separate for GitHub Pages, the new domain, and each signed-in workspace. Before switching, choose **Preuzmi cijeli predmet s prilozima** on the old site. On a fresh start, choose **Nastavi na unos** with the fields blank. After signing in on the new site, choose **Početak → Arhiva predmeta → Učitaj predmet iz arhive**. Check the files, dates and calculations.
 
 **Račun i kopija → Spremi na poslužitelj** sends a complete ZIP including attachments only after confirmation. A newer save replaces the previous server copy. Check the displayed date first. The server rejects a change made against a version superseded while the dialog was open. **Otvori kopiju** restores into the current browser and **Izbriši kopiju** deletes only the server copy. There is no background synchronization. Local ZIPs may exceed the server limit. Keep an independent private backup.
 
@@ -140,4 +140,6 @@ A local profile is still accessible on the device after sign-out. Use a private 
 
 The GitHub Pages profile form uses the [Zvanje profile reader](https://zvanje-profili.luxxio.chatgpt.site/) by default. Build its Worker entry point with `node alati/profil-worker.mjs path/to/worker/index.js`. It includes the same extraction function used by the local form. Deploy only the generated module in a Worker with public Internet access and no private network bindings, cookies, account credentials, file storage or case data. Rebuild whenever the shared extraction logic changes.
 
-The worker accepts a single public HTTPS URL in a JSON POST to `/profil`. The browser origin is restricted to the project’s GitHub Pages origin. CORS is a browser control and does not authenticate callers. Use host-level rate limits when available. The worker checks redirects, limits input to 4 KiB and HTML to 6 MiB, and uses a 12-second request timeout. It returns the source URL and selected profile fields. A recognized legacy CROSBI link may be checked through the official resolver. The worker has no publication import or general-purpose page download endpoint. The account and local readers retain their separate controls.
+The worker accepts a single public HTTPS URL in a JSON POST to `/profil`. The browser origin is restricted to the project’s GitHub Pages origin. CORS is a browser control and does not authenticate callers. Use host-level rate limits when available. The worker checks redirects, limits input to 4 KiB and HTML to 6 MiB, and uses a 12-second request timeout. It returns the source URL and selected profile fields. A recognized legacy CROSBI link may be checked through the official resolver.
+
+For bibliography imports, `POST /crosbi` accepts the same numeric identifiers as the Node reader. It uses the shared CROSBI lookup, response limits and field selection described above. Requests are paced within each Worker isolate and each browser tab. Separate isolates can still encounter an upstream rate limit. A user who selects the local reader can retry a failed lookup through the public service for one import. The account and local readers retain their separate controls.

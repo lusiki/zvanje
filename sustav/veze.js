@@ -52,6 +52,7 @@
   }
 
   const stranicaProjekta=()=>location.origin==="https://lusiki.github.io" && location.pathname.startsWith("/zvanje/");
+  const javniCitac="https://zvanje-profili.luxxio.chatgpt.site";
   let lokalniOdabir;
   const koristiLokalni=()=>stranicaProjekta() && (lokalniOdabir ?? (new URLSearchParams(location.search).get("citac")==="lokalni"));
   function postaviLokalni(da){
@@ -74,21 +75,41 @@
       body:JSON.stringify(data),credentials:desktop?"omit":"same-origin",mode:most?"cors":"same-origin"});
     return {most,server,post};
   }
-  async function crosbi(data,signal) {
-    const api=citac(koristiLokalni());
-    if(!api.server) throw Error("Za uvoz pokrenite lokalni čitač ili otvorite Zvanje na poslužitelju.");
+  let sljedeciDohvat=0;
+  async function crosbi({osoba,publikacija},signal,lokalni=koristiLokalni()) {
+    const api=citac(lokalni), javni=!api.server && stranicaProjekta();
+    if(!api.server && !javni) throw Error("Za skupni uvoz otvorite Zvanje na GitHub Pages ili na poslužitelju.");
+    const id=n=>Number.isSafeInteger(n) && n>0 && n<=2147483647;
+    if(!id(osoba) || (publikacija!==undefined && !id(publikacija))) throw Error("Provjerite oznaku osobe ili rada u CroRIS-u.");
+    const data={osoba,publikacija};
+    // Zahtjevi jedne kartice mogu stići na različite primjerke javnog čitača.
+    if(javni) {
+      while(performance.now()<sljedeciDohvat)
+        await new Promise(resolve=>setTimeout(resolve,sljedeciDohvat-performance.now()));
+      signal.throwIfAborted();
+      sljedeciDohvat=performance.now()+700;
+    }
     const timeout=AbortSignal.timeout(25000);
     try {
-      const res=await api.post("crosbi",data,AbortSignal.any([signal,timeout]));
+      const stop=AbortSignal.any([signal,timeout]);
+      const res=javni?await fetch(javniCitac+"/crosbi",{method:"POST",mode:"cors",cache:"no-store",
+        credentials:"omit",redirect:"error",referrerPolicy:"no-referrer",signal:stop,
+        headers:{"Content-Type":"application/json"},body:JSON.stringify(data)}):await api.post("crosbi",data,stop);
       if(!res.ok){
-        const msg={401:"Ponovno se prijavite.",404:"CroRIS nije pronašao zapis. Provjerite adresu profila i inačicu čitača.",
+        const msg={401:"Ponovno se prijavite.",404:"CroRIS nije pronašao zapis. Provjerite poveznicu ili ID.",
           429:"CroRIS je ograničio broj dohvata. Pokušajte ponovno za minutu."};
         throw Object.assign(Error(msg[res.status] || "CroRIS trenutačno nije dostupan. Pokušajte ponovno."),{status:res.status});
       }
-      return await res.json();
+      const result=await res.json();
+      if(publikacija===undefined && (!Array.isArray(result?.radovi) || !result.radovi.every(row=>id(row?.id))))
+        throw Error("Čitač nije vratio ispravan popis radova.");
+      return result;
     } catch(err) {
-      if (err instanceof TypeError && api.most) throw Error("Pokrenite lokalni čitač i provjerite dopuštenje za pristup lokalnoj mreži.");
       if (timeout.aborted) throw Error("CroRIS nije odgovorio na vrijeme.");
+      if (err instanceof TypeError || err instanceof SyntaxError) {
+        if(api.most) throw Error("Čitač na ovom računalu nije dostupan.");
+        throw Error("Dohvat iz CroRIS-a nije uspio. Provjerite vezu ili pokušajte kasnije.");
+      }
       throw err;
     }
   }
@@ -231,5 +252,5 @@
     const text=bodyText(root);
     return {url,meta,jsonld,text,title:title.slice(0,1200),h1:h1.slice(0,1200),podnaslovi,links,doi:findDoi(meta,jsonld,text,url)};
   }
-  Z.veze={adresa,dohvati,procitaj,tekstStranice,stranicaProjekta,koristiLokalni,postaviLokalni,crosbi};
+  Z.veze={adresa,dohvati,procitaj,tekstStranice,stranicaProjekta,javniCitac,koristiLokalni,postaviLokalni,crosbi};
 })(typeof window!=="undefined" ? window.ZVANJE : null);

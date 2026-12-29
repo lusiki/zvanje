@@ -248,7 +248,8 @@
   function poljePristupnika(k, naziv) {
     var vrijednost = predmet.pristupnik[k] || "";
     if (k === "ime" && vrijednost === "Ime i prezime") vrijednost = "";
-    return '<label class="polje">' + e(naziv) + '<input type="text" data-a="pristupnik" data-k="' + k + '" value="' + e(vrijednost) + '" autocomplete="off"></label>';
+    return '<label class="polje">' + e(naziv) + '<input type="text" data-a="pristupnik" data-k="' + k + '" value="' + e(vrijednost) + '" autocomplete="off"' +
+      (k==="croris"?' aria-describedby="croris-uputa croris-greska"':'') + '></label>';
   }
   function osnovniPodaci() {
     return '<div class="dva" style="gap:16px 48px;max-width:860px">' + poljePristupnika("ime", "Ime i prezime") + poljePristupnika("ustanova", "Ustanova") + '</div>' +
@@ -1328,10 +1329,10 @@
       '<section class="stupac g16"><h2>' + (aktivan ? 'Rad na otvorenom predmetu' : 'Prvi koraci') + '</h2>' + koraciVodica(aktivan,rucno) + '</section>' +
       '<details class="po-pomoc"><summary>Kako se bira sljedeći korak?</summary><p class="tekst16">Na svakom zaslonu prvo vidite što tamo možete riješiti. Ako podatak još nemate, odaberite <b>Ostavi za poslije</b>. Korak je i dalje otvoren u <b>Ostalim koracima</b>. Nakon ponovnog učitavanja stranice vidjet ćete izvorni redoslijed. Za radnu inačicu odaberite <b>Do nacrta</b>. Započeti uvoz prvo spremite ili zatvorite.</p></details>' +
       '<details class="po-pomoc"><summary>Kako prenijeti podatke s profila, iz rada ili prethodnog izvješća?</summary><div class="stupac g12">' +
-      '<p class="tekst16"><b>Profil.</b> Na Početku otvorite <b>Popuni podatke s osobne ili sveučilišne stranice</b>. Zalijepite javnu poveznicu u polje za adresu. Na GitHub Pages možete isključiti automatski dohvat ili mrežni čitač Zvanja. Ako adresu upisujete ručno, odaberite <b>Dohvati podatke</b>. Ako dohvat nije moguć, odaberite <b>Otvori profil u novoj kartici</b> i kopirajte sadržaj stranice. Vratite se u Zvanje i zalijepite ga u <b>Sadržaj profila</b>. Ako se pojavi poveznica na CroRIS, otvorite je i provjerite osobu. Odaberite <b>Preuzmi označeno</b> samo za točna polja.</p>' +
+      '<p class="tekst16"><b>Profil.</b> Na Početku odaberite <b>Unesi ručno</b> ili <b>Preuzmi s poveznice</b>. Zalijepite adresu svoje stranice na sveučilištu ili drugog javnog profila. Ako na stranici nema poveznice na CroRIS, možete je sami zalijepiti uz prijedloge. Provjerite podatke pa odaberite <b>Preuzmi označeno</b>. Ako se stranica ne može pročitati, kopirajte tekst sa stranice u <b>Sadržaj profila</b>.</p>' +
       '<p class="tekst16"><b>Prethodni izbor.</b> U odjeljku <b>Radovi → Prethodni izbor</b> odaberite <b>Učitaj izvješće</b>. Za skenirane stranice aplikacija prepoznaje tekst u pregledniku. Provjerite skupine prema izvorniku i označite prethodno vrednovane radove. Ako izvješće ne navodi bodove, polja ostavite prazna. Potvrdite podudaranja s popisom pa odaberite <b>Spremi označeno</b>. Prijenos bodova potvrdite samo ako zbroj odgovara usvojenom izvješću.</p>' +
       '<p class="tekst16"><b>Procjena ranijih bodova.</b> Za već spremljene radove odaberite <b>Provjeri bodove</b>. Možete ispraviti skupinu, vrstu rada, broj autora, kvartil ili iznos. Ako kvartil nije poznat, prikazuje se donja procjena. Odaberite <b>Spremi procjenu</b> za nastavak poslije ili <b>Spremi i prenesi procjenu</b> za promjenu karijernog zbroja.</p>' +
-      '<p class="tekst16"><b>Radovi iz CroRIS-a.</b> Nakon dohvata označite radove i odaberite <b>Dodaj u Radove</b>. U odjeljku <b>Moji radovi</b> uključite <b>Za provjeru</b> i odaberite <b>Provjeri rad</b>. Ako vam nedostaje podatak, odaberite <b>Spremi kao nacrt</b>. Za bodovanje odaberite skupinu i, za a1, kvartil. Označite <b>Ubroji u zbroj</b> pa odaberite <b>Potvrdi i spremi rad</b>.</p>' +
+      '<p class="tekst16"><b>Radovi iz CroRIS-a.</b> U odjeljku <b>Radovi</b> provjerite ili zalijepite poveznicu na svoj CroRIS profil pa odaberite <b>Dohvati radove</b>. Označite radove i odaberite <b>Dodaj u Radove</b>. U odjeljku <b>Moji radovi</b> uključite <b>Za provjeru</b> i odaberite <b>Provjeri rad</b>. Ako vam nedostaje podatak, odaberite <b>Spremi kao nacrt</b>. Za bodovanje odaberite skupinu i, za a1, kvartil. Označite <b>Ubroji u zbroj</b> pa odaberite <b>Potvrdi i spremi rad</b>.</p>' +
       '<p class="tekst16"><b>Novi rad.</b> Upišite DOI ili poveznicu izdavača u Radovima. Možete i učitati rad. Dopunite što nedostaje, potvrdite status objave i indeksiranost te provjerite je li rad već bodovan. Za bodovanje odaberite skupinu i, kad je potrebno, kvartil.</p>' +
       '<p class="tekst16"><b>Rokovi.</b> Pregled prikazuje važne datume. Kad dobijete odluku o pokretanju postupka, upišite njezin datum za izračun roka za dokaze.</p></div></details>' +
       '<section class="stupac g8"><h2>Gdje priložiti isprave</h2><p class="tekst16">U Izvješću priložite bibliometrijsku potvrdu uz stavku 8, potvrdu o nastavi uz 11, studentske ankete uz 12, ispis iz CroRIS-a na dan pokretanja postupka uz 13, a cjelovite radove uz 16. Uz istu stavku možete dodati više datoteka.</p></section>' +
@@ -1340,7 +1341,7 @@
       (rucno ? '<p class="tekst16">Za vaše polje nema automatskog izračuna. Usporedite unesene podatke s kriterijima za svoje polje i ustanovu.</p>' :
       '<p class="tekst16">Automatsko bodovanje dostupno je za ekonomiju. Provjerite <a href="#radovi">Radove</a>, <a href="#doprinosi">Doprinose</a> te <a href="#opci">Nastavu i opće uvjete</a>. <a href="#pregled">Pregled</a> pokazuje što još nedostaje. U radni zbroj mogu ući podaci koji čekaju potvrdu.</p>') +
       (korisnik && racun.ai ? '<p class="tekst16">Za pomoć pri pisanju u Izvješću odaberite <b>Pripremi odlomak uz AI</b>. Prije slanja uklonite osobne podatke iz izvatka. Provjerite izvore i uredite tekst prije uvrštavanja u nacrt.</p>' : '') + '</section>' +
-      '<section class="stupac g8"><h2>Kako nastaviti na drugom uređaju</h2><p class="tekst16">Na zaslonu <b>Izvješće</b> odaberite <b>Word i prilozi u ZIP-u</b>. Na drugom uređaju otvorite <a href="#pocetak">Početak</a> i odaberite <b>Učitaj predmet iz arhive</b>. ZIP vraća predmet s prilozima. JSON sadrži samo podatke.</p>' +
+      '<section class="stupac g8"><h2>Kako nastaviti na drugom uređaju</h2><p class="tekst16">Na zaslonu <b>Izvješće</b> odaberite <b>Word i prilozi u ZIP-u</b>. Na novom uređaju odaberite <b>Nastavi na unos</b>. Polja možete ostaviti prazna. Na zaslonu <a href="#pocetak">Početak</a> pronađite <b>Arhiva predmeta</b> i odaberite <b>Učitaj predmet iz arhive</b>. ZIP vraća predmet s prilozima. JSON sadrži samo podatke.</p>' +
       (racun ? '<p class="tekst16">Za rad s računom prijavite se prije otvaranja predmeta. U odjeljku <b>Račun i kopija</b> možete spremiti i otvoriti kopiju na poslužitelju. Slanje kopije pokrećete sami.</p>' : '') + '</section>' +
       '<section class="stupac g16"><h2>Privatnost</h2><p class="tekst16">' + privatnostPodataka() + '</p></section>';
   }
@@ -1707,7 +1708,8 @@
 
   /* ---------- 0. Početak ---------- */
   function privatnostPodataka() {
-    return "Predmet se sprema u ovaj preglednik. Na zahtjev se dohvaćaju javne stranice te podaci o DOI-ju iz registra Crossref. Za dohvat se šalje samo poveznica ili DOI. " +
+    return "Predmet se sprema u ovaj preglednik. Za dohvat profila šalje se javna poveznica, za dohvat radova iz CroRIS-a javne oznake osobe i radova, a za provjeru u registru Crossref DOI. " +
+      (Z.veze.stranicaProjekta() ? "Za profile i radove iz CroRIS-a zadano se koristi mrežni čitač Zvanja. " : "") +
       (racun ? "Nakon prijave možete poslati cijeli ZIP na poslužitelj. Odjava ne briše podatke u pregledniku. " : "") +
       (racun?.ai ? "Za nacrt uz AI odabrani odjeljak, polje, naslov i pregledani tekst nakon potvrde šalju se putem poslužitelja usluzi OpenAI. " : "") +
       "Na dijeljenom računalu koristite privatan prozor i preuzmite arhivu prije zatvaranja. Arhiva nije šifrirana.";
@@ -1783,21 +1785,22 @@
         '<li><h3>Radovi i doprinosi</h3><p>Uvezite radove iz CroRIS-a ili ih dodajte ručno. Zabilježite nastavu, mentorstva i druge aktivnosti.</p></li>' +
         '<li><h3>Bodovi</h3><p>Za polja s dostupnim pravilima vidjet ćete koliko vam bodova donosi svaki rad i koliko vam još nedostaje.</p></li>' +
         '<li><h3>Rokovi</h3><p>Prema datumu posljednjeg izbora provjerite kada možete pokrenuti postupak i koliko vam je vremena ostalo.</p></li></ul>' +
-        '<footer class="ulaz-dno"><div>' + uvozGumb +
+        '<footer class="ulaz-dno">' +
         (kop.some(prethodniPredmet) ? '<button type="button" class="gumb" data-a="ponisti-vracanje">Vrati prethodni predmet</button>' : "") +
-        '</div><span class="tekst"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="9" width="12" height="9" rx="1"/><path d="M6 9V6a4 4 0 1 1 8 0v3M10 12v3"/></svg>' + (pohrana.radi ? "Podaci se čuvaju u ovom pregledniku." : "Spremanje u pregledniku nije dostupno.") +
+        '<span class="tekst"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="9" width="12" height="9" rx="1"/><path d="M6 9V6a4 4 0 1 1 8 0v3M10 12v3"/></svg>' + (pohrana.radi ? "Podaci se čuvaju u ovom pregledniku." : "Spremanje u pregledniku nije dostupno.") +
         (racun && !korisnik ? " Ako imate račun, prijavite se prije unosa." : "") + '</span></footer>' + sacuvaneKopije(kop, true);
     }
     const naslov = p.ime === "Ime i prezime" ? "Moji podaci" : p.ime;
     return '<div class="pocetak-uvod">' + zaglavlje("Početak", naslov, "") +
-      (predmet.radovi.length || o.rokovi.izbor || o.rokovi.pokretanje ? sazetakNapredovanja(o) : "") +
-      '<div class="stupac g16" id="pocetak-podaci"><div class="red-izmedju"><h2>Podaci o pristupniku</h2>' +
-      '<div class="gumbi"><a href="#pregled">Pregled i rokovi</a><a href="#kako">Kako radi</a></div></div>' + Z.profil.prikaz() +
+      '<section class="stupac g16" id="pocetak-podaci"><h2 id="nacin-naslov">Kako želite unijeti podatke?</h2>' +
+      Z.profil.prikaz() + '<div id="profil-rucno" class="stupac g16">' +
       '<div class="po-ime">' + poljePristupnika("ime","Ime i prezime") + poljePristupnika("ustanova","Ustanova") +
-      poljePristupnika("croris","CroRIS profil (ID ili poveznica)") + '</div>' + poruka +
+      poljePristupnika("croris","CroRIS profil (neobavezno)") + '</div>' +
+      '<p class="tekst" id="croris-uputa">Za uvoz radova zalijepite poveznicu na svoj CroRIS profil ili upišite broj profila. To možete učiniti i poslije.</p>' +
+      '<p class="tekst" role="alert" id="croris-greska"></p>' + poruka +
       '<details class="po-pomoc" id="dodatni-podaci"><summary>Dodatni podaci</summary><div class="dva" style="gap:16px 48px;max-width:860px">' + poljePristupnika("titula", "Titula") + poljePristupnika("ustanova_genitiv", "Ustanova u genitivu, za dopise") + poljePristupnika("jedinica", "Sastavnica ili odjel") + poljePristupnika("mjesto", "Mjesto") + poljePristupnika("mbz", "Matični broj znanstvenika") +
       (po.podrucje_sifra && !po.polje_sifra && !REG.katalog.find(x => x.sifra === po.podrucje_sifra)?.polja?.length ? poljePristupnika("polje", "Polje") : "") + '<label class="polje">Oblik oslovljavanja<select data-a="pristupnik" data-k="spol"><option value="">Opći oblik</option><option value="ž"' + (p.spol === "ž" ? " selected" : "") + '>Pristupnica</option><option value="m"' + (p.spol === "m" ? " selected" : "") + '>Pristupnik</option></select></label>'  + "</div></details>" +
-      '</div></div>' + putovi() +
+      '</div></section></div>' + putovi() +
       '<section class="stupac g16"><h2>Isprave</h2>' +
       '<div class="gumbi"><a class="gumb" href="#izvjesce-isprave">Učitaj isprave</a><a class="gumb" href="#dopune">Popis isprava i dopisi</a></div>' +
       (o.pravila_unesena ? '<details class="po-pomoc"><summary>Što još trebam unijeti?</summary><div id="koraci-predmeta" class="stupac g16">' + koraciPredmeta(o) + "</div></details>" : "") + '</section>' +
@@ -1892,7 +1895,7 @@
         imena[ime] = true; stavke.push({ ime: ime, podaci: new Uint8Array(z.podaci) });
       });
     }, Promise.resolve()).then(function () {
-      var popis = ["Predmet: " + zapisPredmeta.pristupnik.ime, "Izrađeno: " + new Date().toISOString(), "Aplikacija: " + GRADNJA.kratko, "", "predmet.json je zapis predmeta. Učitava se u aplikaciji, na zaslonu Početak, gumbom Učitaj predmet iz arhive.", "Mapa prilozi sadrži učitane isprave. Ime svake počinje identifikatorom po kojem je predmet pronalazi.", "", "Isprave i tvrdnje kojima pripadaju:"].concat(svi.map(function (x) { return "  " + x.naziv + " · " + x.uz; }), nedostaje.length ? ["", "Predmet navodi i datoteke koje nisu u ovom pregledniku:"].concat(nedostaje.map(function (n) { return "  " + n; })) : []);
+      var popis = ["Predmet: " + zapisPredmeta.pristupnik.ime, "Izrađeno: " + new Date().toISOString(), "Aplikacija: " + GRADNJA.kratko, "", "Pri prvom posjetu odaberite Nastavi na unos. Polja možete ostaviti prazna.", "Na zaslonu Početak u odjeljku Arhiva predmeta odaberite Učitaj predmet iz arhive.", "Za povrat svih priloga učitajte cijeli ZIP. Datoteka predmet.json sadrži samo podatke predmeta.", "Mapa prilozi sadrži učitane isprave. Ime svake počinje identifikatorom po kojem je predmet pronalazi.", "", "Isprave i tvrdnje kojima pripadaju:"].concat(svi.map(function (x) { return "  " + x.naziv + " · " + x.uz; }), nedostaje.length ? ["", "Predmet navodi i datoteke koje nisu u ovom pregledniku:"].concat(nedostaje.map(function (n) { return "  " + n; })) : []);
       stavke.push({ ime: "PROCITAJ.txt", podaci: D.utf8(popis.join("\r\n")) });
       if ((word || potpuna) && nedostaje.length) throw new Error("Ponovno priložite isprave koje nedostaju. " + nedostaje.join(", "));
       if (stavke.reduce((a,x)=>a+x.podaci.length,0)>D.NAJVECA_ARHIVA - 2048 - stavke.length*1024)
@@ -2248,6 +2251,16 @@
       /* Podaci o pristupniku i ustanovi. Ime je obvezno, jer ga nose zasloni, dopisi i izvješće. */
       if (POLJA_PRISTUPNIKA.indexOf(d.k) < 0) return;
       var vrP = String(el.value == null ? "" : el.value).replace(/\s+/g, " ").trim();
+      if (d.k === "croris") {
+        const greska=document.getElementById("croris-greska");
+        if (vrP && !Z.crosbi.osoba(vrP)) {
+          greska.textContent="Provjerite poveznicu ili broj CroRIS profila. Promjena nije spremljena.";
+          el.setAttribute("aria-invalid","true");
+          return;
+        }
+        greska.textContent="";
+        el.removeAttribute("aria-invalid");
+      }
       if (d.k === "ime" && !vrP) { pogled.napomene.pristupnik = "Ime i prezime ne može ostati prazno. Podatak nije promijenjen."; crtaj(true); return; }
       predmet.pristupnik[d.k] = vrP; el.value = vrP; pogled.napomene.pristupnik = "";
       spremiPristupnika(); return;
@@ -2782,8 +2795,13 @@
       pogled.napomene.pristupnik = (ok ? "Označeni podaci preneseni su u obrazac." : statusPohrane()) +
         (neprimijenjeniOdgovori() ? " Provjerite radno mjesto i spremite postupak." : "");
       crtaj(true);
-      if(ok) Z.sljedeci.prikaziKorak();
-      else document.getElementById("pocetak-poruka")?.scrollIntoView({block:"center"});
+      if(ok && document.querySelector("#sljedeci:not([hidden])")) Z.sljedeci.prikaziKorak();
+      else {
+        const poruka=document.getElementById("pocetak-poruka");
+        poruka.tabIndex=-1;
+        poruka.focus({preventScroll:true});
+        poruka.scrollIntoView({block:"center"});
+      }
     }
   });
   Z.sljedeci.povezi({crtaj,ctx:(o=ocjena())=>{

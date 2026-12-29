@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 from zipfile import ZipFile
 from playwright.sync_api import sync_playwright, expect
-from pocetak import zapocni
+from pocetak import otvori_arhivu, zapocni
 from isprave import word_text, enter
 
 
@@ -80,7 +80,7 @@ def run(browser, url):
             assert t in draft, t
         assert "Posebna molba za probu" not in draft
     restored = new(390)
-    restored.locator('[data-a="uvoz-arhive"]').set_input_files(
+    otvori_arhivu(restored).set_input_files(
         {"name": "predmet.zip", "mimeType": "application/zip", "buffer": archive})
     expect(restored.locator("h1")).to_have_text("Test Predaja")
     restored.locator('nav [href="#dopune"]').click()

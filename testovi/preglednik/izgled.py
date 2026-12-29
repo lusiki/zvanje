@@ -56,7 +56,11 @@ def run(browser):
     q('[data-a="brza"][data-k="datum"]').blur()
     q("[data-a=novi-predmet]").press("Enter")
 
-    q("#profil > summary").press("Enter")
+    check_sizes(p, "Ručni unos", [".profil-izbor button", ".po-ime input", "#croris-uputa"])
+    expect(q(".napredovanje")).to_have_count(0)
+    expect(q("#sljedeci")).to_be_hidden()
+    q(".profil-izbor [aria-controls=profil]").press("Enter")
+    expect(q("#profil-rucno")).to_be_hidden()
     url = q("#profil input[type=url]")
     expect(url).to_be_visible()
     for _ in range(6):
@@ -67,7 +71,7 @@ def run(browser):
     url.fill("https://primjer.example.org/osoba")
     url.press("ControlOrMeta+a")
     assert url.evaluate("el => el.selectionStart === 0 && el.selectionEnd === el.value.length")
-    check_sizes(p, "Podaci", ["#profil > summary", "#profil input[type=url]", "[data-profil=link]"])
+    check_sizes(p, "Podaci", [".profil-izbor [aria-controls=profil]", "#profil input[type=url]", "[data-profil=link]"])
 
     q('.nav-veze a[href="#radovi"]').press("Enter")
     q('[data-a="dodaj-rad"]').click()

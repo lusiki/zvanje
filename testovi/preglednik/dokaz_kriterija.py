@@ -3,7 +3,7 @@ from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile
 from playwright.sync_api import sync_playwright, expect
-from pocetak import zapocni
+from pocetak import otvori_arhivu, zapocni
 from isprave import download, word_text, enter
 
 
@@ -139,7 +139,7 @@ def run(browser, url):
         assert any(recenzije.encode() in f and b"script" not in f for f in files)
         metadata = z.read("predmet.json")
     incomplete = nova(820)
-    incomplete.locator('[data-a="uvoz-arhive"]').first.set_input_files(
+    otvori_arhivu(incomplete).set_input_files(
         {"name": "predmet.json", "mimeType": "application/json", "buffer": metadata})
     expect(incomplete.locator("h1")).to_have_text("Ana Proba")
     incomplete.click('nav [href="#doprinosi"]')
@@ -149,7 +149,7 @@ def run(browser, url):
     expect(row.locator('[data-a="stanje-doprinosa"]')).to_have_value("za_potvrdu")
     incomplete.close()
     mobile = nova(375)
-    mobile.locator('[data-a="uvoz-arhive"]').first.set_input_files(
+    otvori_arhivu(mobile).set_input_files(
         {"name": "arhiva.zip", "mimeType": "application/zip", "buffer": archive})
     expect(mobile.locator("h1")).to_have_text("Ana Proba")
     mobile.click('nav [href="#doprinosi"]')

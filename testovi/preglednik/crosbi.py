@@ -1,13 +1,92 @@
 """Uvoz iz izmišljenog javnog profila. Nijedan zahtjev ne izlazi na mrežu."""
 from pathlib import Path
+from time import monotonic
 from playwright.sync_api import sync_playwright, expect
 from pocetak import zapocni
 
+ROOT = Path(__file__).resolve().parents[2]
+PAGES = "https://lusiki.github.io/zvanje/"
+LOCAL = "http://127.0.0.1:41763/api/crosbi"
+READER = "https://zvanje-profili.luxxio.chatgpt.site/crosbi"
+CORS = {"Access-Control-Allow-Origin": "https://lusiki.github.io"}
+
+
+def static_file(route):
+    f = (ROOT / (route.request.url[len(PAGES):].split("?")[0] or "index.html")).resolve()
+    return route.fulfill(path=f) if f.is_relative_to(ROOT) and f.is_file() else route.abort()
+
+
+def first_visit(browser, width):
+    """Bez spremljenog profila. Promjena čitača samo za taj dohvat traži izričit izbor."""
+    ctx = browser.new_context(viewport={"width": width, "height": 780}, service_workers="block")
+    p = ctx.new_page()
+    p.set_default_timeout(5000)
+    calls, errors, starts = [], [], []
+    p.on("pageerror", lambda e: errors.append(str(e)))
+
+    def serve(route):
+        req = route.request
+        if req.url.startswith(PAGES) and req.method == "GET":
+            return static_file(route)
+        if req.url not in (LOCAL, READER) or req.method != "POST":
+            errors.append(req.url)
+            return route.abort()
+        data = req.post_data_json
+        calls.append((req.url, data))
+        if req.url == LOCAL:
+            return route.abort("connectionrefused")
+        starts.append(monotonic())
+        assert not {"cookie", "x-zvanje-user", "referer"}.intersection(req.headers)
+        if data == {"osoba": 432}:
+            return route.fulfill(status=503, headers=CORS, json={})
+        if data == {"osoba": 123}:
+            return route.fulfill(headers=CORS, json={"id":123,"ime":"Ana Proba","radovi":[{"id":11},{"id":12}]})
+        return route.fulfill(headers=CORS, json={"id":data["publikacija"],"naslov":"Primjer "+str(data["publikacija"]),"uloge":["autor"]})
+
+    ctx.route("**/*", serve)
+    p.goto(PAGES)
+    zapocni(p)
+    q = p.locator
+    q('nav [href="#radovi"]').click()
+    expect(q("#cb-profil")).to_be_visible()
+    expect(q("#cb-lokalno")).to_be_hidden()
+    expect(q("#cb-panel .cb-mrezni")).to_be_visible()
+    expect(q("#cb-panel .cb-lokalni")).to_be_hidden()
+    q("#cb-profil").fill("https://example.org/osobe/profil/123")
+    q("#cb-pokreni").click()
+    expect(q("#cb-profil")).to_be_focused()
+    q("#cb-profil").fill("https://www.croris.hr/osobe/profil/432?lang=hr#tekst")
+    assert not calls
+    q("#cb-profil").press("Enter")
+    q("#cb-pojedinacno").click()
+    expect(q("#ru-url")).to_be_focused()
+    assert calls == [(READER, {"osoba":432})]
+    q("#cb-postavke summary").click()
+    q("#cb-lokalno").check()
+    expect(q("#cb-panel .cb-lokalni")).to_be_visible()
+    expect(q("#cb-panel .cb-mrezni")).to_be_hidden()
+    q("#cb-profil").fill("123")
+    q("#cb-pokreni").click()
+    expect(q("#cb-javno")).to_be_visible()
+    assert calls == [(READER, {"osoba":432}), (LOCAL, {"osoba":123})]
+    assert q("#cb-uvoz").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+    q("#cb-javno").click()
+    expect(q("#cb-dodaj")).to_contain_text("(2)")
+    assert calls[2:] == [(READER, {"osoba":123}), (READER, {"osoba":123,"publikacija":12}),
+                         (READER, {"osoba":123,"publikacija":11})]
+    assert starts[-1] - starts[-2] >= 0.62
+    q("#cb-odustani").click()
+    expect(q("#cb-lokalno")).to_be_checked()
+    expect(q("#cb-profil")).to_have_value("123")
+    expect(q("[data-cb-rad]")).to_have_count(0)
+    assert p.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+    assert not errors, errors
+    ctx.close()
+
 
 def run(browser, width):
-    root = Path(__file__).resolve().parents[2]
-    pages = "https://lusiki.github.io/zvanje/"
-    api = "http://127.0.0.1:41763/api/crosbi"
+    local = width > 500
+    api = LOCAL if local else READER
     calls, errors = [], []
     records = [10, 11, 12]
     ctx = browser.new_context(viewport={"width": width, "height": 900}, service_workers="block")
@@ -17,16 +96,16 @@ def run(browser, width):
 
     def serve(route):
         req = route.request
-        if req.url.startswith(pages) and req.method == "GET":
-            f = (root / (req.url[len(pages):].split("?")[0] or "index.html")).resolve()
-            return route.fulfill(path=f) if f.is_relative_to(root) and f.is_file() else route.abort()
+        if req.url.startswith(PAGES) and req.method == "GET":
+            return static_file(route)
         if req.url != api or req.method != "POST":
             errors.append(req.url)
             return route.abort()
-        assert req.headers["x-zvanje-user"] == "desktop" and "cookie" not in req.headers
+        assert req.headers.get("x-zvanje-user") == ("desktop" if local else None)
+        assert "cookie" not in req.headers and "referer" not in req.headers
         data = req.post_data_json
         calls.append(data)
-        headers = {"Access-Control-Allow-Origin": "https://lusiki.github.io"}
+        headers = CORS
         if data == {"osoba": 456} and calls.count(data) == 1:
             return route.fulfill(status=502, headers=headers, json={})
         if data == {"osoba": 456}:
@@ -46,7 +125,7 @@ def run(browser, width):
             "sazetak": "<img src=bad> Tekst", "doi": "10.0000/primjer" if n != 10 else ""})
 
     ctx.route("**/*", serve)
-    p.goto(pages + "?citac=lokalni#pocetak")
+    p.goto(PAGES + ("?citac=lokalni" if local else "") + "#pocetak")
     loc = p.locator
     zapocni(p)
     loc('[data-a="pristupnik"][data-k=ime]').fill("Drugo Ime")
@@ -69,7 +148,8 @@ def run(browser, width):
     expect(loc('main')).to_contain_text("Posljednji izbor · 13. 12. 2021.")
     expect(loc("#cb-profil")).to_have_value(link)
     expect(loc('#cb-panel a[target="_blank"]').first).to_have_attribute("href", link)
-    expect(loc("#cb-lokalno")).to_be_checked()
+    expect(loc("#cb-lokalno")).to_be_checked(checked=local)
+    expect(loc("#cb-profil")).to_be_hidden()
     assert not calls
     loc("#cb-pokreni").click()
     expect(loc("#cb-osoba-potvrda")).to_be_visible()
@@ -239,8 +319,9 @@ if __name__ == "__main__":
         except Exception:
             browser = pw.chromium.launch(headless=True)
         try:
-            run(browser, 1360)
-            run(browser, 390)
-            print("Preglednik · CroRIS, odabir, prekid, ponovni dohvat i potvrda rada · prošlo")
+            for width in (1360, 390):
+                first_visit(browser, width)
+                run(browser, width)
+            print("Preglednik · CroRIS, mrežni i lokalni dohvat, odabir, prekid i potvrda rada · prošlo")
         finally:
             browser.close()

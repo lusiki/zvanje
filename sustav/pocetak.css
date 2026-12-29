@@ -5,7 +5,7 @@
   width: min(100% - 96px, 1100px);
   margin: 0 auto;
 }
-.ulaz-nav, .ulaz-dno, .ulaz-dno > div {
+.ulaz-nav, .ulaz-dno {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -62,7 +62,6 @@
 .ulaz #brza-ishod:empty {display: none;}
 .ulaz-napomena {display: flex; flex-wrap: wrap; align-items: center; gap: 14px;}
 .ulaz-dno {justify-content: space-between; padding-top: 24px; border-top: 1px solid var(--linija);}
-.ulaz-dno .ucitaj {background: transparent; padding: 0; border: 0; text-decoration: underline; text-underline-offset: 4px; color: var(--plava);}
 @media (max-width: 880px) {
   .app.ulaz {width: min(100% - 40px, 560px);}
   .ulaz-nav {gap: 12px; padding-block: 18px;}
@@ -121,16 +120,40 @@
 .izbor-unos:has([aria-invalid=true]) + .izbor-uputa { color:#a32a1a; }
 #pocetak-podaci, #pocetak-postupak { scroll-margin-block: 20px; }
 #pocetak-podaci .red-izmedju { align-items: baseline; }
-.po-ime { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr); gap:16px 30px; }
+.po-ime { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr); gap:16px 24px; }
+#pocetak-podaci [hidden] {display:none}
+#pocetak-podaci {min-width:0}
+.profil-izbor {display:flex;gap:clamp(16px,3vw,40px);border-bottom:1px solid var(--linija);margin-bottom:6px}
+.profil-izbor button {
+  display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;
+  padding:8px 0 12px;background:none;border:0;border-bottom:3px solid transparent;
+  font:570 1rem/1.35 var(--sans);color:var(--tinta);cursor:pointer;
+}
+.profil-izbor svg {flex:none}
+.profil-izbor button:hover {color:var(--plava)}
+.profil-izbor button[aria-pressed=true] {border-color:currentColor;color:var(--plava)}
+#profil-rucno .polje, #profil .polje, #croris-uputa, #profil-izvor {font-size:.9375rem}
+#croris-uputa {margin-top:-6px}
+#profil-izvor {margin-top:10px}
+#profil .profil-dopuna {margin:8px 0 18px}
+#profil .profil-dopuna span {font-weight:400;margin-bottom:4px}
+#profil-croris-greska:empty, #croris-greska:empty {display:none}
+#profil-croris-greska, #croris-greska {color:var(--cinober)}
+#profil .profil-opcije {display:flex;flex-wrap:wrap;gap:0 24px;margin-top:12px}
+#profil .profil-opcije details[open] {flex-basis:100%}
+#profil .profil-opcije summary {font-size:.9375rem}
+@media(max-width:540px) {
+  .profil-izbor {gap:16px}
+  .profil-izbor button {font-size:.9375rem;gap:6px}
+  .profil-izbor svg {width:17px}
+}
+@media(max-width:370px) {.profil-izbor svg {display:none}}
 #pocetak-poruka:empty {display:none;}
 .po-pomoc, .kalendar-opcija {border-top:1px solid var(--linija);}
 .po-pomoc > summary, #profil summary, .kalendar-opcija summary {color:var(--plava); font-weight:500; cursor:pointer; padding:12px 0;}
-#profil {background:var(--list); border:1px solid var(--linija); padding:0 18px; min-width:0;}
-#profil[open] {padding-bottom:18px;}
-#profil > summary {font-size:17px;}
+#profil {min-width:0;}
 .profil-adresa {display:flex; align-items:flex-end; flex-wrap:wrap; gap:12px 20px; margin-top:16px;}
 .profil-adresa label {flex:1 1 270px; min-width:0;}
-.profil-tekst {margin-top:8px;}
 .profil-tekst[open] {padding-bottom:18px;border-bottom:1px solid var(--linija);}
 .profil-tekst .polje {margin-top:14px;}
 .profil-tekst textarea {width:100%; min-width:0;}
@@ -190,7 +213,6 @@
   .rok-datumi {padding:14px 16px;}
   .rok-datumi li {grid-template-columns:minmax(0,1fr) auto; gap:1px 8px;}
   .rok-datumi li span {grid-row:2;grid-column:1/-1;}
-  #profil {padding-inline:12px;}
 }
 @media (max-width:720px) {
   .po-ime {grid-template-columns:minmax(0,1fr);}
@@ -208,7 +230,8 @@
 
 [aria-label="Bodovi"] .mjera .veliko.tiho {font-size:18px;line-height:22px;min-height:44px;display:flex;align-items:center;}
 
-#profil .profil-auto {margin-top:12px}
-#profil .profil-auto .kvacica {align-items:baseline}
 #profil:has(.profil-lokalno:checked) .profil-mrezni {display:none}
-#profil:not(:has(#profil-mrezni:checked)) .profil-auto .profil-mrezni {display:none}
+#profil:not(:has(.profil-lokalno:checked)) .profil-racunalo,
+#profil:not(:has(#profil-auto:checked)) .profil-auto,
+#profil:not(:has(#profil-mrezni:checked)) #profil-izvor .profil-mrezni,
+#profil:has(#profil-mrezni:checked, .profil-lokalno:checked) .profil-izravan {display:none}

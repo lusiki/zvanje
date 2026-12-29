@@ -1,6 +1,7 @@
 /* Izmišljeni profili i tokovi HTMLRewritera. Nema pristupa mreži ni stvarnim stranicama. */
 import assert from "node:assert/strict";
 import worker from "../server/profil-worker.mjs";
+import {bundle} from "../alati/profil-worker.mjs";
 import Z from "../sustav/profil.js";
 
 const origin="https://lusiki.github.io", service="https://reader.example.org", source="https://faculty.example.org/iva";
@@ -141,7 +142,69 @@ try {
     opts.signal.throwIfAborted();
   };
   assert.equal((await post({url:source},{signal:ctrl.signal})).status,504);
-  console.log("Mrežni čitač profila · prošli su provjera adresa, izvor, ograničenja, izdvajanje polja i CroRIS.");
+
+  // Provjeri i stvarni izlaz za objavu bez Nodeovih modula, sučelja ili spisa.
+  const code=bundle();
+  assert.doesNotMatch(code,/\brequire\(|\bmodule\.exports|\bBuffer\.|document\.createElement/);
+  const {default:built}=await import("data:text/javascript;base64,"+Buffer.from(code).toString("base64"));
+  const lookup=(input,overrides={})=>built.fetch(new Request(service+"/crosbi",{
+    method:"POST",headers,body:JSON.stringify(input),...overrides
+  }));
+  const pre=await built.fetch(new Request(service+"/crosbi",{method:"OPTIONS",headers:{
+    Origin:origin,"Access-Control-Request-Method":"POST"
+  }}));
+  assert.equal(pre.status,204);
+  assert.equal(pre.headers.get("Access-Control-Allow-Origin"),origin);
+  requests.length=0;
+  assert.equal((await call({headers},"/crosbi?osoba=11")).status,404);
+  assert.equal((await call({method:"GET",headers},"/crosbi")).status,405);
+  const forbidden=await lookup({osoba:11},{headers:{...headers,Origin:"https://other.example.org"}});
+  assert.equal(forbidden.status,403);
+  assert.ok(!forbidden.headers.has("Access-Control-Allow-Origin"));
+  assert.equal((await lookup({osoba:11},{headers:{...headers,"Content-Type":"text/plain"}})).status,415);
+  assert.equal((await lookup({osoba:11},{signal:AbortSignal.abort()})).status,504);
+  for(const body of [null,{},[],{url:source},{osoba:11,url:source},{osoba:"11"},{osoba:0},
+    {osoba:2147483648},{osoba:11,publikacija:1.5},{osoba:11,publikacija:"23"},{osoba:11,ime:"Iva"}])
+    assert.equal((await lookup(body)).status,400);
+  assert.equal(requests.length,0);
+
+  upstream=()=>Response.json({crorisId:11,ime:"Iva",prezime:"Primjerić",email:"Tajno",publikacijaList:[
+    {id:23,naslov:"Pokus",godina:2026,extra:"Tajno"},{id:23,naslov:"Pokus",godina:2026}
+  ]});
+  const list=await lookup({osoba:11},{headers:{...headers,Cookie:"primjer=1",Authorization:"primjer"}});
+  assert.equal(list.status,200);
+  assert.equal(list.headers.get("Cache-Control"),"no-store");
+  assert.equal(list.headers.get("Access-Control-Allow-Origin"),origin);
+  assert.deepEqual(await list.json(),{id:11,ime:"Iva Primjerić",radovi:[{id:23,naslov:"Pokus",godina:"2026"}]});
+  upstream=()=>Response.json({crosbiId:23,naslov:"Pokus",privatno:"Tajno",poveznice:[
+    {url:"https://journal.example.org/pokus"},{url:"https://127.0.0.1/"}
+  ],osobeResources:{_embedded:{osobe:[
+    {crorisId:11,funkcija:{naziv:"autor"},email:"Tajno"},{crorisId:42,funkcija:{naziv:"urednik"}}
+  ]}}},{headers:{"Content-Type":"application/hal+json"}});
+  const record=await (await lookup({osoba:11,publikacija:23})).json();
+  assert.equal(record.naslov,"Pokus");
+  assert.deepEqual(record.poveznice,["https://journal.example.org/pokus"]);
+  assert.deepEqual(record.uloge,["autor"]);
+  assert.doesNotMatch(JSON.stringify(record),/Tajno/);
+  assert.deepEqual(requests.map(r=>r.url),["https://www.croris.hr/crosbi-api/osoba/11","https://www.croris.hr/crosbi-api/publikacija/23"]);
+  for (const {options} of requests) {
+    assert.equal(options.method,"GET");
+    assert.equal(options.redirect,"manual");
+    assert.equal(options.credentials,"omit");
+    assert.deepEqual(Object.keys(options.headers).sort(),["Accept","User-Agent"]);
+    assert.equal(options.body,undefined);
+  }
+  upstream=()=>redirect("https://other.example.org/");
+  assert.equal((await lookup({osoba:11})).status,502);
+  assert.equal(requests.length,3);
+  upstream=()=>new Response("Tajno",{status:429});
+  const limited=await lookup({osoba:11});
+  assert.equal(limited.status,429);
+  assert.equal(limited.headers.get("Retry-After"),"60");
+  assert.doesNotMatch(await limited.text(),/Tajno/);
+  assert.equal((await lookup({osoba:11})).status,429);
+  assert.equal(requests.length,4);
+  console.log("Mrežni čitač · prošli su provjera adresa, ograničenja, izdvajanje polja profila i dohvat radova iz CroRIS-a.");
 } finally {
   Object.assign(globalThis,original);
 }

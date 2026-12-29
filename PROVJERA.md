@@ -1,4 +1,10 @@
-# Checks through 25 December 2026
+# Checks through 29 December 2026
+
+## Build 2.25.0 · profile entry and CroRIS
+
+[Profile checks](testovi/preglednik/profil.py) use fictional public pages with and without a CroRIS link. They cover switching methods, protecting a manual edit, invalid links, adding the missing link in the preview, reloading and reaching the publication import without sending a request. [Layout checks](testovi/preglednik/izgled.py) cover both forms at five widths. [Archive checks](testovi/preglednik/isprave.py) start with a blank opening form and restore from Arhiva predmeta.
+
+[Worker checks](testovi/28_profil_worker.mjs) exercise the generated service with simulated upstream responses. [Browser checks](testovi/preglednik/crosbi.py) exercise the public and local routes, a connection failure, a deliberate retry, restricted payloads, duplicate detection and draft review on desktop and phone. A separate live check verified the allowed origin, profile lookup, list retrieval and a matching publication ID and title. No live records are included in fixtures.
 
 ## Build 2.24.1 · paper counts in the overview
 

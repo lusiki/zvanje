@@ -78,6 +78,8 @@ def run(browser, width):
     enter(p, '#pocetak-podaci [data-k="ustanova"]', "Sveučilište Proba")
     p.reload()
     expect(q('#pocetak-podaci [data-k="ustanova"]')).to_have_value("Sveučilište Proba")
+    expect(summary).to_have_count(0)
+    q('.nav-veze [href="#pregled"]').click()
     expect(summary.locator("strong")).to_have_text(["1", "—", "Za 1 dan"])
     # Nečitljiv zapis ostaje dostupan za preuzimanje i prije prvog unosa.
     p.evaluate("localStorage.setItem(ZVANJE.pohrana.kljuc(ZVANJE.predmet.id),'nečitljivo')")

@@ -66,7 +66,7 @@ def run(browser, width, profile):
     expect(answer("datum_posljednjeg_izbora")).to_have_value("")
     expect(apply).to_be_hidden()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    loc('main a[href="#pregled"]').first.click(delay=120)
+    loc('.nav-veze a[href="#pregled"]').first.click(delay=120)
     expect(loc("main")).to_contain_text("Nedostaje datum izbora")
     nav("pocetak")
     page.reload()

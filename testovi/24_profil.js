@@ -3,6 +3,10 @@
 const assert = require("node:assert/strict");
 const {izvor} = require("../sustav/profil.js").profil;
 const procitaj = text => izvor({text});
+const cro="https://www.croris.hr/osobe/profil/123";
+assert.deepEqual(izvor({url:cro,text:"Ime\nAna\nPrezime\nPrimjer Proba\nTitula ispred imena"}),
+  {ime:"Ana Primjer Proba",croris:cro});
+assert.equal(procitaj("Ime\nAna\nPrezime\nProba\nIme\nIva\nPrezime\nPrimjer").ime,undefined);
 
 const biografija = "Doc. dr. sc. Žana Školjić zaposlena je na Primjerskome tehničkom sveučilištu. "+
   "Doktorirala je na Sveučilištu u Primjeru. Prije toga radila je na drugoj ustanovi. ".repeat(5);

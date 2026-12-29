@@ -1,5 +1,7 @@
-/* Čitač javnih profila. Pri izgradnji se ispred ovog modula uključuje
-   ista funkcija ZVANJE.profil.izvor koju koristi obrazac u pregledniku. */
+/* Čitač javnih profila i bibliografije. Pri izgradnji se uključuju ista
+   funkcija ZVANJE.profil.izvor iz obrasca i čitač bibliografije iz Nodea. */
+import {createCrosbiReader} from "./crosbi.js";
+
 const ORIGIN = "https://lusiki.github.io";
 const MAX_HTML = 6 * 1024 * 1024;
 const MAX_INPUT = 4096;
@@ -12,11 +14,20 @@ const MESSAGES = {
   400:"Unesite javnu HTTPS poveznicu na profil jedne osobe.",
   403:"Pristup čitaču dopušten je iz aplikacije Zvanje.",
   404:"Nepoznata adresa.",
-  405:"Za čitanje profila koristite POST.",
+  405:"Za dohvat koristite POST.",
   413:"Poveznica ili stranica je prevelika.",
   415:"Očekuje se javna HTML stranica profila i zahtjev u obliku JSON.",
   502:"Javna stranica nije dostupna čitaču.",
   504:"Isteklo je vrijeme za čitanje profila."
+};
+const CROSBI_MESSAGES = {
+  400:"Unesite ispravnu oznaku osobe i, za pojedini rad, oznaku publikacije.",
+  404:"CroRIS nije pronašao zapis.",
+  413:"Zahtjev ili zapis je prevelik.",
+  415:"Očekuje se zahtjev u obliku JSON.",
+  429:"Previše dohvata. Pokušajte ponovno za minutu.",
+  502:"CroRIS trenutačno nije dostupan.",
+  504:"CroRIS nije odgovorio na vrijeme."
 };
 class ReaderError extends Error {
   constructor(status) { super(MESSAGES[status]); this.status = status; }
@@ -227,15 +238,22 @@ async function extract({url,html}) {
   return profil;
 }
 
+// Worker podržava "manual" i u okruženjima bez opcije "error".
+// Čitač odbija svaki odgovor 3xx bez slanja dodatnog zahtjeva.
+const bibliography=createCrosbiReader(address,{
+  request:(url,options)=>fetch(url,{...options,redirect:"manual"})
+});
+
 export default {
   async fetch(request) {
     const path=new URL(request.url);
+    const crosbi=path.pathname==="/crosbi" && !path.search;
     const headers={"Cache-Control":"no-store",Vary:"Origin","X-Content-Type-Options":"nosniff"};
-    const error=status=>Response.json({error:MESSAGES[status]},{status,headers});
+    const error=status=>Response.json({error:(crosbi && CROSBI_MESSAGES[status]) || MESSAGES[status]},{status,headers});
     if (path.pathname==="/" && request.method==="GET") {
-      return new Response("Zvanje · Čitač javnih profila\nU aplikaciji Zvanje zalijepite HTTPS poveznicu na javni profil jedne osobe. Čitač vraća samo prijedloge za obrazac. Stranica se ne sprema.",{headers});
+      return new Response("Zvanje · Čitač javnih profila i radova\nU aplikaciji Zvanje zalijepite poveznicu na javni profil. Dohvat radova iz CroRIS-a pokrećete zasebno. Čitač ne sprema stranicu ni radove.",{headers});
     }
-    if (path.pathname!=="/profil" || path.search) return error(404);
+    if (!crosbi && (path.pathname!=="/profil" || path.search)) return error(404);
     if (request.headers.get("Origin")!==ORIGIN) return error(403);
     headers["Access-Control-Allow-Origin"]=ORIGIN;
     if (request.method==="OPTIONS") {
@@ -247,20 +265,23 @@ export default {
     if (request.method!=="POST") return error(405);
     if (request.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase()!=="application/json") return error(415);
     const controller=new AbortController(), signal=controller.signal;
-    const abort=()=>controller.abort(), timer=setTimeout(abort,MAX_MS);
+    const abort=()=>controller.abort(), timer=setTimeout(abort,crosbi?18000:MAX_MS);
     request.signal?.addEventListener("abort",abort,{once:true});
     try {
       if (request.signal?.aborted) fail(504);
       const bytes=await read(request,MAX_INPUT,signal);
       let body;
       try { body=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes)); } catch { fail(400); }
+      if (crosbi) return Response.json(await bibliography(body,signal),{headers});
       if (!body || Object.keys(body).length!==1 || !Object.hasOwn(body,"url")) fail(400);
       const page=await download(address(body.url),signal);
       const profil=await extract(page);
       if (RESOLVER.test(profil.croris)) profil.croris=await resolveLegacy(profil.croris,signal);
       return Response.json({url:page.url,profil},{headers});
     } catch (e) {
-      return error(signal.aborted ? 504 : e instanceof ReaderError ? e.status : 502);
+      const known=e instanceof ReaderError || (crosbi && Object.hasOwn(CROSBI_MESSAGES,e?.status));
+      if (crosbi && e?.status===429) headers["Retry-After"]="60";
+      return error(signal.aborted ? 504 : known ? e.status : 502);
     } finally {
       clearTimeout(timer);
       request.signal?.removeEventListener("abort",abort);

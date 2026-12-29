@@ -1,6 +1,6 @@
 # From data entry to guided review
 
-Reviewed through build 2.24.1 · 25 December 2026
+Reviewed through build 2.25.0 · 29 December 2026
 
 **A professor should supply each piece of evidence once.** Zvanje should carry it through the case, show what it supports and ask for the next decision that needs human judgment. A committee member should be able to trace a statement in the draft back to its source.
 
@@ -35,6 +35,14 @@ Carry known publication details into a reviewable suggestion. A prompt can help 
 Give papers, points and deadlines a consistent order, shape and label. Align the figures so people can compare them. Every status needs a text description that still makes sense without colour. At narrow widths, keep each value next to its explanation and action.
 
 ## What to try next
+
+### Can a first-time visitor finish a profile and find their papers?
+
+**Observation.** A restore action looked like a way to start a new case. The profile form showed multiple ways to start at once. A successful profile lookup could still lead to an installation prompt when the visitor asked for publications.
+
+**Next trial.** On a phone, ask two people to begin with the same fictional profile. One types the details and one uses a public page that omits the CroRIS link. Give both the person link separately. Then ask them to preview papers and reopen a saved case.
+
+**How we will know.** Can they find where to paste the missing link, identify the person before adding drafts, explain what was saved and locate the archive without help?
 
 ### Find the next deadline on a small screen
 
@@ -81,6 +89,18 @@ Give papers, points and deadlines a consistent order, shape and label. Align the
 Can someone pick up a saved case and immediately see what is blocking progress? Can a reviewer follow a score or paragraph back to the exact passage and any correction? Test these questions before adding more fields or another screen.
 
 ## Decisions behind the releases
+
+### 2.25.0 · Choose manual entry or a public page
+
+The overview, a next-step banner, the profile importer and blank fields competed for attention. Početak now shows one form at a time. A public page can supply the name, institution and CroRIS link. When the link is missing the visitor can paste it during review. Progress figures remain on Pregled. Restoring a saved case is in Arhiva predmeta after the optional opening form.
+
+**Keep** existing values unless the visitor chooses a replacement. Copied text stays in the browser. The preview and switching methods must leave saved details intact. [Profile checks](testovi/preglednik/profil.py) · [Layout checks](testovi/preglednik/izgled.py) · [Archive checks](testovi/preglednik/isprave.py)
+
+### 2.25.0 · Retrieve CroRIS papers without installing a reader
+
+The online reader could find a person's profile but the next step still depended on a local program. On GitHub Pages the same service now retrieves the public list and publication details when the visitor chooses Dohvati radove. A visitor who explicitly chose a local reader can retry online for one import.
+
+**Keep** the destination visible and the two requests separate. Only public identifiers go to the bibliography endpoint. Drafts still need review before scoring. [Reader checks](testovi/28_profil_worker.mjs) · [Import checks](testovi/preglednik/crosbi.py)
 
 ### 2.24.0–2.24.1 · Follow papers, points and deadlines across screens
 

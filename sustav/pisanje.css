@@ -26,7 +26,7 @@
 #ai-pisanje .ai-pair { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(224px,100%),1fr)); gap: 12px; }
 #ai-pisanje .polje, #ai-pisanje textarea { min-width: 0; }
 #ai-pisanje select { max-width: 100%; text-overflow: ellipsis; }
-#ai-pisanje .ai-check { display: flex; align-items: flex-start; gap: 8px; font-size: 15px; line-height: 22px; cursor: pointer; }
+#ai-pisanje .ai-check { display: flex; align-items: flex-start; gap: 8px; font-size: var(--v16); line-height: 22px; cursor: pointer; }
 #ai-pisanje input[type=checkbox] { margin: 2px 0; }
 #ai-pisanje button:disabled { opacity: .55; cursor: default; }
 #ai-pisanje summary { cursor: pointer; }
@@ -34,5 +34,5 @@
 #ai-count { white-space: nowrap; }
 #ai-sources { margin: 0; padding: 0 0 0 16px; list-style: none; border-left: 2px solid var(--plava); }
 #ai-sources li + li { margin-top: 10px; }
-#ai-status:not(:empty) { margin-top: 12px; font-weight: 500; }
+#ai-status:not(:empty) { margin-top: 12px; font-weight: var(--t550); }
 #ai-pisanje .ai-limit { color: var(--crvena); }

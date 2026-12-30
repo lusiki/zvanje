@@ -13,7 +13,7 @@
 }
 .ulaz-nav {padding-block: 28px; border-bottom: 1px solid var(--linija);}
 .ulaz-nav .znak-rijec {margin-right: auto; font-size: 23px;}
-.ulaz-nav a:not(.znak-rijec) {text-underline-offset: 4px; font-size: 15px;}
+.ulaz-nav a:not(.znak-rijec) {text-underline-offset: 4px; font-size: var(--v16);}
 .ulaz .main {padding: clamp(40px,7vh,88px) 0 32px;}
 .ulaz .wrap {max-width: none; gap: clamp(36px,6vh,68px);}
 .ulaz-sadrzaj {
@@ -24,7 +24,7 @@
 }
 .ulaz-uvod {padding: 8px 0;}
 .ulaz-uvod h1 {font-size: clamp(46px,4.6vw,66px); line-height: 1.05; letter-spacing: -.035em;}
-.ulaz-uvod .uvod {margin-top: 20px; font-size: 21px; line-height: 1.42; max-width: 460px;}
+.ulaz-uvod .uvod {margin-top: 20px; font-size: var(--v19); line-height: 1.42; max-width: 460px;}
 .ulaz-popis {list-style: none; padding: 0; margin: 32px 0 0; display: grid; gap: 20px;}
 .ulaz-popis li {padding-left: 32px; position: relative;}
 .ulaz-popis li::before {content: ""; position: absolute; left: 0; top: 6px; width: 14px; height: 14px; background: var(--plava); border-radius: 50%;}
@@ -41,21 +41,21 @@
   gap: 22px;
   grid-template-columns: minmax(0, 1fr);
 }
-.ulaz-obrazac h2 {margin-bottom: 6px; font-size: 26px;}
-.ulaz-obrazac .polje {color: var(--tekst2); font-size: 15px; gap: 6px;}
+.ulaz-obrazac h2 {margin-bottom: 6px; font-size: var(--v27);}
+.ulaz-obrazac .polje {color: var(--tekst2); font-size: var(--v16); gap: 6px;}
 .ulaz-obrazac :is(select,input:not(.izbor-kalendar)) {
-  border: 1px solid #aeb3bd;
-  padding-inline: 12px;
-  background: white;
+  border: 0; border-bottom: 1px solid var(--tinta);
+  padding-inline: 2px;
+  background: transparent;
   width: 100%;
-  height: 46px;
-  border-radius: 2px;
+  height: 44px;
+  border-radius: 0;
 }
-.ulaz-obrazac .izbor-kalendar {border: 1px solid #aeb3bd; height: 46px; flex-basis: 46px;}
+.ulaz-obrazac .izbor-kalendar {height: 44px; flex-basis: 44px;}
 .ulaz-obrazac select:has(option[value=""]:checked), .ulaz-obrazac input::placeholder {color: #63676c;}
-.ulaz-obrazac .izbor-unos input:disabled {background: #f5f5f3; color: var(--oznaka); border-color: var(--linija);}
+.ulaz-obrazac .izbor-unos input:disabled {color: var(--oznaka); border-color: var(--linija);}
 .ulaz-obrazac .izbor-kalendar:disabled {display: none;}
-.ulaz-obrazac .gumb.puni {gap: 12px; height: 50px; font-size: 17px; background: var(--plava); border-color: var(--plava); margin-top: 6px;}
+.ulaz-obrazac .gumb.puni {gap: 12px; font-size: var(--v16); background: var(--plava); border-color: var(--plava); margin-top: 6px;}
 .ulaz-obrazac .gumb.puni:hover {background: #143b7d;}
 .ulaz-obrazac .gumb.puni:disabled {background: var(--traka); border-color: var(--traka); color: var(--tekst2);}
 .ulaz #brza-ishod {grid-column: 1 / -1; margin-top: 36px; min-width: 0;}
@@ -71,11 +71,11 @@
   .ulaz-sadrzaj {grid-template-columns: minmax(0,1fr); gap: 26px;}
   .ulaz-uvod {display: contents;}
   .ulaz-uvod h1 {font-size: clamp(38px, 9.5vw, 48px);}
-  .ulaz-uvod .uvod {font-size: 18px; margin-top: 12px;}
+  .ulaz-uvod .uvod {font-size: var(--v19); margin-top: 12px;}
   .ulaz-popis {order: 2; margin-top: 6px;}
   .ulaz #brza-ishod {margin-top: 0;}
   .ulaz-obrazac {padding: 20px; gap: 16px;}
-  .ulaz-obrazac h2 {font-size: 22px; margin-bottom: 0;}
+  .ulaz-obrazac h2 {font-size: var(--v19); margin-bottom: 0;}
   .ulaz-dno {padding-top: 12px; gap: 6px;}
 }
 .napredovanje {
@@ -88,13 +88,13 @@
 .napredovanje > div {display: flex; flex-direction: column; gap: 7px; padding: 18px 20px 16px; background: var(--list); border-top: 3px solid var(--plava);}
 .napredovanje > div:nth-child(2) {border-color: var(--crvena);}
 .napredovanje > div:nth-child(3) {border-color: var(--zuta);}
-.napredovanje strong {font-weight: 500; font-size: clamp(22px,2.1vw,30px); line-height: 1.18; letter-spacing: -.02em;}
+.napredovanje strong {font-weight: var(--t550); font-size: var(--v27); line-height: 1.18; letter-spacing: -.02em;}
 .napredovanje .tekst {white-space: pre-line;}
-.napredovanje a {margin-top: auto; padding-top: 4px; font-size: 15px; color: var(--plava); text-underline-offset: 3px;}
+.napredovanje a {margin-top: auto; padding-top: 4px; font-size: var(--v16); color: var(--plava); text-underline-offset: 3px;}
 .moji-radovi ul {list-style: none; margin: 0; padding: 0;}
 .moji-radovi li {display: grid; grid-template-columns: 50px minmax(0,1fr) auto; gap: 20px; border-bottom: 1px solid var(--linija); padding-block: 14px; align-items: baseline;}
-.moji-radovi li span {font-size: 15px; color: var(--tekst2); font-variant-numeric: tabular-nums;}
-.moji-radovi li a {font-family: var(--serif); font-size: 17px; overflow-wrap: anywhere; text-underline-offset: 3px;}
+.moji-radovi li span {font-size: var(--v16); color: var(--tekst2); font-variant-numeric: tabular-nums;}
+.moji-radovi li a {font-family: var(--serif); font-size: var(--v19); overflow-wrap: anywhere; text-underline-offset: 3px;}
 .moji-radovi li:first-child {border-top: 1px solid var(--linija);}
 #radovi-bodovi, #pregled-rokovi {scroll-margin-top: 20px;}
 @media (max-width: 1090px) {
@@ -105,19 +105,19 @@
   .napredovanje {grid-template-columns: minmax(0,1fr);}
   .napredovanje > div {display: grid; grid-template-columns: minmax(0,1fr) auto; border-top: none; border-left: 3px solid var(--plava); padding: 12px 14px; gap: 4px 8px;}
   .napredovanje strong, .napredovanje .tekst {grid-column: 1/-1;}
-  .napredovanje a {grid-column: 2; grid-row: 1; padding: 0; line-height: 18px; font-size: 14px;}
+  .napredovanje a {grid-column: 2; grid-row: 1; padding: 0; line-height: 18px; font-size: var(--v14);}
   .moji-radovi li {grid-template-columns: 1fr auto; gap: 6px;}
   .moji-radovi li a {grid-column: 1 / -1; grid-row: 2;}
 }
 .datum-izbora { min-width: 0; }
-.izbor-unos { display:flex; gap:6px; align-items:center; }
-.izbor-unos input[type=text] { flex:1; min-width:0; }
-.izbor-unos input.izbor-kalendar { flex:0 0 40px; width:40px; min-width:0; padding:6px; position:relative; color:transparent; }
+.izbor-unos, .datum-unos { display:flex; gap:6px; align-items:center; }
+:is(.izbor-unos, .datum-unos) input[type=text] { flex:1; min-width:0; }
+:is(.izbor-unos, .datum-unos) input.izbor-kalendar { flex:0 0 40px; width:40px; min-width:0; padding:6px; position:relative; color:transparent; }
 .izbor-kalendar::-webkit-datetime-edit { display:none; }
 .izbor-kalendar::-webkit-calendar-picker-indicator { cursor:pointer; padding:5px; width:18px; height:18px; margin:0; }
 .izbor-uputa:empty {display:none;}
-.izbor-uputa { font-size:14px; color:var(--plava); }
-.izbor-unos:has([aria-invalid=true]) + .izbor-uputa { color:#a32a1a; }
+.izbor-uputa { font-size:var(--v14); color:var(--plava); }
+:is(.izbor-unos, .datum-unos):has([aria-invalid=true]) + .izbor-uputa { color:#a32a1a; }
 #pocetak-podaci, #pocetak-postupak { scroll-margin-block: 20px; }
 #pocetak-podaci .red-izmedju { align-items: baseline; }
 .po-ime { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr); gap:16px 24px; }
@@ -127,29 +127,29 @@
 .profil-izbor button {
   display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;
   padding:8px 0 12px;background:none;border:0;border-bottom:3px solid transparent;
-  font:570 1rem/1.35 var(--sans);color:var(--tinta);cursor:pointer;
+  font:var(--t550) var(--v16)/1.35 var(--sans);color:var(--tinta);cursor:pointer;
 }
 .profil-izbor svg {flex:none}
 .profil-izbor button:hover {color:var(--plava)}
 .profil-izbor button[aria-pressed=true] {border-color:currentColor;color:var(--plava)}
-#profil-rucno .polje, #profil .polje, #croris-uputa, #profil-izvor {font-size:.9375rem}
+#profil-rucno .polje, #profil .polje, #croris-uputa, #profil-izvor {font-size:var(--v16)}
 #croris-uputa {margin-top:-6px}
-#profil-izvor {max-width:68ch}
+#profil-izvor {max-width:var(--mjera)}
 #profil .profil-dopuna {margin:8px 0 18px}
-#profil .profil-dopuna span {font-weight:400;margin-bottom:4px}
+#profil .profil-dopuna span {font-weight:var(--t400);margin-bottom:4px}
 #profil-croris-greska:empty, #croris-greska:empty {display:none}
 #profil-croris-greska, #croris-greska {color:var(--cinober)}
-.profil-opcija {border:0;background:none;color:var(--plava);cursor:pointer;padding:12px 0;font:500 .9375rem/1.35 var(--sans)}
+.profil-opcija {border:0;background:none;color:var(--plava);cursor:pointer;padding:12px 0;font:var(--t550) var(--v16)/1.35 var(--sans)}
 .profil-opcija:hover {text-decoration:underline;text-underline-offset:3px}
 @media(max-width:540px) {
   .profil-izbor {gap:16px}
-  .profil-izbor button {font-size:.9375rem;gap:6px}
+  .profil-izbor button {font-size:var(--v16);gap:6px}
   .profil-izbor svg {width:17px}
 }
 @media(max-width:370px) {.profil-izbor svg {display:none}}
 #pocetak-poruka:empty {display:none;}
 .po-pomoc, .kalendar-opcija {border-top:1px solid var(--linija);}
-.po-pomoc > summary, .kalendar-opcija summary {color:var(--plava); font-weight:500; cursor:pointer; padding:12px 0;}
+.po-pomoc > summary, .kalendar-opcija summary {color:var(--plava); font-weight:var(--t550); cursor:pointer; padding:12px 0;}
 #profil {min-width:0;}
 .profil-adresa {display:flex; align-items:flex-end; flex-wrap:wrap; gap:12px 20px; margin-top:16px;}
 .profil-adresa label {flex:1 1 270px; min-width:0;}
@@ -157,34 +157,34 @@
 #profil-otvori:not([href]) {display:none;}
 #profil-otvori[href] {display:inline-block;color:var(--plava);text-underline-offset:3px;margin:12px 0;}
 #profil #profil-stanje, #profil input[type=url] {scroll-margin-top:100px;}
-#profil #profil-stanje:not(:empty) {padding:10px 12px;border-left:2px solid var(--plava);background:#e8effa;color:var(--tinta);overflow-wrap:anywhere;}
+#profil #profil-stanje:not(:empty) {padding:10px 12px;border-left:2px solid var(--plava);background:var(--hladna);color:var(--tinta);overflow-wrap:anywhere;}
 #profil:has(#profil-prijedlog:not(:empty):not([data-uredivanje])) > :is(.profil-poveznica,.profil-tekst) {display:none;}
 #profil .profil-razlika {overflow-wrap:anywhere;color:var(--plava);}
 #profil .profil-red input:checked + label .profil-razlika > span:first-child,
 #profil .profil-red input:not(:checked) + label .profil-razlika > span:last-child {display:none;}
 #profil .profil-red a {display:inline-block;margin-top:6px;}
 #profil fieldset {border:0; margin:16px 0 0; min-width:0; padding:0;}
-#profil legend {font-size:20px; font-weight:500; margin-bottom:12px;}
+#profil legend {font-size:var(--v19); font-weight:var(--t550); margin-bottom:12px;}
 .profil-red {display:flex;gap:12px;align-items:center;margin-bottom:12px;}
 .profil-red label {flex:1; min-width:0;}
 .profil-red input[type=checkbox] {width:18px;height:18px;align-self:flex-start;margin-top:30px;accent-color:var(--plava);}
 #profil .gumbi, #profil [role=status]:not(:empty) {margin-top:16px;}
 #pocetak-postupak fieldset.pitanje {padding-block:16px 22px;}
-#pocetak-postupak fieldset.pitanje legend {width:32px;font-size:22px;}
+#pocetak-postupak fieldset.pitanje legend {width:32px;font-size:var(--v19);}
 .rok-plan {display:grid; gap:16px;min-width:0;}
 .rok-plan>.red-izmedju {align-items:baseline;}
 .rok-tijek {display:grid; grid-template-columns:minmax(185px, .75fr) minmax(0, 2fr); background:var(--list); border:1px solid var(--linija); border-top:2px solid var(--plava);}
-.rok-iduci {background:#e8effa;display:flex;flex-direction:column; padding:26px;gap:10px;overflow-wrap:anywhere;}
+.rok-iduci {background:var(--hladna);display:flex;flex-direction:column; padding:26px;gap:10px;overflow-wrap:anywhere;}
 .rok-iduci .oznaka,.rok-iduci time {color:var(--plava);}
-.rok-iduci strong {font-size:clamp(23px,2.2vw,32px);line-height:1.16;font-weight:500;letter-spacing:-.02em;}
-.rok-iduci time {font-variant-numeric:tabular-nums;font-weight:500;}
+.rok-iduci strong {font-size:var(--v27);line-height:1.16;font-weight:var(--t550);letter-spacing:-.02em;}
+.rok-iduci time {font-variant-numeric:tabular-nums;font-weight:var(--t550);}
 .rok-datumi {padding:20px 24px;min-width:0;}
 .rok-datumi ol {list-style:none;padding:0;margin:0 0 12px;}
 .rok-datumi li {position:relative;display:grid;grid-template-columns:102px 1fr auto;align-items:baseline;gap:12px;padding:12px 0 12px 24px;}
 .rok-datumi li::before {content:"";position:absolute;top:18px;left:1px;width:8px;height:8px;background:var(--list);border:1.5px solid var(--plava);border-radius:50%;z-index:1;}
 .rok-datumi li:not(:last-child)::after {content:"";position:absolute;top:21px;left:6px;bottom:-21px;border-left:1px solid #9db4d4;}
-.rok-datumi time {font-variant-numeric:tabular-nums;font-weight:500;}
-.rok-datumi .prvi-rok {color:var(--plava);font-weight:500;}
+.rok-datumi time {font-variant-numeric:tabular-nums;font-weight:var(--t550);}
+.rok-datumi .prvi-rok {color:var(--plava);font-weight:var(--t550);}
 .rok-datumi .prvi-rok::before {background:var(--plava);box-shadow:0 0 0 4px #dae6f7;}
 .rok-datumi .prosli-rok {color:var(--tekst2);}
 .rok-datumi .prosli-rok::before {background:var(--oznaka);border-color:var(--oznaka);}
@@ -193,7 +193,7 @@
 .rok-unos label {flex:1 1 168px;min-width:0;}
 .rok-unos p {flex:1 1 230px;}
 .kalendar-opcija {border:0;}
-.kalendar-opcija summary {padding:0 0 6px;font-size:15px;}
+.kalendar-opcija summary {padding:0 0 6px;font-size:var(--v16);}
 .kalendar-opcija [role=status] {display:block;margin-top:8px;}
 @media (max-width:1160px) {
   .rok-tijek {grid-template-columns: minmax(0,1fr);}
@@ -219,4 +219,4 @@
   #brza > .cetiri, [aria-label="Bodovi"].cetiri {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;}
 }
 
-[aria-label="Bodovi"] .mjera .veliko.tiho {font-size:18px;line-height:22px;min-height:44px;display:flex;align-items:center;}
+[aria-label="Bodovi"] .mjera .veliko.tiho {font-size:var(--v19);line-height:22px;min-height:44px;display:flex;align-items:center;}

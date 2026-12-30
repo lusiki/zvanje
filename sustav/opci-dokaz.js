@@ -77,7 +77,7 @@
       unos='<textarea rows="2" maxlength="'+(k==="anketa"?6000:800)+'"'+oznake+(k==="anketa"?
         ' aria-describedby="od-primjer" placeholder="Npr. 4,25 · Uvod u statistiku · zimski semestar 2025./2026."':"")+'></textarea>';
     }
-    else unos='<input '+(tip==="date"?'type="date"':tip==="broj"?'type="text" inputmode="decimal" maxlength="14"':'type="text" maxlength="400"')+oznake+'>';
+    else unos=tip==="date"?Z.datum.polje(oznake.trim(),""):'<input '+(tip==="broj"?'type="text" inputmode="decimal" maxlength="14"':'type="text" maxlength="400"')+oznake+'>';
     return '<label class="polje">'+e(naziv)+unos+
       (postoji && tip!=="opis"?'<span class="sitno">U predmetu · '+e(prikaz(prije,tip))+'</span>':"")+
       (prijedlog[ime]!=null && cisto(prijedlog[ime])!==""?'<span class="od-prijedlog">Iz izvora</span>':"")+'</label>';
@@ -254,7 +254,7 @@
       okvirPolja.innerHTML=standardna.map(s=>polje(s,prije,prijedlog,k)).join("");
       for (const [ime,,tip] of shema) {
         const vrijednost=prijedlog[ime]??(k===obrana?prije[ime]:null);
-        if (vrijednost!=null) f[ime].value=tip==="broj"?prikaz(vrijednost,tip):vrijednost;
+        if (vrijednost!=null) { f[ime].value=tip==="broj"?prikaz(vrijednost,tip):vrijednost; if (tip==="date") Z.datum.uskladi(f[ime]); }
       }
       if (anketa) {
         const broj=f.vrijednost.value.split("\n").length;

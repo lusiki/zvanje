@@ -6,7 +6,7 @@
 
 Zvanje helps university staff in Croatia track publications, teaching, contributions and promotion dates. It checks supported procedures against the Act on Higher Education and Scientific Activity (NN 119/22 and 110/26) and the National University, Scientific and Artistic Criteria (NN 42/26).
 
-**Build 2.32.0 · 30 December 2026.** On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose your field and position if known. Enter the date of your last appointment to see the timeline. When both options apply, choose **Redovni kriteriji** or **Prijelazni kriteriji** next to **Postupak**. The choice carries through the case. Change it under **Početak → Postupak i kriteriji**. **Nastavi na unos** also works with the initial fields blank.
+**Build 2.33.0 · 30 December 2026.** On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose your field and position if known. Enter the date of your last appointment to see the timeline. When both options apply, choose **Redovni kriteriji** or **Prijelazni kriteriji** next to **Postupak**. The choice carries through the case. Change it under **Početak → Postupak i kriteriji**. **Nastavi na unos** also works with the initial fields blank.
 
 [Propisi](https://lusiki.github.io/zvanje/kriteriji/index.html#propisi) opens the national sources, amendments and annexes. The same links appear at the end of the requirements. Check any additional criteria with your institution.
 
@@ -60,7 +60,7 @@ In **Radovi**, keep the report date separate from the effective appointment date
 
 ## Import publications from CroRIS
 
-On **Početak**, enter the previous election date in day/month/year order or use the calendar. Click **Primijeni i nastavi**. The saved date appears in **Radovi** next to **Promijeni datum**.
+On **Početak**, type the previous election date as the app prints it, for example 15. 3. 2022., or use the calendar. Slashes and eight digits still work. Click **Primijeni i nastavi**. The saved date appears in **Radovi** next to **Promijeni datum**.
 
 1. Open [Radovi](https://lusiki.github.io/zvanje/#radovi). Zvanje reuses the CroRIS profile from **Početak**. If it is missing, paste the person link or enter the profile number here.
 2. Choose **Dohvati radove**. GitHub Pages uses the [Zvanje reader](https://zvanje-profili.luxxio.chatgpt.site/) automatically. Check the name and expand any title to inspect its source. Entries with an author role are preselected. Check other roles individually. Retry incomplete requests with **Pokušaj ponovno**.
@@ -299,7 +299,7 @@ Preuzeta inačica i GitHub Pages čuvaju predmet u pregledniku. Na Početku odab
 
 ## Rights
 
-Build 2.32.0 of 30 December 2026.
+Build 2.33.0 of 30 December 2026.
 
 All rights reserved. The code is published for testing and no licence for reuse is granted at this stage.
 

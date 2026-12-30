@@ -6,7 +6,7 @@
 .nt-obrazac [role=alert] { color: var(--crvena); }
 .nt-obrazac [role=alert]:empty, .nt-obrazac .nt-iznos:empty, .nt-obrazac [hidden], #nt-poruka:empty, .nt-redovi:empty { display: none; }
 .nt-obrazac .nt-dokument { border-top: 1px solid var(--linija); padding-top: 12px; }
-.nt-obrazac .nt-odabir { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; font-size: 15px; padding: 6px 0; }
+.nt-obrazac .nt-odabir { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; font-size: var(--v16); padding: 6px 0; }
 .nt-odabir input { flex: 0 0 18px; height: 18px; margin: 2px 0; }
 .nt-odabir small { display: block; color: #854010; }
 .nt-iznos { background: #edf2ff; border-left: 3px solid var(--plava); padding: 10px 12px; }
@@ -18,8 +18,8 @@
 .nt-izvor { border: 0; padding: 0 4px; background: transparent; text-decoration: underline; cursor: pointer; color: var(--plava); }
 .nt-polja, .nt-zbroj { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,210px),1fr)); gap: 12px 20px; }
 .nt-zbroj > div { border-top: 2px solid var(--tinta); padding-top: 8px; }
-.nt-zbroj b { display: block; font-size: 19px; font-weight: 500; }
+.nt-zbroj b { display: block; font-size: var(--v19); font-weight: var(--t550); }
 @media (max-width: 520px) {
-  #nt-popis button, .nt-obrazac button, .nt-obrazac .nt-odabir { min-height: 40px; }
+  #nt-popis button, .nt-obrazac button, .nt-obrazac .nt-odabir { min-height: 44px; }
   .nt-stavka .gumbi { gap: 8px; }
 }

@@ -14,6 +14,7 @@ def run(browser, width, polje):
     zapocni(p, polje=polje, datum="08/04/2023")
     q('nav [href="#opci"]').click()
     selector = q("#opci-odabir")
+    expect(selector).to_be_visible()
     options = selector.locator("option").evaluate_all("els=>els.map(e=>e.value)")
     assert options[:2] == ["nastava", "anketa"]
     prev = q('[data-uvjet-smjer="-1"]')
@@ -34,7 +35,7 @@ def run(browser, width, polje):
         q("#opci-norme > summary").click()
         q("[data-a=nastava][data-k=normi_kumulativno]").fill("1.5")
         q("[data-a=nastava][data-k=normi_kumulativno]").blur()
-        expect(q("[data-a=nastava][data-k=normi_kumulativno]")).to_have_value("1.5")
+        expect(q("[data-a=nastava][data-k=normi_kumulativno]")).to_have_value("1,5")
     for i in range(1, len(options)):
         next_item.click()
         check(i)
@@ -50,7 +51,7 @@ def run(browser, width, polje):
     p.reload()
     check(0)
     if polje == "5|5.01":
-        expect(q("[data-a=nastava][data-k=normi_kumulativno]")).to_have_value("1.5")
+        expect(q("[data-a=nastava][data-k=normi_kumulativno]")).to_have_value("1,5")
         expect(q("[data-a=nastava-stanje]")).to_have_value("otvoreno")
         next_item.click()
         expect(summary).to_have_value("Primjer A, zimski semestar 2025./26., 4,25\nPrimjer B, ljetni semestar 2025./26., 4,50")

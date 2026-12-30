@@ -149,7 +149,7 @@
       while(zauzeto.has("R"+n)) n++;
       const r=stari || {uid:Z.pohrana.noviId(),oznaka:"R"+n,datum:null,casopis:"",vrsta:"dovrsena",izvori:[]};
       const dijalog=root.document.createElement("dialog");
-      const prikazDatuma=iso=>iso?iso.split("-").reverse().join("/"):"";
+      const prikazDatuma=iso=>Z.motor.hrDatum(iso);
       dijalog.className="rec-obrazac";
       dijalog.setAttribute("aria-labelledby","rec-naslov");
       const prilozi=Array.from(dat,([k,f])=>'<label class="kvacica"><input type="checkbox" name="izvor" value="'+k+'"'+
@@ -158,7 +158,7 @@
         '<p class="tekst">Koristite vlastitu kratku oznaku. Izostavite naslov, šifru rukopisa iz časopisa i imena autora. Za novi krug recenzije istog rada uredite postojeći zapis.</p>'+
         '<div class="rec-polja"><label class="polje">Oznaka rada<input name="oznaka" required maxlength="20" value="'+e(r.oznaka)+'"></label>'+
         '<div class="polje"><label for="rec-datum">Datum dovršetka</label><div class="rec-datum">'+
-        '<input id="rec-datum" name="datum" type="text" inputmode="numeric" placeholder="DD/MM/GGGG" autocomplete="off" maxlength="24" value="'+e(prikazDatuma(r.datum))+'">'+
+        '<input id="rec-datum" name="datum" type="text" inputmode="numeric" placeholder="d. m. gggg." autocomplete="off" maxlength="24" value="'+e(prikazDatuma(r.datum))+'">'+
         '<input type="date" name="kalendar" class="izbor-kalendar" max="'+e(dan)+'" aria-label="Odaberi datum dovršetka u kalendaru" value="'+e(r.datum)+'"></div></div></div>'+
         '<label class="polje">Časopis ili zbornik<input name="casopis" list="rec-casopisi" maxlength="180" value="'+e(r.casopis)+'"></label>'+
         '<datalist id="rec-casopisi">'+[...new Set(lista.map(x=>x.casopis).filter(Boolean))].map(c=>'<option value="'+e(c)+'"></option>').join("")+'</datalist>'+
@@ -213,7 +213,7 @@
         const casopis=f.casopis.value.replace(/\s+/g," ").trim(),vrsta=f.vrsta.value;
         const veze=new FormData(form).getAll("izvor");
         if(!kod(oznaka)) {greska.textContent="Koristite kratku oznaku koja počinje slovom, primjerice R1.";return;}
-        if(!f.datum.disabled && f.datum.value.trim() && !datum) {greska.textContent="Upišite valjan datum dovršetka u obliku DD/MM/GGGG.";return;}
+        if(!f.datum.disabled && f.datum.value.trim() && !datum) {greska.textContent="Upišite valjan datum dovršetka, na primjer 15. 3. 2022.";return;}
         if(datum && datum>dan) {greska.textContent="Datum dovršetka ne može biti u budućnosti.";return;}
         if(lista.some(x=>x!==stari && kljuc(x.oznaka)===kljuc(oznaka))) {
           greska.textContent="Oznaka već postoji. Za dodatnu potvrdu uredite postojeći zapis.";return;

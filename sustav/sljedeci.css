@@ -12,22 +12,22 @@
     padding:14px 0 max(14px,env(safe-area-inset-bottom));
     border-top:1px solid var(--tinta); background:var(--list);
   }
-  #tijek .gumb { min-height:46px; height:auto; white-space:normal; line-height:1.3; padding-block:10px; gap:10px; }
+  #tijek .gumb { min-height:44px; height:auto; white-space:normal; line-height:1.3; padding-block:9px; gap:10px; }
   #tijek [data-tijek=natrag] { padding-inline:6px; background:none; border-color:transparent; }
   #tijek [data-tijek=natrag]:hover { color:var(--plava); text-decoration:underline; }
-  #tijek [aria-hidden=true] { font-size:18px; line-height:1; }
+  #tijek [aria-hidden=true] { font-size:var(--v19); line-height:1; }
   .tk-polozaj { margin-right:auto; display:flex; align-items:baseline; gap:12px; }
-  .tk-polozaj span { color:var(--tekst2); font-size:14px; white-space:nowrap; }
-  .tk-polozaj b { font-size:16px; font-weight:600; }
-  .tk-opis { color:var(--tekst2); font-size:14px; }
+  .tk-polozaj span { color:var(--tekst2); font-size:var(--v14); white-space:nowrap; }
+  .tk-polozaj b { font-size:var(--v16); font-weight:var(--t650); }
+  .tk-opis { color:var(--tekst2); font-size:var(--v14); }
   .nav .nav-veze a[href="#kako"]::before { visibility:hidden; }
 }
 #sljedeci { padding:16px 20px; min-width:0; overflow-wrap:anywhere; scroll-margin-block:22px; }
 .sk-red { display:flex; flex-wrap:wrap; gap:12px 24px; align-items:center; justify-content:space-between; }
-.sk-red .gumb { min-height:42px; white-space:normal; height:auto; max-width:100%; padding:8px 14px; line-height:1.35; }
+.sk-red .gumb { min-height:44px; white-space:normal; height:auto; max-width:100%; padding:8px 14px; line-height:1.35; }
 .sk-opis {flex:1 1 350px; min-width:0}
-.sk-opis b { display:block; font-size:20px; line-height:1.25; margin-bottom:4px; }
-.sk-opis p { color:#29384d; max-width:74ch; }
+.sk-opis b { display:block; font-size:var(--v19); line-height:1.25; margin-bottom:4px; }
+.sk-opis p { color:#29384d; max-width:var(--mjera); }
 .sk-alati { display:flex; flex-wrap:wrap; gap:0 20px; margin-top:5px; }
 .sk-veza { min-height:36px; padding:6px 0; background:transparent; border:none; cursor:pointer; color:var(--plava); text-align:left; }
 .sk-veza:hover { text-decoration:underline; }
@@ -39,11 +39,11 @@
 }
 @media(max-width:720px) {
   #tijek { gap:8px; padding-block:10px max(10px,env(safe-area-inset-bottom)); }
-  #tijek .gumb { font-size:14px; gap:5px; padding-inline:10px; }
+  #tijek .gumb { font-size:var(--v14); gap:5px; padding-inline:10px; }
   #tijek [data-tijek=natrag] { padding-inline:0 6px; }
-  .tk-polozaj span { font-size:13px; }
+  .tk-polozaj span { font-size:var(--v14); }
   #sljedeci { padding:14px; }
-  .sk-opis b { font-size:18px; }
+  .sk-opis b { font-size:var(--v19); }
   .sk-red .gumb { flex:1 1 100%; }
 }
 @media(max-width:400px) {

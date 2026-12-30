@@ -1,10 +1,10 @@
 /* Poveznica i dokumenti dijele isti pregled prije upisa rada. */
 #radovi-popis { scroll-margin-block:24px; min-width:0; }
 .radovi-tablica { container-type:inline-size; }
-.radovi-tablica .tablica .kvacica { gap:6px; font-size:14px; white-space:nowrap; }
+.radovi-tablica .tablica .kvacica { gap:6px; font-size:var(--v14); white-space:nowrap; }
 .radovi-tablica .tablica td:nth-child(2) { min-width:190px; overflow-wrap:anywhere; }
 .radovi-tablica .tablica td:nth-child(3) select { width:100%; min-width:126px; }
-.rad-ranije { font-size:14px; line-height:1.35; color:var(--plava); }
+.rad-ranije { font-size:var(--v14); line-height:1.35; color:var(--plava); }
 .ru-bodovi .ru-grid { align-items:end; }
 .ru-bodovi .kvacica { padding-bottom:4px; }
 @container (max-width: 840px) {
@@ -46,7 +46,7 @@
 #cb-popis .cb-nastavak .cb-red { justify-content: flex-start; }
 .cb-stavka { display: grid; grid-template-columns: 20px minmax(0,1fr); gap: 5px 12px; padding: 14px 0; border-top: 1px solid var(--linija); }
 .cb-stavka input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--plava); }
-.cb-stavka summary { cursor: pointer; font-weight: 500; color: var(--plava); }
+.cb-stavka summary { cursor: pointer; font-weight: var(--t550); color: var(--plava); }
 .cb-stavka small { grid-column: 2; }
 .cb-stavka p { margin-block: 8px; }
 @media (max-width: 560px) {
@@ -59,7 +59,7 @@
 .ru-traka .polje, .ru-spremi .tekst { flex: 1 1 260px; min-width: 0; }
 .ru-status:empty, #ru-upozorenje:empty { display: none; }
 #ru-pregled textarea[name="izdanje"] { min-height: 5.5em; }
-.ru-detalji summary { cursor: pointer; color: var(--plava); font-weight: 500; padding-block: 10px; }
+.ru-detalji summary { cursor: pointer; color: var(--plava); font-weight: var(--t550); padding-block: 10px; }
 .ru-detalji[open] summary, .ru-detalji textarea { margin-bottom: 12px; }
 #ru-pregled {
   width: min(840px, 96vw); max-height: 92vh; max-height: 92dvh; padding: 28px;
@@ -84,7 +84,7 @@
 #ru-pregled .ru-provjera[hidden], #ru-pregled .ru-pomoc:empty, #ru-poruka:empty { display: none; }
 #ru-nedostaje { flex: 1 1 240px; line-height: 1.4; }
 #ru-nedostaje button { color: var(--plava); padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-#ru-pregled .ru-pomoc { line-height: 1.4; font-size: 14px; color: var(--plava); }
+#ru-pregled .ru-pomoc { line-height: 1.4; font-size: var(--v14); color: var(--plava); }
 #ru-pregled [aria-invalid="true"] { border-color: var(--crvena); }
 #ru-pregled [aria-invalid="true"] + .ru-pomoc { color: var(--crvena); }
 #ru-pregled .polje textarea { min-height: 64px; }

@@ -60,7 +60,7 @@
       '<p class="tekst">Zabilježite samo ono što ste već predali ustanovi.</p>'+
       files.map(f=>'<label class="kvacica"><input type="checkbox" data-predaj="'+e(f.prilog)+'">'+e(file(f))+'</label>').join("")+
       '<label class="polje">'+(files.length?"Ostale predane isprave":"Što ste predali?")+'<input id="ev-sadrzaj" maxlength="1500"></label>'+
-      '<div class="dva"><label class="polje">Datum predaje<input id="ev-datum" type="date" max="'+api.today()+'"></label><label class="polje">Kome je predano<input id="ev-kome" maxlength="300"></label></div>'+
+      '<div class="dva"><label class="polje">Datum predaje'+Z.datum.polje('id="ev-datum" max="'+api.today()+'"',"")+'</label><label class="polje">Kome je predano<input id="ev-kome" maxlength="300"></label></div>'+
       '<label class="polje">Potvrda primitka ili urudžbeni broj (neobvezno)<input id="ev-potvrda" maxlength="300"></label>'+
       '<div class="gumbi">'+make("predaj","Spremi zapis o predaji","puni")+make("odustani","Odustani od unosa")+'</div>'+
       '<p class="tekst" role="status" tabindex="-1" id="ev-greska"></p></section>';
@@ -92,7 +92,7 @@
         d.promjena?'<p class="tekst16" role="status">Prilozi su izmijenjeni. Kad ih provjerite, ponovno odaberite stanje pribavljanja.</p>':"")+
       '<section class="stupac g12 ev-proof"><h3>Praćenje upita</h3><div class="dva">'+
       '<label class="polje">Stanje pribavljanja<select id="ev-stanje">'+options({auto:"Prema ispravama",...E.stanja},d.promjena?"provjera":data.stanje||"auto")+'</select></label>'+
-      '<label class="polje">Datum poslanog upita<input type="date" max="'+api.today()+'" id="ev-upit" value="'+e(data.datumUpita)+'"></label></div>'+
+      '<label class="polje">Datum poslanog upita'+Z.datum.polje('id="ev-upit" max="'+api.today()+'"',data.datumUpita)+'</label></div>'+
       '<label class="polje">Bilješka o pribavljanju<textarea rows="2" maxlength="1600" id="ev-biljeska">'+e(data.biljeska)+'</textarea></label>'+
       '</section>'+logged(d)+'</div><div id="ev-obrazac" hidden></div></article>';
   }

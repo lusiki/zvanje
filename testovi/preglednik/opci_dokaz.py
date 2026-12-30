@@ -138,7 +138,7 @@ def run(browser, url):
     assert urls == [host+"nastava"]
     expect(p.locator('[data-a="nastava-stanje"]')).to_have_value("dokumentirano")
     expect(p.locator('[data-a="postupak-udio"]')).to_have_value("80")
-    expect(opci("nastava").locator('[data-k="normi_nakon_izbora"]')).to_have_value("2.25")
+    expect(opci("nastava").locator('[data-k="normi_nakon_izbora"]')).to_have_value("2,25")
     expect(opci("anketa").locator('[data-a="opci-stanje"]')).to_have_value("za_potvrdu")
     expect(opci("anketa")).to_be_visible()
     expect(p.locator("#opci-odabir")).to_have_value("anketa")

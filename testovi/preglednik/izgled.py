@@ -1,4 +1,4 @@
-"""Prijelom, izbor teksta i tipkovnica uz izmišljeni predmet na pet širina."""
+"""Prijelom, ljestvica slova, polja i gumbi, izbor teksta i tipkovnica uz izmišljeni predmet na pet širina."""
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 from pocetak import odaberi_mjesto_i_polje
@@ -24,6 +24,25 @@ def check_sizes(page, screen, selectors):
                 const rect = bar.getBoundingClientRect();
                 if (rect.top < 0 || rect.bottom > innerHeight + 1 || bar.scrollWidth > bar.clientWidth + 1)
                     problems.push("koraci izvan prikaza");
+            }
+            // Slova s jedne ljestvice, polja s donjom crtom i dvije visine gumba. Vlastitu mjeru imaju znak aplikacije i naslov na ulazu.
+            const sizes = new Set([12, 14, 16, 19, 27, 35, 48]), weights = new Set([400, 550, 650, 700]);
+            for (const el of document.querySelectorAll("#app *")) {
+                if (!el.getClientRects().length || el.closest(".znak-rijec, .ulaz-uvod h1, svg")) continue;
+                if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
+                const style = getComputedStyle(el), size = parseFloat(style.fontSize);
+                if (size && !sizes.has(size)) problems.push("slova izvan ljestvice " + size + " " + el.tagName);
+                if (size && !weights.has(+style.fontWeight)) problems.push("težina izvan ljestvice " + style.fontWeight + " " + el.tagName);
+            }
+            const fields = "#app :is(input:not([type=checkbox],[type=radio],[type=file],[type=hidden],.izbor-kalendar), select)";
+            for (const el of document.querySelectorAll(fields)) {
+                const style = getComputedStyle(el);
+                if (el.getClientRects().length && (parseFloat(style.borderTopWidth) || parseFloat(style.borderLeftWidth)))
+                    problems.push("polje u okviru " + (el.id || el.name || el.dataset.k || el.className));
+            }
+            for (const el of document.querySelectorAll("#app .gumb")) {
+                if (el.getClientRects().length && ![36, 44].includes(parseFloat(getComputedStyle(el).minHeight)))
+                    problems.push("visina gumba " + getComputedStyle(el).minHeight + " " + el.innerText.slice(0, 24));
             }
             for (const selector of ["h1", ...selectors]) {
                 const visible = [...document.querySelectorAll(selector)].filter(el => el.getClientRects().length);
@@ -58,8 +77,10 @@ def run(browser):
     expect(q(".ulaz-grafika")).to_be_hidden()
     p.emulate_media(media="screen")
     odaberi_mjesto_i_polje(p)
-    q('[data-a="brza"][data-k="datum"]').fill("15/03/2022")
+    expect(q('[data-a="brza"][data-k="datum"]')).to_have_attribute("placeholder", "d. m. gggg.")
+    q('[data-a="brza"][data-k="datum"]').fill("15. 3. 2022.")
     q('[data-a="brza"][data-k="datum"]').blur()
+    expect(q('[data-a="brza"][data-k="datum"]')).to_have_value("15. 3. 2022.")
     q("[data-a=novi-predmet]").press("Enter")
 
     check_sizes(p, "Ručni unos", [".profil-izbor button", ".po-ime input", "#croris-uputa"])
@@ -107,6 +128,6 @@ if __name__ == "__main__":
             browser = pw.chromium.launch(headless=True)
         try:
             run(browser)
-            print("Izgled · ulaz, podaci, radovi, pregled i doprinosi na pet širina · prošlo")
+            print("Izgled · ljestvica, polja i gumbi na ulazu, podacima, radovima, pregledu i doprinosima na pet širina · prošlo")
         finally:
             browser.close()

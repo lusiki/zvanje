@@ -12,28 +12,28 @@
 #katalog .dk-filter {margin-top:8px; justify-content:space-between}
 #katalog .dk-filter [role=group] {gap:0; max-width:100%}
 #katalog .dk-filter button {min-width:42px; min-height:44px; padding:6px 12px; color:var(--tekst2); font:inherit;
-  font-size:15px; border:0; border-bottom:2px solid var(--linija); background:transparent; cursor:pointer}
-#katalog .dk-filter button[aria-pressed=true] {border-color:var(--plava); color:var(--plava); font-weight:600}
-#dk-trazi {flex:1 1 270px; min-width:0; font:inherit; font-size:15px; color:var(--tinta)}
-#katalog h3 {font-size:21px; line-height:1.25}
+  font-size:var(--v16); border:0; border-bottom:2px solid var(--linija); background:transparent; cursor:pointer}
+#katalog .dk-filter button[aria-pressed=true] {border-color:var(--plava); color:var(--plava); font-weight:var(--t650)}
+#dk-trazi {flex:1 1 270px; min-width:0; font:inherit; font-size:var(--v16); color:var(--tinta)}
+#katalog h3 {font-size:var(--v19); line-height:1.25}
 #katalog ul.katalog {max-width:none; border-top:1px solid var(--tinta)}
 #katalog li[data-kod] {display:grid; grid-template-columns:74px minmax(0,1fr) max-content; gap:9px 16px;
   align-items:start; padding:17px 0; scroll-margin-block:88px 110px}
 #katalog li[data-kod][hidden] {display:none}
 #katalog .dk-oznaka {display:flex; align-items:center; gap:12px; cursor:pointer; min-height:38px}
 #katalog .dk-oznaka input {margin:0 0 0 3px; width:18px; height:18px; accent-color:var(--plava); cursor:pointer}
-#katalog .dk-oznaka .sifra {font-size:16px; flex:auto; line-height:1.35}
+#katalog .dk-oznaka .sifra {font-size:var(--v16); flex:auto; line-height:1.35}
 #katalog .dk-oznaka:has(:checked) {color:var(--plava)}
 #katalog li[data-kod] > .opis {gap:4px; padding-top:6px; overflow-wrap:anywhere}
-#katalog li[data-kod] > .opis b {font-weight:600; line-height:1.4}
+#katalog li[data-kod] > .opis b {font-weight:var(--t650); line-height:1.4}
 #katalog .dk-alati {align-self:start; margin:0}
-#katalog .dk-alati button {margin:0; min-height:38px}
+#katalog .dk-alati button {margin:0; min-height:36px}
 #katalog .dk-doprinos {grid-column:2/-1; min-width:0; align-items:stretch; overflow-wrap:anywhere}
 #katalog .dk-odluka {gap:6px 26px}
 #katalog .dk-odluka label {min-height:40px}
 #katalog .dk-doprinos .polje {max-width:680px}
 #katalog .dk-doprinos .gumb {margin-left:0}
-#katalog .dk-dalje {justify-content:space-between; margin-top:4px; font-size:14px}
+#katalog .dk-dalje {justify-content:space-between; margin-top:4px; font-size:var(--v14)}
 #katalog .dk-dalje summary {cursor:pointer; color:var(--tekst2); padding:10px 0}
 #katalog .dk-dalje button {min-height:40px}
 #katalog .dk-doprinos .prilozi li {flex-wrap:wrap; gap:8px; padding:6px 0; border:0}

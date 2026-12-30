@@ -2,21 +2,20 @@
 .dk-pocni, .dk-alati, .dk header, .dk-url {display:flex; align-items:center; gap:16px}
 .dk-pocni, .dk header {justify-content:space-between}
 .dk-pocni {background:#f0f4fb; padding:22px 24px; flex-wrap:wrap}
-.dk-pocni h2 {margin-bottom:4px; font-size:21px}
+.dk-pocni h2 {margin-bottom:4px; font-size:var(--v19)}
 .dk-pocni p {color:var(--tekst2)}
 .dk-alati {align-self:center;gap:8px}
 .katalog .dk-alati .gumb, .katalog .dk-alati .dodano {margin-left:0}
 .dk-alati .dodano {width:64px;text-align:center}
-.katalog .dk-gumb, .stavka .dk-gumb {color:var(--plava);border-color:#9bafd1}
-.dk-dodaj p {max-width:65ch;color:var(--tinta)}
+.dk-dodaj p {max-width:var(--mjera);color:var(--tinta)}
 .dk-dodaj .gumbi {gap:12px}
 .dk-sazetak {border-top:1px solid var(--linija);padding-top:16px;display:grid;gap:6px}
 .dk-sazetak > div {display:flex;align-items:baseline;gap:4px 20px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
-.dk-sazetak strong {font-size:18px;font-weight:625}
+.dk-sazetak strong {font-size:var(--v19);font-weight:var(--t650)}
 .dk-sazetak .sitno {display:inline-block;margin-left:6px}
 .dk-unos :is(button,input), [data-kriterij] :is(button,input,select) {scroll-margin-block:28px 98px}
 #katalog {border-top:1px solid var(--linija);padding-top:20px}
-#dk-trazi {width:100%;max-width:560px;min-height:44px;background:var(--list);border:1px solid var(--rub-polja,var(--linija));padding-inline:12px}
+#dk-trazi {width:100%;max-width:560px;height:44px;background:transparent;border:0;border-bottom:1px solid var(--tinta);padding-inline:2px;border-radius:0}
 #dk-zatvori-popis {align-self:flex-start;min-height:44px}
 .dk summary, .dk-zapis summary {color:var(--plava);cursor:pointer}
 #katalog[hidden], #katalog [hidden], .dk [hidden] {display:none}
@@ -25,7 +24,7 @@
 .dk::backdrop {background:rgb(19 26 40 / 40%)}
 body:has(.dk[open]) {overflow:hidden}
 .dk header {position:sticky;top:0;padding:19px 0;background:var(--list);z-index:2;border-bottom:1px solid var(--linija)}
-.dk header h2 {min-width:0;overflow-wrap:anywhere;font-size:clamp(19px,3vw,26px);line-height:1.15}
+.dk header h2 {min-width:0;overflow-wrap:anywhere;font-size:var(--v27);line-height:1.15}
 .dk header .gumb {flex:none}
 .dk :is(input,textarea,button,summary,select) {scroll-margin-block:96px 18px}
 .dk-korak, .dk fieldset, .dk-podaci, .dk-potvrda, .dk-izvor, .dk-zapis {display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0;overflow-wrap:anywhere}
@@ -44,7 +43,7 @@ body:has(.dk[open]) {overflow:hidden}
 .dk .dk-prilozi {padding:0;margin:10px 0 0;max-height:28dvh;overflow:auto}
 .dk .dk-prilozi li {display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding-block:10px;border-top:1px solid var(--linija)}
 .dk .dk-prilozi .sitno {flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
-.dk .dk-izvor strong {font-weight:550}
+.dk .dk-izvor strong {font-weight:var(--t550)}
 .dk details > *+* {margin-top:10px}
 .dk select, .dk textarea {max-width:100%;width:100%}
 .dk-puni textarea {background:var(--papir);border:1px solid var(--linija);padding:10px;line-height:1.45}
@@ -52,28 +51,29 @@ body:has(.dk[open]) {overflow:hidden}
 .dk-uvjet {border-left:3px solid var(--plava);padding:10px 15px;background:#f0f4fb}
 .dk-uvjet p {margin:3px 0}
 .dk-izvor {gap:0}
-.dk-izvor a, .dk-natrag {font-size:15px;color:var(--plava);text-decoration:underline;text-underline-offset:3px}
+.dk-izvor a, .dk-natrag {font-size:var(--v16);color:var(--plava);text-decoration:underline;text-underline-offset:3px}
 .dk-natrag {justify-self:start;cursor:pointer;border:none;background:none;padding:0}
-.dk-rezultat {font-size:15px;line-height:1.4}
+.dk-rezultat {font-size:var(--v16);line-height:1.4}
 .dk-rezultat ul {padding-left:20px;margin:6px 0 0;color:var(--tekst2)}
 .dk [role=status]:not(:empty) {margin-top:14px}
 .dk-greska, .dk-zapis [role=status] {color:var(--crvena)}
 .dk .kvacica {align-items:flex-start;min-height:32px;padding:4px 0}
 .dk .kvacica input {flex-shrink:0;margin-top:3px}
 .dk-izbor {padding-top:10px;border-top:1px solid var(--linija)}
-.dk-zapis {margin:10px 0;gap:8px;background:var(--papir);border-left:3px solid var(--plava);padding:14px 18px;font-size:15px}
+.dk-zapis {margin:10px 0;gap:8px;background:var(--papir);border-left:3px solid var(--plava);padding:14px 18px;font-size:var(--v16)}
 .dk-zapis [role=status]:empty {display:none}
-.dk-potpis {color:var(--plava);font-weight:500;font-size:14px}
+.dk-potpis {color:var(--plava);font-weight:var(--t550);font-size:var(--v14)}
 .dk-zapis blockquote {margin:10px 0;padding-left:12px;border-left:2px solid var(--linija);white-space:pre-wrap}
 .dk-zapis .veza-prilog {max-width:100%;overflow-wrap:anywhere}
 @media (max-width:720px) {
+  .dk header h2 {font-size:var(--v19)}
   .dk-pocni {padding:16px}
   .dk-sazetak .sitno {display:block;margin:4px 0 0}
   .dk-dodaj .gumbi .gumb {flex:1 1 auto;min-height:44px}
   .dk-alati {margin-left:52px;flex-wrap:wrap}
   .dk {padding:0 14px 18px;max-height:95dvh}
   .dk header {padding:12px 0}
-  .dk header h2 {font-size:20px}
+  .dk header h2 {font-size:var(--v19)}
   .dk-url {display:grid;grid-template-columns:minmax(0,1fr)}
   .dk-zapis {padding:12px}
 }
@@ -85,21 +85,20 @@ body:has(.dk[open]) {overflow:hidden}
 .od-polja .polje:has(textarea) {grid-column:1 / -1}
 .od-polja .polje input,.od-polja .polje select {width:100%;margin:0}
 .od-polja .polje textarea {margin:0}
-.od-prijedlog,.od-spremljeno {color:var(--plava);font-weight:500}
-.od-odabir summary span {color:var(--tinta);font-weight:550}
-.od-zamjena {background:#fff5da;padding:8px 12px;font-size:15px}
+.od-prijedlog,.od-spremljeno {color:var(--plava);font-weight:var(--t550)}
+.od-odabir summary span {color:var(--tinta);font-weight:var(--t550)}
+.od-zamjena {background:#fff5da;padding:8px 12px;font-size:var(--v16)}
 .od-zamjena:has(.od-postojeci) {background:var(--papir);border-left:2px solid var(--linija)}
 .od-zamjena .kvacica {margin-top:4px}
-.od-postojeci strong {white-space:pre-line;font-weight:550}
+.od-postojeci strong {white-space:pre-line;font-weight:var(--t550)}
 .dk .od-anketa {gap:10px}
 .dk .od-anketa .dk-rezultat ul {margin:0}
 .dk .od-anketa .polje textarea {min-height:60px;line-height:1.45}
-.dk .od-anketa .od-prijedlog {font-size:13px;font-weight:500}
+.dk .od-anketa .od-prijedlog {font-size:var(--v14);font-weight:var(--t550)}
 .dk .dk-spremanje .sitno {flex:1 1 270px;line-height:1.45}
 .od-sadrzaj {white-space:pre-line}
 .dk .gumbi .gumb {height:auto;min-height:44px;white-space:normal;line-height:1.35;padding-block:6px}
 .red-mentorstva > .dk-zapis,.red-mentorstva > .gumbi {grid-column:1 / -1}
-[data-uvjet] .dk-gumb:not(.puni),#mentorstva .dk-gumb {color:var(--plava);border-color:#9bafd1}
 [data-uvjet] .dk-gumb.puni {color:white}
 @media (max-width:520px) {
   .dk-potvrda .gumbi > .gumb, .dk .dk-spremanje .gumb, .dk .dk-upload .gumb {width:100%}

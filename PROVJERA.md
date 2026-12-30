@@ -1,5 +1,11 @@
 # Checks through 30 December 2026
 
+## Build 2.33.0 · One scale, one field and one date notation
+
+[Static checks](testovi/izgled.js) read every screen stylesheet and template. They accept only the seven sizes and four weights of the scale, one pale blue and status marks drawn from the logo colours. They reject a browser date control without a typed field and a decimal in a number field. [Layout checks](testovi/preglednik/izgled.py) measure computed sizes and weights, underlined fields and button heights on the opening page, entry, papers, overview and contributions at five widths.
+
+[Deadline checks](testovi/preglednik/napredovanje.py) type a date with slashes and with full stops, reject 31. 2. and confirm that the saved date stays unchanged. The other browser checks now expect dates such as 15. 3. 2022. and decimals such as 1,5 in fields. [Step navigation](testovi/preglednik/koraci_uvjeta.py) waits for its screen before reading the list of items. These checks use fictional data. They do not measure usability, and no check covers typing on a phone keypad.
+
 ## Build 2.32.0 · Publication decisions and teaching evidence
 
 [Paper review](testovi/preglednik/izdvajanje.py) exercises removal and cancellation, exclusion from the review and guide, storage failure, saved edits and a return to the same draft. [CroRIS](testovi/preglednik/crosbi.py), [CSV](testovi/preglednik/scholar.py), [single-paper imports](testovi/preglednik/rad_uvoz.py) and [score navigation](testovi/preglednik/sljedeci.py) cover reopening tools on a populated list.

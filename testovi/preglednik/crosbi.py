@@ -141,7 +141,7 @@ def run(browser, width):
     expect(loc('nav [href="#radovi"]')).to_have_attribute("aria-current","page")
     p.reload()
     loc('nav [href="#pocetak"]').click()
-    expect(date).to_have_value("13/12/2021")
+    expect(date).to_have_value("13. 12. 2021.")
     date.fill("31/02/2021")
     loc('[data-a=primijeni-odgovore]').click()
     expect(date).to_be_focused()

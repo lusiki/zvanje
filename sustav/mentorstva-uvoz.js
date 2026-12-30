@@ -70,7 +70,8 @@
     return {isjecak:isjecak+"\n[…]",skraceno:true};
   }
   function redak(r,i,ime) {
-    const unos=(k,n,tip="text")=>'<label class="polje">'+n+'<input data-mu="'+k+'" type="'+tip+'" maxlength="500" value="'+e(r[k])+'"></label>';
+    const unos=(k,n,tip="text")=>'<label class="polje">'+n+(tip==="date" && Z?.datum?Z.datum.polje('data-mu="'+k+'"',r[k]):
+      '<input data-mu="'+k+'" type="'+tip+'" maxlength="500" value="'+e(r[k])+'">')+'</label>';
     const izbor=(k,n,stavke,v)=>'<label class="polje">'+n+'<select data-mu="'+k+'"><option value="">Odaberite…</option>'+
       stavke.map(x=>'<option value="'+e(x)+'"'+(v===x?' selected':'')+'>'+e(x)+'</option>').join("")+'</select></label>';
     return '<div class="mu-red" data-mu-red="'+i+'"><label class="kvacica">'+

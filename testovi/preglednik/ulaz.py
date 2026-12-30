@@ -175,7 +175,7 @@ with sync_playwright() as p:
         page.wait_for_timeout(500)
         glavno = page.inner_text("main")
         ocekuj("Moji podaci" in glavno and "Korak 1 od 7" in page.inner_text("#tijek"), "nastavak otvara prvi od sedam koraka")
-        ocekuj(page.locator('[data-a="odgovor"][data-k="datum_posljednjeg_izbora"]').input_value() == "15/03/2022"
+        ocekuj(page.locator('[data-a="odgovor"][data-k="datum_posljednjeg_izbora"]').input_value() == "15. 3. 2022."
                and "Nastavi na radove" in page.inner_text("#tijek"), "odgovori iz brze provjere upisani su u predmet")
         ocekuj("Put null" not in page.inner_text("body") and "nije otvoren za ovaj predmet" not in page.inner_text("body"), "predmet ne započinje s putom koji ne postoji")
         ocekuj("Ana Primjer" not in page.inner_text("body"), "izmišljeni predmet više nije otvoren")

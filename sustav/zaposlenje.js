@@ -91,9 +91,13 @@
       (udio!=null&&udio!==upisano&&!upozorenja.length?udio>=5?'<button type="button" class="gumb mali" data-zr-akcija="udio">Primijeni '+postotak(udio)+' u obračunu nastave</button>':
         '<p class="tekst">Udio za obračun mora biti najmanje 5 %.</p>':"");
   }
+  // Datum dobiva upis kao u tekstu uz kalendar, a udio decimalni zarez. Bez preglednika ostaje obično polje.
   function polje(k,n,v,tip="text"){
-    return '<label class="polje">'+n+'<input type="'+tip+'" data-zr="'+k+'" value="'+e(v)+'" '+
-      (tip==="number"?'min="0.01" max="100" step="0.01"':tip==="text"?'maxlength="500"':"")+'></label>';
+    const datum=root.ZVANJE&&root.ZVANJE.datum;
+    if(tip==="date"&&datum)return '<label class="polje">'+n+datum.polje('data-zr="'+k+'"',v)+'</label>';
+    if(tip==="number")return '<label class="polje">'+n+'<input type="text" inputmode="decimal" autocomplete="off" maxlength="6" pattern="\\d{1,3}(?:[.,]\\d{1,2})?" data-zr="'+k+
+      '" value="'+e(v==null?"":String(v).replace(".",","))+'"></label>';
+    return '<label class="polje">'+n+'<input type="'+tip+'" data-zr="'+k+'" value="'+e(v)+'" '+(tip==="text"?'maxlength="500"':"")+'></label>';
   }
   function zapis(p,r,i){
     const veze=prilozi(p);
@@ -128,7 +132,8 @@
       const el=ev.target,k=el.dataset.zr;
       if(!k||!el.closest(".zr"))return;
       const p=api.get(),id=el.closest("[data-zr-id]")?.dataset.zrId;
-      if(!el.checkValidity()||el.type==="date"&&el.value&&!M.jeDatum(el.value)){
+      const udio=k==="udio"&&el.value?Number(el.value.replace(",",".")):null;
+      if(!el.checkValidity()||el.type==="date"&&el.value&&!M.jeDatum(el.value)||udio!=null&&!(udio>=0.01&&udio<=100)){
         get("zr-poruka").textContent="Neispravan unos nije spremljen. Provjerite datum ili udio od 0,01 do 100 %.";
         el.reportValidity();return;
       }
@@ -138,7 +143,7 @@
       }else{
         const r=id?redovi(p).find(x=>x.id===id):evidencija(p);
         if(!r||!(id?["jedinica","od","do","udio","izvor","prilog"]:["rok","izvor"]).includes(k))return;
-        r[k]=k==="udio"?(el.value?Number(el.value):null):el.value.trim();
+        r[k]=k==="udio"?udio:el.value.trim();
       }
       spremi();
     });

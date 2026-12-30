@@ -13,7 +13,7 @@
   border-top: 2px solid var(--plava);
 }
 .pv-stanje h3 { margin-bottom: 4px; }
-#pv-primici summary, #pv-povijest summary, #pv-usporedba summary { cursor: pointer; font-size: 18px; font-weight: 500; }
+#pv-primici summary, #pv-povijest summary, #pv-usporedba summary { cursor: pointer; font-size: var(--v19); font-weight: var(--t550); }
 #pv-primici ol { padding-left: 24px; }
 #pv-primici li { border-top: 1px solid var(--linija); padding: 10px 0; }
 #pv-primici code { white-space: normal; overflow-wrap: anywhere; }
@@ -26,7 +26,7 @@
   border-top: 1px solid var(--linija);
   padding: 12px 0;
 }
-#pv-povijest time { color: var(--tekst2); font-size: 15px; }
+#pv-povijest time { color: var(--tekst2); font-size: var(--v16); }
 #pv-usporedba {
   width: min(94vw,660px);
   max-width: 94vw;

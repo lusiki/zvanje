@@ -183,7 +183,8 @@
     modal.id = "ru-pregled";
     modal.setAttribute("aria-labelledby","ru-naslov");
     function unos(k,naziv,tip="text",attr="") {
-      return '<label class="polje">'+naziv+'<input type="'+tip+'" name="'+k+'" value="'+e(data[k])+'" '+attr+'></label>';
+      return '<label class="polje">'+naziv+(tip==="date"?Z.datum.polje('name="'+k+'" '+attr,data[k]):
+        '<input type="'+tip+'" name="'+k+'" value="'+e(data[k])+'" '+attr+'>')+'</label>';
     }
     function odabir(k,naziv,parovi,vrijednost) {
       return '<label class="polje">'+naziv+'<select name="'+k+'" required>' +

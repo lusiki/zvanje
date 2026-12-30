@@ -56,7 +56,7 @@ def run(browser, width):
             d.locator("[name=datum]").fill(f"0{i+1}/01/2024")
         else:
             d.locator("[name=kalendar]").fill("2024-01-01")
-            expect(d.locator("[name=datum]")).to_have_value("01/01/2024")
+            expect(d.locator("[name=datum]")).to_have_value("1. 1. 2024.")
         d.locator("[name=izvor]").first.check()
         if not i:
             d.locator("[name=izvor]").last.check()

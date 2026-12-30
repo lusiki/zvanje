@@ -88,7 +88,8 @@ def run(browser, width):
     assert zahtjevi == [url]
     loc('.nav-veze [href="#pregled"]').click()
     expect(loc('.rok-tijek time[datetime="2027-03-15"]').first).to_be_visible()
-    loc('.rok-unos input').fill("2026-09-10")
+    loc('.rok-unos .datum-tekst').fill("10. 9. 2026.")
+    loc('.rok-unos .datum-tekst').blur()
     expect(loc('.rok-datumi')).to_contain_text("Predaja dokaza")
     assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
     p.goto(root+"#putovi")

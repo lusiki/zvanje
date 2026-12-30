@@ -84,7 +84,7 @@
         '<div class="dva" data-red="'+i+'">'+fmt.keys.map((key,j)=>{
           const value=row[key]??"",attr=' data-kljuc="'+key+'"';
           const control=key==="uloga"?'<select'+attr+'>'+options({"":"Odaberite ulogu",mentor:"Mentor",komentor:"Komentor"},value)+'</select>':
-            '<input'+attr+(key==="datum"?' type="date"':fmt.numeric.includes(j)?' inputmode="decimal"':"")+' value="'+e(value)+'">';
+            key==="datum"?Z.datum.polje(attr.trim(),value):'<input'+attr+(fmt.numeric.includes(j)?' inputmode="decimal"':"")+' value="'+e(value)+'">';
           return '<label class="polje">'+(i+1)+'. '+fmt.cols[j]+control+'</label>';
         }).join("")+'</div>');
     }
@@ -227,7 +227,7 @@
       '<label class="polje">Stanje isprave<select id="rl-stanje">'+options(statuses,s.stanje)+'</select></label></div>'+
       '<div class="gumbi">'+api.upload("odbor",id,"Učitaj isprave")+'</div>'+api.note("odbor",id)+
       api.list(s.dokazi,"odbor",id)+
-      (s.dokazi.length?'<div class="dva">'+s.dokazi.map(d=>'<label class="polje">Stanje na dan · '+e(d.naziv)+'<input type="date" data-presjek="'+e(d.prilog)+'" value="'+e(d.presjek||"")+'"></label>').join("")+'</div>':"")+
+      (s.dokazi.length?'<div class="dva">'+s.dokazi.map(d=>'<label class="polje">Stanje na dan · '+e(d.naziv)+Z.datum.polje('data-presjek="'+e(d.prilog)+'"',d.presjek)+'</label>').join("")+'</div>':"")+
       (Z.odbor.provjeraDatuma(s,p)?'<p class="tekst16" role="status">'+e(Z.odbor.provjeraDatuma(s,p))+'</p>':"")+'<div id="rl-prijepis" class="stupac g12" aria-live="polite"></div>'+
       Z.analiza.render(Z.analiza.broj(p),free,p.pristupnik.ime)+
       '<p class="tekst"><a href="#izvjesce-izvoz">Idi na preuzimanje izvješća</a></p>'+

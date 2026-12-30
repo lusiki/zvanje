@@ -498,7 +498,7 @@
         '<div class="stupac g8">'+(result.razlicitiDatumi?'<p class="tekst">Pronađeno je više datuma izbora. Provjerite koji vrijedi za vaše radno mjesto.</p>':"")+
         '<p class="tekst">Provjerite datum odluke o izboru na radno mjesto. Izvješće povjerenstva može imati drugi datum. Ako odluku još nemate, spremite samo popis.</p>'+
         source(result.datum?.navod)+checkbox("useDate","Preuzmi datum izbora na radno mjesto")+
-        field("datum","Datum izbora",result.datum?.datum?.split("-").reverse().join("/"),'type="text" maxlength="14" placeholder="DD/MM/GGGG"')+'</div>')+
+        field("datum","Datum izbora",M.hrDatum(result.datum?.datum),'type="text" inputmode="numeric" maxlength="24" placeholder="d. m. gggg."')+'</div>')+
       '<div class="stupac g8" data-ri="overview" tabindex="-1">'+
       '<div class="ri-head"><h3>1. Označite već vrednovane radove</h3><span class="tekst" data-ri="counts"></span></div>'+
       '<p class="tekst" data-ri="guidance"></p></div>'+
@@ -693,7 +693,7 @@
     if(unsavedHistory(p)) throw Error("Sačuvajte ručne izmjene u popisu ranijih radova prije ponovnog uvoza.");
     const date=get(div,"useDate")?.checked;
     const datum=date?Z.datum.procitaj(get(div,"datum").value):null;
-    if(date && !datum) throw Error("Upišite datum izbora u obliku DD/MM/GGGG ili uklonite kvačicu.");
+    if(date && !datum) throw Error("Upišite datum izbora, na primjer 15. 3. 2022., ili uklonite kvačicu.");
     const po=datum?{...p.postupak,datum_posljednjeg_izbora:datum}:p.postupak;
     for(const row of get(div,"list").children) {
       if(!get(row,"select").checked) continue;

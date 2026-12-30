@@ -7,7 +7,7 @@
   const opisi = { zvanje: "Izbor u znanstveno zvanje", mjesto: "Izbor na radno mjesto" };
   const imaBodove = rb => skupine.some(k => rb[k] != null && rb[k] !== "");
   const zasticeni = rb => rb.stanje === "dokumentirano" || !!rb.iz_izvjesca;
-  const prikazDatuma = iso => iso ? iso.split("-").reverse().join("/") : "";
+  const prikazDatuma = iso => M.hrDatum(iso);
   const fieldChanged = el => {
     if (el.type === "checkbox") return el.checked !== el.defaultChecked;
     if (el.tagName === "SELECT") return el.value !== (Array.from(el.options).find(o => o.defaultSelected) || el.options[0]).value;
@@ -152,7 +152,7 @@
     const datum = (k, naziv, iso, max) =>
       '<div class="polje datum-izbora"><label for="rz-unos-' + k + '">' + naziv + '</label>' +
       '<div class="rz-unos"><input data-rz-polje="' + k + '" id="rz-unos-' + k + '" type="text" inputmode="numeric" ' +
-      'autocomplete="off" maxlength="24" placeholder="DD/MM/GGGG" aria-describedby="rz-' + k + ' rz-greska-' + k + '" value="' + e(prikazDatuma(iso)) + '">' +
+      'autocomplete="off" maxlength="24" placeholder="d. m. gggg." aria-describedby="rz-' + k + ' rz-greska-' + k + '" value="' + e(prikazDatuma(iso)) + '">' +
       '<input class="izbor-kalendar" data-rz-kalendar="' + k + '" type="date" aria-label="Odaberi u kalendaru · ' + naziv +
       '" title="Odaberi datum u kalendaru" max="' + e(max) + '" value="' + e(iso || "") + '"></div>' +
       '<span class="izbor-uputa" role="status" id="rz-greska-' + k + '"></span></div>';
@@ -171,7 +171,8 @@
         '<div class="red-dokaza">' + polje("autori", "Autori", r.autori) + polje("izvor", "Izvor", r.izvor) + '</div>' +
         (r.referenca ? polje("referenca", "Puna referenca u izvješću", r.referenca) : "") +
         '<div class="red-dokaza">' + izbor("skupina", "Skupina", r.skupina, [["", "Odaberite"], ...skupine.map(k => [k, k])]) +
-        polje("bodovi", "Priznati bodovi", r.bodovi, "number", 'min="0" step="any" placeholder="ako su navedeni"') +
+        polje("bodovi", "Priznati bodovi", r.bodovi == null ? r.bodovi : String(r.bodovi).replace(".", ","), "text",
+          'inputmode="decimal" autocomplete="off" maxlength="10" pattern="\\d{1,3}(?:[.,]\\d{1,6})?" placeholder="ako su navedeni"') +
         izbor("ubrojen", "U ranijem zbroju", String(r.ubrojen), [["", "Čeka provjeru"], ["true", "Ubrojen"], ["false", "Izostavljen"]]) +
         '</div><div class="gumbi">' + gumb("ukloni", "Ukloni s popisa", " mali") + '</div></div></details>';
     }
@@ -258,7 +259,7 @@
   function provjeriDatum(el, zavrseno) {
     const okvir = el.closest(".datum-izbora"), kalendar = okvir.querySelector("[data-rz-kalendar]");
     const iso = root.ZVANJE.datum.procitaj(el.value);
-    const greska = iso === null ? "Upišite valjan datum u obliku DD/MM/GGGG." :
+    const greska = iso === null ? root.ZVANJE.datum.UPUTA :
       iso > kalendar.max ? (el.dataset.rzPolje === "zvanje" ? "Izbor u zvanje mora biti prije izbora na radno mjesto." :
         "Raniji bodovi mogu vrijediti najkasnije do " + M.hrDatum(kalendar.max)) : "";
     kalendar.value = greska ? "" : iso;
@@ -293,7 +294,7 @@
         if (+redak.dataset.rzRedak >= 0 && !fieldChanged(el)) return;
         const k = el.dataset.rzPolje, v = el.value.trim();
         if (k === "ubrojen") r[k] = v ? v === "true" : null;
-        else if (k === "bodovi" || k === "godina") r[k] = v ? Number(v) : null;
+        else if (k === "bodovi" || k === "godina") r[k] = v ? Number(v.replace(",", ".")) : null;
         else r[k] = v;
       });
       return r;

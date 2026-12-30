@@ -17,21 +17,21 @@
 .or-uputa { border-left: 3px solid var(--plava); padding-left: 14px; }
 .or-uputa button { color: var(--plava); padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .or-obiljezja { border: 0; margin: 0; padding: 0; min-width: 0; }
-.or-obiljezja legend { padding: 0; font-size: 15px; font-weight: 550; }
+.or-obiljezja legend { padding: 0; font-size: var(--v16); font-weight: var(--t550); }
 .or-obiljezja > div { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(215px,100%),1fr)); gap: 12px 20px; margin-top: 12px; }
-.or-obiljezja label.kvacica { align-items: flex-start; cursor: pointer; gap: 8px; line-height: 1.4; font-size: 15px; }
+.or-obiljezja label.kvacica { align-items: flex-start; cursor: pointer; gap: 8px; line-height: 1.4; font-size: var(--v16); }
 .or-obiljezja input { margin: 2px 0 0; }
-.or-obiljezja b { font-weight: 550; }
+.or-obiljezja b { font-weight: var(--t550); }
 .or-obiljezja .tekst { display: block; margin-top: 3px; }
 .or-obrazac .stupac, .or-obrazac .polje, .or-obrazac .polje input { min-width: 0; }
 .or-obrazac :is([data-or-izbor],[data-or-poruka]):empty { display: none; }
-.or-obrazac h4 { font-size: 16px; font-weight: 500; margin: 0; }
-.or-obrazac :is(input,textarea)::placeholder { color: var(--oznaka); opacity: 1; font-size: 15px; }
+.or-obrazac h4 { font-size: var(--v16); font-weight: var(--t550); margin: 0; }
+.or-obrazac :is(input,textarea)::placeholder { color: var(--oznaka); opacity: 1; font-size: var(--v16); }
 .or-izbor { padding: 16px; border-left: 3px solid var(--plava); background: var(--list); }
 .or-izbor h4 { color: var(--plava); margin-bottom: 4px; }
 .or-redci { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(270px,100%),1fr)); gap: 0 24px; margin: 8px 0 12px; }
-.or-redci label.kvacica { font-size: 15px; line-height: 1.4; padding: 6px 0; cursor: pointer; min-width: 0; }
-.or-redci b { display: block; font-size: 13px; font-weight: 500; color: var(--oznaka); }
+.or-redci label.kvacica { font-size: var(--v16); line-height: 1.4; padding: 6px 0; cursor: pointer; min-width: 0; }
+.or-redci b { display: block; font-size: var(--v14); font-weight: var(--t550); color: var(--oznaka); }
 .or-sazetak { grid-column: 1/-1; }
 .or-sazetak p { max-height: 16em; overflow-y: auto; white-space: pre-line; }
 .or-obrazac [data-or-poruka] { color: var(--plava); }

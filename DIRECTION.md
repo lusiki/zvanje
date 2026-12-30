@@ -1,6 +1,6 @@
 # From data entry to guided review
 
-Reviewed through build 2.32.0 · 30 December 2026
+Reviewed through build 2.33.0 · 30 December 2026
 
 **A professor should supply each piece of evidence once.** Zvanje should carry it through the case, show what it supports and ask for the next decision that needs human judgment. A committee member should be able to trace a statement in the draft back to its source.
 
@@ -32,9 +32,17 @@ Carry known publication details into a reviewable suggestion. A prompt can help 
 
 ### Keep the same landmarks from entry to review
 
-Give papers, points and deadlines a consistent order, shape and label. Align the figures so people can compare them. Every status needs a text description that still makes sense without colour. At narrow widths, keep each value next to its explanation and action.
+Give papers, points and deadlines a consistent order, shape and label. Align the figures so people can compare them. Use one scale for type, one field style and one way of writing a date or a decimal on every screen. Every status needs a text description that still makes sense without colour. At narrow widths, keep each value next to its explanation and action.
 
 ## What to try next
+
+### Can someone type a date on a phone without the calendar?
+
+**Observation.** A date field now shows the printed form, such as 15. 3. 2022. A phone keypad for numbers may offer no full stop. Eight digits and the calendar button still work, but nobody has been observed using them.
+
+**Next trial.** On a phone, ask two visitors to enter a fictional appointment date and a decision date without help. Ask one to avoid the calendar. Then ask both to correct a wrong day.
+
+**How we will know.** Did they finish without an error message? Which form did they type first, and could they tell what the field expected from the example in the message?
 
 ### Can a visitor resume a partial teaching record?
 
@@ -145,6 +153,12 @@ Give papers, points and deadlines a consistent order, shape and label. Align the
 Can someone pick up a saved case and immediately see what is blocking progress? Can a reviewer follow a score or paragraph back to the exact passage and any correction? Test these questions before adding more fields or another screen.
 
 ## Decisions behind the releases
+
+### 2.33.0 · Read sizes, fields, dates and marks the same way on every screen
+
+The same kind of text appeared in many sizes and weights. Some fields had a box and others a line, and buttons differed in height by a few pixels. A date was printed with full stops, typed with slashes and in places entered through the browser control in another order. A decimal showed a point in a number field and a comma in text. On the overview a blue circle could mean papers or a documented item. Screen type now comes from seven sizes and four weights. Single-line fields share one underline and buttons two heights. A date is typed as it is printed, next to the calendar, and a decimal takes a comma. Status marks use the three logo colours at one size. The three subjects keep their shapes, order and labels on the opening page and the overview, drawn as outlines in the text colour. This replaces the coloured subject labels from 2.24.0, so a filled colour now marks a status only. Running text in the work area stops at about 80 characters.
+
+**Keep** the dark outline on the yellow triangle, because yellow alone is too faint on white. Slashes, eight digits and the calendar still enter a date, and an invalid entry leaves the saved date unchanged. Whole numbers such as a year or a count remain number fields. Word, PDF and print keep their own typography. The logo and the opening headline keep their own sizes. This change followed a design review. No usability trial has measured it. [Scale and notation](testovi/izgled.js) · [Layout at five widths](testovi/preglednik/izgled.py) · [Typed dates](testovi/preglednik/napredovanje.py)
 
 ### 2.32.0 · Remove an accidental paper or skip its assessment
 

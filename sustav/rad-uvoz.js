@@ -339,7 +339,7 @@
       opis.id="ru-pomoc-"+k;
       opis.className="ru-pomoc";
       el.setAttribute("aria-label",el.closest("label").firstChild.textContent);
-      el.after(opis);
+      (el.closest(".datum-unos")?.nextElementSibling || el).after(opis);
       napomene.set(el,opis);
     }
     function provjeri() {
@@ -348,6 +348,10 @@
         const el=f[k];
         el.setCustomValidity("");
         if(!el.disabled && (!el.validity.valid || el.required && !el.value.trim())) problemi.set(el,tekst);
+      }
+      for (const k of ["datum_objave","datum_prihvata"]) {
+        const upis=f[k].closest(".datum-unos")?.querySelector(".datum-tekst");
+        if(upis && !upis.validity.valid) problemi.set(f[k],upute[k][1]);
       }
       if(f.naslov.value.length>1200) problemi.set(f.naslov,"Skratite naslov na najviše 1 200 znakova.");
       if(f.sazetak.value.length>12000) problemi.set(f.sazetak,upute.sazetak[1]);
@@ -386,7 +390,7 @@
     function doPolja(el) {
       const odjeljak=el.closest("details");
       if(odjeljak)odjeljak.open=true;
-      el.focus({preventScroll:true});
+      (el.closest(".datum-unos")?.querySelector(".datum-tekst") || el).focus({preventScroll:true});
       el.closest("label").scrollIntoView({block:"center"});
     }
     prvo.onclick=()=>{ const el=provjeri(); if(el) doPolja(el); };

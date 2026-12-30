@@ -426,6 +426,33 @@ def dates(browser, width):
     page.close()
 
 
+def long_points(browser, width):
+    """Procijenjena trećina boda ima mnogo decimala i ne smije zaustaviti spremanje popisa."""
+    page = browser.new_page(viewport={"width": width, "height": 850})
+    page.set_default_timeout(5000)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    loc = page.locator
+    page.goto((Path(__file__).resolve().parents[2] / "index.html").as_uri())
+    zapocni(page, datum="15. 3. 2022.")
+    key = page.evaluate("""() => Object.keys(localStorage).find(k => {
+      try { return Array.isArray(JSON.parse(localStorage[k]).predmet.raniji_radovi) } catch (e) { return false } })""")
+    page.evaluate("""k => { const o = JSON.parse(localStorage[k]);
+      o.predmet.raniji_radovi = [{oznaka:"R1", naslov:"Izmišljeni rad", godina:2020, skupina:"a1", bodovi:1/3, ubrojen:true}];
+      localStorage[k] = JSON.stringify(o) }""", key)
+    page.reload()
+    loc('.nav-veze a[href="#radovi"]').click()
+    otvori_ranije(page)
+    loc("#raniji-popis > summary").click()
+    loc('[data-rz-redak="0"] > summary').click()
+    loc('[data-rz-redak="0"] [data-rz-polje="naslov"]').fill("Ispravljen naslov")
+    loc('[data-rz-gumb="spremi-datume"]').click()
+    page.wait_for_function("""k => JSON.parse(localStorage[k]).predmet.raniji_radovi[0].naslov === "Ispravljen naslov" """, arg=key)
+    assert page.evaluate("k => JSON.parse(localStorage[k]).predmet.raniji_radovi[0].bodovi", key) == 1 / 3
+    assert not errors, errors
+    page.close()
+
+
 if __name__ == "__main__":
     with sync_playwright() as pw:
         try:
@@ -437,6 +464,8 @@ if __name__ == "__main__":
             run(browser, 390)
             dates(browser, 1280)
             dates(browser, 390)
+            long_points(browser, 1280)
+            long_points(browser, 390)
             print("Preglednik · ranija vrednovanja, datum, prijenos i provjera nakon ponovnog otvaranja · prošlo")
         finally:
             browser.close()

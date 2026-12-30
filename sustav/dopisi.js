@@ -242,7 +242,8 @@
         const datum=get("ev-datum").value,kome=get("ev-kome").value.trim();
         const oznake=Array.from(document.querySelectorAll("[data-predaj]:checked"),el=>el.dataset.predaj);
         const sadrzaj=[...E.izvor(p,id).files.filter(d=>oznake.includes(d.prilog)).map(file),get("ev-sadrzaj").value.trim()].filter(Boolean).join("\n");
-        if(!M.jeDatum(datum)||datum>api.today()||!kome||!sadrzaj){
+        const losDatum=get("ev-datum").closest(".datum-unos").querySelector(".datum-tekst:invalid");
+        if(losDatum||!M.jeDatum(datum)||datum>api.today()||!kome||!sadrzaj){
           get("ev-greska").textContent="Odaberite ili navedite predane isprave te upišite primatelja i datum do današnjeg dana.";return;
         }
         const x=E.zapis(p,id);

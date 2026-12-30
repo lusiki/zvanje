@@ -709,6 +709,8 @@
   function porukaUzDatum(omot,poruka) {
     const tekst=omot.querySelector(".datum-tekst"), uputa=omot.nextElementSibling;
     if(poruka)tekst.setAttribute("aria-invalid","true"); else tekst.removeAttribute("aria-invalid");
+    // Neispravan upis zaustavlja spremanje obrasca, kao i nepotpun datum u polju preglednika.
+    tekst.setCustomValidity(poruka);
     if(uputa && uputa.classList.contains("izbor-uputa"))uputa.textContent=poruka;
   }
   function uskladiDatum(kalendar) {

@@ -294,6 +294,8 @@
       ev.preventDefault();
       const mijenja=promjene().length>0;
       try {
+        const losDatum=forma.querySelector(".datum-tekst:invalid");
+        if (losDatum) { losDatum.focus(); throw Error(losDatum.validationMessage); }
         const isjecak=f.isjecak.value.trim();
         if (!isjecak || isjecak.length>1400 || !izvor.tekst.includes(isjecak))
           throw Error("Izvadak mora biti doslovan dio izvora. Označite ga u tekstu izvora.");

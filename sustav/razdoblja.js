@@ -172,7 +172,7 @@
         (r.referenca ? polje("referenca", "Puna referenca u izvješću", r.referenca) : "") +
         '<div class="red-dokaza">' + izbor("skupina", "Skupina", r.skupina, [["", "Odaberite"], ...skupine.map(k => [k, k])]) +
         polje("bodovi", "Priznati bodovi", r.bodovi == null ? r.bodovi : String(r.bodovi).replace(".", ","), "text",
-          'inputmode="decimal" autocomplete="off" maxlength="10" pattern="\\d{1,3}(?:[.,]\\d{1,6})?" placeholder="ako su navedeni"') +
+          'inputmode="decimal" autocomplete="off" maxlength="30" pattern="\\d*[.,]?\\d+" placeholder="ako su navedeni"') +
         izbor("ubrojen", "U ranijem zbroju", String(r.ubrojen), [["", "Čeka provjeru"], ["true", "Ubrojen"], ["false", "Izostavljen"]]) +
         '</div><div class="gumbi">' + gumb("ukloni", "Ukloni s popisa", " mali") + '</div></div></details>';
     }

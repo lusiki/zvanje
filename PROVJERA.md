@@ -6,6 +6,8 @@
 
 [Deadline checks](testovi/preglednik/napredovanje.py) type a date with slashes and with full stops, reject 31. 2. and confirm that the saved date stays unchanged. The other browser checks now expect dates such as 15. 3. 2022. and decimals such as 1,5 in fields. [Step navigation](testovi/preglednik/koraci_uvjeta.py) waits for its screen before reading the list of items. These checks use fictional data. They do not measure usability, and no check covers typing on a phone keypad.
 
+A review before merging found two faults in this build and both are fixed. A broken typed date showed a message but still let a form save the earlier value. The list of earlier papers refused to save an estimated third of a point. [Earlier paper checks](testovi/preglednik/ranije.py), [hand over checks](testovi/preglednik/predaja.py) and [paper import checks](testovi/preglednik/rad_uvoz.py) cover both.
+
 ## Build 2.32.0 · Publication decisions and teaching evidence
 
 [Paper review](testovi/preglednik/izdvajanje.py) exercises removal and cancellation, exclusion from the review and guide, storage failure, saved edits and a return to the same draft. [CroRIS](testovi/preglednik/crosbi.py), [CSV](testovi/preglednik/scholar.py), [single-paper imports](testovi/preglednik/rad_uvoz.py) and [score navigation](testovi/preglednik/sljedeci.py) cover reopening tools on a populated list.

@@ -164,6 +164,8 @@
       ev.preventDefault();
       const obrane=osvjezi();
       if (!obrane.length || !f.potvrdi.checked) return;
+      const losDatum=forma.querySelector(".datum-tekst:invalid");
+      if (losDatum) { losDatum.closest("details")?.setAttribute("open",""); losDatum.focus(); javi(losDatum.validationMessage,true); return; }
       try {
         const {isjecak}=izvadci(obrane);
         const obrazlozenje=[opis(obrane),cisto(f.obrazlozenje.value)].filter(Boolean).join(" ");

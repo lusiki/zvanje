@@ -49,6 +49,9 @@ p.odbor={stavke:[{id:"11",stanje:"za_potvrdu",dokazi:[{prilog:"primjer",naziv:"P
 v=vodi(p);
 assert.ok(!v.doprinosi[0].klik);
 assert.match(v.opci[0].cilj,/normi_kumulativno/);
+p.odbor.stavke[0].dokazi[0].sha256="c".repeat(64);
+assert.equal(vodi(p).opci[0].cilj,'[data-nt="izracun"]');
+delete p.odbor.stavke[0].dokazi[0].sha256;
 assert.equal(v.izvjesce[0].cilj,"#analiza-start");
 assert.equal(v.dopune[0].dopuna,"11");
 p.evidencija={"11":{predaje:[{oznake:["primjer"]}]}};

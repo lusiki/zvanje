@@ -180,7 +180,7 @@ def run(browser, width):
     page.locator("#cb-profil").fill("123")
     page.locator("#cb-pokreni").click()
     page.locator("#cb-dodaj").click()
-    expect(page.locator("#cb-rezultat")).to_contain_text("Dodano u Radove · 1")
+    expect(page.locator("#rad-uvoz-ishod")).to_contain_text("Dodano u Radove · 1")
     before = page.evaluate("JSON.stringify(localStorage)")
     upload("Dopuna.txt", "text/plain", "1. Model gradskog\nrasta\nSkupina: a2".encode())
     expect(get("pair")).to_contain_text("CroRIS")

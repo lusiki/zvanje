@@ -18,6 +18,37 @@
   const jezici={en:"Engleski",eng:"Engleski",de:"Njemački",deu:"Njemački",fr:"Francuski",fra:"Francuski",
     it:"Talijanski",ita:"Talijanski",es:"Španjolski",spa:"Španjolski",sl:"Slovenski",slv:"Slovenski"};
 
+  function uputa(r,p){
+    const doPolja=(k,naziv)=>'<button type="button" data-or-do="'+k+'">'+naziv+'</button>';
+    const dalje=r.izvan_vrednovanja ? 'Rad je izvan vrednovanja. Možete ga vratiti na popis.' :
+      r.ranije_bodovan ? 'Rad je već vrednovan i neće se ponovno bodovati.' :
+      r.crosbi?.ceka ? (p.oznaka?'Za bodovanje':'Za potvrdu uvoza')+' odaberite „Provjeri rad”.' :
+      !p.oznaka ? 'U ovom postupku nema automatskog bodovanja.' :
+      r.ubrojen ? 'Rad je označen za zbroj. Provjerite priznate bodove u popisu.' :
+      'Za bodovanje zatvorite zapis, u popisu odaberite skupinu i označite „Ubroji”.';
+    return '<div class="or-uputa stupac g4"><p class="tekst">'+
+      (!r.naslov?'Unesite '+doPolja("naslov","puni naslov")+' i autore ili dohvatite podatke po '+doPolja("doi","DOI-ju")+'. ':'')+
+      'Provjerite '+doPolja("status_objave","objavu")+' i '+doPolja("recenziran","recenziju")+' pa priložite '+doPolja("dokazi","dokaze")+'. '+dalje+
+      '</p><p class="sitno">Izmjene se spremaju pri izlasku iz polja.</p></div>';
+  }
+
+  // Provjera uvoza i uređivanje zapisa koriste ista obilježja i objašnjenja.
+  function obiljezja(r,provjera=false){
+    const oznake=[
+      ["hrvatski","Rad na hrvatskom jeziku","Provjerite jezik cijelog rada. Naslov i sažetak mogu biti prevedeni."],
+      ["urednik","Urednička uloga pri objavi","U vrijeme objave bili ste urednik ili član uredništva publikacije u kojoj je rad izašao."],
+      ["zbornik","Rad u zborniku","Rad je dio zbornika radova sa skupa. Provjerite naslov zbornika i izdanje."]
+    ];
+    return '<fieldset class="or-obiljezja"><legend>Označite što vrijedi za ovaj rad</legend><div>'+
+      oznake.map(([k,naziv,opis])=>{
+        const atributi=provjera?'name="'+k+'"':'data-a="rad-kvacica" data-o="'+e(r.oznaka)+'" data-k="'+k+'"';
+        const id=(provjera?"ru-":"or-")+k;
+        return '<label class="kvacica"><input type="checkbox" '+atributi+(r[k]?' checked':'')+
+          ' aria-labelledby="'+id+'" aria-describedby="'+id+'-opis"><span><b id="'+id+'">'+naziv+'</b>'+
+          '<span class="tekst" id="'+id+'-opis">'+opis+'</span></span></label>';
+      }).join("")+'</div></fieldset>';
+  }
+
   function izdanje(r){
     if((r.status_objave??"objavljen")!=="objavljen")return {};
     const izvor=tekst(r.izdanje),casopis=tekst(r.casopis);
@@ -98,6 +129,14 @@
 
   function povezi(api,nazivi){
     document.addEventListener("click",ev=>{
+      const cilj=ev.target.closest("[data-or-do]")?.dataset.orDo;
+      if(cilj){
+        const polje=ev.target.closest("#uredjivac")?.querySelector(cilj==="dokazi"?
+          '[data-a="ucitaj-prilog"],[data-a="dodaj-dokaz"]':'[data-k="'+CSS.escape(cilj)+'"]');
+        polje?.focus({preventScroll:true});
+        (polje?.closest("label")||polje)?.scrollIntoView({block:"center"});
+        return;
+      }
       const box=ev.target.closest("[data-popuni-obrazac]")?.closest(".or-obrazac");
       if(!box)return;
       const r=api.get().radovi.find(x=>x.oznaka===box.dataset.rad);
@@ -119,7 +158,7 @@
       box.querySelector('[data-prikaz="'+Object.keys(unos)[0]+'"]').focus({preventScroll:true});
     });
   }
-  const api={prijedlozi,prikaz,osvjezi,povezi};
+  const api={prijedlozi,prikaz,osvjezi,povezi,uputa,obiljezja};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   else Z.obrazacRada=api;
 })(typeof window!=="undefined"?window.ZVANJE:null);

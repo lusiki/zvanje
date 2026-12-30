@@ -131,8 +131,11 @@
     const zapis={verzija:1,potvrdjeno:true,oznaka:k.oznaka,naziv:k.naziv,trazi:obrazac.trazi||k.trazi,propis:k.izvor,rezim,
       ime:ctx.ime,ustanova:predmet.pristupnik.ustanova || "",naslov:izvor.naslov,url:izvor.url,vrsta:izvor.vrsta,
       datoteka:imeIzvora,izvor_id:izvorId,sha256:izvor.sha256,dohvaceno:izvor.dohvaceno,potvrdjeno_u:sad(),
-      isjecak:obrazac.isjecak,obrazlozenje:obrazac.obrazlozenje,potpun:obrazac.potpun,nakon_izbora:obrazac.nakon,
-      veza:obrazac.veza,ocr:!!izvor.ocr,ograniceno:!!izvor.kratko};
+      isjecak:obrazac.isjecak,obrazlozenje:obrazac.obrazlozenje,potpun:obrazac.potpun,
+      ocr:!!izvor.ocr,ograniceno:!!izvor.kratko};
+    // Isti skup polja prije i poslije JSON kopije za pregled isprava.
+    if (obrazac.nakon!==undefined) zapis.nakon_izbora=obrazac.nakon;
+    if (obrazac.veza!==undefined) zapis.veza=obrazac.veza;
     if (promjena) zapis.podrucje=promjena.podrucje;
     if (obrazac.satnica) zapis.satnica=obrazac.satnica;
     const pdf=await Z.dokazPdf.izradi(zapis);
@@ -342,9 +345,10 @@
       const najbolji=odabrani || prijedlozi.find(x=>!ponovi?.gotovi.includes(x.kljuc)) || katalog.find(k=>k.oznaka==="nastava");
       const naslov=opci?"Provjerite podatke":cilj+" · "+odabrani.naziv;
       trazi("h2").textContent=naslov;
-      const odabir=opci?'<label class="polje">'+(odabrani?"Odabrani uvjet":"Provjerite odabir uvjeta")+
+      const odabir=opci?(odabrani?'<details class="od-odabir"><summary><span></span> · Promijeni uvjet</summary>':"")+
+        '<label class="polje">'+(odabrani?"Odabrani uvjet":"Provjerite odabir uvjeta")+
         '<select name="kod">'+katalog.map(k=>'<option value="'+e(k.oznaka)+'">'+
-          (k.podrucje!=="horizontalni"?"":e(k.oznaka)+' · ')+e(k.naziv)+'</option>').join("")+'</select></label>':
+          (k.podrucje!=="horizontalni"?"":e(k.oznaka)+' · ')+e(k.naziv)+'</option>').join("")+'</select></label>'+(odabrani?"</details>":""):
         '<input type="hidden" name="kod" value="'+e(cilj)+'">';
       const popis=vise?'<div><strong>Odabrani prilozi ('+izvori.length+')</strong><ul class="dk-prilozi">'+
         izvori.map(x=>'<li><span>'+e(x.naslov)+'</span><span class="sitno">'+e(D.velicinaTekst(x.file.size))+'</span></li>').join("")+
@@ -357,7 +361,7 @@
       const neobvezno=opci || prilog || vecOpisan?"":'<label class="polje">Opis doprinosa (neobvezno)'+
         '<textarea rows="2" name="opis" maxlength="900" placeholder="Primjerice, vaša uloga i razdoblje aktivnosti"></textarea></label>';
       const samoIzvor=opci && izvor.tekst;
-      const spremanje=prilog?"":'<div class="dk-spremanje">'+neobvezno+
+      const spremanje=prilog && !opci?"":'<div class="dk-spremanje">'+neobvezno+
         '<div class="gumbi"><button type="button" class="gumb'+(samoIzvor?"":" puni")+'" data-dk-spremi>'+
         (vise?"Spremi priloge ("+izvori.length+")":izvor.tekst?"Spremi samo izvor":"Spremi prilog")+'</button>'+
         '<span class="sitno">'+(opci?"Bez promjene upisanih vrijednosti.":"Bez promjene zbroja.")+'</span></div></div>';
@@ -384,30 +388,42 @@
           if (!polje("isjecak")) {polje("kod").focus(); return;}
           if (!tekst || tekst.length>1400) {javi("Označite odlomak do 1400 znakova.",true); return;}
           polje("isjecak").value=tekst;
-          polje("isjecak").dispatchEvent(new Event("input"));
+          polje("isjecak").dispatchEvent(new Event("input",{bubbles:true}));
           trazi(".dk-puni").open=false;
           polje("isjecak").focus();
         };
       }
       if (opci || izvor.tekst) prikaziKriterij();
       dialog.scrollTop=0;
-      (opci?polje("kod"):trazi("h2")).focus({preventScroll:true});
+      (opci && !odabrani?polje("kod"):trazi("h2")).focus({preventScroll:true});
     }
 
     function prikaziKriterij() {
       javi("");
+      const naslov=trazi(".od-odabir summary span");
+      if (naslov) naslov.textContent=polje("kod").selectedOptions[0]?.textContent||"Odabrani uvjet";
       const okvir=trazi(".dk-podaci");
       try { obrazacKriterija(okvir); }
       catch {
         if (okvir) okvir.innerHTML='<p class="tekst">Automatski pregled nije uspio. '+(prilog?"Izvornik je već spremljen.":"Izvornik možete spremiti i bez pregleda.")+'</p>';
       }
       const samo=trazi(".dk-spremanje");
-      if (opci && samo && okvir) {
-        const sati=okvir.querySelector(".od-sati:not([hidden])");
-        const obrane=okvir.querySelector(".mu-pregled");
-        if(sati || obrane) okvir.after(samo);
-        else trazi(".dk-puni").before(samo);
-        samo.querySelector("button").textContent=sati?"Spremi samo izvor bez upisa sati":obrane?"Spremi samo izvor bez upisa obrana":"Spremi samo izvor";
+      if (opci && samo && izvori.length===1) {
+        const kod=polje("kod").value, vecSpremljen=prilog && kod===cilj;
+        const gumb=samo.querySelector("button"), uputa=samo.querySelector(".sitno");
+        const sati=okvir?.querySelector(".od-sati:not([hidden])");
+        const obrane=okvir?.querySelector(".mu-pregled");
+        if (okvir) {
+          if ((sati || obrane) && !vecSpremljen) okvir.after(samo);
+          else trazi(".dk-puni").before(samo);
+        }
+        gumb.onclick=vecSpremljen?zatvori:spremiPriloge;
+        gumb.textContent=vecSpremljen?"Nastavi poslije":sati?"Spremi samo izvor bez upisa sati":
+          obrane?"Spremi samo izvor bez upisa obrana":"Spremi prilog za kasnije";
+        if (vecSpremljen) uputa.textContent="Prilog je već spremljen. Zatvaranjem se odbacuju nepotvrđene izmjene.";
+        else if (kod!=="mentorstvo" || indeks!=null)
+          uputa.textContent="Spremate samo izvor. Polja i potvrdne kućice možete ostaviti praznima.";
+        if (kod==="nastava") uputa.textContent+=" Za sate i norme odaberite „Izračunaj iz priloga” u Nastavi.";
       }
       if (trazi(".dk-puni")) {
         const odabir=!!polje("isjecak");

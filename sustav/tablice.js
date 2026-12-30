@@ -85,7 +85,7 @@
       const godina = year(m[4],m[5]), ocjena = number(m[7]);
       if (!godina || number(m[6]) > 100 || ocjena < 1 || ocjena > 5) continue;
       const semestar = lower(m[3]) + " " + godina;
-      out.push({type:"anketa",
+      out.push({type:"anketa",navod:m[0].trim(),
         row:{ustanova,semestar,kolegij:m[1].trim(),oblik:"",studij:m[2].trim(),ocjena,odgovora:null},
         note:"Odaziv " + m[6] + " %. Broj odgovora nije naveden."});
     }
@@ -212,7 +212,7 @@
       let note = odgovora ? "Provjerite opću ocjenu i broj odgovora na pitanje B10." : "Nema odgovora na pitanje B10. Ocjena ostaje prazna.";
       if (missingPoint) note = "Nedostaje decimalni znak u zapisu „"+cells[1]+"“. Provjerite ocjenu B10.";
       if (impossible) note = "Prosječna ocjena B10 ne odgovara broju odgovora. Provjerite oba podatka.";
-      out.push({type:"anketa",ocr:true,check:!missingPoint && !impossible,note,
+      out.push({type:"anketa",ocr:true,check:!missingPoint && !impossible,note,navod:cells?.[0]||"",
         row:{ustanova,semestar:lower(period[1])+" "+godina,kolegij:course[1],oblik,studij:"",ocjena,odgovora}});
     }
     return out;
@@ -225,7 +225,8 @@
     const src = clean(text);
     if (slotString === "8") return citations(src,name);
     if (slotString !== "11" && slotString !== "12") return [];
-    const issuer = src.match(/\),? ([^(),:;]{2,140}) izdaje sljedeću Potvrdu /iu);
+    // Između oznake zahtjeva i izdavatelja može stajati datum zahtjeva.
+    const issuer = src.match(/\)(?: od \d{1,2}\. \p{L}+ \d{4}\. godine)?,? ([^(),:;]{2,140}) izdaje sljedeću Potvrdu /iu);
     if (issuer) return slotString === "11" ? teaching(src,name,issuer[1].trim()) : surveys(src,name,issuer[1].trim());
     return slotString === "11" ? courseTable(text,name) : evaluationTable(text,name);
   }

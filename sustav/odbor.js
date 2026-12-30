@@ -649,6 +649,7 @@
     heading(2,"3.1. Opći kriteriji");
     heading(3,"3.1.1. Izvođenje nastave na visokim učilištima");
     const hours = list(teaching.redovi);
+    const totals = list(teaching.zbrojevi);
     const calculation = N.izracun(subject);
     if (!expanded || !p.uvjet("nastava")) body(teaching.napomena);
     if (hours.length) {
@@ -656,7 +657,7 @@
       caption("Nastavno opterećenje prema ispravi");
       write(table([1850,4466,1350,1350],[["Ustanova i godina","Kolegij","Norma-sati","Radni sati"],
         ...hours.map(h=>[join([h.ustanova,h.godina]),h.kolegij,h.norma_sati,h.radni_sati]),
-        ["Ukupno","",sum("norma_sati"),sum("radni_sati")]],true,[2,3]));
+        [totals.length?"Ukupno po kolegijima":"Ukupno","",sum("norma_sati"),sum("radni_sati")]],true,[2,3]));
       if (expanded) {
         const academic = groupBy(hours,h=>join([h.ustanova,h.godina]));
         // Stari predmeti mogu sadržavati djelitelj za prikaz po godinama.
@@ -675,12 +676,12 @@
           if (years.some(row=>row[4]==="—")) write(note("Norma se prikazuje samo uz potpune podatke o radnim satima i iznosu jedne norme."));
         }
       }
-      if (teaching.normi_kumulativno!=null || teaching.normi_nakon_izbora!=null)
-        body("Upisane godišnje norme · kumulativno " + number(teaching.normi_kumulativno) +
-          " · nakon izbora " + number(teaching.normi_nakon_izbora) + ".");
     }
+    if ((hours.length || totals.length) && (teaching.normi_kumulativno!=null || teaching.normi_nakon_izbora!=null))
+      body("Upisane godišnje norme · kumulativno " + number(teaching.normi_kumulativno) +
+        " · nakon izbora " + number(teaching.normi_nakon_izbora) + ".");
     for (const line of N.izvjesce(subject,p.rezim==="redovni")) write(note(line));
-    body(c.nastava, !p.uvjet("nastava") || hours.length || teaching.napomena ? "" : "Dodati podatke o izvedenoj nastavi.");
+    body(c.nastava, !p.uvjet("nastava") || hours.length || totals.length || teaching.napomena ? "" : "Dodati podatke o izvedenoj nastavi.");
     if (clean(analysis.nastava)) {
       write(subhead("Dodatni podaci o nastavi"));
       body(analysis.nastava);

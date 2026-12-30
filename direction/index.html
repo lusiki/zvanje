@@ -15,7 +15,7 @@
 </header>
 <main>
   <div class="intro">
-    <div class="kicker"><b>Product direction</b> <span>Reviewed through build 2.31.0 · 30 December 2026</span></div>
+    <div class="kicker"><b>Product direction</b> <span>Reviewed through build 2.32.0 · 30 December 2026</span></div>
     <h1>From data entry to guided review</h1>
     <p><strong>A professor should supply each piece of evidence once.</strong> Zvanje should carry it through the case, show what it supports and ask for the next decision that needs human judgment. A committee member should be able to trace a statement in the draft back to its source.</p>
   </div>
@@ -38,7 +38,11 @@
   </section>
   <section id="next">
     <h2>What to try next</h2>
-    <div><h3>Can someone explain a correction after restoring a case?</h3>
+    <div><h3>Can a visitor resume a partial teaching record?</h3>
+<p><strong>Observation.</strong> A visitor could attach several certificates but could not tell whether the app had counted the hours. A survey prompt looked like a required answer, and a request to replace a value gave too little context.</p>
+<p><strong>Next trial.</strong> Give a visitor a fictional scan, two certificates with a repeated course and a survey with two results. Ask them to store the files, set one result aside, transfer only a verified cumulative load and return to the survey on a phone.</p>
+<p><strong>How we will know.</strong> Can they explain why the same course appears twice, what is still provisional and which summary will appear in the report? Can they find the earlier summary and both originals after a ZIP restore?</p>
+<h3>Can someone explain a correction after restoring a case?</h3>
 <p><strong>Observation.</strong> A second table for the same course could disappear among skipped rows. A project review could also appear in the evidence list for a journal review.</p>
 <p><strong>Next trial.</strong> On a phone, give a visitor two fictional course certificates with different hours, a split appointment, two letters about the same reviewed paper and a project review. Ask them to correct the course, defer one decision and reopen a ZIP. Then offer an older copy without the attachments.</p>
 <p><strong>How we will know.</strong> Can they find both originals, explain the change in hours, identify the eligible reviews and cancel the older restore without help? Ask a second person to find the same outstanding item and its source in the Word draft.</p>
@@ -92,6 +96,16 @@
   <section id="history">
     <div class="row"><h2>Decisions behind the releases</h2><button type="button" hidden>Expand all</button></div>
     <details open>
+<summary><span>2.32.0</span>Remove an accidental paper or skip its assessment</summary>
+<div><p>A blank entry looked permanent. An imported paper seemed to require a full review even when the professor wanted to leave it out. The guide identifies the paper by title. The guide, review, editor and list offer ways to set a paper aside. A separate action removes a record from the case after confirmation. The editor explains publication language, editorial work and proceedings. Once there are papers, the import tools and score breakdown open on demand.</p>
+<p><strong>Keep</strong> unfinished edits and attachments when a paper is set aside. Returning a draft still requires review. Removing a record leaves other uses of the same original intact. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/izdvajanje.py">Review and recovery</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/sljedeci.py">Guidance</a></p></div>
+</details>
+<details>
+<summary><span>2.32.0</span>Calculate from saved teaching files and review surveys in stages</summary>
+<div><p>Saving a batch left the professor facing blank norm fields. Choosing each topic in a menu and writing a survey summary interrupted the review. Previous and next controls now follow the available topics. The calculator reads saved sources, shows the proposed hours and asks for the basis of the conversion. An evaluation can suggest several results. The professor can keep the file or an excerpt for later and decide separately whether to replace an earlier summary.</p>
+<p><strong>Keep</strong> working hours, teaching units and annual loads distinct. A possible repeat needs a decision. A missing split can remain open when transferring the cumulative load. The professor confirms the requirement separately. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/nastava.py">File review</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/opci_dokaz.py">Survey results</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/koraci_uvjeta.py">Navigation</a></p></div>
+</details>
+<details>
 <summary><span>2.31.0</span>Compare teaching records before using the hours</summary>
 <div><p>An importer used the institution, year and course to skip a second row even when the hours had changed. The review now shows both sources and offers a correction, a separate delivery or a deferred decision. Verified working hours per annual load provide a calculation by year. Contact hours can support a separate review of A12 and A13.</p>
 <p><strong>Keep</strong> both originals. An uncertain split around the appointment date stays open. Applying a calculation requires a separate confirmation and leaves the requirement for review. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/nastava.js">Calculation</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/nastava.py">Correction and exports</a></p></div>

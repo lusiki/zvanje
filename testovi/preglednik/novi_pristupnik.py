@@ -187,6 +187,7 @@ with sync_playwright() as p:
             page.screenshot(path=os.path.join(SLIKE, f"novi_doprinosi_{naziv}.png"), full_page=True)
 
         otvori(page, "Nastava i opći uvjeti")
+        page.locator("#opci-norme > summary").click()
         upisi(page, 'input[data-a="nastava"][data-k="normi_kumulativno"]', "3")
         page.locator("#opci-odabir").select_option("doktorat")
         isprava = os.path.join(mapa, "Diploma doktorata.pdf")
@@ -198,7 +199,7 @@ with sync_playwright() as p:
         page.wait_for_timeout(250)
         page.locator("#opci-odabir").select_option("mentorstva")
         for i, datum in enumerate(["2022-07-01", "2023-07-03", "2024-09-20"]):
-            page.get_by_role("button", name="Dodaj obranu").click()
+            page.get_by_role("button", name="Dodaj obranu", exact=True).click()
             page.wait_for_timeout(200)
             upisi(page, f'input[data-a="mentorstvo-polje"][data-i="{i}"][data-k="student"]', f"Student {i + 1}")
             upisi(page, f'input[data-a="mentorstvo-polje"][data-i="{i}"][data-k="naslov"]', f"Diplomski rad {i + 1}")

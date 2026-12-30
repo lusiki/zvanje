@@ -169,11 +169,12 @@
     ]);
     const hours=p.opci_uvjeti.nastava?.redovi||[],grades=p.opci_uvjeti.anketa?.redovi||[],marksOnly=grades.map(x=>x.ocjena).filter(Number.isFinite);
     const ment=p.mentorstva||[];
-    const sum=k=>hours.length&&hours.every(x=>Number.isFinite(x[k]))?num(hours.reduce((s,x)=>s+x[k],0)):"";
+    const teaching=Z.nastava?.izracun(p);
     const instruction=join([
       hours.length?"Za "+new Set(hours.map(h=>h.kolegij)).size+" kolegija evidentirano je "+hours.length+" zapisa kroz "+new Set(hours.map(h=>h.godina)).size+" akademskih godina.":"",
-      sum("radni_sati")?"Ukupno opterećenje iznosi "+sum("radni_sati")+" radnih sati.":"",
-      sum("norma_sati")?"Zasebno su iskazana "+sum("norma_sati")+" norma-sata.":hours.length?"Bez iskazanih norma-sati nije moguće utvrditi broj nastavnih normi iz radnih sati.":"",
+      teaching?.work!=null?"U izračun je uključeno "+num(teaching.work)+" radnih sati.":"",
+      teaching?.normHours!=null?"Norma-sati se vode zasebno. Njihov zbroj iznosi "+num(teaching.normHours)+".":"",
+      teaching?.work!=null&&!teaching.factor?"Za izračun godišnjih normi potrebno je provjeriti koliko radnih sati odgovara jednoj normi.":"",
       marksOnly.length?"U "+marksOnly.length+" ocijenjenih izvedbi zabilježen je raspon ocjena od "+num(Math.min(...marksOnly))+" do "+num(Math.max(...marksOnly))+". Prilikom usporedbe valja uzeti u obzir odaziv i veličinu skupina.":"",
       grades.length>marksOnly.length?"Izvedbe bez ocjene ("+(grades.length-marksOnly.length)+") isključene su iz raspona.":"",
       ment.length?"U evidenciji obranjenih radova razlikuju se mentorstva ("+ment.filter(m=>m.uloga==="mentor").length+") i komentorstva ("+ment.filter(m=>m.uloga==="komentor").length+"). Provjerite datume obrana u odnosu na izbor.":""

@@ -49,6 +49,22 @@ const anketa = [
   "10. Koju biste opću ocjenu dali ovom nastavniku/nastavnici u cjelini? 0% 0% 0% 80% 20%"
 ].join("\n");
 
+T.provjera("Datum zahtjeva ispred izdavatelja i zasebne izvedbe s istim nazivom",()=>{
+  const predlozak = [
+    "Na zahtjev (broj 1) od 3. veljače 2024. godine, Ogledno sveučilište izdaje sljedeću",
+    "Potvrdu da je doc. dr. sc. "+ime+", nastavnica, sudjelovala u izvođenju nastave",
+    "u trajanju od sveukupno 83.5 radnih sati iz sljedećih kolegija",
+    "1. u akademskoj godini 2021./2022. (ukupno 40 radnih sati)",
+    "• Metode, ukupno: 20 radnih sati", "• Metode, ukupno: 20 radnih sati",
+    "2. u akademskoj godini 2022./2023. (ukupno 43.5 radnih sati)",
+    "• Analiza mjerenja, ukupno: 43.5 radnih sati"
+  ].join("\n");
+  const rows=sati(predlozak);
+  assert.deepEqual(rows.map(x=>x.row.radni_sati),[20,20,43.5]);
+  assert.ok(rows.every(x=>x.row.ustanova==="Ogledno sveučilište"));
+  assert.deepEqual(sati(predlozak.replace("ukupno 40","ukupno 39")),[]);
+  assert.deepEqual(sati(predlozak.replace(ime,"Druga Osoba")),[]);
+});
 T.provjera("Dvije vrste sati, višeredni kolegij i promjena godine",()=>{
   const rows = sati(dvije);
   assert.equal(rows.length,3);

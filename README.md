@@ -6,7 +6,7 @@
 
 Zvanje helps university staff in Croatia track publications, teaching, contributions and promotion dates. It checks supported procedures against the Act on Higher Education and Scientific Activity (NN 119/22 and 110/26) and the National University, Scientific and Artistic Criteria (NN 42/26).
 
-**Build 2.31.0 · 30 December 2026.** On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose your field and position if known. Enter the date of your last appointment to see the timeline. When both options apply, choose **Redovni kriteriji** or **Prijelazni kriteriji** next to **Postupak**. The choice carries through the case. Change it under **Početak → Postupak i kriteriji**. **Nastavi na unos** also works with the initial fields blank.
+**Build 2.32.0 · 30 December 2026.** On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose your field and position if known. Enter the date of your last appointment to see the timeline. When both options apply, choose **Redovni kriteriji** or **Prijelazni kriteriji** next to **Postupak**. The choice carries through the case. Change it under **Početak → Postupak i kriteriji**. **Nastavi na unos** also works with the initial fields blank.
 
 [Propisi](https://lusiki.github.io/zvanje/kriteriji/index.html#propisi) opens the national sources, amendments and annexes. The same links appear at the end of the requirements. Check any additional criteria with your institution.
 
@@ -19,7 +19,7 @@ Zvanje helps university staff in Croatia track publications, teaching, contribut
 
 ## Choose how to add papers
 
-In **Radovi**, choose **Dodaj rad ručno** for one paper at a time. The editor saves each field when you leave it. Close the record to return to the list. You can add another paper from the same button even after importing a list.
+In **Radovi**, choose **Dodaj rad ručno** for one paper at a time. The editor saves each field when you leave it. Close the record to return to the list. Once you have a paper, open **Uvezi još radova** for all import sources. **Bodovi i pragovi** expands the group and career totals.
 
 For a list, enter a CroRIS profile and choose **Dohvati radove**, or select papers on your [Google Scholar profile](https://scholar.google.com/intl/us/scholar/citations.html), export them as CSV and open **Google Scholar · CSV → Učitaj CSV**. The browser reads up to 1,000 records in a UTF-8 file of up to 2 MB. Select the records to keep. Check the author list, publication type and year in each draft. Duplicate checks include papers set aside.
 
@@ -29,7 +29,9 @@ For a single item from a publication, open **DOI, poveznica ili datoteka**. The 
 
 In **Radovi → Moji radovi**, start with **Aktualni**. **U zbroju** shows the counted papers on supported scoring routes. **Za provjeru** narrows the list to pending imports. Search the current view by title, year, code or DOI. **Ranije vrednovani** keeps earlier awards in blue.
 
-Choose **Izdvoji** for a paper outside this evaluation. It remains saved with its attachments under **Izvan vrednovanja**. **Vrati na popis** restores it to its previous group. Untick **Ubroji** for a temporary comparison while keeping the paper on the active list.
+For an accidental entry, choose **Ukloni zapis** on its row or in **Uredi zapis**. Read the title before confirming removal from the case. Other records keep their attachments.
+
+Choose **Izdvoji** for a paper outside this evaluation. You can also choose **Izdvoji iz vrednovanja** directly in the import review without answering scoring questions or changing the publication type. It remains saved with its attachments under **Izvan vrednovanja**. **Vrati na popis** restores it to its previous group. Untick **Ubroji** for a temporary comparison while keeping the paper on the active list.
 
 Under **Uredi zapis → Podaci za obrazac rada i osobni doprinos**, review the suggestions and choose **Preuzmi označeno**. Existing fields are preserved. An abstract requires a separate selection. Write the personal contribution and analysis yourself. Guidance in empty fields stays out of the report.
 
@@ -74,7 +76,7 @@ The reader requests the person list and individual publication records from the 
 
 ## Import a single paper
 
-In **Radovi**, expand **DOI, poveznica ili datoteka**. Paste a DOI, a public article URL or a PDF URL and click **Dohvati podatke**. A publisher may block direct access. In that case, enter the DOI or use a file.
+In **Radovi**, open **Uvezi još radova** if you already have papers, then expand **DOI, poveznica ili datoteka**. Paste a DOI, a public article URL or a PDF URL and click **Dohvati podatke**. A publisher may block direct access. In that case, enter the DOI or use a file.
 
 **Učitaj rad** reads a PDF, DOCX, TXT or saved HTML file in your browser. The PDF reader looks at the first three pages and can recognize journal details in a running header or footer. Check **Izdanje i stranice** and the author order. Where an uploaded paper includes a DOI, you can choose **Dopuni iz Crossrefa** to request missing metadata using only the DOI. Check the acceptance and publication dates separately.
 
@@ -143,16 +145,19 @@ Open [Doprinosi](https://lusiki.github.io/zvanje/#doprinosi) with a supported pr
 
 ## Teaching and general requirements
 
-Open [Nastava i opći uvjeti](https://lusiki.github.io/zvanje/#opci) and select **Prepoznaj uvjete iz isprave**, or select a topic under **Što želite unijeti?** and choose **+ Dokaz**. Paste a public link or upload files. After a batch upload, select **Provjeri** beside each file.
+Open [Nastava i opći uvjeti](https://lusiki.github.io/zvanje/#opci). Use **Prethodna** and **Sljedeća** to move between items. The menu jumps directly to a topic. For a document whose category is unclear use **Prepoznaj uvjete iz isprave**.
 
+* In **Studentske ankete**, use **Dodaj anketu** or **Provjeri** beside a saved file. Compare the suggested course, semester and overall score with the source. If the result is unclear, leave the field blank. Use **Spremi prilog za kasnije** to keep an original without confirming a result. A new proof keeps its own result. Choose replacement only to change the earlier case summary.
 * Compare the passage with the proposed values. Explicit **Norma-sati** and **Radni sati** are kept with the certificate and period that supplied them. Different certificates may overlap. The app leaves annual teaching loads and the share after appointment for separate verification. If a scan cannot be read, save the original or paste a passage.
 * Check the doctoral, registry, lecture, evaluation, CroRIS or institution-specific details that apply to your procedure. You can also copy a confirmed researcher ID or CroRIS profile to **Početak**. Horizontal criteria have a separate **Ubroji** choice. A confirmed formal start date updates the deadline calculation.
 * For supervised theses choose **Dodaj obranu iz isprave**. Check individual records in the preview and confirm the selected defenses together.
-* Confirm the data, then use **Spremi dokaz i PDF** or **Spremi i nastavi s istim izvorom**. You can document another condition with the same source. Confirming a full requirement is a separate choice. Removing a proof keeps entered data. Remove a defense row itself to exclude it from the supervision list.
+* Confirm the data, then use **Spremi dokaz i PDF** or **Spremi i odaberi drugi uvjet za isti izvor**. You can document another condition with the same source. Confirming a full requirement is a separate choice. Removing a proof keeps entered data. Remove a defense row itself to exclude it from the supervision list.
 
 ### Compare sources and calculate annual loads
 
-In **Izvješće**, choose item 11, attach the teaching tables and select **Pregledaj sve isprave**. Review the rows and follow the link to **Kolegiji i izračun normi**. You can also add a course manually under **Nastava i opći uvjeti**. Resolve differences by replacing a row, recording a separate delivery or setting the proposal aside. Leave a comparison open to decide later. The previous row and original files remain available.
+In **Nastavna norma**, choose **Dodaj potvrde o nastavi**. If the files are already attached, start at **Izračunaj iz priloga**. Compare each proposal with the original, check any repeated courses and choose **Spremi odabrane sate**. You can save hours before confirming how many working hours make one annual load. Use **Norme u predmetu** for direct entry of a certified figure.
+
+You can also start in **Izvješće**, choose item 11, attach the teaching tables and select **Pregledaj sve isprave**. Review the rows and follow the link to **Kolegiji i izračun normi**. You can also add a course manually under **Nastava i opći uvjeti**. Resolve differences by replacing a row, recording a separate delivery or setting the proposal aside. Leave a comparison open to decide later. The previous row and original files remain available.
 
 Verify the number of working hours per annual load for the list. When an academic year includes the appointment date, check the actual hours after appointment. Missing data stay blank. Use **Pregledaj prijenos normi** to inspect and explicitly transfer proposed loads. Verify the teaching requirement separately. Language, location and contact hours can supply suggestions under regular criteria A12 and A13.
 
@@ -294,7 +299,7 @@ Preuzeta inačica i GitHub Pages čuvaju predmet u pregledniku. Na Početku odab
 
 ## Rights
 
-Build 2.31.0 of 30 December 2026.
+Build 2.32.0 of 30 December 2026.
 
 All rights reserved. The code is published for testing and no licence for reuse is granted at this stage.
 

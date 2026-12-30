@@ -48,7 +48,7 @@ def run(browser, width, polje):
     expect(q("#trazi-rad")).to_have_value("")
     q('[data-a=samo-provjera]').check()
     expect(visible).to_have_count(11)
-    q('[data-a=izvan-vrednovanja][data-o=N2]').click()
+    q('[data-popis=sada] [data-a=izvan-vrednovanja][data-o=N2]').click()
     expect(visible).to_have_count(10)
     q('[data-kartica=sada]').click()
     q('[data-a=izvan-vrednovanja][data-o=N1]').click()
@@ -65,7 +65,7 @@ def run(browser, width, polje):
     expect(q('#radovi-popis [data-cb-rad]:visible')).to_have_count(0)
     q('[data-a=izvan-vrednovanja][data-o=N1]').click()
     expect(visible).to_have_count(1)
-    q('[data-a=izvan-vrednovanja][data-o=N2]').click()
+    q('[data-popis=izvan] [data-a=izvan-vrednovanja][data-o=N2]').click()
     expect(visible).to_have_count(23)
     expect(q('[data-provjera]')).to_have_count(11)
     if polje == "5|5.01":

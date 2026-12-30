@@ -1,5 +1,6 @@
 /* Prijedlozi za nastavu i opće uvjete. Biramo doslovan izvadak, a
-   podatke čitamo samo iz njega. Ocjena i odluka ostaju izvan čitača. */
+   podatke čitamo iz njega ili iz redaka ankete istog izvora.
+   Odluka o ispunjenosti uvjeta ostaje izvan čitača. */
 (function (root) {
   "use strict";
   const cisto=s=>String(s??"").replace(/\s+/g," ").trim();
@@ -155,7 +156,7 @@
     if (polja.normi_kumulativno==null && polja.normi_nakon_izbora==null)
       upozori(polja.norma_sati!=null || polja.radni_sati!=null ?
         "Možete spremiti sate s potvrde. Broj godišnjih normi upišite samo ako je zasebno potvrđen." :
-        "Nema izričitog iznosa normi s razdobljem. Sati se ne pretvaraju u norme.");
+        "U izvatku nema izričitog iznosa godišnjih normi za određeno razdoblje.");
     if (polja.normi_kumulativno<polja.normi_nakon_izbora)
       upozori("Kumulativni broj normi manji je od onog nakon izbora. Provjerite oba iznosa.");
   }
@@ -268,6 +269,46 @@
     }
     return rezultat;
   }
+  // Upotrijebi isti čitač tablica kao u Izvješću. Kod obrasca V4 mjerodavan
+  // je odgovor na pitanje 10, ne neki drugi prosjek s iste stranice.
+  function tablicnaAnketa(tekst,ime,upozori) {
+    const v4=/Anketni\s+list\s+za\s+procjenu\s+nastavnika/iu.test(tekst);
+    if (!v4 && !/Potvrdu\s+o\s+institucijskom\s+istraživanju\s+kvalitete\s+nastavnog\s+rada/iu.test(tekst)) return;
+    const retci=root.ZVANJE?.tablice?.procitaj(tekst,ime,"12")||[];
+    const prijedlozi=[], napomene=new Set();
+    const brojObrazaca=(tekst.match(v4?/Anketni\s+list\s+za\s+procjenu\s+nastavnika/giu:/Anketu\s+je\s+ispunilo/giu)||[]).length;
+    let isjecak="", duljina=0;
+    for (const {row,check,note,navod} of retci) {
+      const {ocjena,kolegij,oblik,semestar}=row;
+      if (check===false || ocjena==null) {napomene.add(note); continue;}
+      // U doslovnom izvatku vraćamo izvorne prijelome redaka koje čitač
+      // tablice izjednačava s razmacima. Prikazujemo prvi pouzdani rezultat.
+      if (!isjecak && navod) {
+        const uzorak=navod.replace(/[.*+?^$(){}|[\]\\]/g,"\\$&").replace(/ /g,"\\s+");
+        isjecak=tekst.match(new RegExp(uzorak,"u"))?.[0]||"";
+      }
+      const ocjenaHr=ocjena.toLocaleString("hr-HR",{minimumFractionDigits:2,maximumFractionDigits:4});
+      const redak=[ocjenaHr,kolegij,oblik,semestar].filter(Boolean).join(" · ");
+      if ((duljina+=redak.length+3)>6000) break;
+      prijedlozi.push(redak);
+    }
+    for (const napomena of napomene) upozori(napomena);
+    if (!prijedlozi.length || !isjecak || isjecak.length>1400) {
+      if (!napomene.size) upozori("Ocjena za vaše ime nije pouzdano očitana. Usporedite ime i rezultat s izvornikom.");
+      return {};
+    }
+    const ukupno=Math.max(brojObrazaca,retci.length);
+    if (ukupno>prijedlozi.length) upozori("U prijedlogu je "+prijedlozi.length+" od "+ukupno+" rezultata. Provjerite preostale obrasce u izvorniku.");
+    return {isjecak,vrijednost:prijedlozi.join("\n")};
+  }
+  function opisAnkete(tekst,ocjena) {
+    const kolegiji=[...tekst.matchAll(/(?:^|[\n|;])\s*(?:naziv\s+kolegija|kolegij|predmet)\s*[:–-]\s*([^\n|;]{2,160})(?=\n|[|;]|$)/giu)]
+      .map(m=>cisto(m[1])).filter(v=>!/\b(?:ocjena|semestar|prosjek)\b/iu.test(v));
+    const godine=[...cisto(tekst).matchAll(/\b(zimski|ljetni)\s+semestar(?: (?:ak\.|akademske) god(?:ine|\.))? (\d{4})\.?\s*\/\s*(\d{4}|\d{2})\b/giu)]
+      .filter(([, ,a,b])=>String(+a+1).endsWith(b)).map(([,s,a])=>malo(s)+" "+a+"./"+(+a+1)+".");
+    if (new Set(kolegiji).size>1 || new Set(godine).size>1) return;
+    return [ocjena,jedini(kolegiji),jedini(godine)].filter(Boolean).join(" · ");
+  }
   function podatak(k,tekst,imeRe,polja,upozori) {
     const s=cisto(tekst), t=malo(s);
     const opis=s.length<=600?s:"";
@@ -304,6 +345,7 @@
       const ocjene=Array.from(t.matchAll(/\b(?:ocjena|prosjek|prosjecna vrijednost|srednja vrijednost|average|mean|rezultat ankete|anketa\s*:)(?: (?:nastave|nastavnika|ankete|predavanja|studenata))?\s*(?:je|iznosi|[:=–-])?\s*([1-5](?:[.,]\d{1,3})?)\b(?!\.\s*\d)/g),
         m=>m[1].replace(".",",")).filter(x=>broj(x)<=5);
       v=jedini(ocjene);
+      if (v && k==="anketa") v=opisAnkete(tekst,v);
       if (!ocjene.length && /\b(?:pozitivn\w*|uspjesno (?:je )?(?:odrz\w*|ocijen\w*))\b/.test(t)) v=opis;
     }
     if (k==="dodatni_uvjeti" && /\b(?:ispunj\w*|zadovolj\w*)\b/.test(t)) v=opis;
@@ -359,7 +401,7 @@
       const t=r.t;
       if (k==="mentorstvo") return !/^\d+\.\s*(?:popis|poglavlje)|\b(?:sazetak|abstract)\b/.test(t);
       if (k==="nastava" && (norm.test(t) || radno.test(t) || /\b(?:kumulativn\w*|izbora|nastavn\w* sati)\b/.test(t))) return true;
-      if (k==="anketa" && /\b(?:ocjena|prosjek|prosjecna)\b/.test(t)) return true;
+      if (k==="anketa" && /\b(?:ocjena|prosjek|prosjecna|kolegij|naziv kolegija|predmet|semestar)\b/.test(t)) return true;
       if (k==="doktorat" && /datum (?:obrane|stjecanja)/.test(t)) return true;
       if (k==="datum_pokretanja" && /^(?:datum\s*:|donesen|donijel)/.test(t)) return true;
       if (ciljevi[k][0].test(t)) return true;
@@ -409,11 +451,14 @@
       return rezultat;
     }
     const sati=k==="nastava" && satnica(izvor,lista);
-    const s=rezultat.isjecak=sati?.isjecak || izvadak(izvor,lista,nalaz.i,k);
-    const t=malo(cisto(s)), upozori=poruka=>provjeriti.push(poruka);
+    const upozori=poruka=>provjeriti.push(poruka);
+    const anketa=k==="anketa" && tablicnaAnketa(izvor,ime,upozori);
+    const s=rezultat.isjecak=sati?.isjecak || anketa?.isjecak || izvadak(izvor,lista,nalaz.i,k);
+    const t=malo(cisto(s));
     const i=t.indexOf(nalaz.izraz);
     if (i>=0) povezano.push("Pronađeno je „"+cisto(s).slice(i,i+nalaz.izraz.length)+"”.");
-    if (imeRe?.test(t)) povezano.push("U izvatku je i ime pristupnika.");
+    if (anketa?.vrijednost) povezano.push("Kolegij, semestar i ocjena preuzeti su iz ankete za vaše ime.");
+    else if (imeRe?.test(t)) povezano.push("U izvatku je i ime pristupnika.");
     else upozori("Ime pristupnika nije prepoznato u izvatku. Provjerite na koga se odnosi.");
     upozori(ciljevi[k][2]);
     if (negacija.test(t) || zahtjev.test(t)) {
@@ -427,8 +472,12 @@
       else if (datumIzbora && polja.razdoblje.slice(0,4)<=datumIzbora.slice(0,4))
         upozori("Provjerite koji se dio satnice odnosi na razdoblje nakon posljednjeg izbora.");
     }
-    podatak(k,s,imeRe,polja,upozori);
-    if (!Object.keys(polja).length) upozori("Provjerite izvadak. Podatak nije dovoljno jasan za automatski unos.");
+    if (anketa) {
+      if (anketa.vrijednost) polja.vrijednost=anketa.vrijednost;
+    } else podatak(k,s,imeRe,polja,upozori);
+    if (!anketa && k!=="nastava" && !Object.keys(polja).length) upozori(k==="anketa"?
+      "Ocjena nije jasno navedena u izvatku. Možete je prepisati iz izvornika ili ostaviti polje prazno.":
+      "Provjerite izvadak. Podatak nije dovoljno jasan za automatski unos.");
     if (datumIzbora && ["anketa","nastava","mentorstvo","datum_pokretanja"].includes(k)) {
       const dat=datumi(t);
       if (dat.length && dat.every(d=>d.iso<=datumIzbora)) upozori("Prepoznati datumi nisu nakon posljednjeg izbora.");

@@ -86,11 +86,21 @@ body:has(.dk[open]) {overflow:hidden}
 .od-polja .polje input,.od-polja .polje select {width:100%;margin:0}
 .od-polja .polje textarea {margin:0}
 .od-prijedlog,.od-spremljeno {color:var(--plava);font-weight:500}
-.od-zamjena {background:#fff5da;padding:8px 12px!important}
+.od-odabir summary span {color:var(--tinta);font-weight:550}
+.od-zamjena {background:#fff5da;padding:8px 12px;font-size:15px}
+.od-zamjena:has(.od-postojeci) {background:var(--papir);border-left:2px solid var(--linija)}
+.od-zamjena .kvacica {margin-top:4px}
+.od-postojeci strong {white-space:pre-line;font-weight:550}
+.dk .od-anketa {gap:10px}
+.dk .od-anketa .dk-rezultat ul {margin:0}
+.dk .od-anketa .polje textarea {min-height:60px;line-height:1.45}
+.dk .od-anketa .od-prijedlog {font-size:13px;font-weight:500}
+.dk .dk-spremanje .sitno {flex:1 1 270px;line-height:1.45}
 .od-sadrzaj {white-space:pre-line}
 .dk .gumbi .gumb {height:auto;min-height:44px;white-space:normal;line-height:1.35;padding-block:6px}
 .red-mentorstva > .dk-zapis,.red-mentorstva > .gumbi {grid-column:1 / -1}
-[data-uvjet] .dk-gumb,#mentorstva .dk-gumb {color:var(--plava);border-color:#9bafd1}
+[data-uvjet] .dk-gumb:not(.puni),#mentorstva .dk-gumb {color:var(--plava);border-color:#9bafd1}
+[data-uvjet] .dk-gumb.puni {color:white}
 @media (max-width:520px) {
   .dk-potvrda .gumbi > .gumb, .dk .dk-spremanje .gumb, .dk .dk-upload .gumb {width:100%}
   .dk .dk-spremanje .gumbi {gap:6px}

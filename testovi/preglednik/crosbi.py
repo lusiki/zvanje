@@ -191,7 +191,7 @@ def run(browser, width):
     expect(loc(".cb-stavka img")).to_have_count(0)
     assert loc("#cb-uvoz").evaluate("el=>el.scrollWidth<=el.clientWidth && el.scrollHeight<=el.clientHeight+1")
     loc("#cb-dodaj").click()
-    expect(loc("#cb-rezultat")).to_contain_text("Dodano u Radove · 1")
+    expect(loc("#rad-uvoz-ishod")).to_contain_text("Dodano u Radove · 1")
     expect(loc("#cb-panel .cb-potvrdi")).to_have_count(0)
     expect(loc("#radovi-popis [data-cb-rad=N1]")).to_be_visible()
     expect(loc("#ru-url")).to_be_hidden()

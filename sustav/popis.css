@@ -51,8 +51,6 @@
 }
 
 #cb-rezultat:empty {display:none}
-#cb-panel:has(#cb-dodatno) {padding:0}
-#cb-dodatno .cb-red {margin-top:12px}
 .rad-razlog {align-items:flex-start;margin-bottom:6px}
 .rad-razlog > svg {margin-top:5px}
 .radovi-tablica tr[data-provjera] .kvacica:has(:disabled) {display:none}
@@ -62,14 +60,20 @@
 }
 
 /* Radovi se mogu dodati i nakon uvoza cijelog popisa. */
-.rad-unos {display:flex;flex-direction:column;gap:14px;min-width:0}
+.rad-unos {display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 24px;min-width:0}
+.rad-unos > .rad-izvori {display:contents}
+.rad-unos > details, .rad-unos > .rad-izvori > details {min-width:0;max-width:100%}
+.rad-unos > details[open], #rad-uvoz-ishod {flex:1 1 100%}
+.rad-unos > details[open] > div, .rad-uvoz-izbor {padding-block:12px 20px}
+.rad-unos #radovi-ranije>summary, .rad-unos #radovi-bodovi>summary, #cb-dodatno>summary {font-size:15px;font-weight:550;line-height:24px;padding-block:8px;margin:0}
+#rad-uvoz-ishod:empty {display:none}
+.sk-naslov-rada {font-weight:550;margin-bottom:4px}
+.rad-ukloni:hover, .rad-ukloni:focus-visible {color:#a12716}
 .rad-izvori, .rad-pomoc {display:flex;align-items:flex-start;flex-wrap:wrap;gap:4px 26px;min-width:0}
 .rad-izvori > details, .rad-pomoc > details {min-width:0;max-width:100%}
 .rad-izvori > details[open], .rad-pomoc > details[open] {flex:1 1 100%}
 .rad-izvori #ru-pojedinacno[data-prazno] {border:0;padding:0}
-.rad-unos #cb-panel {padding:0;min-width:0;max-width:100%}
-.rad-unos #cb-panel:has(#cb-dodatno[open],#cb-rezultat:not(:empty)) {flex:1 1 100%}
-.rad-unos #cb-panel:not(:has(#cb-dodatno)) {flex:1 1 100%;border-top:1px solid var(--linija);margin-top:12px;padding-top:16px}
+.rad-unos #cb-panel {min-width:0;max-width:100%;flex:1 1 100%;border-top:1px solid var(--linija);margin-top:8px;padding:12px 0 0}
 #cb-google .ucitaj {align-self:flex-start}
 #cb-google .stupac {max-width:68ch}
 #cb-scholar-rezultat:empty, #ru-nesklad:empty {display:none}
@@ -99,7 +103,8 @@
   .rad-stanje {max-width:none}
 }
 @media (max-width:560px) {
-  .rad-izvori {gap:4px 16px}
+  .rad-izvori, .rad-unos {gap:4px 16px}
+  .rad-unos > details {width:100%}
   .rad-izvori > button {width:100%}
   .rad-izvori > details, .rad-unos #cb-panel {width:100%}
   .rad-pomoc {gap:0 10px}

@@ -1,5 +1,6 @@
 """Izmišljene isprave i javni izvori. Čitanje, potvrda i oporavak na drugom uređaju."""
 from io import BytesIO
+import json
 from pathlib import Path
 from zipfile import ZipFile
 from playwright.sync_api import sync_playwright, expect
@@ -88,6 +89,15 @@ def run(browser, url):
               .every(e=>e.scrollWidth<=e.clientWidth+1)""")
 
     expect(opci("nastava")).to_be_visible()
+    expect(opci("nastava").get_by_role("button", name="Dodaj potvrde o nastavi", exact=True)).to_be_visible()
+    upload("nastava", "Nepotpuna potvrda.txt", "Ana Proba održala je 130 sati nastave.".encode())
+    expect(d.locator(".dk-spremanje")).to_contain_text("Izračunaj iz priloga")
+    expect(d.locator(".dk-potvrda .puni")).to_be_hidden()
+    expect(field("normi_kumulativno")).to_be_hidden()
+    d.locator(".od-norme summary").click()
+    field("normi_kumulativno").fill("3")
+    expect(d.locator(".dk-potvrda .puni")).to_be_visible()
+    p.keyboard.press("Escape")
     expect(opci("nastava").locator('[href="#dopune-D03"]')).to_have_text("Kako do potvrde o održanoj nastavi?")
     expect(opci("doktorat")).to_be_hidden()
     p.click('nav [href="#pregled"]')
@@ -206,7 +216,7 @@ def run(browser, url):
     p.click('nav [href="#opci"]')
     expect(p.locator(".dk-zapis")).to_have_count(7)
     expect(p.locator(".dk-greska")).to_have_count(0)
-    opci("nastava").locator("summary").click()
+    opci("nastava").locator(".dk-zapis summary").click()
     sirina()
     odaberi("mentorstva")
     p.get_by_role("button", name="Uredi obranu · Ivan Primjer").click()
@@ -253,6 +263,129 @@ def run(browser, url):
     print("Nastava i opći uvjeti · potvrda, više uvjeta iz istog izvora, mentorstvo, rokovi, PDF, Word, ZIP · prošlo")
 
 
+def ankete(browser, width):
+    p = browser.new_page(viewport={"width": width, "height": 830}, offline=True)
+    errors = []
+    p.on("pageerror", lambda err: errors.append(err.message))
+    p.set_default_timeout(6000)
+    p.goto((Path(__file__).resolve().parents[2] / "index.html").as_uri())
+    zapocni(p, datum="14/02/2023")
+    enter(p, '[data-a="pristupnik"][data-k="ime"]', "Ana Proba")
+    p.click('nav [href="#opci"]')
+    p.locator("#opci-odabir").select_option("anketa")
+    section = p.locator('[data-uvjet="anketa"]')
+    expect(section.get_by_role("button", name="Dodaj anketu", exact=True)).to_be_visible()
+    datum = section.locator('[data-a="opci-polje"]')
+    state = section.locator('[data-a="opci-stanje"]')
+    d = p.locator("dialog.dk")
+    result = d.locator("[name=vrijednost]")
+    keep = d.locator("[data-dk-spremi]")
+    original = "Prva anketa"
+    v4 = """Ogledno sveučilište
+Studentsko vrednovanje rada nastavnika na kolegiju
+Anketni list za procjenu nastavnika (V4)
+Ana Proba
+Primjer kolegija - seminar
+Ljetni semestar ak. godine 2024./2025.
+Broj studenata koji su sudjelovali u anketi: 9
+Tablica 2
+M sd D N
+""" + ("Tekst pitanja " * 120) + """
+9. Drugo pitanje 4.00 0.00 4 9
+10. Koju biste opću ocjenu dali ovom nastavniku/nastavnici u cjelini? 4.20 0.40 4 5"""
+
+    def upload(ime, text):
+        section.locator("[data-opci-dokaz=anketa]:not([data-dk-postojeci])").click()
+        d.locator("[name=file]").set_input_files({"name": ime + ".txt", "mimeType": "text/plain", "buffer": text.encode()})
+        expect(result).to_be_visible()
+        assert d.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+
+    def save():
+        d.locator("[name=potvrdi]").check()
+        d.locator(".dk-potvrda .puni").click()
+        expect(d).to_have_count(0)
+
+    upload(original, "Anketni list za procjenu nastavnika (V4)\nAna Proba")
+    expect(result).to_have_value("")
+    expect(result).to_have_attribute("placeholder", "Npr. 4,25 · Uvod u statistiku · zimski semestar 2025./2026.")
+    expect(d.locator("[name=potpun]")).to_be_disabled()
+    expect(keep).to_have_text("Spremi prilog za kasnije")
+    keep.click()
+    expect(state).to_have_value("otvoreno")
+    expect(section.locator(".dk-zapis")).to_have_count(0)
+    review = section.locator("[data-dk-postojeci]")
+    review.click()
+    expect(keep).to_have_text("Nastavi poslije")
+    keep.click()
+    expect(review).to_have_count(1)
+    review.click()
+    save()
+    expect(state).to_have_value("za_potvrdu")
+    expect(datum).to_have_value("")
+    expect(section.locator(".dk-zapis")).to_have_count(1)
+    upload("Ocjena", "Studentska anketa. Prosječna ocjena: 4,48")
+    d.locator("[name=potpun]").check()
+    save()
+    expect(datum).to_have_value("4,48")
+    expect(state).to_have_value("dokumentirano")
+    druga = v4.replace("Primjer kolegija", "Drugi kolegij").replace("4.20 0.40", "4.40 0.40")
+    treca = v4.replace("Primjer kolegija", "Izostavljena ocjena").replace("4.20 0.40", "420 0.40")
+    upload("Anketa s tablicom", "\n".join([v4, druga, treca]))
+    expect(result).to_have_value("4,20 · Primjer kolegija · seminar · ljetni 2024./2025.\n"
+                                 "4,40 · Drugi kolegij · seminar · ljetni 2024./2025.")
+    expect(d.locator(".dk-rezultat")).to_contain_text("2 od 3")
+    assert "4.20 0.40" in d.locator("[name=isjecak]").input_value()
+    expect(d.locator("[name=zamijeni]")).not_to_be_checked()
+    expect(d.locator(".od-postojeci")).to_contain_text("4,48")
+    save()
+    p.reload()
+    p.locator("#opci-odabir").select_option("anketa")
+    expect(datum).to_have_value("4,48")
+    expect(state).to_have_value("dokumentirano")
+    expect(section.locator(".dk-zapis")).to_have_count(3)
+    upload("Sljedeća anketa", "Studentska anketa. Prosječna ocjena: 4,17\n---\nStudentska anketa. Prosječna ocjena: 4,38")
+    expect(result).to_have_value("4,17")
+    d.locator("[name=potvrdi]").check()
+    d.locator(".dk-puni summary").click()
+    d.locator("[name=izvor]").evaluate("el=>el.setSelectionRange(el.value.lastIndexOf('Studentska'), el.value.length)")
+    d.locator("[data-odaberi]").click()
+    expect(result).to_have_value("4,38")
+    expect(d.locator("[name=potvrdi]")).not_to_be_checked()
+    d.locator("[name=zamijeni]").check()
+    result.fill("4,39")
+    expect(d.locator("[name=zamijeni]")).not_to_be_checked()
+    result.fill("4,38")
+    d.locator("[name=zamijeni]").check()
+    save()
+    expect(datum).to_have_value("4,38")
+    expect(state).to_have_value("za_potvrdu")
+    p.click('nav [href="#izvjesce"]')
+    word = word_text(download(p, "izradi-izvjesce"))
+    for text in ["4,20 · Primjer kolegija", "4,40 · Drugi kolegij", "4,48", "4,38"]:
+        assert text in word
+    assert "Uvod u statistiku" not in word and "Potražite stupac" not in word
+    p.locator("#analiza-start").click()
+    expect(p.locator("[data-vrsta=anketa]")).to_have_count(3)
+    expect(p.locator("[data-vrsta=anketa] input:checked")).to_have_count(2)
+    p.locator("#analiza-potvrdi").click()
+    expect(p.locator("#analiza-rezultat")).to_contain_text("Uvezeno u nacrt")
+    survey = json.loads(download(p, "preuzmi-kopiju"))["predmet"]["opci_uvjeti"]["anketa"]
+    assert survey["vrijednost"] == "4,38" and survey["stanje"] == "za_potvrdu"
+    assert [(r["ocjena"], r["odgovora"]) for r in survey["redovi"]] == [(4.2, 5), (4.4, 5)]
+    p.click('nav [href="#opci"]')
+    p.locator("#opci-odabir").select_option("anketa")
+    upload("Dva kolegija", "\n".join([v4, druga]))
+    lines = result.input_value()
+    assert len(lines.splitlines()) == 2
+    d.locator("[name=zamijeni]").check()
+    save()
+    expect(datum).to_have_value(lines)
+    p.reload()
+    expect(datum).to_have_value(lines)
+    assert not errors, errors
+    p.close()
+
+
 if __name__ == "__main__":
     with sync_playwright() as pw:
         try:
@@ -261,5 +394,8 @@ if __name__ == "__main__":
             browser = pw.chromium.launch(headless=True)
         try:
             run(browser, (Path(__file__).resolve().parents[2] / "index.html").as_uri())
+            for width in (1280, 375):
+                ankete(browser, width)
+            print("Ankete · odgoda, izvadak, sažetak, zaštita podataka, V4, Word i uvoz redaka · prošlo")
         finally:
             browser.close()

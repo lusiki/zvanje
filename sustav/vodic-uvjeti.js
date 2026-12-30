@@ -5,6 +5,7 @@
   const node=typeof module!=="undefined" && module.exports;
   const M=node?require("./motor.js"):root.ZVANJE.motor;
   const E=node?require("./evidencija.js"):root.ZVANJE.evidencija;
+  const N=node?require("./nastava.js"):root.ZVANJE.nastava;
   const otvoren=u=>u && (u.stanje==="otvoreno" || u.stanje==="za_potvrdu");
   const korak=(ekran,id,naslov,razlog,akcija,cilj,opcije)=>({ekran,id,naslov,razlog,akcija,cilj,...opcije});
 
@@ -60,11 +61,13 @@
     const rezultat=[], ostalo=[], uvjeti=p.opci_uvjeti || {};
     const n=put.uvjet("nastava");
     if (otvoren(n)) {
-      const reizbor=put.vrsta==="reizbor", sati=uvjeti.nastava?.redovi?.length;
+      const reizbor=put.vrsta==="reizbor", sati=uvjeti.nastava?.redovi?.length || uvjeti.nastava?.zbrojevi?.length;
       const novo=n.ostvareno_broj==null && !sati && !E.izvor(p,"11").files.length;
       const polje=reizbor?"normi_nakon_izbora":"normi_kumulativno";
       const opis="Za ovaj postupak provjeravaju se godišnje norme "+(reizbor?"nakon posljednjeg izbora":"kumulativno")+". ";
-      rezultat.push(korak("opci","opci-nastava","Provjerite nastavnu normu",
+      if(N.cekaCitanje(p,n))rezultat.push(korak("opci","opci-nastava","Izračunajte normu iz priloga",
+        opis+"Pregledajte prepoznate sate i provjerite osnovu prije prijenosa normi.","Do izračuna iz priloga",'[data-nt="izracun"]'));
+      else rezultat.push(korak("opci","opci-nastava","Provjerite nastavnu normu",
         opis+(novo?"Iz potvrde možete preuzeti podatke i provjeriti ih prije spremanja.":
           n.ostvareno_broj==null?(sati?"Provjerite kolegije i osnovu izračuna ili unesite godišnje norme iz potvrde.":"Usporedite priloženu potvrdu s brojem normi u predmetu."):
           "Upisano je "+n.ostvareno+", a potrebno "+n.potrebno+". Provjerite podatke i stanje dokaza."),

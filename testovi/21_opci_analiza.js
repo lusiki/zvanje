@@ -78,6 +78,12 @@ assert.equal(vrijednost("croris","https://www.croris.hr/osobe/profil/12345"),"ht
 assert.equal(vrijednost("croris","CroRIS ID: 12345"),"12345");
 assert.equal(vrijednost("croris","https://www.croris.hr.example.org/osobe/12345"),undefined);
 assert.equal(vrijednost("anketa",svi.anketa),"4,68");
+const redak="Studentska anketa\nKolegij: Osnove statistike\nZimski semestar ak. godine 2024./2025.\nProsječna ocjena: 4,68";
+assert.equal(vrijednost("anketa",redak),"4,68 · Osnove statistike · zimski 2024./2025.");
+assert.equal(vrijednost("anketa",redak.replace("2025.","2027.")),"4,68 · Osnove statistike");
+assert.equal(vrijednost("anketa",redak+"\nKolegij: Drugi predmet\nProsječna ocjena: 4,58"),undefined);
+assert.equal(vrijednost("anketa","Studentska anketa\nKolegij: Osnove statistike\nOdaziv 4,68 %"),undefined);
+assert.equal(vrijednost("anketa","Anketni list za procjenu nastavnika (V4)\nAna Proba\nProsjek: 4,68"),undefined);
 assert.equal(vrijednost("anketa","Studentska anketa. Prosječna ocjena: 5,7."),undefined);
 assert.equal(vrijednost("anketa","Studentska anketa. Negativna ocjena: 2,1."),undefined);
 assert.equal(vrijednost("dodatni_uvjeti","Ana Proba ne ispunjava dodatne uvjete ustanove."),undefined);

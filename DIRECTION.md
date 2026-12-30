@@ -1,6 +1,6 @@
 # From data entry to guided review
 
-Reviewed through build 2.31.0 · 30 December 2026
+Reviewed through build 2.32.0 · 30 December 2026
 
 **A professor should supply each piece of evidence once.** Zvanje should carry it through the case, show what it supports and ask for the next decision that needs human judgment. A committee member should be able to trace a statement in the draft back to its source.
 
@@ -35,6 +35,14 @@ Carry known publication details into a reviewable suggestion. A prompt can help 
 Give papers, points and deadlines a consistent order, shape and label. Align the figures so people can compare them. Every status needs a text description that still makes sense without colour. At narrow widths, keep each value next to its explanation and action.
 
 ## What to try next
+
+### Can a visitor resume a partial teaching record?
+
+**Observation.** A visitor could attach several certificates but could not tell whether the app had counted the hours. A survey prompt looked like a required answer, and a request to replace a value gave too little context.
+
+**Next trial.** Give a visitor a fictional scan, two certificates with a repeated course and a survey with two results. Ask them to store the files, set one result aside, transfer only a verified cumulative load and return to the survey on a phone.
+
+**How we will know.** Can they explain why the same course appears twice, what is still provisional and which summary will appear in the report? Can they find the earlier summary and both originals after a ZIP restore?
 
 ### Can someone explain a correction after restoring a case?
 
@@ -137,6 +145,18 @@ Give papers, points and deadlines a consistent order, shape and label. Align the
 Can someone pick up a saved case and immediately see what is blocking progress? Can a reviewer follow a score or paragraph back to the exact passage and any correction? Test these questions before adding more fields or another screen.
 
 ## Decisions behind the releases
+
+### 2.32.0 · Remove an accidental paper or skip its assessment
+
+A blank entry looked permanent. An imported paper seemed to require a full review even when the professor wanted to leave it out. The guide identifies the paper by title. The guide, review, editor and list offer ways to set a paper aside. A separate action removes a record from the case after confirmation. The editor explains publication language, editorial work and proceedings. Once there are papers, the import tools and score breakdown open on demand.
+
+**Keep** unfinished edits and attachments when a paper is set aside. Returning a draft still requires review. Removing a record leaves other uses of the same original intact. [Review and recovery](testovi/preglednik/izdvajanje.py) · [Guidance](testovi/preglednik/sljedeci.py)
+
+### 2.32.0 · Calculate from saved teaching files and review surveys in stages
+
+Saving a batch left the professor facing blank norm fields. Choosing each topic in a menu and writing a survey summary interrupted the review. Previous and next controls now follow the available topics. The calculator reads saved sources, shows the proposed hours and asks for the basis of the conversion. An evaluation can suggest several results. The professor can keep the file or an excerpt for later and decide separately whether to replace an earlier summary.
+
+**Keep** working hours, teaching units and annual loads distinct. A possible repeat needs a decision. A missing split can remain open when transferring the cumulative load. The professor confirms the requirement separately. [File review](testovi/preglednik/nastava.py) · [Survey results](testovi/preglednik/opci_dokaz.py) · [Navigation](testovi/preglednik/koraci_uvjeta.py)
 
 ### 2.31.0 · Compare teaching records before using the hours
 

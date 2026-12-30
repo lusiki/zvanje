@@ -177,7 +177,7 @@
     const {polja,izvor,izvorUrl,napomena,lokalno} = prijedlog;
     let metapodaci=polja;
     const data = {...(r||{}),...polja};
-    if (!r?.naslov && !polja.godina) data.godina="";
+    if (!prijedlog.izCroRIS && !r?.naslov && !polja.godina) data.godina="";
     const predmet = ctx.get();
     const modal = document.createElement("dialog");
     modal.id = "ru-pregled";
@@ -189,11 +189,8 @@
       return '<label class="polje">'+naziv+'<select name="'+k+'" required>' +
         '<option value="">Odaberite…</option>'+parovi.map(([v,t])=>'<option value="'+v+'"'+(vrijednost===v?" selected":"")+'>'+t+'</option>').join("")+'</select></label>';
     }
-    function kvacica(k,naziv) {
-      return '<label class="kvacica"><input type="checkbox" name="'+k+'"'+(data[k]?" checked":"")+'>'+naziv+'</label>';
-    }
     const bool = [["da","Da"],["ne","Ne"]];
-    const cl = r?.naslov ? r : null;
+    const cl = r?.naslov || prijedlog.izCroRIS ? r : null;
     const daNe = v=>v==null?"":(v?"da":"ne");
     const rezim=ctx.rezim();
     const izCroRIS=prijedlog.izCroRIS && cl?.crosbi?.ceka;
@@ -209,10 +206,14 @@
       '<p class="tekst" id="ru-nesklad" role="status"></p>'+Z.propisi.skupine(rezim,"ru-skupine")+'</section>' : "";
     modal.innerHTML = '<form class="stupac g16" autocomplete="off" novalidate>' +
       '<div class="red-izmedju"><h2 id="ru-naslov">'+(izCroRIS&&rezim?"Provjera za bodovanje · "+e(r.oznaka):"Provjerite podatke o radu")+'</h2><button class="gumb mali" type="button" data-ru="odustani">Odustani</button></div>' +
+      (izCroRIS?'<div class="stupac g4"><strong>'+e(cl.crosbi.nacrt?.naslov || cl.naslov || cl.kratki_naslov || cl.oznaka)+'</strong><p class="tekst">'+
+        e([cl.casopis,cl.godina,izvor].filter(Boolean).join(" · "))+'</p></div>'+
+        '<div class="ru-izdvoji"><button class="gumb mali" type="button" data-ru="izdvoji" aria-describedby="ru-izdvoji-opis">Izdvoji iz vrednovanja</button>'+
+        '<p class="tekst" id="ru-izdvoji-opis">Preskočite provjeru i sačuvajte izmjene kao nacrt. Rad možete vratiti iz popisa „Izvan vrednovanja”.</p>'+
+        '<p class="greska" role="alert"></p></div>':"")+
       '<div class="ru-provjera"><span id="ru-nedostaje" role="status"></span>'+
       '<button class="gumb mali" type="button" data-ru="prvo">Pokaži prvo polje</button></div>'+
-      (izCroRIS?'<div class="stupac g4"><strong>'+e(cl.crosbi.nacrt?.naslov || cl.naslov)+'</strong><p class="tekst">'+
-        e([cl.casopis,cl.godina,izvor].filter(Boolean).join(" · "))+'</p></div>'+uputa+
+      (izCroRIS?uputa+
         '<details class="ru-detalji" id="ru-podaci"><summary>Provjeri ili ispravi bibliografske podatke</summary><div class="stupac g12">'+
         (napomena?'<p class="tekst">'+e(napomena)+'</p>':"")+Z.crosbi.izvori(cl):
       '<p class="tekst">'+e(izvor)+(izvorUrl?' · <a href="'+e(izvorUrl)+'" target="_blank" rel="noopener noreferrer">Otvori zapis</a>':'')+
@@ -239,7 +240,7 @@
       (!rezim?odabir("baza","Indeksiranost publikacije",Z.propisi.baze(null,nazivBaze),nazivBaze):"")+
       odabir("uloga","Vaše autorstvo",[["samostalni","Samostalni autor"],["glavni","Glavni autor"],["koautor","Suautor"]],cl?.samostalni?"samostalni":cl?.glavni_autor?"glavni":"")+
       odabir("ranije_bodovan","Je li rad već bodovan?",bool,daNe(cl?.ranije_bodovan))+'</div>' +
-      '<div class="kvacice">'+kvacica("hrvatski","Na hrvatskom jeziku")+kvacica("urednik","Urednička uloga pri objavi")+kvacica("zbornik","Rad u zborniku")+'</div>' +
+      Z.obrazacRada.obiljezja(data,true) +
       '<p class="tekst" role="status" id="ru-upozorenje"></p>' +
       (rezim?'<section class="ru-bodovi stupac g8"><h3>3. Odlučite ulazi li rad u izračun</h3>'+
         '<label class="kvacica"><input type="checkbox" name="ubrojen" aria-describedby="ru-bodovanje">Ubroji u zbroj</label>'+
@@ -250,7 +251,8 @@
       '<div class="ru-spremi">'+
       (izCroRIS?'<button class="gumb" type="button" data-ru="nacrt">Spremi kao nacrt</button>':"")+
       '<button class="gumb puni" type="submit">Potvrdi i spremi rad</button></div></form>';
-    box.append(modal);
+    // Pregled spremljenog rada mora biti dostupan i kad su izvori uvoza sklopljeni.
+    (izCroRIS ? box.closest("main") || box : box).append(modal);
     const form = modal.querySelector("form"), f = form.elements;
     const upozorenje = modal.querySelector("#ru-upozorenje");
     const nacrtPolja=Array.from(f).filter(el=>el.name && !["skupina","ubrojen"].includes(el.name));
@@ -366,17 +368,18 @@
         if(opis.textContent!==tekst) opis.textContent=tekst;
         if(tekst) {
           prvaGreska ||= el;
-          lista.push(upute[el.name][0]);
+          lista.push(el);
           el.setAttribute("aria-describedby",opis.id);
         } else el.removeAttribute("aria-describedby");
         if(pokusaj && tekst) el.setAttribute("aria-invalid","true");
         else el.removeAttribute("aria-invalid");
       }
-      const stavke=lista.length>1?lista.slice(0,-1).join(", ")+" i "+lista.at(-1):lista[0];
+      const stavke=lista.map((el,i)=>(i===0?"":i===lista.length-1?" i ":", ")+
+        '<button type="button" data-ru-polje="'+el.name+'">'+upute[el.name][0]+'</button>').join("");
       const opis=stavke?"Još provjerite "+stavke+".":"";
-      if(popis.textContent!==opis) popis.textContent=opis;
+      if(popis.innerHTML!==opis) popis.innerHTML=opis;
       popis.parentElement.hidden=!lista.length;
-      if(poruka.textContent!==(pokusaj?opis:"")) poruka.textContent=pokusaj?opis:"";
+      if(poruka.textContent!==(pokusaj?popis.textContent:"")) poruka.textContent=pokusaj?popis.textContent:"";
       return prvaGreska;
     }
     function doPolja(el) {
@@ -386,6 +389,10 @@
       el.closest("label").scrollIntoView({block:"center"});
     }
     prvo.onclick=()=>{ const el=provjeri(); if(el) doPolja(el); };
+    popis.onclick=ev=>{
+      const kljuc=ev.target.dataset.ruPolje;
+      if(kljuc)doPolja(f[kljuc]);
+    };
     form.addEventListener("input",ev=>{
       if(["doi","naslov","godina"].includes(ev.target.name)) povijest();
       else if(ev.target.name!=="sazetak") bodovanje();
@@ -394,13 +401,22 @@
     provjeri();
     const meta=modal.querySelector("#ru-podaci");
     if(meta && meta.querySelector(":invalid"))meta.open=true;
-    if(izCroRIS) modal.querySelector('[data-ru="nacrt"]').onclick=()=>{
-      if(predmet!==ctx.get() || !modal.open) return;
-      const vrijednosti=Object.fromEntries(nacrtPolja.map(el=>[el.name,el.type==="checkbox"?el.checked:el.value]));
-      if(!ctx.spremiNacrt(r,vrijednosti,f.skupina?.value)) {
-        poruka.textContent="Nacrt nije spremljen. Provjerite prostor za pohranu u pregledniku.";
-      }
-    };
+    if(izCroRIS){
+      const vrijednosti=()=>Object.fromEntries(nacrtPolja.map(el=>[el.name,el.type==="checkbox"?el.checked:el.value]));
+      const otvoreno=vrijednosti(),skupinaNaPocetku=f.skupina?.value;
+      modal.querySelector('[data-ru="izdvoji"]').onclick=()=>{
+        if(predmet!==ctx.get() || !modal.open) return;
+        const unos=vrijednosti();
+        const izmjena=skupinaNaPocetku!==f.skupina?.value || Object.keys(unos).some(k=>unos[k]!==otvoreno[k]);
+        if(!ctx.izdvoji(r,izmjena?unos:null,f.skupina?.value))
+          modal.querySelector(".ru-izdvoji .greska").textContent="Rad nije izdvojen. Provjerite prostor za pohranu u pregledniku.";
+      };
+      modal.querySelector('[data-ru="nacrt"]').onclick=()=>{
+        if(predmet!==ctx.get() || !modal.open) return;
+        if(!ctx.spremiNacrt(r,vrijednosti(),f.skupina?.value))
+          poruka.textContent="Nacrt nije spremljen. Provjerite prostor za pohranu u pregledniku.";
+      };
+    }
     if (lokalno) {
       const gumb = modal.querySelector('[data-ru="dopuni"]'), status = modal.querySelector(".ru-status");
       gumb.onclick = async ()=>{

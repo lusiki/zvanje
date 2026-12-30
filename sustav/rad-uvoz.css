@@ -71,12 +71,19 @@
 #ru-pregled .polje, #ru-pregled form { min-width: 0; }
 #ru-pregled .polje { margin-bottom: 0; }
 #ru-pregled .polje select { width: 100%; text-overflow: ellipsis; }
+#ru-pregled .ru-izdvoji {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px;
+}
+#ru-pregled .ru-izdvoji .tekst { flex: 1 1 280px; }
+#ru-pregled .ru-izdvoji .greska:empty { display: none; }
+#ru-pregled .ru-izdvoji .greska { flex-basis: 100%; }
 #ru-pregled .ru-provjera {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
   border-left: 3px solid var(--plava); padding-left: 12px;
 }
 #ru-pregled .ru-provjera[hidden], #ru-pregled .ru-pomoc:empty, #ru-poruka:empty { display: none; }
 #ru-nedostaje { flex: 1 1 240px; line-height: 1.4; }
+#ru-nedostaje button { color: var(--plava); padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 #ru-pregled .ru-pomoc { line-height: 1.4; font-size: 14px; color: var(--plava); }
 #ru-pregled [aria-invalid="true"] { border-color: var(--crvena); }
 #ru-pregled [aria-invalid="true"] + .ru-pomoc { color: var(--crvena); }

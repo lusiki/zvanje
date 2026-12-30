@@ -36,9 +36,9 @@
     const draft=Z.crosbi.sljedeci(pending);
     const izvor=pending.some(r=>r.crosbi.izvor==="Google Scholar") ? "" : " iz CroRIS-a";
     const review=draft && papers("nacrt", (draft.crosbi.nacrt?"Nastavite provjeru rada ":"Pregledajte rad ")+draft.oznaka,
-      "Za provjeru"+izvor+" · "+pending.length+". "+(rucno?"Provjerite naslov, autore i godinu.":"Prvo provjerite skupinu i kvartil. Za bodovanje označite „Ubroji u zbroj” i potvrdite rad.")+" Ako vam nešto nedostaje, spremite nacrt.",
+      "Za provjeru"+izvor+" · "+pending.length+". "+(rucno?"Provjerite naslov, autore i godinu.":"Odaberite skupinu i za članak a1 provjerite kvartil. Za bodovanje označite „Ubroji u zbroj” i potvrdite rad.")+" Ako vam podatak nedostaje, spremite nacrt.",
       "Provjeri rad "+draft.oznaka,'#radovi-popis [data-cb-rad="'+CSS.escape(String(draft.oznaka))+'"]',true);
-    if(review)steps.unshift(review);
+    if(review)steps.unshift({...review,rad:draft.oznaka,naslovRada:draft.crosbi.nacrt?.naslov||draft.naslov||draft.kratki_naslov});
     if(draft?.crosbi.nacrt && pending.length>1) {
       const next=pending.find(r=>!r.crosbi.nacrt) || pending.find(r=>r!==draft);
       steps.push({...papers("drugi-rad","Pregledajte drugi uvezeni rad","Spremljeni nacrt ostaje za provjeru.",
@@ -47,6 +47,11 @@
     const previous={...papers("izvjesce-radova",pending.length?"Nacrti"+izvor+" · "+pending.length:"Izdvojite već vrednovane radove",
       "Učitajte izvješće iz prošlog izbora da biste izdvojili već vrednovane radove. Ako ga nemate, pregledajte radove jedan po jedan.",
       "Učitaj prethodno izvješće",'#ranije-izvjesce [data-ri="file"]'),povijest:true};
+    const prazan=rows.find(r=>r.dodan_u_aplikaciji && !r.crosbi && !r.naslov && !r.skupina &&
+      !r.ranije_bodovan && !r.doi && r.kratki_naslov==="Novi rad "+r.oznaka);
+    if(prazan)steps.push({...papers("prazan-rad","Nedovršen zapis "+prazan.oznaka,
+      "Upišite naslov ili DOI. Ako ste slučajno dodali ovaj zapis, možete ga ukloniti.",
+      "Dovrši zapis "+prazan.oznaka,'[data-a="uredi-rad"][data-o="'+CSS.escape(String(prazan.oznaka))+'"]',true),rad:prazan.oznaka});
     if(put) {
       const current=rows.filter(r=>!r.crosbi?.ceka && !r.ranije_bodovan);
       const missing=current.find(r=>r.ubrojen && (!r.skupina||r.kvartil_procjena)) ||
@@ -188,11 +193,13 @@
     const alat=(oznaka,tekst)=>'<button type="button" class="sk-veza" '+oznaka+'>'+esc(tekst)+'</button>';
     const drugi=rest.find(s=>s.id==="drugi-rad");
     const raniji=main.id==="nastavak" && rest.find(s=>s.povijest && !s.dodatno);
-    const alati=(main.id==="izvjesce-radova"?alat("data-odgodi","Nastavi bez izvješća"):"")+
+    const izdvoji=main.id==="nacrt"?alat('data-a="izvan-vrednovanja" data-o="'+esc(main.rad)+'"',"Izdvoji "+main.rad+" iz vrednovanja"):"";
+    const ukloni=main.id==="prazan-rad"?alat('data-a="ukloni-rad" data-o="'+esc(main.rad)+'"',"Ukloni zapis "+main.rad):"";
+    const alati=izdvoji+ukloni+(main.id==="izvjesce-radova"?alat("data-odgodi","Nastavi bez izvješća"):"")+
       (drugi?alat('data-sk="drugi-rad"',drugi.akcija):"")+
       (ctx.ekran==="radovi"?alat("data-cb-popis","Prikaži moje radove"):"")+
       (raniji?alat('data-sk="'+esc(raniji.id)+'"',raniji.akcija):"");
-    const html='<div class="sk-red"><div class="sk-opis"><b>'+esc(main.naslov)+'</b><p>'+esc(main.razlog)+'</p></div>'+
+    const html='<div class="sk-red"><div class="sk-opis"><b>'+esc(main.naslov)+'</b>'+(main.naslovRada?'<p class="sk-naslov-rada">'+esc(main.naslovRada)+'</p>':"")+'<p>'+esc(main.razlog)+'</p></div>'+
       (main.akcija?go(main):"")+'</div>'+(alati?'<div class="sk-alati">'+alati+'</div>':"")+'<p class="tekst" role="status" hidden></p>';
     if(panel._zadnje!==html) {
       panel.innerHTML=html; panel._zadnje=html;
@@ -275,6 +282,7 @@
     const k=link.dataset.skUvjet, ekran=link.hash.slice(1);
     if(k==="nacrt")return radovi(ctx).find(s=>s.id==="nacrt");
     if(ekran==="opci") {
+      if(k==="nastava"&&Z.nastava.cekaCitanje(ctx.predmet,ctx.put?.uvjet(k)))return {ekran,cilj:'[data-nt="izracun"]'};
       const u={nastupno:"nastupno_predavanje",dodatni:"dodatni_uvjeti"};
       return {ekran,cilj:k==="horizontalni"?"#horizontalni":'[data-uvjet="'+CSS.escape(u[k]||k)+'"]'};
     }

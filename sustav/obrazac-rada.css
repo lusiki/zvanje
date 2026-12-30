@@ -1,3 +1,28 @@
+#uredjivac { container-type: inline-size; }
+#uredjivac > .red-izmedju { gap: 10px 24px; }
+#uredjivac > .cetiri { grid-template-columns: minmax(0,1fr); gap: 14px 24px; }
+#uredjivac > .cetiri select { text-overflow: ellipsis; }
+@media (max-width: 720px) {
+  #uredjivac { gap: 16px; }
+}
+@container (min-width: 470px) {
+  #uredjivac > .cetiri { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@container (min-width: 850px) {
+  #uredjivac > .cetiri { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
+@container (max-width: 849px) {
+  #uredjivac > .sazetak-rada { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; overflow-wrap: anywhere; }
+}
+.or-uputa { border-left: 3px solid var(--plava); padding-left: 14px; }
+.or-uputa button { color: var(--plava); padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.or-obiljezja { border: 0; margin: 0; padding: 0; min-width: 0; }
+.or-obiljezja legend { padding: 0; font-size: 15px; font-weight: 550; }
+.or-obiljezja > div { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(215px,100%),1fr)); gap: 12px 20px; margin-top: 12px; }
+.or-obiljezja label.kvacica { align-items: flex-start; cursor: pointer; gap: 8px; line-height: 1.4; font-size: 15px; }
+.or-obiljezja input { margin: 2px 0 0; }
+.or-obiljezja b { font-weight: 550; }
+.or-obiljezja .tekst { display: block; margin-top: 3px; }
 .or-obrazac .stupac, .or-obrazac .polje, .or-obrazac .polje input { min-width: 0; }
 .or-obrazac :is([data-or-izbor],[data-or-poruka]):empty { display: none; }
 .or-obrazac h4 { font-size: 16px; font-weight: 500; margin: 0; }

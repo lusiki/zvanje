@@ -137,25 +137,22 @@
        v.jezik_naslova && "Jezik izvornog naslova · "+v.jezik_naslova].filter(Boolean).map(s=>"<p>"+e(s)+"</p>").join("")+'</details>';
   };
   const potvrda=(r,naziv="Provjeri rad")=>cekaProvjeru(r)?'<button type="button" class="gumb mali cb-potvrdi" data-cb-rad="'+e(r.oznaka)+'">'+e(naziv)+'</button>':"";
-  let ctx, poruka="";
+  let ctx;
   api.povezi=c=>{ctx=c;};
   api.potvrda=potvrda;
   api.panel=p=>{
     if(!p.vlastiti) return "";
     const link=p.pristupnik.croris||"", broj=osoba(link);
-    const ishod=poruka;
-    poruka="";
+
     const unos='<label class="polje">'+(broj?'Poveznica ili ID osobe samo za ovaj dohvat':'Poveznica na vaš CroRIS profil ili ID osobe')+
       '<input id="cb-profil" type="text" autocomplete="off" maxlength="2048" placeholder="Zalijepite poveznicu ili upišite broj" value="'+e(link)+'"></label>';
     return '<section class="cb-panel stupac g12" id="cb-panel" aria-label="Uvoz radova iz CroRIS-a">'+
-      (p.radovi.length?'<details id="cb-dodatno" class="ru-detalji"><summary>Uvezi još radova iz CroRIS-a</summary>':"")+
       '<div class="stupac g12">'+(p.radovi.length?'':'<h2>Radovi iz CroRIS-a</h2>')+
       '<div class="ru-traka">'+
       (broj?'<div class="cb-profil"><a target="_blank" rel="noopener noreferrer" href="https://www.croris.hr/osobe/profil/'+broj+'">CroRIS profil '+broj+'</a>'+
         '<details class="ru-detalji" id="cb-promjena"><summary>Promijeni profil</summary>'+unos+'</details></div>':unos)+
       '<button type="button" id="cb-pokreni" class="gumb puni">Dohvati radove</button></div></div>'+
-      (p.radovi.length?'</details>':"")+
-      '<p role="status" id="cb-rezultat">'+e(ishod)+'</p></section>';
+      '<p role="status" id="cb-rezultat"></p></section>';
   };
   function pregled(redak) {
     const r=redak.r, izvor=r.crosbi;
@@ -237,8 +234,7 @@
       zatvori();
       const ishod=ctx.dodaj(novi)||"Dodano u Radove · "+novi.length+
         (novi.some(cekaProvjeru)?"":" · svi su već vrednovani u prethodnom izboru.");
-      poruka=(izCsv?"Google Scholar · ":"")+ishod;
-      ctx.osvjezi();
+      ctx.osvjezi((izCsv?"Google Scholar · ":"")+ishod);
     };
     function ponudiNastavak(ponovi,unos) {
       const blok=document.createElement("div");
@@ -363,7 +359,6 @@
     if(!ctx || unos.id!=="cb-scholar" || !unos.files?.length)return;
     const p=ctx.predmet(), datoteka=unos.files[0], mjesto=document.getElementById("cb-scholar-rezultat");
     unos.value="";
-    poruka="";
     mjesto.textContent="Čitam CSV datoteku u pregledniku…";
     unos.disabled=true;
     try {
@@ -397,7 +392,7 @@
     }
     const button=ev.target.closest?.("#cb-pokreni,[data-cb-rad]");
     if(!button)return;
-    if(button.id==="cb-pokreni"){poruka="";profil(button.closest("#cb-panel"));return;}
+    if(button.id==="cb-pokreni"){profil(button.closest("#cb-panel"));return;}
     const r=ctx.predmet().radovi.find(x=>x.oznaka===button.dataset.cbRad);
     if(r && cekaProvjeru(r))Z.radUvoz.provjeriCroRIS(r);
   });

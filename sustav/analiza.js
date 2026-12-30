@@ -21,9 +21,13 @@
   }
   function inputs(p){
     const report=(p.odbor?.stavke||[]).flatMap(s=>s.dokazi.map(file=>({slot:s.id,file})));
-    const teaching=(p.opci_uvjeti.nastava?.dokazi||[]).filter(f=>f.prilog&&!f.potvrda&&
-      !report.some(x=>x.slot==="11"&&x.file.sha256===f.sha256));
-    return report.concat(teaching.map(file=>({slot:"11",file})));
+    for (const [key,slot] of [["nastava","11"],["anketa","12"]]) {
+      for (const file of p.opci_uvjeti[key]?.dokazi||[]) {
+        if(file.prilog&&!file.potvrda&&!report.some(x=>x.slot===slot&&x.file.sha256===file.sha256))
+          report.push({slot,file});
+      }
+    }
+    return report;
   }
   function rows(p,type){
     if(type==="opis")return [];
@@ -52,6 +56,31 @@
         {prihvacen:"Prihvaćen",u_postupku:"Status za provjeru",objavljen:"Objavljen prema ispisu"}[r.status_objave]];
     }
   }
+  // Isti izvor i prijepis za pregled cijelog spisa i za izračun iz nastave.
+  async function procitajPrilog(file,slot,mode,change,note){
+    const data=await Z.datoteke.dohvati(file.prilog);
+    if(!data || await Z.citanje.sha(data.podaci)!==file.sha256){note("Nije moguće potvrditi izvornik. Ponovno priložite datoteku.");return;}
+    const blob=new Blob([data.podaci],{type:file.vrsta});
+    let text="",ocr=false;
+    const progress=s=>{
+      if(s.startsWith("OCR"))ocr=true;
+      change(s);
+    };
+    const pdf=/\.pdf$/i.test(file.naziv);
+    if(mode.ocr && (pdf||/\.(png|jpe?g|bmp|webp)$/i.test(file.naziv))){
+      const maxPages=slot==="16"?3:["11","12"].includes(slot)?24:12;
+      try{
+        text=await Z.ocr.read(blob,data.naziv,{maxPages,progress});
+        if(pdf&&maxPages===3&&!ocr)text=await Z.citanje.extract(blob,data.naziv);
+      }catch(err){
+        if(mode.stop)return;
+        note("OCR nije dostupan. Provjerite izvor ručno.");
+        text=await Z.citanje.extract(blob,data.naziv);
+      }
+      if(ocr)note("OCR · provjerite prijepis prema izvorniku.");
+    }else text=await Z.citanje.extract(blob,data.naziv);
+    return {text,ocr,xml:/\.xml$/i.test(data.naziv)};
+  }
   async function analyse(p,status,mode){
     const docs=[],provjere=[];
     const files=inputs(p),entries=[],notes=[],refs=[],profiles=[],bibliographies=[],seen=new Set(),existing=new Set();
@@ -62,34 +91,18 @@
       const note=msg=>notes.push({slot,file:file.naziv,msg});
       if(seen.has(file.sha256)){note("Ista datoteka već je pregledana.");continue;}
       try{
-        const data=await Z.datoteke.dohvati(file.prilog);
-        if(!data || await Z.citanje.sha(data.podaci)!==file.sha256){note("Nije moguće potvrditi izvornik. Ponovno priložite datoteku.");continue;}
-        const blob=new Blob([data.podaci],{type:file.vrsta});
-        let text="",ocr=false;
-        const progress=s=>{
+        const result=await procitajPrilog(file,slot,mode,s=>{
           if(mode.stop||!status.isConnected)throw Error("Prekinuto");
-          if(s.startsWith("OCR"))ocr=true;
           status.textContent=(i+1)+" / "+files.length+" · "+s+" · "+file.naziv;
-        };
-        const pdf=/\.pdf$/i.test(file.naziv);
-        if(mode.ocr && (pdf||/\.(png|jpe?g|bmp|webp)$/i.test(file.naziv))){
-          const maxPages=slot==="16"?3:["11","12"].includes(slot)?24:12;
-          try{
-            text=await Z.ocr.read(blob,data.naziv,{maxPages,progress});
-            if(pdf&&maxPages===3&&!ocr)text=await Z.citanje.extract(blob,data.naziv);
-          }catch(err){
-            if(mode.stop||!status.isConnected)return;
-            note("OCR nije dostupan. Provjerite izvor ručno.");
-            text=await Z.citanje.extract(blob,data.naziv);
-          }
-          if(ocr)note("OCR · provjerite prijepis prema izvorniku.");
-        }else text=await Z.citanje.extract(blob,data.naziv);
+        },note);
         if(mode.stop||!status.isConnected)return;
-        if(!/\.xml$/i.test(data.naziv)){
+        if(!result)continue;
+        const {text,ocr,xml}=result;
+        if(!xml){
           docs.push({text,slot,file,ocr});
           for(const msg of Z.opciAnaliza.provjeraOiba(text))provjere.push({slot,file:file.naziv,msg});
         }
-        if(/\.xml$/i.test(data.naziv)){
+        if(xml){
           const {row,error}=Z.mentor.procitaj(text,p.pristupnik.ime);
           if(row)entries.push({type:"mentor",row,file});
           note(error||"MODS · obrana");seen.add(file.sha256);continue;
@@ -343,5 +356,5 @@
       finally{button.disabled=false;stop.hidden=true;controls.forEach(c=>c.disabled=false);}
     });
   }
-  Z.analiza={render,bind,broj:p=>inputs(p).length};
+  Z.analiza={render,bind,broj:p=>inputs(p).length,procitajPrilog};
 })(window.ZVANJE);

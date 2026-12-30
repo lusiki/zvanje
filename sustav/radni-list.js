@@ -107,21 +107,21 @@
     const contributions=screen==="doprinosi";
     const title=contributions?"Doprinosi":"Nastava i opći uvjeti";
     const intro=contributions?"Navedite mentorstva, recenzije, projekte i druge aktivnosti. Uz svaku upišite razdoblje, svoju ulogu i izvor podataka.":
-      "Odaberite temu i unesite podatke koje imate.";
+      "Prođite stavke redom ili odaberite temu. Unesite podatke koje imate.";
     const izbor=document.getElementById("opci-odabir")?.value||"nastava";
     function section(key,label,uploadLabel,condition=key){
       const item=p.opci_uvjeti[condition];
       return '<section class="stupac g12" data-uvjet="'+condition+'" data-opci-odjeljak="'+condition+'"'+(izbor===condition?'':' hidden')+'>'+
         textFields({[key]:label},p.odbor,"data-odbor",true)+
         Z.dokazKriterija.prikaz(item,condition,"opci")+
-        (condition==="nastava"?Z.nastava.prikaz(p,false):"")+
         api.list(Z.dokazKriterija.ostali(item?.dokazi||[]),"opci",condition)+
-        '<div class="gumbi">'+api.upload("opci",condition,uploadLabel)+'</div>'+api.note("opci",condition)+'</section>';
+        '<div class="gumbi">'+api.upload("opci",condition,uploadLabel)+'</div>'+api.note("opci",condition)+
+        (condition==="nastava"?Z.nastava.prikaz(p,false):"")+'</section>';
     }
     return '<header class="stupac g12"><h1 id="naslov" tabindex="-1">'+title+'</h1><p class="uvod">'+intro+'</p></header>'+
       '<div class="stupac g24" id="rl-unos">'+
       (contributions?textFields({doprinosi:manual.doprinosi},p.odbor,"data-odbor",true):
-        '<div class="stupac g16 opci-unos"><label class="polje">Što želite unijeti?<select id="opci-odabir" autocomplete="off">'+
+        '<div class="stupac g16 opci-unos"><label class="polje"><span role="status"></span><select id="opci-odabir" aria-label="Skoči na drugu stavku" autocomplete="off">'+
         options({nastava:"Održana nastava",anketa:"Rezultati studentskih anketa",doktorat:"Doktorat"},izbor)+'</select></label>'+
         section("nastava","Održana nastava","Priloži potvrdu o nastavi")+
         section("ankete","Rezultati studentskih anketa","Priloži rezultate anketa","anketa")+

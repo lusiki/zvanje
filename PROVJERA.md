@@ -1,5 +1,11 @@
 # Checks through 30 December 2026
 
+## Build 2.32.0 · Publication decisions and teaching evidence
+
+[Paper review](testovi/preglednik/izdvajanje.py) exercises removal and cancellation, exclusion from the review and guide, storage failure, saved edits and a return to the same draft. [CroRIS](testovi/preglednik/crosbi.py), [CSV](testovi/preglednik/scholar.py), [single-paper imports](testovi/preglednik/rad_uvoz.py) and [score navigation](testovi/preglednik/sljedeci.py) cover reopening tools on a populated list.
+
+[Navigation](testovi/preglednik/koraci_uvjeta.py) checks item order, both ends of the sequence, keyboard navigation, multiline summaries and the option to leave an assessment open. [Tables](testovi/16_tablice.js) exercise dated certificates, names, repeated rows and reconciliation to yearly totals. [Teaching](testovi/preglednik/nastava.py) checks calculation from stored attachments, explicit transfer and recovery. [Evidence](testovi/preglednik/opci_dokaz.py) covers incomplete reviews, multiple survey results, retaining an earlier summary, Word and the ZIP. These checks use fictional data.
+
 ## Build 2.31.0 · Corrections, shared evidence and recovery
 
 [Review checks](testovi/recenzije.js) isolate journal articles from books, programmes and projects under both routes. [Browser checks](testovi/preglednik/recenzije.py) cover anonymous paper codes, repeated records, links to originals, dates, Word and archive recovery.

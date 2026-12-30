@@ -105,6 +105,8 @@ def run(browser, width):
     expect(loc("#ru-pojedinacno > summary")).to_have_text("DOI, poveznica ili datoteka")
     page.reload()
     expect(loc("#ru-uvoz")).to_be_hidden()
+    expect(loc("#ru-pojedinacno > summary")).to_be_hidden()
+    loc("#cb-dodatno > summary").press("Enter")
     loc("#ru-pojedinacno > summary").press("Enter")
     expect(loc("#ru-url")).to_have_value("")
     loc("#ru-uvoz details summary").click()
@@ -146,6 +148,7 @@ def run(browser, width):
     assert r["baza"] == "scopus" and r["wos_scopus"] and r["glavni_autor"]
     assert not (r["skupina"] or r["kvartil"] or r["ubrojen"] or r["autorstvo_dokumentirano"])
     loc('nav a[href="#radovi"]').click()
+    loc("#cb-dodatno > summary").click()
     loc("#ru-pojedinacno > summary").click()
     blocked = "https://nedostupan.example/test"
     search(blocked)

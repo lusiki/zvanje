@@ -56,6 +56,8 @@ def run(browser, width, polje):
     case["mentorstva"] = [{"naslov": "Povijest škole", "uloga": "mentor"}]
     arhiva_predmeta(p).set_input_files(
         {"name": "unos.json", "mimeType": "application/json", "buffer": json.dumps(backup).encode()})
+    expect(loc("#pv-usporedba")).to_contain_text("Dostupno samo u ovom pregledniku · 1")
+    loc("#pv-primijeni").click()
     expect(loc("#pocetak-poruka")).to_contain_text("Predmet je učitan")
     nav("opci")
     expect(loc('[data-rucno="mentorstva"]')).to_have_count(0)

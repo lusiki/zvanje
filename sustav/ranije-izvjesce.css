@@ -7,6 +7,7 @@
 .ri-panel [data-ri="estimate"]:empty, #rb-dialog .greska:empty { display:none; }
 .rb-panel { padding: 14px 0 14px 16px; border-left: 3px solid var(--plava); }
 .rb-panel h3 { margin: 0; }
+.ri-panel:has([data-ri-next="raniji-bodovi"] button) .rb-panel [data-ri="score"] { display: none; }
 .rz-datumi { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(280px,100%),1fr)); gap: 16px 24px; }
 .rz-datumi :is(.polje,input,.stupac) { min-width: 0; }
 .rz-unos { display: flex; gap: 6px; align-items: center; }
@@ -52,33 +53,66 @@
   #rb-dialog .rb-actions { position: static; }
   #rb-dialog { scroll-padding-bottom: 1rem; }
 }
-.ri-panel textarea[data-ri="naslov"] { min-height: 4.5em; field-sizing: content; }
+.ri-panel:has([data-ri="preview"]:not(:empty)) .ri-intro :is(p,.sitno) { display: none; }
+.ri-panel textarea[data-ri="naslov"] {
+  min-height: 40px; width: 100%; margin-bottom: 0; padding: 8px 2px; field-sizing: content;
+  line-height: 1.4; background: transparent; border-width: 0 0 1px;
+}
 .ri-panel [hidden], .ri-panel [data-ri="issue"]:empty { display: none; }
 .ri-panel [aria-invalid="true"] { border-color: var(--crvena); }
-.ri-panel .ri-head { display: flex; flex-wrap: wrap; gap: 0 16px; align-items: center; justify-content: space-between; }
-.ri-panel .ri-fields { display: grid; grid-template-columns: minmax(0,1fr) 135px 94px 142px; gap: 12px; }
-.ri-panel .ri-fields input, .ri-panel .ri-fields select { min-width: 0; width: 100%; }
-.ri-panel [data-ri="overview"], .ri-panel [data-ri="summary"] { padding: 10px 0; }
-.ri-panel [data-ri="summary"] { border-top: 1px solid var(--linija); font-weight: 500; }
-.ri-panel .gumb.mali { height: auto; min-height: 38px; padding-block: 6px; white-space: normal; }
+.ri-panel .ri-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.ri-panel .ri-actions { padding: 8px 0; background: var(--papir); border-bottom: 1px solid var(--tinta); }
+.ri-panel .ri-actions .gumbi { align-items: center; font-size: 15px; font-variant-numeric: tabular-nums; }
+.ri-panel [data-ri="overview"], .ri-panel [data-ri="summary"] { scroll-margin-block: 28px; }
+.ri-panel .ri-confirm { border-top: 1px solid var(--tinta); padding-top: 18px; }
+.ri-panel .ri-attachment { padding: 8px 0; border-top: 1px solid var(--linija); overflow-wrap: anywhere; }
+.ri-panel .ri-attachment p, .ri-panel [data-ri="match"] details { padding-left: 36px; max-width: 80ch; }
+.ri-panel [data-ri="selection"] { container-type: inline-size; }
+.ri-panel .ri-fields, .ri-panel .ri-columns { display: grid; grid-template-columns: minmax(0,1fr) 106px 84px 130px; gap: 8px 16px; }
+.ri-panel .ri-columns { display: none; font-size: 14px; font-weight: 550; padding: 10px 8px 0; }
+.ri-panel .ri-columns :first-child { padding-left: 66px; }
+.ri-panel .ri-fields .polje { gap: 2px; }
+.ri-panel .ri-fields .polje :is(input, select) { min-width: 0; width: 100%; height: 40px; }
+.ri-panel .ri-paper { display: grid; grid-template-columns: 58px minmax(0,1fr); align-items: start; gap: 8px; }
+.ri-panel .ri-paper .kvacica { margin-top: 20px; font-size: 14px; gap: 3px; cursor: pointer; }
+.ri-panel .ri-paper input { accent-color: var(--plava); }
+.ri-panel .gumb { height: auto; min-height: 44px; padding-block: 6px; white-space: normal; }
+.ri-panel .gumb.mali { min-height: 38px; }
+.ri-panel .gumb:disabled { opacity: .6; cursor: default; }
 .ri-panel summary { cursor: pointer; color: var(--plava); font-weight: 500; padding: 4px 0; }
 .ri-panel .polje, .ri-panel .stupac { min-width: 0; }
 .ri-panel [data-ri="status"]:empty, .ri-panel [data-ri="error"]:empty, .ri-panel [data-ri="preview"]:empty { display: none; }
-.ri-panel .ri-row { border-top: 1px solid var(--linija); padding: 12px 0; }
+.ri-panel .ri-row { border-bottom: 1px solid var(--linija); padding: 8px; }
+.ri-panel .ri-meta summary { margin-bottom: 0; }
+.ri-panel .ri-tools { padding-top: 12px; border-top: 1px solid var(--linija); }
+.ri-panel .ri-row:has([data-ri="select"]:checked) { background: #edf3fd; box-shadow: inset 3px 0 var(--plava); }
+.ri-panel .ri-meta {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 20px; margin-left: 66px;
+  font-size: 14px; line-height: 1.5; color: var(--tekst2);
+}
+.ri-panel .ri-meta [data-ri="estimate"] { margin-left: auto; }
+.ri-panel .ri-meta details[open] { flex: 1 1 100%; min-width: 0; }
 .ri-panel .ri-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(150px,100%),1fr)); gap: 12px 24px; }
 .ri-panel blockquote { margin: 0; border-left: 2px solid var(--plava); padding: 4px 12px; overflow-wrap: anywhere; }
 .ri-panel .kvacica { line-height: 1.4; padding-block: 4px; }
-.ri-panel .ri-head > .kvacica { color: var(--plava); font-weight: 500; }
-.ri-panel [data-ri="matchNames"], .ri-panel .greska { overflow-wrap: anywhere; }
-@container (max-width: 720px) {
-  .ri-panel .ri-fields { grid-template-columns: 1.3fr 1fr 1.3fr; }
-  .ri-panel .ri-fields > :first-child { grid-column: 1 / -1; }
+.ri-panel [data-ri="matchNames"], .ri-panel .greska, .ri-panel [data-ri="status"] { overflow-wrap: anywhere; }
+.ri-panel [data-ri="matchNames"] { padding-left: 20px; margin-block: 8px; }
+@media screen and (min-height: 720px) {
+  .ri-panel .ri-actions { position: sticky; top: 0; z-index: 1; }
+  .ri-panel .ri-row :is(input, textarea, select, summary) { scroll-margin-top: 112px; }
+  @container (min-width: 737px) {
+    .ri-panel .ri-columns { display: grid; }
+    .ri-panel .ri-fields .polje > span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+    .ri-panel .ri-paper .kvacica { margin-top: 0; }
+  }
 }
-.ri-panel .ri-row { container-type: inline-size; }
-@container (max-width: 408px) {
-  .ri-panel .ri-fields { grid-template-columns: 1fr 1fr; }
-  .ri-panel .ri-fields > :last-child { grid-column: 1 / -1; }
+@container (max-width: 736px) {
+  .ri-panel .ri-fields { grid-template-columns: 1.1fr .8fr 1.3fr; gap: 8px; align-items: end; }
+  .ri-panel .ri-fields > :first-child { grid-column: 1 / -1; }
+  .ri-panel .ri-meta { margin-left: 0; gap: 0 12px; }
+  .ri-panel .ri-meta [data-ri="estimate"] { margin-left: 0; }
 }
 @media (max-width: 560px) {
   .ri-panel .ri-intro > :last-child { width: 100%; }
+  .ri-panel .ri-actions .ri-head > * { width: 100%; justify-content: space-between; }
 }

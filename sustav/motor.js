@@ -33,6 +33,8 @@
 */
 (function (root) {
   var M = {};
+  var recenzije = typeof module !== "undefined" && module.exports ? require("./recenzije.js") : root.ZVANJE.recenzije;
+  M.jeRecenzijaRada = recenzije.zaRad;
   var EPS = 1e-9;
   var SKUPINE = ["a1", "a2", "a3"];
 
@@ -58,7 +60,7 @@
   /* Oznaka koda mijenja se pri svakoj izmjeni aplikacije. Zajedno s oznakom pravila ispisuje se na zaslonu,
      u izvješću, u sigurnosnoj kopiji i u zapisu u pohrani, da se uz svaki rezultat zna čime je izrađen.
      Revizija predmeta govori samo o podacima i ne mijenja se kad se promijeni kod. */
-  M.INACICA = { oznaka: "2.28.0", datum: "2026-12-29", opis: "Propisi, odabir kriterija i jednostavniji unos profila i radova" };
+  M.INACICA = { oznaka: "2.31.0", datum: "2026-12-30", opis: "Pregled izvora, nastave, recenzija i otvorenih stavki" };
   M.gradnja = function (pravila) {
     var pr = pravila || {};
     var g = { aplikacija: M.INACICA.oznaka, aplikacija_datum: M.INACICA.datum, pravila: pr.oznaka || null, pravila_inacica: pr.inacica || null, stanje_propisa: pr.stanje_propisa || null };
@@ -190,7 +192,7 @@
   /* Smije li se rad uopće bodovati. Posjedovanje dokumenta nije isto što i pravo na bodove. */
   M.prihvatljivost = function (rad, rezim) {
     if (M.izvanVrednovanja(rad)) return { moze:false, razlog:"Rad je izdvojen iz vrednovanja.", izvor:"" };
-    if (rad.crosbi?.ceka) return { moze:false, razlog:"Potvrdite podatke preuzete iz CroRIS-a.", izvor:"" };
+    if (rad.crosbi?.ceka) return { moze:false, razlog:"Prije bodovanja provjerite i potvrdite podatke o uvezenom radu.", izvor:"" };
     if (rad.vrsta==="ostalo" && rad.crosbi) return { moze:false, razlog:"Zapis je izvan bodovanja.", izvor:"" };
     var pr = rezim.rad || {};
     if (!rad.skupina) return { moze: false, razlog: "Rad nije razvrstan u skupinu.", izvor: "" };
@@ -218,6 +220,12 @@
     if (t.normalize) t = t.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     var cist = t.replace(/[^a-z0-9]+/g, " ").trim();
     return cist || t.replace(/\s+/g, " ").trim();          // naziv na drugom pismu ostaje kakav jest
+  };
+  // Čl. 43. t. 1. i Prilog II., čl. 2. A. t. 1. Razlikovati sve obrane od onih koje se broje za A1.
+  M.vrstaObraneA1 = function (vrsta, razina) {
+    var naziv = M.normNaziv(vrsta);
+    return /^(zavrsni|diplomski)( rad)?$/.test(naziv) ||
+      (razina >= 2 && /^(poslijediplomski )?specijalisticki( rad)?$/.test(naziv));
   };
   /* Svezak iz kojeg se priznaje jedan rad: knjiga za poglavlje, zbornik za rad u zborniku.
      Vrijedi upisana oznaka (ISBN ili svezak_kljuc), a bez nje publikacija zajedno s izdanjem. */
@@ -955,7 +963,7 @@
     return z;
   };
   /* ---------- Ocjena jednog puta ---------- */
-  M.ocijeniPut = function (put, predmet, pravila) {
+  M.ocijeniPut = function (put, predmet, pravila, danas) {
     var rezim = pravila.rezimi[put.rezim];
     var p = predmet.postupak;
     var razinaCiljna = (pravila.razine[p.ciljno] || {}).razina || 0;
@@ -1043,7 +1051,8 @@
     var ranijiC = ranijiPotpuni ? { a1: +rbC.a1, a2: +rbC.a2, a3: +rbC.a3 } : { a1: 0, a2: 0, a3: 0 };
     var raniGAC = povijestVrijedi && !drugiPresjek && nenegativan(rbC.glavni_autor) ? Math.floor(+rbC.glavni_autor) : 0;
     function jeGA(r) { return M.jeSamostalni(r) || !!r.glavni_autor; }
-    function jeWS(r) { return !!r.wos_scopus && r.vrsta === "clanak" && r.skupina === "a1"; }
+    // Prilog I., čl. 18. st. 2. obuhvaća samo časopise. I rad u zborniku može biti članak a1.
+    function jeWS(r) { return !!r.wos_scopus && r.vrsta === "clanak" && !r.zbornik && r.skupina === "a1"; }
     /* Posebni uvjeti polja (prijelazni kriteriji). U reizboru vrijede u propisanom udjelu, a broj radova zaokružuje se naviše. */
     var poljeVrijedi = !!(rezim.polje && (!reizbor || prag.izvedeno));
     var potW = poljeVrijedi ? cisto(rezim.polje.wos_scopus_bodovi_nakon * udioReizbora) : 0;
@@ -1162,7 +1171,13 @@
       } else if (!nemaRanijih && (uneseno.length < 3 || neispravno.length)) {
         uKum.ostvareno = neispravno.length ? "raniji bodovi nisu ispravni" : (uneseno.length ? "raniji bodovi uneseni djelomično" : "čeka ranije bodove");
         uKum.ostvareno_broj = null; uKum.stanje = "otvoreno"; uKum.dopuna = rb.dopuna || null; uKum.djelomicno = uneseno.length > 0;
-        uKum.napomena = (neispravno.length ? "Raniji bodovi ne mogu biti negativni. " : (uneseno.length ? "Uneseno je " + uneseno.join(", ") + ", nedostaje " + SKUPINE.filter(function (g) { return uneseno.indexOf(g) < 0; }).join(", ") + ". " : "Unesite bodove priznate u prethodnim izborima. ")) + "Novi radovi dodaju " + fmt2(zKum.ukupno) + "." + dodajeStarije;
+        var imaPopis = (predmet.raniji_radovi || []).some(function (r) { return r && r.ubrojen === true; });
+        var nedostaje = SKUPINE.filter(function (g) { return uneseno.indexOf(g) < 0; });
+        uKum.napomena = imaPopis ? "Oznaka ranijeg vrednovanja sprječava dvostruko bodovanje. " : "";
+        if (neispravno.length) uKum.napomena += "Provjerite ranije iznose za " + neispravno.join(", ") + ". Bodovi ne mogu biti negativni. ";
+        else if (imaPopis && !uneseno.length) uKum.napomena += "Za karijerni zbroj provjerite i prenesite bodove s potpunog popisa ili upišite priznate iznose za a1, a2 i a3. ";
+        else uKum.napomena += "Za karijerni zbroj upišite ranije priznate bodove za " + nedostaje.join(", ") + ". ";
+        uKum.napomena += "Radovi koji se sada vrednuju donose " + fmt2(zKum.ukupno) + "." + dodajeStarije;
       } else {
         var raniji = nemaRanijih ? { a1: 0, a2: 0, a3: 0 } : { a1: +unos.a1, a2: +unos.a2, a3: +unos.a3 };
         /* Tri izvora karijernog zbroja: bodovi priznati u ranijim izborima, stariji radovi koji se sada
@@ -1230,7 +1245,7 @@
         izvor: rezim.polje.izvor, potrebno: broj(potW), ostvareno: fmt2(wsB),
         potrebno_broj: potW, ostvareno_broj: zaokruzi(wsB),
         stanje: stanjePoSkupovima(wsD >= potW - EPS, wsB >= potW - EPS),
-        napomena: (ws.length ? ws.map(function (r) { return r.oznaka; }).join(", ") + ". " : "") + "Zbrajaju se priznati bodovi članaka a1, nakon ograničenja." + polovica
+        napomena: (ws.length ? ws.map(function (r) { return r.oznaka; }).join(", ") + ". " : "") + "Zbrajaju se samo priznati bodovi članaka a1 u tim časopisima nakon primjene ograničenja. Radovi u zbornicima ne ulaze u ovaj uvjet." + polovica
       });
       function dokumentiranRad(r) { return r.stanje === "dokumentirano" && r.autorstvo_dokumentirano && pouzdan[r.oznaka] && broji(zDok, r.oznaka); }
       var sam = brojeni.filter(function (r) { return M.jeSamostalni(r); });
@@ -1278,18 +1293,28 @@
     var izPopisa = (rezim.doprinosi && rezim.doprinosi.iz_popisa) || {};
     var izborD = bezPrethodnog ? null : M.djelatniIzbor(p), presjekD = M.jeDatum(p.datum_pokretanja) ? p.datum_pokretanja : null;
     var sviDoprinosi = predmet.doprinosi || [], ocjenaDoprinosa = {};
+    if (rezim.doprinosi.recenzije) osnovno.recenzije=recenzije.pregled(predmet,rezim.doprinosi.recenzije,razina,M,danas);
     sviDoprinosi.forEach(function (d, i) {
       if (!d || d.rezim !== put.rezim) return;
       var def = izPopisa[d.oznaka], popis = def ? predmet[def.popis] : null;
       var oc = { stanje: jeStanje(d.stanje) ? d.stanje : "otvoreno", prebrojano: null, neispunjeno: false, razlog: "" };
+      if (osnovno.recenzije?.aktivno && d.oznaka===osnovno.recenzije.oznaka) {
+        var pregledRec=oc.prebrojano={...osnovno.recenzije,popis:"recenzije"};
+        if (pregledRec.broj<pregledRec.najmanje) {
+          oc.stanje="otvoreno"; oc.neispunjeno=true;
+          oc.razlog=pregledRec.sazetak+". Za uključivanje kriterija provjerite dovršene recenzije, datume i potvrde.";
+        }
+      }
       if (def && Array.isArray(popis) && popis.length) {
         var najmanje = def.najmanje && def.najmanje[razina] != null ? def.najmanje[razina] : null;
         var datirani = popis.filter(function (m) { return m && M.jeDatum(m.datum); });
-        var uRaz = datirani.filter(function (m) { return (!izborD || m.datum > izborD) && (!presjekD || m.datum <= presjekD); });
-        oc.prebrojano = { popis: def.popis, broj: uRaz.length, najmanje: najmanje, od: izborD, do: presjekD, bez_datuma: popis.length - datirani.length, ukupno: popis.length, izvor: def.izvor || "" };
+        var uRoku = datirani.filter(function (m) { return (!izborD || m.datum > izborD) && (!presjekD || m.datum <= presjekD); });
+        var uRaz = def.popis==="mentorstva" && d.oznaka==="A1" ?
+          uRoku.filter(function(m){return M.vrstaObraneA1(m.vrsta,razina);}) : uRoku;
+        oc.prebrojano = { popis: def.popis, druga_vrsta:uRoku.length-uRaz.length, broj: uRaz.length, najmanje: najmanje, od: izborD, do: presjekD, bez_datuma: popis.length - datirani.length, ukupno: popis.length, izvor: def.izvor || "" };
         if (najmanje != null && uRaz.length < najmanje) {
           oc.stanje = "otvoreno"; oc.neispunjeno = true;
-          oc.razlog = "U popisu " + (def.naziv_popisa || def.popis) + (izborD ? " nakon posljednjeg izbora, " + M.hrDatum(izborD) : ".") + (presjekD ? " Do pokretanja postupka, " + M.hrDatum(presjekD) : "") + " Upisano: " + uRaz.length + ", traži se najmanje " + najmanje + (def.izvor ? " (" + String(def.izvor).replace(/\.$/, "") + ")" : "") + ". Tvrdnja se zato ne broji, bez obzira na upisano stanje.";
+          oc.razlog = "U popisu " + (def.naziv_popisa || def.popis) + (izborD ? " nakon posljednjeg izbora, " + M.hrDatum(izborD) : ".") + (presjekD ? " Do pokretanja postupka, " + M.hrDatum(presjekD) : "") + (oc.prebrojano.druga_vrsta ? " Izvan A1 zbog vrste rada · "+oc.prebrojano.druga_vrsta+". Provjerite vrstu u popisu obrana." : "") + " Upisano: " + uRaz.length + ", traži se najmanje " + najmanje + (def.izvor ? " (" + String(def.izvor).replace(/\.$/, "") + ")" : "") + ". Tvrdnja se zato ne broji, bez obzira na upisano stanje.";
         }
       }
       ocjenaDoprinosa[i] = oc;
@@ -1471,7 +1496,7 @@
     var referentni = M.jeDatum(p.datum_pokretanja) ? p.datum_pokretanja : (danas || null);
     var nadjeno = M.pronadjiPutove(M.odgovoriIzPredmeta(predmet), pravila, referentni);
     nadjeno.temelj_datuma = M.jeDatum(p.datum_pokretanja) ? "pokretanje" : "uvid";
-    var putovi = nadjeno.pravila_unesena ? nadjeno.putovi.map(function (k) { return M.ocijeniPut(pravila.putovi[k], predmet, pravila); }) : [];
+    var putovi = nadjeno.pravila_unesena ? nadjeno.putovi.map(function (k) { return M.ocijeniPut(pravila.putovi[k], predmet, pravila, danas); }) : [];
     function put(k) { return putovi.filter(function (x) { return x.oznaka === k; })[0] || null; }
     var odabrani = put(p.odabrani_put);
     return { rokovi: M.rokovi(predmet, pravila, danas), putovi: putovi, nadjeno: nadjeno, put: put, odabrani: odabrani, odabrani_dostupan: !!odabrani, pravila_unesena: nadjeno.pravila_unesena };
@@ -1552,6 +1577,7 @@
     dodaj("istek-izbora", r.istek, "Istek izbora na radno mjesto " + mjesto, "Postupak izbora na više radno mjesto pokreće se najkasnije do ovog dana. Datum potvrdite u kadrovskoj službi. Zakon, čl. 41. st. 1. i čl. 43. st. 2.", 90);
     dodaj("rok-za-dokaze", r.rok_za_dokaze, "Rok za dokaze i za izbor kriterija", "Rok teče od pokretanja postupka i traje " + pravila.rokovi.rok_za_dokaze_dana + " dana. Zakon, čl. 43. st. 5.", 3);
     dodaj("kraj-prijelaznih", r.prijelazno_do, "Posljednji dan za prijelazne kriterije", "Postupak pokrenut do ovog dana može se na zahtjev pristupnika voditi prema prijelaznim kriterijima. Kriteriji, čl. 98. st. 1.", 180);
+    dodaj("rok-ugovor", predmet.zaposlenje?.rok, "Rok iz ugovora o radu", "Datum prema unosu korisnika. Provjerite ugovor i dodatke.", 14);
     dogadjaji.sort(function (a, b) { return a.datum < b.datum ? -1 : (a.datum > b.datum ? 1 : 0); });
     var zig = (M.jeDatum(danas) ? icsDan(danas) : "20260101") + "T000000Z";
     var redci = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Zvanje//Rokovi izbora//HR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:" + icsTekst("Zvanje, rokovi izbora")];
@@ -1596,6 +1622,8 @@
     ["pristupnik", "postupak", "opci_uvjeti"].forEach(function (k) { if (!jeZapis(predmet[k])) n.push("Nedostaje dio " + k + "."); });
     ["radovi", "doprinosi", "dopune", "mentorstva", "raniji_radovi"].forEach(function (k) { if (!Array.isArray(predmet[k])) n.push("Nedostaje popis " + k + "."); });
     if (!jeZapis(predmet.raniji_bodovi)) n.push("Nedostaje dio raniji_bodovi.");
+    const greskaRecenzija=recenzije.provjeri(predmet,M);
+    if(greskaRecenzija)n.push(greskaRecenzija);
     if (n.length) return n;
     var p = predmet.postupak;
     /* I nedovršeni osobni predmet ima sva polja zapisa. Samo za njega su

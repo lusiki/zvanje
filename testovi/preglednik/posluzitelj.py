@@ -105,6 +105,23 @@ def run(browser, url, password):
     mobile.locator("[data-racun-otvori]").click()
     mobile.locator("#kopija-vrati").click()
     expect(mobile.locator("h1")).to_have_text("Fiktivna Osoba")
+    enter(mobile, 'input[data-a="pristupnik"][data-k="ime"]', "Druga Proba")
+    # Ovdje račun još nije potvrdio otvaranje upravo ove poslužiteljske inačice.
+    version_key = "racun:ana:zadnja-kopija"
+    mobile.evaluate("k => localStorage.removeItem(k)", version_key)
+    before = mobile.evaluate("JSON.stringify(localStorage)")
+    mobile.locator("[data-racun-otvori]").click()
+    mobile.locator("#kopija-vrati").click()
+    expect(mobile.locator("#pv-usporedba")).to_contain_text("Poslužitelj")
+    expect(mobile.locator("#pv-usporedba")).to_contain_text("Druga Proba")
+    mobile.locator("#pv-odustani").click()
+    expect(mobile.locator("#racun [role=status]")).to_contain_text("nije promijenjen")
+    assert mobile.evaluate("JSON.stringify(localStorage)") == before
+    mobile.locator("#kopija-vrati").click()
+    mobile.locator("#pv-primijeni").click()
+    expect(mobile.locator("#racun")).to_have_count(0)
+    assert mobile.evaluate("k => localStorage.getItem(k)", version_key)
+    expect(mobile.locator("h1")).to_have_text("Fiktivna Osoba")
     mobile.locator('nav [href="#izvjesce"]').click()
     expect(mobile.locator("#radni-list")).to_contain_text("prilog.txt")
     assert "Pregledan i odobren tekst." in word_text(download(mobile, "izradi-izvjesce"))

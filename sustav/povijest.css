@@ -1,0 +1,56 @@
+.pv-pregled, #pv-usporedba {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.pv-stanje {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,235px),1fr));
+  gap: 16px 32px;
+}
+.pv-stanje > div {
+  min-width: 0;
+  padding-top: 10px;
+  border-top: 2px solid var(--plava);
+}
+.pv-stanje h3 { margin-bottom: 4px; }
+#pv-primici summary, #pv-povijest summary, #pv-usporedba summary { cursor: pointer; font-size: 18px; font-weight: 500; }
+#pv-primici ol { padding-left: 24px; }
+#pv-primici li { border-top: 1px solid var(--linija); padding: 10px 0; }
+#pv-primici code { white-space: normal; overflow-wrap: anywhere; }
+#pv-povijest > p { margin: 8px 0; }
+#pv-povijest ol { list-style: none; margin: 0; padding: 0; }
+#pv-povijest li {
+  display: grid;
+  grid-template-columns: 170px minmax(0,1fr);
+  gap: 4px 16px;
+  border-top: 1px solid var(--linija);
+  padding: 12px 0;
+}
+#pv-povijest time { color: var(--tekst2); font-size: 15px; }
+#pv-usporedba {
+  width: min(94vw,660px);
+  max-width: 94vw;
+  max-height: 92vh;
+  max-height: 92dvh;
+  background: var(--list);
+  color: var(--tinta);
+  border: 1px solid var(--linija);
+  padding: 0;
+}
+#pv-usporedba[open] { display: grid; grid-template-rows: auto minmax(0,1fr) auto; }
+#pv-usporedba::backdrop { background: rgb(20 30 45 / 38%); }
+#pv-usporedba > * { min-width: 0; padding: 16px clamp(16px,4vw,28px); }
+#pv-usporedba .pv-sadrzaj { overflow-y: auto; overscroll-behavior: contain; }
+#pv-usporedba .pv-sadrzaj > * { flex: 0 0 auto; }
+#pv-usporedba footer { border-top: 1px solid var(--linija); justify-content: flex-end; }
+#pv-usporedba ul, #pv-provjera ul { padding-left: 20px; margin: 4px 0; }
+.pv-paznja { border-left: 3px solid var(--crvena); padding-left: 12px; }
+@media (max-width: 560px) {
+  #pv-povijest li { grid-template-columns: minmax(0,1fr); }
+  #pv-usporedba footer { gap: 8px; }
+  #pv-usporedba footer button { padding-inline: 12px; flex: 1 1 auto; }
+}
+@media (max-height: 480px) {
+  #pv-usporedba[open] { display: block; overflow-y: auto; }
+  #pv-usporedba .pv-sadrzaj { overflow: visible; }
+}

@@ -1,7 +1,14 @@
 /* Samo izmišljeni izvori. Testira se prijedlog, ne ocjena ispunjenosti uvjeta. */
 "use strict";
 const assert=require("node:assert/strict");
-const {analiziraj}=require("../sustav/opci-analiza");
+const {analiziraj,provjeraOiba}=require("../sustav/opci-analiza");
+const nule="0".repeat(10);
+assert.deepEqual(provjeraOiba("OIB: "+nule+" 1"),[]);
+assert.deepEqual(provjeraOiba("Matični broj: "+nule),[]);
+const provjere=analiziraj({tekst:"OIB "+nule+"\nOIB: "+nule+"3"}).provjeriti;
+assert.match(provjere[0],/11 znamenki/);
+assert.match(provjere[1],/Kontrolna znamenka/);
+assert.ok(!provjere.join("").includes(nule));
 const {rezimi}=require("../pravila/drustvene_ekonomija");
 const ime="Ana Proba";
 const svi={

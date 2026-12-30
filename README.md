@@ -6,7 +6,7 @@
 
 Zvanje helps university staff in Croatia track publications, teaching, contributions and promotion dates. It checks supported procedures against the Act on Higher Education and Scientific Activity (NN 119/22 and 110/26) and the National University, Scientific and Artistic Criteria (NN 42/26).
 
-**Build 2.28.0 · 29 December 2026.** On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose your field and position if known. Enter the date of your last appointment to see the timeline. When both options apply, choose **Redovni kriteriji** or **Prijelazni kriteriji** next to **Postupak**. The choice carries through the case. Change it under **Početak → Postupak i kriteriji**. **Nastavi na unos** also works with the initial fields blank.
+**Build 2.31.0 · 30 December 2026.** On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose your field and position if known. Enter the date of your last appointment to see the timeline. When both options apply, choose **Redovni kriteriji** or **Prijelazni kriteriji** next to **Postupak**. The choice carries through the case. Change it under **Početak → Postupak i kriteriji**. **Nastavi na unos** also works with the initial fields blank.
 
 [Propisi](https://lusiki.github.io/zvanje/kriteriji/index.html#propisi) opens the national sources, amendments and annexes. The same links appear at the end of the requirements. Check any additional criteria with your institution.
 
@@ -17,21 +17,33 @@ Zvanje helps university staff in Croatia track publications, teaching, contribut
 
 **[Deploy with Node.js or Docker](SERVER.md)** to enable optional accounts, private backups and reviewed AI drafting. The downloaded app and GitHub Pages keep working without a backend, account or key. Use **Ispis i PDF** on **Izvješće** for the local print view. Choose Save as PDF in the browser. Pagination can differ from Word.
 
+## Choose how to add papers
+
+In **Radovi**, choose **Dodaj rad ručno** for one paper at a time. The editor saves each field when you leave it. Close the record to return to the list. You can add another paper from the same button even after importing a list.
+
+For a list, enter a CroRIS profile and choose **Dohvati radove**, or select papers on your [Google Scholar profile](https://scholar.google.com/intl/us/scholar/citations.html), export them as CSV and open **Google Scholar · CSV → Učitaj CSV**. The browser reads up to 1,000 records in a UTF-8 file of up to 2 MB. Select the records to keep. Check the author list, publication type and year in each draft. Duplicate checks include papers set aside.
+
+For a single item from a publication, open **DOI, poveznica ili datoteka**. The calendar export remains available in **Pregled → Rokovi**.
+
 ## Organize your papers
 
-In **Radovi → Moji radovi**, start with **Aktualni**. **U zbroju** shows the counted papers on supported scoring routes. **Za provjeru** narrows the list to pending CroRIS entries. Search the current view by title, year, code or DOI. **Ranije vrednovani** keeps earlier awards in blue.
+In **Radovi → Moji radovi**, start with **Aktualni**. **U zbroju** shows the counted papers on supported scoring routes. **Za provjeru** narrows the list to pending imports. Search the current view by title, year, code or DOI. **Ranije vrednovani** keeps earlier awards in blue.
 
 Choose **Izdvoji** for a paper outside this evaluation. It remains saved with its attachments under **Izvan vrednovanja**. **Vrati na popis** restores it to its previous group. Untick **Ubroji** for a temporary comparison while keeping the paper on the active list.
 
-Under **Uredi → Podaci za obrazac rada i osobni doprinos**, review the suggestions and choose **Preuzmi označeno**. Existing fields are preserved. An abstract requires a separate selection. Write the personal contribution and analysis yourself. Guidance in empty fields stays out of the report.
+Under **Uredi zapis → Podaci za obrazac rada i osobni doprinos**, review the suggestions and choose **Preuzmi označeno**. Existing fields are preserved. An abstract requires a separate selection. Write the personal contribution and analysis yourself. Guidance in empty fields stays out of the report.
 
-Open **Prethodni izbor** if you need the career total or want to match previously credited papers. Enter confirmed a1, a2 and a3 amounts, including confirmed zeros. Leave unknown amounts blank. You can save the earlier list for later. **Prenesi zbroj u ranije bodove** is a separate step when a complete, applicable list is ready.
+Check **Skupina** first. For Economics journal articles, **Kako odrediti skupinu i kvartil?** links to [the regular criteria](https://narodne-novine.nn.hr/eli/sluzbeni/2026/42/506/pdf#page=15) or [the transitional criteria](https://narodne-novine.nn.hr/eli/sluzbeni/2026/42/506/pdf#page=49). Use the library record to check indexing. The list warns about a possible mismatch and leaves the classification to the reviewer. For the [additional transitional requirement](https://narodne-novine.nn.hr/eli/sluzbeni/2026/42/506/pdf#page=51), only journal articles count toward the WoSCC or Scopus minimum.
+
+**Provjeri rad** opens the review of an imported draft. Ticking **Ubroji** on a draft opens that review with inclusion selected when possible. Confirm to apply the choice. **Uredi zapis** opens the publication record and attachments. A group selection on its own leaves a new paper outside the calculation. **Otvoreno** leaves classification unresolved. **Za potvrdu** allows a working calculation. Mark the classification **Dokumentirano** after checking the evidence. Period and scoring limits still apply.
+
+Open **Prethodni izbor** to identify previously credited papers. Saving the list prevents a second award. The career total needs amounts for a1, a2 and a3. Follow **Provjeri bodove** or **Pregledaj prijenos** beside the total to review a list. Alternatively, choose **Unesi iznose iz odluke** and enter verified amounts, including confirmed zeros. Leave unknown amounts blank. The same credit enters the career total once.
 
 ## Follow the next step
 
 Start at **Početak**. The bottom bar shows your position and names the next screen. Use **Nastavi** to move on, **Natrag** to return or the menu to jump to a section. You can leave gaps and fill them later. Finish or close an active review first. Continuing never confirms a claim or submits a document.
 
-The order is **Početak → Radovi → Doprinosi → Nastava i opći uvjeti → Dopune → Pregled → Izvješće**. Use **Pregled** to find open requirements. At the final step, check the paper counts, then choose **Izradi izvješće u Wordu**. The draft identifies pending CroRIS records separately from previously assessed papers.
+The order is **Početak → Radovi → Doprinosi → Nastava i opći uvjeti → Dopune → Pregled → Izvješće**. Use **Pregled** to find open requirements. At the final step, check the paper counts, then choose **Izradi izvješće u Wordu**. The draft identifies pending imports separately from previously assessed papers.
 
 In **Radovi**, keep the report date separate from the effective appointment date. If an earlier scientific election applies, check both decisions. The end of the earlier credit period comes from the earlier assessment. Use a suggested date only if the evidence supports it. **Spremi izmjene** saves the work without moving points. Review any estimates and transfer only when the periods and assessed list agree. A missing value can remain open.
 
@@ -56,13 +68,13 @@ On **Početak**, enter the previous election date in day/month/year order or use
 6. To include an eligible paper, choose **Skupina i kvartil**, tick **Ubroji u zbroj** and use **Potvrdi i spremi rad**. The calculation checks the period and restrictions across papers. Use **Izdvoji** in the list to set a paper aside.
 7. Check the working count and use **Nastavi na doprinose** at the bottom of the screen. Continuing leaves the values and their status unchanged. You can check earlier points later. If the decision confirms the amounts, set **Stanje ranijih bodova** to **Dokumentirano** even if the numbers need no edits.
 
-For a repeat import, expand **Uvezi još radova iz CroRIS-a**. If a paper is missing, choose **Dodaj rad koji nedostaje u CroRIS-u**.
+For a repeat import, expand **Uvezi još radova iz CroRIS-a**. For a missing paper choose **Dodaj rad ručno**.
 
 The reader requests the person list and individual publication records from the [public CROSBI API](https://www.croris.hr/crosbi-api/swagger-ui/index.html) using numeric identifiers. The source may omit fields, include non-articles or contain outdated entries. It does not receive your case files. No API key or AI service is needed.
 
 ## Import a single paper
 
-In **Radovi**, choose **Dodaj rad koji nedostaje u CroRIS-u**. If you have no saved profile or papers, **Dodaj rad bez CroRIS-a** is already open. Paste a DOI, a public article URL or a PDF URL and click **Dohvati podatke**. A publisher may block direct access. In that case, enter the DOI or use a file.
+In **Radovi**, expand **DOI, poveznica ili datoteka**. Paste a DOI, a public article URL or a PDF URL and click **Dohvati podatke**. A publisher may block direct access. In that case, enter the DOI or use a file.
 
 **Učitaj rad** reads a PDF, DOCX, TXT or saved HTML file in your browser. The PDF reader looks at the first three pages and can recognize journal details in a running header or footer. Check **Izdanje i stranice** and the author order. Where an uploaded paper includes a DOI, you can choose **Dopuni iz Crossrefa** to request missing metadata using only the DOI. Check the acceptance and publication dates separately.
 
@@ -109,8 +121,8 @@ The app keeps files in IndexedDB and records in browser storage. Clearing site d
 ## What to try
 
 1. **Početak** offers a quick check and a full form for your details, current position, field, procedure and criteria.
-2. **Radovi** accepts a DOI, a publication link, a document or pasted text. Review the title, ordered authors and count, publication, issue, type, dates, DOI and abstract. The source may omit some fields. Confirm publication status, peer review, indexing in the publication year, your role and any previous evaluation. Check the category and quartile separately before counting the paper.
-3. **Učitaj izvješće** under **Radovi → Prethodni izbor** reads a previous decision or report. The importer suggests a1, a2 and a3 from headings, citations and tables. Review the excerpts and correct any mistakes. Use **Označi sve razvrstane** or select individual papers. With **Idi na potvrdu**, review potential CroRIS matches and confirm only previously evaluated papers before selecting **Spremi označeno**. A confirmed match stays out of the new total.
+2. **Radovi** accepts a DOI, a publication link, a document or pasted text. Review the title, ordered authors and count, publication, issue, type, dates, DOI and abstract. The source may omit some fields. Confirm publication status, peer review, indexing under the applicable criteria, your role and any previous evaluation. Check the category and quartile separately before counting the paper.
+3. **Učitaj izvješće** under **Radovi → Prethodni izbor** reads a previous decision or report. The importer suggests a1, a2 and a3 from headings, citations and tables. Review the excerpts and correct any mistakes. Use **Označi sve razvrstane** or select individual papers. Choose **Na potvrdu**, review matches and confirm previously evaluated papers. **Spremi popis** saves the selected details and excerpts. The separate attachment option keeps a copy of the source file with the case in the browser and in a subsequent ZIP export. **Spremi i prenesi bodove** also transfers the amounts when available and selected.
    - Leave unreported points blank and save the matched categories. **Provjeri bodove** works for previously saved papers too. Under a supported route the app proposes individual amounts using the selected criteria, type of publication, author count and applicable quartile. For a1 articles with an unknown quartile it shows the lowest applicable estimate. You can supply a quartile, correct the inputs or change the points directly. Recorded awards stay intact.
    - **Spremi procjenu** saves the working amounts. **Spremi i prenesi procjenu** also applies them when the list is complete, the period matches and you select the transfer option. Existing official totals are protected. Estimates are labeled in the Word draft. Verify restrictions and the amounts against the earlier decision.
    - The previous-report reader handles PDF, DOCX, TXT, PNG and JPEG files up to 35 MB. It uses local OCR on scanned pages and imports the text automatically. **Preuzmi tekst (.txt)** saves a copy. For a PDF with both readable text and embedded scans, use **Ponovi OCR na stranicama sa slikama** if text is missing. Check OCR output, especially titles, groups and decimal marks. For longer reports, split the file at 160 PDF pages or 600,000 characters. Individual images have an 80,000-character limit.
@@ -122,21 +134,43 @@ The app keeps files in IndexedDB and records in browser storage. Clearing site d
 
 ## Evidence for A, B and C
 
-Open [Doprinosi](https://lusiki.github.io/zvanje/#doprinosi) in a case with a supported procedure. Choose **Dodaj doprinos iz dokaza** to see a suggested criterion. To choose a criterion yourself, select **Unesi ručno** and search by code or description.
+Open [Doprinosi](https://lusiki.github.io/zvanje/#doprinosi) with a supported procedure. The full checklist is open. Search by name or code, filter by group, or select **Označeni** to see checked criteria.
 
-1. Paste a public HTTPS address or choose a PDF, DOCX, TXT, PNG, JPEG or WebP file. Use **Provjeri** to review an existing attachment. On GitHub Pages the source must allow direct browser access. If it blocks access, upload the document or paste a passage. The record identifies manually entered text and any unverified URL. Keep private access links out of reports.
-2. Compare the highlighted terms, the original passage and the criterion. You can switch criteria, select another passage and edit the explanation. The app matches Croatian terms, names and dates locally. It cannot certify eligibility or authenticity.
-3. Confirm that the passage supports your contribution. Mark the entire criterion as met only if all requirements are documented. **Ubroji** controls inclusion in the calculation. Requirements based on a list of individual activities still need that list.
-4. **Spremi dokaz i PDF** saves the author’s statement and the original file or a text snapshot of the webpage. Open the saved record under the criterion to review the source, explanation and PDF. The Word draft includes a short reference. Use **Arhiva → Preuzmi cijeli predmet s prilozima** to keep a private ZIP with the evidence. A JSON copy alone does not include attachments.
+1. Tick a criterion to include it in the working count, subject to the applicable rules. Clear the tick to leave it out while keeping the files.
+2. Select **Dodaj dokaz** on that row. Choose one or more files, a public HTTPS link or pasted text. Private documents stay on the device. Use **Spremi priloge** to keep several files together, or save just the original while reviewing a single document. Writing a description is optional. Choose **Provjeri** beside a saved file to review it later.
+3. For **A1**, check the proposed student, title, type, role and date of each defense. Correct the details or deselect an entry. Confirm the selected records and choose **Spremi dokaz i PDF**. The app summarizes the selected records and adds them to the supervision list. To add an omitted defense, select the same source again.
+4. For other criteria, check the passage before making a PDF confirmation. Mark the whole criterion as met only after checking all requirements. **Sljedeći kriterij** moves to the next row. **Arhiva → Preuzmi cijeli predmet s prilozima** keeps the evidence and confirmations in a ZIP. A JSON copy stores only the data.
 
 ## Teaching and general requirements
 
-Open [Nastava i opći uvjeti](https://lusiki.github.io/zvanje/#opci) and select **Prepoznaj uvjete iz isprave**, or select a topic under **Što želite unijeti?** and choose **+ Dokaz**. Paste a public link or upload a file. You can also review an attachment already on that row.
+Open [Nastava i opći uvjeti](https://lusiki.github.io/zvanje/#opci) and select **Prepoznaj uvjete iz isprave**, or select a topic under **Što želite unijeti?** and choose **+ Dokaz**. Paste a public link or upload files. After a batch upload, select **Provjeri** beside each file.
 
-* Compare the passage with the proposed values. The reader looks for explicitly stated annual teaching loads and employment percentages. It does not convert teaching hours into loads. Review cumulative and post-appointment totals separately.
+* Compare the passage with the proposed values. Explicit **Norma-sati** and **Radni sati** are kept with the certificate and period that supplied them. Different certificates may overlap. The app leaves annual teaching loads and the share after appointment for separate verification. If a scan cannot be read, save the original or paste a passage.
 * Check the doctoral, registry, lecture, evaluation, CroRIS or institution-specific details that apply to your procedure. You can also copy a confirmed researcher ID or CroRIS profile to **Početak**. Horizontal criteria have a separate **Ubroji** choice. A confirmed formal start date updates the deadline calculation.
-* For supervised theses choose **Dodaj obranu iz isprave**. Confirm the student, title, degree type, role and actual defense date for one thesis at a time. If a document lists several defenses, select the relevant passage for each one.
+* For supervised theses choose **Dodaj obranu iz isprave**. Check individual records in the preview and confirm the selected defenses together.
 * Confirm the data, then use **Spremi dokaz i PDF** or **Spremi i nastavi s istim izvorom**. You can document another condition with the same source. Confirming a full requirement is a separate choice. Removing a proof keeps entered data. Remove a defense row itself to exclude it from the supervision list.
+
+### Compare sources and calculate annual loads
+
+In **Izvješće**, choose item 11, attach the teaching tables and select **Pregledaj sve isprave**. Review the rows and follow the link to **Kolegiji i izračun normi**. You can also add a course manually under **Nastava i opći uvjeti**. Resolve differences by replacing a row, recording a separate delivery or setting the proposal aside. Leave a comparison open to decide later. The previous row and original files remain available.
+
+Verify the number of working hours per annual load for the list. When an academic year includes the appointment date, check the actual hours after appointment. Missing data stay blank. Use **Pregledaj prijenos normi** to inspect and explicitly transfer proposed loads. Verify the teaching requirement separately. Language, location and contact hours can supply suggestions under regular criteria A12 and A13.
+
+If contact hours exceed working hours on the same row, compare the units with the certificate. Document review also checks a readable number labelled OIB for length and check digit. This can flag a transcription mistake. It cannot verify a person's identity.
+
+### Record reviews and employment
+
+Under **Doprinosi**, open **Popis recenziranih radova** for regular B13 or transitional B6. Use a short local code per paper, omitting manuscript titles, editorial identifiers and author names. Link confirmations from the criterion or item 15. Several papers can share a letter. Edit the existing row for another round of the same review. Check the counts for papers, journals and confirmations independently.
+
+Under **Početak → Radni odnos i raspored rada** enter the employment start, contract deadline and assignments by date, unit and percentage. Attach contracts under item 4. The start also appears there. The deadline appears on **Pregled** and in the calendar. Treat the current share as a proposal and apply it only if appropriate to the teaching calculation.
+
+### Check what remains and restore an archive
+
+Open **Arhiva → Prilozi u predmetu** to see where each file is used, when it was added and its SHA-256 fingerprint. The ZIP includes the inventory in `PROCITAJ.txt`. Linking identical content again reuses one original while keeping each label.
+
+**Otvorene stavke** in **Dopune**, **Pregled** and **Izvješće** links each unresolved item to the relevant evidence or condition. The Word draft includes the same list. When files share a name, compare their contents and use the short fingerprints to tell them apart. Marking an item ready records the set of files reviewed. Changed evidence can reopen that check.
+
+**Arhiva** checks original files and shows up to 20 recent changes in this browser. Download a complete ZIP to preserve a separate copy. Opening a ZIP or JSON file over existing work shows the changes, affected confirmations and missing files. Choose **Odustani** to leave the case untouched or **Vrati kopiju** to replace it. JSON relies on any original files still available in the browser.
 
 ## Start over
 
@@ -211,7 +245,7 @@ Choose **Code** and then **Download ZIP** on this page, unpack the folder and do
 * The result is a draft that helps prepare the procedure. The expert committee and the competent bodies decide.
 * Clearing browser data removes local files. Keep a separate private ZIP even if you have a server backup.
 * The names and requirements in the list of special criteria are short summaries. The text of the regulation decides.
-* Horizontal criteria and the list of missing documents have no upload yet.
+* Annual teaching loads use the working hours per load confirmed for the whole list. Check the basis with the institution before applying a proposed total.
 * The quick check shows procedures for an employee or a first appointment. Set the exact position and employment on Početak.
 * The app displays deadlines and offers an optional calendar file. It sends no email.
 * Imports provide suggestions. A bibliographic record cannot establish the applicable category, quartile or verified evidence on its own.
@@ -256,11 +290,11 @@ See [PROVJERA.md](PROVJERA.md) for the verification notes. [DIRECTION.md](DIRECT
 
 Zvanje prikazuje vaše radove, doprinose, bodove i rokove za napredovanje. Odaberite **Nastavi na unos** i ako još nemate sve podatke. Automatsko bodovanje dostupno je za podržane postupke u ekonomiji. U svim poljima možete voditi evidenciju i po potrebi pripremiti nacrt izvješća. Stručnu ocjenu i odluku donose nadležna tijela.
 
-Preuzeta inačica i GitHub Pages čuvaju predmet u pregledniku. Na Početku odaberite postupak i po želji preuzmite podatke s javnog profila. U Radovima možete učitati prethodno izvješće ili dodati rad iz dokumenta, poveznice ili DOI-ja. Provjerite svaki prijedlog. Dohvat poveznice kontaktira javnu stranicu, a DOI se može poslati registru Crossref. Ako stranica ne dopušta dohvat, zalijepite tekst ili učitajte dokument. Pregled prikazuje rokove. Na [posebno postavljenom poslužitelju](SERVER.md) nakon prijave možete spremiti ZIP s ispravama ili poslati pregledani izvadak usluzi OpenAI za pojedini odlomak. Slanje izvatka i spremanje kopije odvojene su radnje. Odjava ne briše podatke s računala. Arhivu čuvajte privatno.
+Preuzeta inačica i GitHub Pages čuvaju predmet u pregledniku. Na Početku odaberite postupak i po želji preuzmite podatke s javnog profila. U Radovima možete dodavati radove ručno, preuzeti ih iz CroRIS-a, uvesti CSV iz Google Scholara ili učitati pojedini rad. Ranije izvješće služi za prepoznavanje već vrednovanih radova. Za karijerni zbroj zasebno provjerite ranije iznose po skupinama. Provjerite svaki prijedlog. Dohvat poveznice kontaktira javnu stranicu, a DOI se može poslati registru Crossref. Ako stranica ne dopušta dohvat, zalijepite tekst ili učitajte dokument. Pregled prikazuje rokove. Na [posebno postavljenom poslužitelju](SERVER.md) nakon prijave možete spremiti ZIP s ispravama ili poslati pregledani izvadak usluzi OpenAI za pojedini odlomak. Slanje izvatka i spremanje kopije odvojene su radnje. Odjava ne briše podatke s računala. Arhivu čuvajte privatno.
 
 ## Rights
 
-Build 2.28.0 of 29 December 2026.
+Build 2.31.0 of 30 December 2026.
 
 All rights reserved. The code is published for testing and no licence for reuse is granted at this stage.
 

@@ -31,7 +31,7 @@ const obrane=vodi(T.predmet()).doprinosi[0];
 assert.equal(obrane.ekran,"opci");
 assert.equal(obrane.cilj,"#mentorstva");
 let v=vodi(p);
-assert.equal(v.doprinosi[0].cilj,'[data-dk=""]');
+assert.equal(v.doprinosi[0].cilj,"#dk-trazi");
 assert.equal(v.opci[0].id,"opci-nastava");
 assert.ok(v.opci[0].klik);
 assert.equal(v.dopune[0].dopuna,"1");

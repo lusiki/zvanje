@@ -12,6 +12,7 @@
   var docx = uCvoru ? ucitajDocx() : root.docx;
   if (!docx) return;                                   // knjižnica se nije učitala, sučelje to javlja korisniku
   var M = uCvoru ? require("./motor.js") : root.ZVANJE.motor;
+  var propisi = uCvoru ? require("./propisi.js") : root.ZVANJE.propisi;
   var dokazIzvoz = uCvoru ? require("./dokaz-izvoz.js") : root.ZVANJE.dokazIzvoz;
   var D = docx;
 
@@ -155,6 +156,8 @@
       ? M.hrDatum(rok.pokretanje) + " Postignuća se utvrđuju do tog dana, a rok za dokaze istječe " + M.hrDatum(rok.rok_za_dokaze) + (rok.upozorenja.length ? " Upozorenje: " + rok.upozorenja.join(" ") : "")
       : "Upisuje se prema odluci nadležnog tijela." + (p.vrsta !== "natjecaj" && rok.najranije_pokretanje ? " Najraniji mogući datum je " + M.hrDatum(rok.najranije_pokretanje) : "")]);
     redovi.push(["Prethodni izbori", izboriZaPrikaz(po).join(" ")]);
+    if(odbor.pocetakRada)redovi.push(["Početak rada",odbor.pocetakRada]);
+    if(predmet.zaposlenje)redovi.push(...(uCvoru?require("./zaposlenje.js"):root.ZVANJE.zaposlenje).opis(predmet));
     if (rok.istek && !p.bez_prethodnog) redovi.push(["Istek sadašnjeg izbora", M.hrDatum(rok.istek) + " Datum potvrđuje kadrovska služba."]);
     redovi.push(["Stručno povjerenstvo", [1, 2, 3].map(function (i) {
       return [odbor["clan" + i] || "[Ime i zvanje]", odbor["ustanova" + i]].filter(Boolean).join(", ");
@@ -200,12 +203,13 @@
     function zastarjeloZa(dio) { return M.promijenjeneZa(u.razlike, dio); }
     var vrsta = zastarjeloZa("vrsta_rada").length || !x.vrsta_rada ? (VRSTA_RADA[r.vrsta] || "Znanstveni rad") : x.vrsta_rada;
     var kat = vrsta + ", skupina " + r.skupina + (r.skupina === "a1" && r.vrsta !== "knjiga" && r.vrsta !== "poglavlje" ? " (" + (r.kvartil || "Q4") + ")" : "") + (r.stanje === "dokumentirano" ? ". Razvrstavanje je dokumentirano." : (r.stanje === "otvoreno" ? ". Razvrstavanje nema dokaza." : ". Radna ocjena."));
-    function daNe(v) { return v ? "DA" : "NE"; }
+    kat = [kat,propisi.opisBaze(rezim,r)].filter(Boolean).join(" ");
+    function daNe(v) { return v == null ? "—" : v ? "DA" : "NE"; }
     /* Poveznica smije voditi samo na http ili https. Druga adresa ispisuje se kao tekst. */
     var url = String(r.url == null ? "" : r.url).trim();
     var adresa = r.doi ? "https://doi.org/" + String(r.doi).trim() : (/^https?:\/\/\S+$/i.test(url) ? url : "");
     var poveznica = adresa ? new D.Paragraph({ children: [veza(adresa, adresa)], spacing: { after: 0 } }) : (url || "Bibliografski zapis u spisu.");
-    var kriteriji = [["Rad je samostalni rad pristupnika", M.jeSamostalni(r)], ["Rad je objavljen na hrvatskom standardnom jeziku", r.hrvatski], ["Časopis je zastupljen u bazama WoSCC ili Scopus", r.wos_scopus], ["Pristupnik je bio urednik ili član uredništva pri objavi", r.urednik]].map(function (k) {
+    var kriteriji = [["Rad je samostalni rad pristupnika", M.jeSamostalni(r)], ["Rad je objavljen na hrvatskom standardnom jeziku", r.hrvatski], ["Časopis je zastupljen u bazama WoSCC ili Scopus", propisi.casopisWS(r)], ["Pristupnik je bio urednik ili član uredništva pri objavi", r.urednik]].map(function (k) {
       return P([R(k[0], { size: 20 }), new D.TextRun({ text: "\t" + daNe(k[1]), font: SANS, size: 18, bold: true })], { poslije: 0, prored: 264, tabStops: [{ type: D.TabStopType.RIGHT, position: SIRINA - 2500 - 200 }] });
     });
     /* Obrazloženje je napisano za određeno razvrstavanje. Ako se razvrstavanje promijenilo, to se kaže u tekstu. */
@@ -269,6 +273,7 @@
     var uneseno = ["a1", "a2", "a3"].filter(function (g) { return u[g] != null; });
     if (!uneseno.length && (predmet.raniji_radovi || []).some(function (r) { return r.ubrojen && r.procjena_bodova && r.bodovi != null; }))
       return "Radne procjene iz priloga 4 nisu prenesene u karijerni zbroj." + oznakaDopune;
+    if (!uneseno.length && predmet.raniji_radovi?.some(r=>r.ubrojen)) return "Ranije vrednovani radovi izdvojeni su iz novog obračuna. Za karijerni zbroj provjerite i prenesite ranije iznose po skupinama." + oznakaDopune;
     if (!uneseno.length) return "Raniji bodovi još nisu uneseni u karijerni zbroj." + oznakaDopune;
     var popis = ["a1", "a2", "a3"].map(function (g) { return g + " " + (u[g] == null ? "nije uneseno" : M.broj(u[g])); }).join(", ");
     if (rb.izracun_iz_popisa === true) return "Radna procjena ranijih bodova prema popisu radova (" + popis + "). Iznose provjerite u usvojenom izvješću prethodnog izbora." + oznakaDopune;
@@ -294,7 +299,7 @@
     bodovani.forEach(function (r, i) { out.push.apply(out, prikazRada(r, rezim, i > 0, p.radovi[r.oznaka])); });
     ostali.forEach(function (r) {
       var stanje = r.ranije_bodovan ? "Ranije vrednovan. Ne boduje se ponovno." :
-        r.crosbi?.ceka ? "Nacrt iz CroRIS-a čeka provjeru i ne ulazi u zbroj." : "Bez skupine, izvan zbroja.";
+        r.crosbi?.ceka ? "Uvezeni nacrt čeka provjeru i ne ulazi u zbroj." : "Bez skupine, izvan zbroja.";
       out.push(P([R(r.oznaka + "  " + (r.kratki_naslov || r.naslov || "") + ". ", { bold: true }),
         R([M.izdanjeRada(r), stanje].filter(Boolean).join(" · ") + " " + (r.pitanja || []).map(function (q) { return q.tekst; }).join(" "))]));
     });
@@ -330,6 +335,8 @@
     out.push(H1("3. Analiza i ocjena nastavnog, znanstveno-stručnog i institucijskog doprinosa", true));
     out.push(H2("3.1. Opći uvjeti"));
     if (ou.nastava && ou.nastava.napomena) out.push(P(ou.nastava.napomena));
+    var nastava = uCvoru ? require("./nastava.js") : root.ZVANJE.nastava;
+    for (const redak of nastava.izvjesce(predmet,p.rezim==="redovni",true)) out.push(P(redak));
     if (ou.anketa && ou.anketa.napomena && p.uvjet("anketa")) out.push(P(ou.anketa.napomena));
     out.push(uvjetiTablica(p.uvjeti.filter(function (u) { return u.podrucje === "opci"; })));
     if (dokazIzvoz) out.push(...dokazIzvoz.opci(ou,p,D,SERIF));
@@ -378,6 +385,12 @@
       out.push(P([R("Razmotreno, a nije ubrojeno. ", { bold: true }), R(neubrojeni.map(function (d) { return d.oznaka + " " + d.naziv + " (" + bezTocke(d.napomena || STANJE[d.stanje]) + ")"; }).join("; ") + ".")]));
     }
     if (dokazIzvoz) dop.forEach(function (d) { out.push(...dokazIzvoz.odlomci(d,D,SERIF)); });
+    if (p.recenzije && (p.recenzije.ukupno || p.recenzije.aktivno)) {
+      out.push(P(p.recenzije.sazetak+(p.recenzije.aktivno?".":" · popis za provjeru, vrijedi ručno uneseno stanje.")));
+      const sr=[1100,2450,1600,3890];
+      if(p.recenzije.ukupno)out.push(tablica(sr,[zaglavljeReda(["Rad","Časopis ili zbornik","Dovršeno","Provjera i izvor"],sr)].concat(
+        p.recenzije.redovi.map(x=>red([x.oznaka,x.casopis||"—",M.hrDatum(x.datum)||"—",[x.opis,...x.izvori].join(" · ")],sr,{sans:[0]})))));
+    }
     /* Naslov tablice kaže na koje se razdoblje odnosi, pa u nju ulaze samo obrane iz tog razdoblja.
        Ostale se navode zasebno, da se ne pripišu razdoblju nakon izbora. */
     var mentorstva = predmet.mentorstva || [];
@@ -411,7 +424,7 @@
     return out;
   }
 
-  function prilozi(predmet, ocjena, pravila, p) {
+  function prilozi(predmet, ocjena, pravila, p, meta) {
     var rezim = pravila.rezimi[p.rezim], out = [], m = mjesto(predmet, pravila, p), z = p.bodovi.radno;
     out.push(H1("Prilog 1. Ispunjavanje kriterija", true));
     out.push(P(m.naziv.charAt(0).toUpperCase() + m.naziv.slice(1) + ", radno mjesto razine " + p.razina + ". " + kraj(p.naziv) + " " + kraj(rezim.naziv + ", " + rezim.izvor)));
@@ -451,7 +464,7 @@
       var uZbroju = !!(info.ulazi && !info.iskljuceno);
       var oznaka = r.ranije_bodovan ? " · Ranije vrednovan" : r.crosbi?.ceka ? " · Za provjeru" :
         info.ulazi_kumulativno && !info.ulazi ? " · Samo kumulativno" : "";
-      var zasebni = r.crosbi?.ceka ? ["—", "—", "—", "—"] : [M.jeSamostalni(r), r.hrvatski, r.wos_scopus, r.urednik].map(dn);
+      var zasebni = r.crosbi?.ceka ? ["—", "—", "—", "—"] : [M.jeSamostalni(r), r.hrvatski, propisi.casopisWS(r), r.urednik].map(dn);
       return red([r.oznaka + ". " + (r.kratki_naslov || r.naslov || "") + ". " + M.izdanjeRada(r) + oznaka,
         r.skupina ? M.oznakaKategorije(r) : "bez", dn(uZbroju), uZbroju ? M.fmt(info.priznato) : "—"].concat(zasebni), s3, { sans: [1, 2, 4, 5, 6, 7], desno: [3] });
     }))));
@@ -473,6 +486,13 @@
     } else out.push(P("Pojedinačni zapisi ranijih radova nisu uneseni."));
 
     out.push(H1("Popis dopuna", true));
+    if(Array.isArray(meta?.otvoreno)){
+      out.push(P("Otvorene stavke · "+meta.otvoreno.length));
+      var stupci=[3100,1670,4300];
+      if(meta.otvoreno.length)out.push(tablica(stupci,[zaglavljeReda(["Stavka i izdavatelj","Stanje isprave","Što još provjeriti"],stupci)]
+        .concat(meta.otvoreno.map(d=>red([[d.mjesto,d.naziv,d.izdaje].join(" · "),d.stanje,d.razlog],stupci)))));
+      return out;
+    }
     out.push(P("Isprave koje se još pribavljaju i odluke koje donose nadležna tijela. Oznake odgovaraju onima u tekstu izvješća."));
     var s5 = [1000, 2900, 3670, 1500];
     out.push(tablica(s5, [zaglavljeReda(["Oznaka", "Dopuna i tko je izdaje", "Što rješava", "Stanje"], s5)].concat((predmet.dopune || []).map(function (d) {
@@ -496,7 +516,7 @@
       znanstvena(predmet, ocjena, pravila, p),
       doprinosDio(predmet, ocjena, pravila, p),
       zakljucak(),
-      prilozi(predmet, ocjena, pravila, p)
+      prilozi(predmet, ocjena, pravila, p, meta)
     );
     var tab = [{ type: D.TabStopType.RIGHT, position: SIRINA }];
     return new D.Document({

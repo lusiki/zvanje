@@ -1,0 +1,22 @@
+/* Raspored rada i otvorene stavke koriste postojeće oznake i tipografiju predmeta. */
+.zr, .ev-otvoreno { min-width: 0; overflow-wrap: anywhere; }
+.zr summary, .ev-otvoreno summary { cursor:pointer; font-size: 19px; font-weight: 500; }
+.zr[open] > summary, .ev-otvoreno[open] > summary { margin-bottom: 16px; }
+.zr-red { margin: 0; min-width: 0; border: 1px solid var(--linija); display: grid; gap: 16px; padding: 18px; }
+.zr-red legend { font-weight: 500; padding: 0 8px; }
+.zr-red .gumb, #zr-stanje .gumb { justify-self: start; align-self: start; }
+.zr-raspon { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+.zr :is(input,select) { min-width: 0; max-width: 100%; }
+.zr-sazetak { display: flex; flex-wrap: wrap; gap: 8px 32px; border-top: 1px solid var(--linija); padding-top: 16px; }
+.zr-sazetak b { color: var(--plava); font-weight: 500; }
+.zr-pazi { color: var(--crvena); margin: 0; padding-left: 20px; }
+.ev-otvoreno ol { padding: 0; margin: 12px 0 0; list-style: none; }
+.ev-otvoreno li { border-top: 1px solid var(--linija); padding: 16px 0; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 8px 32px; }
+.ev-otvoreno li:last-child { padding-bottom: 0; }
+.ev-otvoreno .ev-razlog { white-space: pre-line; }
+.ev-usporedba { padding: 14px; border-left: 3px solid var(--zuta); background: var(--list); overflow-wrap: anywhere; }
+.ev-otvoreno a { font-size: 15px; color: var(--plava); }
+@media (max-width: 720px) {
+  .ev-otvoreno li, .zr-raspon, .zr .dva { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .zr-red { padding: 14px; }
+}

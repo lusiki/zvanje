@@ -3,6 +3,8 @@
   "use strict";
   const node=typeof module!=="undefined"&&module.exports;
   const M=node?require("./motor.js"):root.ZVANJE.motor;
+  const nastava=node?require("./nastava.js"):root.ZVANJE.nastava;
+  const zaposlenje=node?require("./zaposlenje.js"):root.ZVANJE.zaposlenje;
   const katalog=node?require("./zahtjevi.js"):root.ZVANJE.zahtjevi;
   const stanja={provjeriti:"Provjeriti primjenjivost",otvoreno:"Za pribaviti",zatrazeno:"Zatraženo",zaprimljeno:"Zaprimljeno",provjera:"Za provjeru",spremno:"Spremno",ne:"Nije primjenjivo"};
   const stare={D01:"6",D02:"8",D03:"11",D04:"14"};
@@ -46,7 +48,8 @@
       case "projekti":others.push(...list(p.doprinosi).filter(d=>/projekt/i.test(d.naziv)));break;
       case "8": others.push(...list(p.citiranost));break;
       case "10": others.push(...M.radoviZaVrednovanje(p).filter(r=>r.status_objave==="prihvacen"));break;
-      case "15": others.push(...list(p.doprinosi).filter(d=>d.oznaka==="B13"||/recenzi/i.test(d.naziv)));break;
+      // B6 je u redovnom postupku recenzija projekta. Sam naziv ne određuje vrstu recenzije.
+      case "15": others.push(...list(p.doprinosi).filter(M.jeRecenzijaRada));break;
       case "radovi": others.push(...M.radoviZaVrednovanje(p));break;
       case "doprinosi": others.push(...list(p.doprinosi),...list(p.horizontalni));break;
       case "mentorstva": others.push(...list(p.mentorstva));break;
@@ -81,6 +84,25 @@
       default:return null;
     }
   }
+  // Promjena privitaka ponovno otvara samo provjeru isprave. Potvrde i zapis o predaji ostaju.
+  const oznake=files=>uniq(files.map(f=>f.sha256||f.prilog||f.id||ime(f))).sort();
+  function inacice(files){
+    const nazivi=new Map();
+    for(const f of files){
+      if(!f.prilog||!f.sha256||f.potvrda)continue;
+      const naziv=ime(f).normalize("NFC").toLocaleLowerCase("hr");
+      if(!nazivi.has(naziv))nazivi.set(naziv,[]);
+      nazivi.get(naziv).push(f);
+    }
+    return [...nazivi.values()].filter(g=>g.length>1);
+  }
+  function oznaci(p,id,stanje){
+    const data=zapis(p,id);
+    if(stanje==="auto")delete data.stanje;else data.stanje=stanje;
+    if(["spremno","zatrazeno","zaprimljeno","otvoreno"].includes(stanje))
+      data.pregledani=oznake(izvor(p,id).files);
+    else delete data.pregledani;
+  }
   function pregled(p,o){
     return katalog.map(item=>{
       const d=guidance(item,o);
@@ -92,17 +114,64 @@
       const status=row?.stanje==="dokumentirano"||previous?.stanje==="dokumentirano"?"zaprimljeno":
         row?.stanje==="za_potvrdu"||previous?.stanje==="za_potvrdu"||available?"provjera":
         row?.stanje==="nije_primjenjivo"||prim===false?"ne":"otvoreno";
-      const code=data.stanje||(status==="otvoreno"&&(manual||d.vrsta==="Preporuka"||d.vrsta==="Prema kriteriju"||d.vrsta==="Ovisno o postupku"&&prim!==true)?"provjeriti":status), logs=list(data.predaje);
+      const promjena=Array.isArray(data.pregledani)&&JSON.stringify(data.pregledani)!==JSON.stringify(oznake(files));
+      const verzije=inacice(files),sukob=verzije.length>0&&(promjena||data.stanje!=="spremno"&&data.stanje!=="ne");
+      const code=promjena||sukob?"provjera":data.stanje||(status==="otvoreno"&&(manual||d.vrsta==="Preporuka"||d.vrsta==="Prema kriteriju"||d.vrsta==="Ovisno o postupku"&&prim!==true)?"provjeriti":status), logs=list(data.predaje);
       const recorded=logs.flatMap(x=>list(x.oznake));
       const more=files.some(x=>x.prilog&&!recorded.includes(x.prilog));
       const state=logs.length?"Predano"+(more?" · provjeriti ostale isprave":""):stanja[code];
       const txt=logs.map(x=>[datum(x.datum),x.kome,x.sadrzaj,x.potvrda].filter(Boolean).join(" · ")).join("\n");
       const applicability=manual?"Provjeriti s ustanovom":prim===false?"Drugi postupak":
         prim===true&&d.vrsta==="Ovisno o postupku"?"Za odabrani postupak":d.vrsta;
-      const note=[d.kada,data.datumUpita?"Upit "+datum(data.datumUpita):"",data.biljeska,txt].filter(Boolean).join("\n");
-      return {...d,data,files,code,logs,more,prim,manual,stanje:state,vrsta:applicability,
-        datoteke:uniq(files.map(f=>ime(f)+(f.presjek?" · "+datum(f.presjek):""))).join("\n"),napomena:note};
+      const usporedi=sukob?"Isti naziv, različit sadržaj. Provjerite datoteke "+verzije.map(g=>ime(g[0])+" ("+g.length+")").join(", ")+".":"";
+      const note=[d.kada,usporedi,promjena?"Prilozi su izmijenjeni nakon zadnje provjere.":null,data.datumUpita?"Upit "+datum(data.datumUpita):"",data.biljeska,txt].filter(Boolean).join("\n");
+      const istoimeni=new Set(verzije.flat());
+      return {...d,data,files,code,logs,more,prim,manual,promjena,usporedi,verzije,stanje:state,vrsta:applicability,
+        datoteke:uniq(files.map(f=>ime(f)+(istoimeni.has(f)?" · "+f.sha256.slice(0,12):"")+(f.presjek?" · "+datum(f.presjek):""))).join("\n"),napomena:note};
     });
+  }
+  // Jedan redak po stavci. Pribavljanje, predaja i ocjena uvjeta ostaju zasebne odluke.
+  const veze={doktorat:"5",upisnik:"7",nastupno:"nastupno",nastava:"11",anketa:"12",croris:"13",dodatni:"14",
+    doprinosi:"doprinosi",horizontalni:"horizontalni",bodovi_kumulativno:"6"};
+  function otvoreno(p,o,all=pregled(p,o)){
+    const put=o?.odabrani,rec=put?.recenzije;
+    const uvjeti=new Map(),razlozi=new Map();
+    for(const u of list(put?.uvjeti)){
+      if(u.stanje==="dokumentirano"&&!u.neocijenjeno)continue;
+      const id=veze[u.kljuc]||stare[u.dopuna]||(u.podrucje==="radovi"?"radovi":u.podrucje);
+      if(!uvjeti.has(id))uvjeti.set(id,[]);
+      uvjeti.get(id).push(u);
+    }
+    const dopuni=(id,tekst,href,radnja)=>{
+      if(tekst.length)razlozi.set(id,{tekst,href,radnja});
+    };
+    dopuni("4",zaposlenje.pregled(p).upozorenja,"#pocetak-zaposlenje","Provjeri raspored");
+    dopuni("11",nastava.otvoreno(p),put||!o?.pravila_unesena?"#opci-nastava":"#izvjesce-11","Usporedi nastavu");
+    if(rec&&(rec.ukupno||rec.aktivno)&&(rec.za_provjeru||rec.aktivno&&rec.broj<rec.najmanje))
+      dopuni("15",[rec.sazetak,rec.za_provjeru?"Zapisi za provjeru · "+rec.za_provjeru:""].filter(Boolean),"#doprinosi-recenzije","Provjeri recenzije");
+    const popis=[];
+    for(const d of all){
+      const {id,code,prim}=d;
+      const uv=uvjeti.get(id)||[],posebno=razlozi.get(id);
+      const prati=prim!==false&&code!=="ne"&&(d.logs.length?d.more||!!d.usporedi||d.promjena:
+        ["otvoreno","zatrazeno","provjera"].includes(code));
+      if(!prati&&!uv.length&&!posebno)continue;
+      const dio=uv[0]?.podrucje;
+      const napomene=[...(posebno?.tekst||[]),...uv.map(u=>u.naziv+" · "+
+        [u.neocijenjeno?"nije ocijenjeno":u.stanje==="otvoreno"?"otvoreno":"za potvrdu",
+        u.potrebno&&u.potrebno!=="da"&&"potrebno "+u.potrebno,
+        u.ostvareno_broj!=null&&u.ostvareno&&"ostvareno "+u.ostvareno].filter(Boolean).join(", "))];
+      if(prati)napomene.push(d.usporedi||(d.promjena?"Prilozi su izmijenjeni. Ponovno provjerite sadržaj.":d.logs.length?
+        "Provjerite koje ste dodatne isprave predali.":code==="zatrazeno"?"Provjerite odgovor na upit"+(d.data.datumUpita?" od "+datum(d.data.datumUpita):"."):
+        code==="provjera"?"Provjerite što priložene isprave potvrđuju.":d.sto));
+      const ranije=legacy(p,id)?.oznaka;
+      const red=d.usporedi||d.promjena||posebno?0:d.kategorija==="Ustanova"?3:code==="provjera"?1:2;
+      popis.push({id,naziv:d.naziv,izdaje:d.izdaje,kategorija:d.kategorija,stanje:d.stanje,prati,red,
+        uvjet:posebno?null:uv[0]?.kljuc,
+        mjesto:[d.veza?"Stavka "+d.veza:d.kategorija,ranije].filter(Boolean).join(" · "),
+        razlog:napomene.join("\n"),href:posebno?.href||(dio?"#"+dio:""),radnja:posebno?.radnja||(dio?"Provjeri uvjet":"")});
+    }
+    return popis.sort((a,b)=>a.red-b.red);
   }
   function popis(p,o){
     return pregled(p,o).map(d=>({
@@ -123,6 +192,7 @@
     for(const [id,x] of Object.entries(value)){
       if(!katalog.some(d=>d.id===id)||!x||typeof x!=="object"||Array.isArray(x))return err;
       if(x.stanje&&!Object.hasOwn(stanja,x.stanje))return err;
+      if(x.pregledani!=null&&(!Array.isArray(x.pregledani)||x.pregledani.some(k=>typeof k!=="string")))return err;
       if(x.datumUpita&&!M.jeDatum(x.datumUpita))return err;
       if(["biljeska","dopis","izvornik"].some(k=>x[k]!=null&&typeof x[k]!=="string"))return err;
       if(x.predaje!=null&&(!Array.isArray(x.predaje)||x.predaje.some(t=>!t||!M.jeDatum(t.datum)||!clean(t.sadrzaj)||!clean(t.kome)
@@ -202,6 +272,6 @@
     }
     return [[to,inst].filter(Boolean).join("\n"),"Predmet: "+subject,"Poštovani,",...body,"S poštovanjem,\n"+name].join("\n\n");
   }
-  const api={katalog,stanja,stare,izvor,pregled,popis,zapis,validate,dopis};
+  const api={katalog,stanja,stare,izvor,pregled,otvoreno,popis,zapis,oznaci,validate,dopis};
   if(node)module.exports=api;else root.ZVANJE.evidencija=api;
 })(typeof window!=="undefined"?window:globalThis);

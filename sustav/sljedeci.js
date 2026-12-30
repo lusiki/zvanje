@@ -34,16 +34,17 @@
     if(raniji)steps.push({...raniji,ekran:"radovi",cilj:raniji.selector,klik:raniji.id==="raniji-bodovi",povijest:true});
     const pending=rows.filter(r=>r.crosbi?.ceka && !r.ranije_bodovan);
     const draft=Z.crosbi.sljedeci(pending);
+    const izvor=pending.some(r=>r.crosbi.izvor==="Google Scholar") ? "" : " iz CroRIS-a";
     const review=draft && papers("nacrt", (draft.crosbi.nacrt?"Nastavite provjeru rada ":"Pregledajte rad ")+draft.oznaka,
-      "Za provjeru iz CroRIS-a · "+pending.length+". "+(rucno?"Provjerite naslov, autore i godinu.":"Provjerite podatke i skupinu rada. Za bodovanje označite „Ubroji u zbroj” i potvrdite rad.")+" Ako vam nešto nedostaje, spremite nacrt.",
+      "Za provjeru"+izvor+" · "+pending.length+". "+(rucno?"Provjerite naslov, autore i godinu.":"Prvo provjerite skupinu i kvartil. Za bodovanje označite „Ubroji u zbroj” i potvrdite rad.")+" Ako vam nešto nedostaje, spremite nacrt.",
       "Provjeri rad "+draft.oznaka,'#radovi-popis [data-cb-rad="'+CSS.escape(String(draft.oznaka))+'"]',true);
     if(review)steps.unshift(review);
     if(draft?.crosbi.nacrt && pending.length>1) {
       const next=pending.find(r=>!r.crosbi.nacrt) || pending.find(r=>r!==draft);
-      steps.push({...papers("drugi-rad","Pregledajte drugi rad iz CroRIS-a","Spremljeni nacrt ostaje za provjeru.",
+      steps.push({...papers("drugi-rad","Pregledajte drugi uvezeni rad","Spremljeni nacrt ostaje za provjeru.",
         "Otvori "+next.oznaka,'#radovi-popis [data-cb-rad="'+CSS.escape(String(next.oznaka))+'"]',true),dodatno:true});
     }
-    const previous={...papers("izvjesce-radova",pending.length?"Nacrti iz CroRIS-a · "+pending.length:"Izdvojite već vrednovane radove",
+    const previous={...papers("izvjesce-radova",pending.length?"Nacrti"+izvor+" · "+pending.length:"Izdvojite već vrednovane radove",
       "Učitajte izvješće iz prošlog izbora da biste izdvojili već vrednovane radove. Ako ga nemate, pregledajte radove jedan po jedan.",
       "Učitaj prethodno izvješće",'#ranije-izvjesce [data-ri="file"]'),povijest:true};
     if(put) {
@@ -245,6 +246,7 @@
       izbor.value=grupa.dataset.opciOdjeljak;
       izbor.dispatchEvent(new Event("change",{bubbles:true}));
     }
+    if (el?.closest("[data-kod][hidden]")) el.dispatchEvent(new Event("otkrij-kriterij",{bubbles:true}));
     if (el?.closest("[data-popis][hidden]")) el.dispatchEvent(new Event("otkrij-rad",{bubbles:true}));
     for(let n=el?.parentElement;n;n=n.parentElement)if(n.tagName==="DETAILS")n.open=true;
     if(!el || el.disabled || el.closest("[hidden]")) {
@@ -276,7 +278,7 @@
       const u={nastupno:"nastupno_predavanje",dodatni:"dodatni_uvjeti"};
       return {ekran,cilj:k==="horizontalni"?"#horizontalni":'[data-uvjet="'+CSS.escape(u[k]||k)+'"]'};
     }
-    if(ekran==="doprinosi")return {ekran,cilj:'[data-dk=""]'};
+    if(ekran==="doprinosi")return {ekran,cilj:"#dk-trazi"};
     if(k==="bodovi_kumulativno" && ctx.predmet.postupak.sadasnje!=="nema" && ctx.put?.uvjet(k)?.ostvareno_broj==null) {
       if(!M.djelatniIzbor(ctx.predmet.postupak))return odluka("");
       return {ekran,cilj:"#radovi-ranije > summary"};

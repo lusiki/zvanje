@@ -13,6 +13,16 @@
   function select(k){id=selected(k)||"1";filter="sve";query="";paper="";}
   function rows(){return E.pregled(api.get(),api.score());}
   const activeFiles=p=>Z.datoteke.priloziPredmeta({...p,radovi:M.radoviZaVrednovanje(p)});
+  function otvoreno(p,o,all){
+    const stavke=E.otvoreno(p,o,all);
+    if(!stavke.length)return "";
+    return '<details class="rl-detalji ev-otvoreno" id="ev-otvoreno"><summary>Otvorene stavke · '+stavke.length+'</summary>'+
+      '<p class="tekst">Ovdje su isprave koje još treba pribaviti ili provjeriti i uvjeti koji čekaju ocjenu. Predaja isprave sama po sebi ne potvrđuje uvjet.</p>'+
+      '<ol>'+stavke.map(d=>'<li data-otvoreno="'+e(d.id)+'"><div><span class="sitno">'+e(d.mjesto)+' · '+e(d.stanje)+'</span><h3>'+e(d.naziv)+'</h3>'+
+        '<p class="tekst">'+e(d.izdaje)+'</p></div><div class="stupac g8"><p class="tekst ev-razlog">'+e(d.razlog)+'</p>'+
+        '<div class="gumbi">'+(d.href?'<a href="'+e(d.href)+'"'+(d.uvjet?' data-sk-uvjet="'+e(d.uvjet)+'"':"")+'>'+e(d.radnja)+'</a>':"")+
+        '<a href="#dopune-'+e(d.id)+'" data-ev-veza="'+e(d.id)+'">Otvori stavku</a></div></div></li>').join("")+'</ol></details>';
+  }
   function match(d){
     const type={sve:true,potrebno:!d.manual&&(d.prim===true||d.vrsta==="Obvezno"),otvoreno:!d.logs.length&&["otvoreno","provjera"].includes(d.code),zatrazeno:d.code==="zatrazeno"&&!d.logs.length,ucitano:d.files.some(f=>f.prilog),predano:d.logs.length>0,ustanova:d.kategorija==="Ustanova"};
     return type[filter] && M.normNaziv([d.naziv,d.izdaje,d.sto,d.temelj,d.datoteke,d.napomena].join(" ")).includes(M.normNaziv(query));
@@ -73,8 +83,15 @@
       api.note(cilj,d.id)+api.list(own,cilj,d.id)+
       (more.length?'<p class="sitno">Povezano iz drugih dijelova predmeta. Provjerite što isprave potvrđuju.</p><div class="gumbi">'+more.map(f=>f.prilog?api.link(f):e(file(f))).join(" ")+'</div>':"")+
       (num?'<div><a href="#izvjesce-'+d.id+'">Uredi u izvješću</a></div>':"")+
+      (d.id==="4"?'<a href="#pocetak-zaposlenje">Radni odnos i raspored rada</a>':"")+
+      (d.id==="11"&&o.odabrani?'<a href="#opci-nastava">Provjeri sate i godišnje norme</a>':"")+
+      (d.id==="15"&&o.odabrani?.recenzije?'<a href="#doprinosi-recenzije">Otvori evidenciju recenzija</a>':"")+
+      (d.usporedi?'<section class="stupac g8 ev-usporedba"><h3>Isti naziv, različit sadržaj</h3>'+
+        '<p class="tekst">Otvorite izvornike i provjerite što potvrđuju. U bilješci možete opisati razliku. Nakon usporedbe odaberite „Spremno”.</p>'+
+        d.verzije.flatMap(g=>g.map(f=>'<div>'+api.link(f)+' <span class="sitno">'+e([M.hrDatum(f.dodano),f.velicina!=null?f.velicina+" B":"", "SHA-256 · "+f.sha256.slice(0,12)].filter(Boolean).join(" · "))+'</span></div>')).join("")+'</section>':
+        d.promjena?'<p class="tekst16" role="status">Prilozi su izmijenjeni. Kad ih provjerite, ponovno odaberite stanje pribavljanja.</p>':"")+
       '<section class="stupac g12 ev-proof"><h3>Praćenje upita</h3><div class="dva">'+
-      '<label class="polje">Stanje pribavljanja<select id="ev-stanje">'+options({auto:"Prema ispravama",...E.stanja},data.stanje||"auto")+'</select></label>'+
+      '<label class="polje">Stanje pribavljanja<select id="ev-stanje">'+options({auto:"Prema ispravama",...E.stanja},d.promjena?"provjera":data.stanje||"auto")+'</select></label>'+
       '<label class="polje">Datum poslanog upita<input type="date" max="'+api.today()+'" id="ev-upit" value="'+e(data.datumUpita)+'"></label></div>'+
       '<label class="polje">Bilješka o pribavljanju<textarea rows="2" maxlength="1600" id="ev-biljeska">'+e(data.biljeska)+'</textarea></label>'+
       '</section>'+logged(d)+'</div><div id="ev-obrazac" hidden></div></article>';
@@ -84,7 +101,7 @@
     id=sel.id;
     const uploads=activeFiles(p);
     const logs=all.flatMap(d=>d.logs.map(x=>({...x,naziv:d.naziv}))).sort((a,b)=>b.datum.localeCompare(a.datum));
-    return '<div class="ev-grid"><div class="ev-menu stupac g12">'+
+    return otvoreno(p,o,all)+'<div class="ev-grid"><div class="ev-menu stupac g12">'+
       (!o.odabrani?'<p class="tekst">Popis je orijentacijski. Provjerite s ustanovom koje su vam isprave potrebne.</p>':"")+
       '<label class="polje">Pretraži popis<input type="search" id="ev-trazi" value="'+e(query)+'" placeholder="npr. nastava ili knjižnica"></label>'+
       '<label class="polje">Prikaži<select id="ev-filter">'+options(lists,filter)+'</select></label>'+
@@ -109,6 +126,9 @@
       {text:"Evidentirane predaje",bold:true,before:true}];
     const logs=all.flatMap(d=>d.logs.map(x=>[M.hrDatum(x.datum),x.kome,d.naziv,x.sadrzaj,x.potvrda].filter(Boolean).join(" · ")));
     for(const text of logs.length?logs:["Još nema evidentiranih predaja."])lines.push({text});
+    const pending=E.otvoreno(p,api.score(),all);
+    lines.push({text:"Otvorene stavke · "+pending.length,bold:true,before:true});
+    for(const d of pending)lines.push({text:d.mjesto+" · "+d.naziv+" · "+d.stanje,bold:true,before:true},{text:d.izdaje},{text:d.razlog});
     for(const [i,d] of all.entries()){
       lines.push({text:(i+1)+". "+d.naziv,bold:true,before:true},{text:[d.kategorija,d.vrsta,d.stanje].join(" · "),small:true},
         {text:d.sto},{text:"Obratite se · "+d.izdaje},{text:d.temelj,small:true},{text:d.url,small:true},{text:d.napomena,small:true});
@@ -182,17 +202,23 @@
         x.dopis=el.value.trim();x.izvornik=E.dopis(p,api.score(),api.rules(),id,paper);
       }else if(el.id==="ev-biljeska")x.biljeska=el.value.trim();
       else if(el.id==="ev-stanje"){
-        if(el.value==="auto")delete x.stanje;else x.stanje=el.value;
+        E.oznaci(p,id,el.value);
         redraw();return;
       }else{
         if(!el.validity.valid){el.reportValidity();return;}
         x.datumUpita=el.value;
-        if(el.value)x.stanje="zatrazeno";else if(x.stanje==="zatrazeno")delete x.stanje;
+        if(el.value)E.oznaci(p,id,"zatrazeno");else if(x.stanje==="zatrazeno")E.oznaci(p,id,"auto");
         redraw();return;
       }
       api.save();
     });
     document.addEventListener("click",async ev=>{
+      const veza=ev.target.closest("[data-ev-veza]");
+      if(veza&&get("ev-detalji")&&!ev.ctrlKey&&!ev.metaKey){
+        ev.preventDefault();
+        if(zadrziPredaju())return;
+        select(veza.dataset.evVeza);api.draw();focus("ev-detalji");return;
+      }
       const btn=ev.target.closest("[data-stavka],[data-ev],[data-ukloni-zapis]");
       if(!btn)return;
       const p=api.get(),d=btn.dataset,action=d.ev;
@@ -245,5 +271,5 @@
       }finally{btn.disabled=false;}
     });
   }
-  Z.dopisi={bind,render,select,nedovrsenaPredaja};
+  Z.dopisi={bind,render,select,nedovrsenaPredaja,otvoreno};
 })(window.ZVANJE);

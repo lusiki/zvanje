@@ -39,6 +39,22 @@ def run(browser, url):
     image.set_content(picture)
     scan = image.pdf(format="A4")
     native = '<p style="break-after:page">Model industrije a3 0,75 bodova</p>'
+    # Prvi filtar pretvara blijeda slova u bijelu podlogu. Drugi pokušaj
+    # treba sačuvati zbroj s isprave i prepoznati obje jedinice.
+    image.set_content('<canvas width="1800" height="350"></canvas>')
+    faint = image.evaluate("""() => {
+        const c = document.querySelector("canvas"), ctx = c.getContext("2d");
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.fillStyle = "#eee";
+        ctx.font = "56px Arial";
+        ctx.fillText("Akademska godina 2015./2016.",55,90);
+        ctx.fillText("UKUPNO: 63 norma sati / 168 radnih sati",55,180);
+        return c.toDataURL();
+    }""")
+    image.set_content('<p style="break-after:page">Potvrda o izvedenoj nastavi iz evidencije učilišta.</p>'
+                      f'<img width="690" src="{faint}"><p style="break-before:page">&nbsp;</p>')
+    hours = image.pdf(format="A4")
     image.set_content(native + '<p style="break-after:page">Uvod</p>' * 24 + picture)
     mixed = image.pdf(format="A4")
     image.set_content(native + '<p>Druga stranica izvješća ima zaglavlje s duljim tekstom na vrhu slike.</p>' + picture)
@@ -51,6 +67,18 @@ def run(browser, url):
     p.context.on("request", lambda r: unexpected.append(r.url) if not r.url.startswith(
         ("file:", "blob:", "data:", url.rsplit("/", 1)[0] + "/")) else None)
     p.goto(url)
+    review = p.evaluate("""async data => {
+        const progress=[];
+        const file=new Blob([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],{type:"application/pdf"});
+        const tekst=await ZVANJE.ocr.read(file,"sati.pdf",{report:true,progress:t=>progress.push(t)});
+        const rez=ZVANJE.opciAnaliza.analiziraj({tekst,kljuc:"nastava"});
+        return {tekst,progress,polja:rez.polja};
+    }""", base64.b64encode(hours).decode())
+    assert review["tekst"].startswith("Potvrda o izvedenoj nastavi")
+    assert review["tekst"].upper().count("UKUPNO") == 1
+    assert review["polja"] == {"norma_sati": 63, "radni_sati": 168, "razdoblje": "2015./2016."}, review
+    assert "OCR nije uspio · stranica 3" in review["progress"], review
+    p.evaluate("ZVANJE.ocr.close()")
     zapocni(p)
     p.locator('nav [href="#izvjesce"]').click()
     upload(p, "slika.png", "image/png", base64.b64decode(png.split(",")[1]))

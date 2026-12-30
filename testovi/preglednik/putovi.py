@@ -141,6 +141,14 @@ def prvi_odabir(browser, width):
     for naslov in ["Radovi pristupnika", "Doprinosi"]:
         expect(q("#naslov")).to_have_text(naslov)
         expect(q("header .oznaka")).to_contain_text("Prijelazni kriteriji")
+        if naslov == "Radovi pristupnika":
+            q('[data-a="dodaj-rad"]').click()
+            expect(q("#uredi-skupine a").first).to_have_attribute("href", "https://narodne-novine.nn.hr/eli/sluzbeni/2026/42/506/pdf#page=49")
+            baze = q("#uredjivac [data-k=baza]")
+            expect(baze.locator("option[value=pq-sspc]")).to_have_count(1)
+            expect(baze.locator("option[value=hein],option[value=proquest]")).to_have_count(0)
+            expect(q("#radovi-bodovi")).to_contain_text("WoSCC ili Scopus")
+            q('[data-a="ukloni-rad"]').click()
         expect(q(".prekidac, [data-a=rezim], [data-a=kriteriji-puta]")).to_have_count(0)
         assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
         q("[data-tijek=dalje]").click()

@@ -84,7 +84,12 @@ def dodaj_rad(page, naslov, casopis, kvartil, datum, mapa, s_datotekom):
         page.wait_for_timeout(600)
         ocekuj("Učitano datoteka: 1" in page.inner_text("#uredjivac"), f"rad {oznaka}: PDF je učitan uz poruku")
         ocekuj(page.locator("#uredjivac .veza-prilog").count() == 1, f"rad {oznaka}: učitana datoteka je među dokazima")
+    for k, v in [("recenziran","da"), ("ranije_bodovan","ne"), ("baza","wos")]:
+        page.locator(f'#uredjivac [data-k="{k}"]{o}').select_option(v)
+        page.wait_for_timeout(120)
     page.locator(f'select[data-a="skupina-rada"]{o}').select_option(value="a1|" + kvartil)
+    page.wait_for_timeout(150)
+    page.locator(f'input[data-a="ubroji-rad"]{o}').check()
     page.wait_for_timeout(250)
     return oznaka
 
@@ -148,23 +153,22 @@ with sync_playwright() as p:
             upisi(page, f'input[data-a="raniji"][data-k="{k}"]', v)
         n1 = dodaj_rad(page, "Prvi rad o tržištu rada", "Časopis za ekonomiju", "Q1", "2023-05-10", mapa, True)
         ocekuj(page.locator("#ru-uvoz").is_hidden(), "nakon prvog rada dodatni unos je sklopljen")
-        page.locator("#ru-pojedinacno > summary").click()
+        ocekuj(page.locator('[data-a="dodaj-rad"]').is_visible(), "drugi ručni unos dostupan je bez otvaranja dodatnog obrasca")
         n2 = dodaj_rad(page, "Drugi rad o inflaciji", "Ekonomski pregled proba", "Q2", "2024-03-12", mapa, sirina > 500)
         tekst = page.inner_text("main")
-        ocekuj("4,50" in tekst, "dva rada, Q1 i Q2, daju 4,50 bodova u skupini a1 čim su razvrstani")
-        ocekuj(page.locator(f'input[data-a="ubroji-rad"][data-o="{n1}"]').is_checked(), "razvrstani rad je odmah ubrojen kao tvrdnja koja čeka potvrdu")
+        ocekuj("4,50" in tekst, "dva rada, Q1 i Q2, daju 4,50 bodova u skupini a1 nakon odabira za zbroj")
+        ocekuj(page.locator(f'input[data-a="ubroji-rad"][data-o="{n1}"]').is_checked(), "označeni rad je ubrojen kao tvrdnja koja čeka potvrdu")
         ocekuj(page.locator(f'#uredjivac textarea[data-k="sazetak"]').input_value().startswith("Sažetak rada"), "sažetak rada ostaje upisan")
         bez_prelijevanja(page, "Radovi s uređivačem")
         if SLIKE:
             page.screenshot(path=os.path.join(SLIKE, f"novi_radovi_{naziv}.png"), full_page=True)
 
         otvori(page, "Doprinosi")
-        ocekuj(page.locator('button[data-a="dodaj-doprinos"]').count() == 41, "popis nudi svih 41 kriterij redovnih kriterija")
+        ocekuj(page.locator('input[data-a="dodaj-doprinos"]').count() == 41, "popis nudi svih 41 kriterij redovnih kriterija")
         for oz in ["A13", "A7", "B4", "B13", "C10"]:
-            page.locator("#dk-rucno").click()
-            page.locator(f'button[data-a="dodaj-doprinos"][data-o="{oz}"]').click()
+            page.locator(f'input[data-a="dodaj-doprinos"][data-o="{oz}"]').click()
             page.wait_for_timeout(200)
-        ocekuj(page.locator(".stavka").count() == 5 and page.locator('button[data-a="dodaj-doprinos"]').count() == 36, "pet odabranih kriterija je u predmetu, a u popisu stoje kao dodani")
+        ocekuj(page.locator(".stavka").count() == 5 and page.locator('input[data-a="dodaj-doprinos"]').count() == 36, "pet odabranih kriterija je u predmetu, a u popisu stoje kao dodani")
         ocekuj("Ubrojeno 5" in page.inner_text("header") or "5 ubrojeno" in page.inner_text("main") or "Ubrojeno 5" in page.inner_text("main"), "kriteriji su ubrojeni: " + page.inner_text("header")[:140].replace("\n", " "))
         indeks = page.locator('input[data-a="doprinos-polje"]').nth(3).get_attribute("data-i")
         upisi(page, f'input[data-a="doprinos-polje"][data-i="{indeks}"]', "Pet recenzija za dva časopisa, 2023. do 2025.")
@@ -202,10 +206,9 @@ with sync_playwright() as p:
         ocekuj("Obrana u tom razdoblju: 3 od 3" in page.inner_text("main"), "tri upisane obrane broje se u razdoblje nakon izbora")
         bez_prelijevanja(page, "Nastava i opći uvjeti s obranama")
         otvori(page, "Doprinosi")
-        page.locator("#dk-rucno").click()
-        page.locator('button[data-a="dodaj-doprinos"][data-o="A1"]').click()
+        page.locator('input[data-a="dodaj-doprinos"][data-o="A1"]').click()
         page.wait_for_timeout(300)
-        ocekuj("Prebrojano iz popisa u predmetu: 3" in page.inner_text("main"), "kriterij mentorstva A1 broji se iz upisanih obrana")
+        ocekuj("Obrane u razdoblju · 3 od 3" in page.inner_text("main"), "kriterij mentorstva A1 broji se iz upisanih obrana")
 
         for z in ZASLONI:
             otvori(page, z)
@@ -245,7 +248,8 @@ with sync_playwright() as p:
                "povratak na prvi korak prikazuje spremljeni profil i nastavak na radove")
         if SLIKE:
             page.screenshot(path=os.path.join(SLIKE, f"novi_pocetak_{naziv}.png"), full_page=True)
-        ocekivano_datoteka = 4 if sirina > 500 else 3
+        # Na širem zaslonu oba rada upotrebljavaju isti izmišljeni PDF pod dva naziva.
+        ocekivano_datoteka = 3
         arhiva_predmeta(page)
         bez_prelijevanja(page, "Arhiva predmeta")
         try:
@@ -259,6 +263,10 @@ with sync_playwright() as p:
             ocekuj(z.testzip() is None and "predmet.json" in imena and "PROCITAJ.txt" in imena and len(prilozi) == ocekivano_datoteka, f"arhiva je ispravan zip s predmetom i {len(prilozi)} datoteka ({d.value.suggested_filename})")
             ocekuj(any(z.read(i) == PDF for i in prilozi) and any(z.read(i) == PNG for i in prilozi), "datoteke u arhivi jednake su učitanima, bajt po bajt")
             pred = json.loads(z.read("predmet.json").decode("utf-8"))["predmet"]
+            if sirina > 500:
+                veze = [next(d for d in r["dokazi"] if d.get("prilog")) for r in pred["radovi"]]
+                ocekuj(veze[0]["prilog"] == veze[1]["prilog"] and veze[0]["naziv"] != veze[1]["naziv"]
+                       and sum(z.read(i) == PDF for i in prilozi) == 1, "zajednički izvornik i odvojeni nazivi uz svaki rad")
             ocekuj(pred["pristupnik"]["ime"] == "Ivana Proba" and len(pred["radovi"]) == 2 and len(pred["doprinosi"]) == 6 and pred["radovi"][0]["sazetak"].startswith("Sažetak"), "zapis predmeta u arhivi sadrži radove, sažetke i kriterije")
         except Exception as e:
             ocekuj(False, "arhiva se preuzima i čita: " + str(e)[:200])

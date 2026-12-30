@@ -26,7 +26,7 @@
   const zahtjev=/\b(?:najmanje|minimalno|minimum|potrebn\w*|mora(?:ju)?|treba(?:ju)?|uvjet je|zahtijeva se|trazi se|predlozen\w*|planiran\w*|prijedlog|predvida se|ocekivan\w*|zakazan\w*|odrzat ce se|pokrenut ce se|bit ce|najranij\w*|moguci datum|predviden\w*)\b/;
   // Drugi izraz razlikuje specifičan podatak ili ulogu od samog naslova.
   const ciljevi={
-    nastava:[/\b(?:norm[aeiu]|normama?|nastavn\w* opterecenj\w*|sati nastave|satnic\w*|(?:udio )?radnog vremena|radno vrijeme)\b/,/\d/,"Provjerite razdoblje i odvojite norme od broja sati."],
+    nastava:[/\b(?:norm[aeiu]|normama?|nastavn\w* opterecenj\w*|sati nastave|satnic\w*|(?:udio )?radnog vremena|radno vrijeme|radn(?:i|ih|a) sat(?:i|a)?)\b/,/\d/,"Provjerite razdoblje i odvojite norme od broja sati."],
     doktorat:[/\b(?:doktorat\w*|doktoriral\w*|doktorirao|doktor(?:ic[ae])? znanosti|doktors\w* (?:rad|disertacij\w*)|ph\.?d\.?)\b/,/\b(?:obran\w*|doktorira\w*|stek\w*|stjecan\w*|diplom\w*|\d{4})\b/,"Provjerite čiji je doktorat i kada je stečen."],
     upisnik:[/\b(?:upisnik\w* znanstven\w*|maticn\w* broj\w* znanstven\w*|mbz)\b/,/\d{3,12}|\bupisan\w*/,"Provjerite upis i matični broj znanstvenika."],
     nastupno_predavanje:[/\bnastupn\w* predavanj\w*/,/\b(?:ocijen\w*|ocjen\w*|pozitivn\w*|uspjes\w*)/,"Provjerite ocjenu nastupnog predavanja i odluku povjerenstva."],
@@ -70,6 +70,54 @@
     }
     return jedini(izravni.length?izravni:drugi);
   }
+  // Sati s potvrde vrijede za tu ispravu. Uzimamo samo izričito označene
+  // zbrojeve s mjernom jedinicom. Retke kolegija i međuzbrojeve ne pribrajamo.
+  const jedinicaSati="(?:norma[\\s–-]{1,16}sat(?:i|a)?|radn(?:i|ih|a)\\s{1,16}sat(?:i|a)?)\\b";
+  const iznosSati="(?:\\d{1,3}\\.\\d{3}(?:,\\d{1,2})?|\\d{1,6}(?:[.,]\\d{1,2})?)(?!\\d|[.,]\\d)";
+  const iznosIJedinica="(?:("+iznosSati+")\\s{1,16}("+jedinicaSati+")|("+jedinicaSati+")[\\s:=]{1,16}("+iznosSati+"))";
+  const redakSati=new RegExp("\\b((?:sve)?ukupno)[\\s:=|]{1,16}"+iznosIJedinica+
+    "(?:\\s{0,16}(?:(?:[/|,;·]|i|te)\\s{0,16})?"+iznosIJedinica+")?","gi");
+  function satnica(tekst,lista) {
+    const svi=Array.from(tekst.matchAll(redakSati));
+    const puni=svi.filter(m=>/^sve/i.test(m[1]));
+    const izbor=puni.length?puni:svi;
+    if (!izbor.length) return null;
+    if (izbor.length>1) return {vise:true};
+    const m=izbor[0], polja={};
+    for (const i of [2,6]) {
+      const v=m[i]||m[i+3], naziv=m[i+1]||m[i+2];
+      if (!v) continue;
+      const k=/^norma/i.test(naziv)?"norma_sati":"radni_sati";
+      if (polja[k]!=null) return {vise:true};
+      polja[k]=broj(v.replace(/\.(?=\d{3}(?:,|$))/,""));
+    }
+    // Očuvaj doslovan izvadak sa zaglavljem, godinama i završnim retkom.
+    // Ako ne stane cijelo razdoblje, ne pripisuj sve sate samo zadnjim godinama.
+    const kraj=m.index+m[0].length;
+    let doKraja=kraj;
+    let od=m.index;
+    for (let i=lista.length-1;i>=0;i--) {
+      const r=lista[i];
+      if (r.od<=kraj && r.doKraja>=kraj) doKraja=r.doKraja;
+      if (r.od>m.index) continue;
+      if (doKraja-r.od>1400 || (r.doKraja<m.index && /\b(?:sve)?ukupno\b/.test(r.t))) break;
+      if (r.doKraja>=m.index || /akademsk|nastav|kolegij|norma[ -]sati|\d{4}\.?\s*\//.test(r.t) || r.ime || norm.test(r.t) || radno.test(r.t)) od=r.od;
+      if (/izvodi(?:o|la)|odrz(?:ao|ala)|potvrduje/.test(r.t)) break;
+    }
+    const isjecak=tekst.slice(od,Math.min(doKraja,od+1400)).trim();
+    const godine=s=>Array.from(s.matchAll(/\b((?:19|20)\d\d)\.?\s*\/\s*\.?(\d{4}|\d{2})\b/g));
+    const razdoblja=godine(isjecak);
+    if (razdoblja.length && razdoblja.length===godine(tekst).length &&
+        razdoblja.every(([,a,b])=>String(+a+1).slice(-b.length)===b)) {
+      const g=[...new Set(razdoblja.map(m=>+m[1]))].sort((a,b)=>a-b);
+      const prikaz=y=>y+"./"+(y+1)+".";
+      if (g.length===1) polja.razdoblje=prikaz(g[0]);
+      else if (g.at(-1)-g[0]+1===g.length || /(?:\.?\s*\/\s*\.?\d{2,4}\.?)\s*(?:do|[–—-])\s*\d{4}\.?\s*\//i.test(isjecak))
+        polja.razdoblje=prikaz(g[0])+" – "+prikaz(g.at(-1));
+      else polja.razdoblje=g.map(prikaz).join(", ");
+    }
+    return {isjecak,polja};
+  }
   function nastava(tekst,polja,upozori) {
     const kasnije=/\b(?:od|nakon|poslije)\s+(?:(?:posljednjeg|zadnjeg|prethodnog|prvog)a?\s+)?izbora\b/;
     const ukupno=/\b(?:kumulativn\w*|sveukupno|ukupno|tijekom karijere)\b/;
@@ -88,7 +136,7 @@
       }
       const ima=norm.test(s), nakon=kasnije.test(s), kum=/\bkumulativn\w*/.test(s) || !nakon && ukupno.test(s);
       // Godina ili postotak ne opisuju broj godišnjih normi.
-      if ((ima || prethodnaNorma && nakon) && nakon!==kum && !/\bnorm\w*\s+(?:sati|sata|satnice)\b/.test(s)) {
+      if ((ima || prethodnaNorma && nakon) && nakon!==kum && !/\bnorm\w*[\s–-]+(?:sat|sati|sata|satnice)\b/.test(s)) {
         const bezDatuma=s.replace(datumRe," ");
         for (const m of bezDatuma.matchAll(/(?<![\d.,/+-])\b(\d{1,2}(?:[.,]\d{1,4})?)\b(?![.,/]\d|\s*(?:%|posto|sati|sata|godin\w*|ects|\bh\b))/g)) {
           const lijevo=bezDatuma.slice(0,m.index),desno=bezDatuma.slice(m.index+m[0].length);
@@ -105,7 +153,9 @@
       else if (v.length) upozori("Pronađeno je više različitih iznosa za isto polje. Odaberite uži izvadak.");
     }
     if (polja.normi_kumulativno==null && polja.normi_nakon_izbora==null)
-      upozori("Nema izričitog iznosa normi s razdobljem. Sati se ne pretvaraju u norme.");
+      upozori(polja.norma_sati!=null || polja.radni_sati!=null ?
+        "Možete spremiti sate s potvrde. Broj godišnjih normi upišite samo ako je zasebno potvrđen." :
+        "Nema izričitog iznosa normi s razdobljem. Sati se ne pretvaraju u norme.");
     if (polja.normi_kumulativno<polja.normi_nakon_izbora)
       upozori("Kumulativni broj normi manji je od onog nakon izbora. Provjerite oba iznosa.");
   }
@@ -164,6 +214,59 @@
     if (jedini(dat)) polja.datum=dat[0];
     if (jedini(uloge)) polja.uloga=uloge[0];
     else upozori("Nije pouzdano prepoznato tko je mentor ili komentor. Odaberite svoju ulogu.");
+  }
+  // Popis obrana može sadržavati više osoba na istom datumu te zasebno
+  // zaglavlje s datumom izdavanja. Povezujemo podatke samo unutar iste obrane.
+  function obrane({tekst,ime}) {
+    const izvor=String(tekst||"").slice(0,600000), imeRe=osoba(ime);
+    const redovi=retci(izvor,imeRe), rezultat=[];
+    const red=i=>izvor.slice(redovi[i].od,redovi[i].doKraja).trim();
+    const dio=(i,j)=>izvor.slice(redovi[i].od,redovi[j].doKraja).trim();
+    const pocetak=/^(?:\d+[.)]\s*)?(?:(?:ime i prezime )?student(?:ic[ae]|a)?|autor(?:ica)?(?: rada)?|author)\s*[:–\t|-]/;
+    const razdjelnik=/\s*[•·▪●|\t]\s*/;
+    const funkcija=/^(?:(?:ko|su)?mentor(?:ica)?(?:\s*\/\s*(?:ko|su)mentor(?:ica)?)?|(?:co-)?(?:supervisor|advisor))$/;
+    for (let i=0;i<redovi.length;i++) {
+      const prva=red(i);
+      if (pocetak.test(malo(prva))) {
+        let kraj=i;
+        while (kraj+1<redovi.length && kraj-i<16 && redovi[kraj+1].doKraja-redovi[i].od<=1400 &&
+          !pocetak.test(malo(red(kraj+1))) && !/^(?:sazetak|abstract)\b/.test(redovi[kraj+1].t)) kraj++;
+        const isjecak=dio(i,kraj), t=malo(cisto(isjecak)), podaci={};
+        if (!negacija.test(t) && !zahtjev.test(t)) {
+          obrana(isjecak,imeRe,podaci,()=>{});
+          if (podaci.student && podaci.naslov && (podaci.datum || podaci.vrsta))
+            rezultat.push({...podaci,isjecak});
+        }
+        i=kraj;
+        continue;
+      }
+      const dijelovi=prva.split(razdjelnik);
+      if (dijelovi.length!==2 || !datumi(malo(dijelovi[1])).length) continue;
+      const imeIStudij=dijelovi[0].replace(/^\s*\d+[.)]\s*/,"").split(/,\s*/);
+      const student=cisto(imeIStudij.shift()), ustanova=imeIStudij.join(", ");
+      if (!/^[\p{L}.'’\-]+(?: [\p{L}.'’\-]+){1,6}$/u.test(student)) continue;
+      // Naslov se može prelomiti prije vrste rada. Redak s ulogom mora
+      // pripadati istom bloku. Uvažavamo oba zapisa datuma, ako se slažu.
+      for (let j=i+1;j<Math.min(i+7,redovi.length-1);j++) {
+        const naslovIVrsta=dio(i+1,j).split(razdjelnik);
+        if (naslovIVrsta.length===1) continue;
+        if (naslovIVrsta.length!==2) break;
+        const naslov=cisto(naslovIVrsta[0]);
+        const vrsta=jedini(tipovi.filter(([re])=>re.test(malo(naslovIVrsta[1]))).map(([,v])=>v));
+        const podaci=red(j+1).split(razdjelnik), oznaka=malo(podaci[1]||"").replace(/\.$/,"");
+        if (!naslov || !vrsta || !funkcija.test(oznaka) || !/\b(?:datum obrane|date of defen[cs]e)\b/.test(redovi[j+1].t)) break;
+        const kraj=/^(?:izvorni zapis|repozitorij|izvor|source)\b/.test(redovi[j+2]?.t||"")?j+2:j+1;
+        const isjecak=dio(i,kraj), opis=malo(prva+" "+red(j+1));
+        if (negacija.test(opis) || zahtjev.test(opis)) break;
+        const datum=jedini(datumi(opis).map(d=>d.iso));
+        const navedenaUloga=/^(?:ko|su|co-)/.test(oznaka)?"komentor":"mentor";
+        const nastavnik=cisto(podaci[0]), uloga=imeRe?.test(malo(nastavnik))?navedenaUloga:undefined;
+        rezultat.push({student,ustanova,naslov,vrsta,datum,uloga,nastavnik,navedenaUloga,isjecak});
+        i=kraj;
+        break;
+      }
+    }
+    return rezultat;
   }
   function podatak(k,tekst,imeRe,polja,upozori) {
     const s=cisto(tekst), t=malo(s);
@@ -274,6 +377,22 @@
     }
     return tekst.slice(lista[od].od,lista[doKraja].doKraja).trim();
   }
+  // ISO 7064 MOD 11,10. Upozorenje ostaje u pregledu, bez prijepisa broja.
+  function provjeraOiba(tekst) {
+    const poruke=new Set();
+    for (const m of String(tekst||"").matchAll(/\bOIB\b\s*[:=–-]?\s*(\d(?:[ \t\u00a0]*\d)*)/gi)) {
+      const niz=m[1].replace(/\s/g,"");
+      if(niz.length!==11){
+        poruke.add("Očitani OIB nema 11 znamenki. Provjerite izvornik i prijepis.");
+        continue;
+      }
+      let ostatak=10;
+      for (const znak of niz.slice(0,10)) ostatak=2*((ostatak+Number(znak))%10||10)%11;
+      if((11-ostatak)%10!==Number(niz[10]))
+        poruke.add("Kontrolna znamenka očitanog OIB-a ne odgovara. Provjerite izvornik i prijepis.");
+    }
+    return [...poruke];
+  }
   function analiziraj({tekst,ime,katalog=[],kljuc,datumIzbora}) {
     const izvor=String(tekst||"").slice(0,600000);
     const imeRe=osoba(ime), lista=retci(izvor,imeRe);
@@ -283,13 +402,14 @@
       .sort((a,b)=>b.trag.bodovi-a.trag.bodovi).slice(0,5).map(({kljuc,naziv})=>({kljuc,naziv}));
     const k=kljuc || alternative[0]?.kljuc;
     const nalaz=ima(k) && (kandidati.find(x=>x.kljuc===k)?.trag || najbolji(k,lista));
-    const polja={}, povezano=[], provjeriti=[];
+    const polja={}, povezano=[], provjeriti=provjeraOiba(izvor);
     const rezultat={isjecak:"",polja,povezano,provjeriti,alternative};
     if (!nalaz) {
       provjeriti.push("U tekstu nije pronađen jasan podatak. Odaberite izvadak u izvorniku ili upišite podatke ručno.");
       return rezultat;
     }
-    const s=rezultat.isjecak=izvadak(izvor,lista,nalaz.i,k);
+    const sati=k==="nastava" && satnica(izvor,lista);
+    const s=rezultat.isjecak=sati?.isjecak || izvadak(izvor,lista,nalaz.i,k);
     const t=malo(cisto(s)), upozori=poruka=>provjeriti.push(poruka);
     const i=t.indexOf(nalaz.izraz);
     if (i>=0) povezano.push("Pronađeno je „"+cisto(s).slice(i,i+nalaz.izraz.length)+"”.");
@@ -300,6 +420,13 @@
       upozori("Izvadak može opisivati uvjet, najavu ili negativnu odluku. Provjerite izvornik prije unosa.");
       return rezultat;
     }
+    if (sati?.vise) upozori("Pronađeno je više zbrojeva sati. Odaberite izvadak s jednim zbrojem i pripadajućim razdobljem.");
+    if (sati?.polja) {
+      Object.assign(polja,sati.polja);
+      if (!polja.razdoblje) upozori("Provjerite koje razdoblje obuhvaća zbroj sati na potvrdi.");
+      else if (datumIzbora && polja.razdoblje.slice(0,4)<=datumIzbora.slice(0,4))
+        upozori("Provjerite koji se dio satnice odnosi na razdoblje nakon posljednjeg izbora.");
+    }
     podatak(k,s,imeRe,polja,upozori);
     if (!Object.keys(polja).length) upozori("Provjerite izvadak. Podatak nije dovoljno jasan za automatski unos.");
     if (datumIzbora && ["anketa","nastava","mentorstvo","datum_pokretanja"].includes(k)) {
@@ -308,6 +435,6 @@
     }
     return rezultat;
   }
-  if (typeof module!=="undefined" && module.exports) module.exports={analiziraj};
-  else (root.ZVANJE ||= {}).opciAnaliza={analiziraj};
+  if (typeof module!=="undefined" && module.exports) module.exports={analiziraj,obrane,provjeraOiba};
+  else (root.ZVANJE ||= {}).opciAnaliza={analiziraj,obrane,provjeraOiba};
 })(typeof window==="undefined" ? globalThis : window);

@@ -60,6 +60,12 @@ assert.ok(pokus(rec,"B13").povezano.some(t=>t.includes("pet znanstvenih članaka
 assert.equal(pokus(rec,"A1").podudaranje,"nema");
 assert.equal(pokus(rec,"A1").prijedlog,"");
 assert.equal(pokus(rec,"A1").alternative[0].oznaka,"B13");
+// Termin obrane nije opterećenje u nastavi. U odabranom kriteriju ne tražimo drugi cilj.
+const obrana="Ana Proba, mentorica diplomskog rada. Obrana je održana u 12 sati.";
+assert.equal(pokus(obrana,null).alternative[0].oznaka,"A1");
+assert.ok(!pokus(obrana,null).alternative.some(k=>k.oznaka==="A15"));
+const a1=katalog("redovni").find(k=>k.oznaka==="A1");
+assert.deepEqual(analiziraj({tekst:rec,ime,kriterij:a1}).alternative,[]);
 
 // Naslov stranice govori o uredništvu, a osoba je ondje navedena kao recenzentica.
 const recenzentica="Ana Proba recenzirala je pet znanstvenih članaka za časopis Primjer u 2025. godini.";

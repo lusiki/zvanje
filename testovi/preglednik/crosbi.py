@@ -65,7 +65,7 @@ def first_visit(browser, width):
     expect(q("#cb-uvoz [role=status]")).to_contain_text("CroRIS trenutačno nije dostupan")
     q("#cb-pojedinacno").click()
     expect(q("#ru-url")).to_be_focused()
-    expect(q("#ru-pretraga [data-a=dodaj-rad]")).to_be_visible()
+    expect(q(".rad-izvori [data-a=dodaj-rad]")).to_be_visible()
     assert calls == [(READER, {"osoba":432})]
     q("#cb-profil").fill("123")
     q("#cb-pokreni").click()
@@ -152,7 +152,7 @@ def run(browser, width):
     expect(loc("#cb-profil")).to_have_value(link)
     expect(loc('#cb-panel a[target="_blank"]').first).to_have_attribute("href", link)
     expect(loc("#cb-lokalno, #ru-lokalno")).to_have_count(0)
-    expect(loc("#ru-pojedinacno > summary")).to_have_text("Dodaj rad koji nedostaje u CroRIS-u")
+    expect(loc("#ru-pojedinacno > summary")).to_have_text("DOI, poveznica ili datoteka")
     expect(loc("#ru-uvoz")).to_be_hidden()
     loc("#cb-promjena > summary").click()
     loc("#cb-profil").fill("456")
@@ -245,6 +245,7 @@ def run(browser, width):
     form.locator("[name=baza]").select_option("np")
     form.locator("[name=hrvatski]").check()
     draft = 'Moja dopuna <img src=bad> "primjer"'
+    form.locator("#ru-podaci > summary").click()
     form.locator("[name=sazetak]").fill(draft)
     form.locator("[name=ubrojen]").check()
     form.locator("[data-ru=nacrt]").click()

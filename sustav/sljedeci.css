@@ -32,10 +32,6 @@
 .sk-veza { min-height:36px; padding:6px 0; background:transparent; border:none; cursor:pointer; color:var(--plava); text-align:left; }
 .sk-veza:hover { text-decoration:underline; }
 .sk-cilj { outline:2px solid var(--plava); outline-offset:4px; scroll-margin-block:12px; }
-.radovi-dodatno { display:flex; flex-wrap:wrap; gap:0 32px; align-items:flex-start; min-width:0; }
-.radovi-dodatno #cb-panel { padding:0; min-width:0; gap:0; }
-.radovi-dodatno #cb-panel:has(#cb-dodatno[open]), .radovi-dodatno #ru-pojedinacno[open] { flex:1 1 100%; min-width:0; }
-.radovi-dodatno #cb-rezultat { color:var(--tekst2); font-size:14px; }
 .sk-nastavak:empty { display:none; }
 .sk-nastavak:not(:empty) { display:flex; justify-content:flex-end; }
 @media(max-width:980px) {

@@ -48,7 +48,9 @@ def run(browser, width):
     page.goto((Path(__file__).resolve().parents[2] / "index.html").as_uri())
     zapocni(page)
     loc('nav a[href="#radovi"]').click()
-    expect(loc("#ru-pojedinacno")).to_have_js_property("open", True)
+    expect(loc("#ru-pojedinacno")).to_have_js_property("open", False)
+    expect(loc('[data-a=dodaj-rad]')).to_be_visible()
+    loc("#ru-pojedinacno > summary").click()
     expect(loc("#ru-uvoz")).to_be_visible()
     expect(loc("#ru-pravila .dva")).to_be_hidden()
     loc("#ru-pravila summary").click()
@@ -88,9 +90,9 @@ def run(browser, width):
     expect(loc('[data-a="ubroji-rad"]')).to_have_count(0)
     loc("#ru-pregled button[type=submit]").click()
     expect(loc("#ru-pregled")).to_be_visible()
-    expect(field("status_objave")).to_be_focused()
+    expect(field("baza")).to_be_focused()
     expect(loc("#ru-pregled [aria-invalid=true]")).to_have_count(5)
-    expect(loc("#ru-pomoc-baza")).to_contain_text("godinu objave")
+    expect(loc("#ru-pomoc-baza")).to_contain_text("potvrdi knjižnice")
     field("doi").fill("krivi unos")
     loc("#ru-pregled button[type=submit]").click()
     expect(field("doi")).to_be_focused()
@@ -100,7 +102,7 @@ def run(browser, width):
     validate()
     expect(loc('[data-a="ubroji-rad"]')).not_to_be_checked()
     expect(loc("#ru-pojedinacno")).to_have_js_property("open", False)
-    expect(loc("#ru-pojedinacno > summary")).to_have_text("Dodaj rad koji nedostaje u CroRIS-u")
+    expect(loc("#ru-pojedinacno > summary")).to_have_text("DOI, poveznica ili datoteka")
     page.reload()
     expect(loc("#ru-uvoz")).to_be_hidden()
     loc("#ru-pojedinacno > summary").press("Enter")
@@ -213,6 +215,7 @@ def publisher(browser, width):
     loc = p.locator
     zapocni(p)
     loc('nav [href="#radovi"]').click()
+    loc('#ru-pojedinacno > summary').click()
     loc('#ru-url').fill(article)
     expect(loc("#ru-lokalno, #ru-izbor, #cb-lokalno")).to_have_count(0)
     assert "čitač" not in loc("#ru-uvoz").text_content().lower()
@@ -226,7 +229,7 @@ def publisher(browser, width):
         expect(form.locator("[name=url]")).to_have_value(url)
         expect(form.locator("[name=izdanje]")).to_have_value("Časopis test 2(3), 17–32, 2023.")
         expect(form.locator("[name=sazetak]")).to_have_value("Ovo je početak sažetka. Ovo je nastavak.")
-        expect(form.locator('a')).to_have_attribute("href",article)
+        expect(form.get_by_role("link", name="Otvori zapis")).to_have_attribute("href",article)
         form.locator('[data-ru="odustani"]').click()
     assert calls == [article, CROSSREF, article, CROSSREF]
     for upload in (True, False):
@@ -249,7 +252,7 @@ def publisher(browser, width):
         loc("#ru-url").fill(blocked)
         loc("#ru-pretraga [type=submit]").click()
         expect(loc("#ru-uvoz .ru-status")).to_contain_text("Unesite DOI, učitajte PDF ili zalijepite tekst rada.")
-        expect(loc("#ru-pretraga [data-a=dodaj-rad]")).to_be_visible()
+        expect(loc(".rad-izvori [data-a=dodaj-rad]")).to_be_visible()
         assert calls == [article, CROSSREF, article, CROSSREF, pdf_url, blocked]
     assert p.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
     assert not errors, errors

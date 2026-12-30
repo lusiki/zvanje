@@ -190,6 +190,31 @@ provjera("prijelazni · WoSCC ili Scopus ne može se zamijeniti knjigom (Prilog 
   const u = T.uvjet(T.put(slucaj("docent", "izvanredni", radovi), "visi_prijelazni"), "wos_scopus");
   ocekuj(!ispunjen(u) && blizu(u.ostvareno_broj, 1), "motor: " + u.stanje + ", " + u.ostvareno);
 });
+provjera("prijelazni · indeksiran zbornik donosi bodove a1, ali ne ispunjava uvjet za časopise (Prilog I., čl. 18. st. 2.)", () => {
+  const radovi = [1, 2].map(i => rad({ oznaka: "Z" + i, zbornik: true, svezak_kljuc: "sv" + i, wos_scopus: true }));
+  for (const brojCasopisa of [0, 1, 2]) {
+    radovi.forEach((r, i) => { r.zbornik = i >= brojCasopisa; });
+    const put = T.put(slucaj("docent", "izvanredni", radovi), "visi_prijelazni");
+    const u = put.uvjet("wos_scopus");
+    ocekuj(blizu(put.bodovi.radno.a1, 2) && blizu(u.ostvareno_broj, brojCasopisa));
+    ocekuj(ispunjen(u) === (brojCasopisa === 2));
+  }
+});
+provjera("prijelazni · najveći zbroj mora sačuvati oba boda iz časopisa kad se ograničenja preklapaju", () => {
+  const radovi = [
+    rad({ oznaka: "I1", casopis_kljuc: "isti", urednik: true }),
+    rad({ oznaka: "I2" }),
+    rad({ oznaka: "I3", casopis_kljuc: "isti", wos_scopus: false }),
+    rad({ oznaka: "I4", wos_scopus: false }),
+    rad({ oznaka: "K", vrsta: "knjiga", kvartil: null, urednik: true, wos_scopus: false }),
+    ...[1, 2, 3].map(i => rad({ oznaka: "A" + i, skupina: "a2", hrvatski: true }))
+  ];
+  const put = T.put(slucaj("nema", "docent", radovi), "natjecaj_prijelazni");
+  // Za dva boda iz časopisa I1 i I2 vrijede po 1. I3 preostaje 0,5 do granice časopisa, knjizi 1 do granice uredništva.
+  ocekuj(blizu(put.uvjet("wos_scopus").ostvareno_broj, 2));
+  ocekuj(blizu(put.radovi.I3.priznato, 0.5) && blizu(put.radovi.K.priznato, 1));
+  ocekuj(blizu(put.bodovi.radno.ukupno, 6.75));
+});
 provjera("prijelazni reizbor docenta · polovica uvjeta za izvanrednog profesora (Prilog I., čl. 38.)", () => {
   const q = T.put(slucaj("docent", "izvanredni", []), "reizbor_prijelazni");
   ocekuj(blizu(T.uvjet(q, "bodovi_nakon").potrebno_broj, 4) && blizu(T.uvjet(q, "wos_scopus").potrebno_broj, 1) && T.uvjet(q, "samostalni").potrebno_broj === 1 && T.uvjet(q, "hrvatski").potrebno_broj === 1);
@@ -226,6 +251,17 @@ for (const [n, ocekivano] of [[2, false], [3, true]]) provjera("mentorstva A1 ·
   ocekuj(ispunjen(u) === ocekivano, "motor: " + u.stanje + " · " + u.napomena);
 });
 
+for (const rezim of ["redovni","prijelazni"]) provjera("mentorstva A1 · " + rezim + " · dvije vrste izvan diplomskih radova", () => {
+  const d=[Object.assign(dop(rezim,"A",1)[0],{oznaka:"A1"})];
+  const mentorstva=["diplomski rad","završni rad","specijalistički rad","doktorski rad"].map((vrsta,i)=>({
+    student:"Student "+i,ustanova:"SP",datum:"2024-06-11",naslov:"Rad "+i,vrsta,uloga:"komentor"
+  }));
+  const put=T.put(slucaj("docent","izvanredni",[],null,{ostalo:{doprinosi:d,mentorstva}}),"visi_"+rezim);
+  const pb=put.doprinosi[0].prebrojano;
+  ocekuj(pb.broj===3 && pb.druga_vrsta===1 && pb.ukupno===4);
+  ocekuj(!T.M.vrstaObraneA1("specijalistički rad",1));
+});
+
 /* ---------- J. Tri stanja ---------- */
 provjera("stanja · radovi za potvrdu daju uvjet za potvrdu, a ne dokumentiran", () => {
   const p = slucaj("docent", "izvanredni", radoviZa(4, "redovni").map((r) => Object.assign(r, { stanje: "za_potvrdu" })), visoki);
@@ -238,6 +274,18 @@ provjera("stanja · jedan rad za potvrdu bez kojeg prag nije dosegnut ruši doku
 provjera("stanja · raniji bodovi za potvrdu ne daju dokumentiran karijerni zbroj", () => {
   const p = slucaj("docent", "izvanredni", radoviZa(4, "redovni"), { a1: 20, a2: 20, a3: 20, glavni_autor: 9, stanje: "za_potvrdu" });
   ocekuj(T.uvjet(T.put(p, "visi_redovni"), "bodovi_kumulativno").stanje === "za_potvrdu");
+});
+
+provjera("stanja · odabir ranijih radova ne prenosi iznose u karijerni zbroj", () => {
+  const p = slucaj("docent", "izvanredni", radoviZa(4, "redovni"), { a1: null, a2: null, a3: null, stanje: "otvoreno" });
+  p.raniji_radovi = [{ oznaka: "P1", ubrojen: true, skupina: "a1", bodovi: null }];
+  const put = T.put(p, "visi_redovni"), u = put.uvjet("bodovi_kumulativno");
+  ocekuj(put.uvjet("bodovi_nakon").ostvareno_broj === 4 && u.ostvareno_broj === null && !ispunjen(u));
+  ocekuj(u.napomena.includes("dvostruko bodovanje") && u.napomena.includes("prenesite") && u.napomena.includes("a1, a2 i a3"));
+  p.raniji_bodovi.a1 = 1;
+  p.raniji_bodovi.a2 = 0;
+  const dio = T.put(p, "visi_redovni").uvjet("bodovi_kumulativno");
+  ocekuj(dio.ostvareno_broj === null && dio.napomena.includes("za a3.") && !dio.napomena.includes("prenesite"));
 });
 
 process.exitCode = T.sazetak("Granice") ? 0 : 1;

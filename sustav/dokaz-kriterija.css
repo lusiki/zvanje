@@ -25,17 +25,28 @@
 .dk::backdrop {background:rgb(19 26 40 / 40%)}
 body:has(.dk[open]) {overflow:hidden}
 .dk header {position:sticky;top:0;padding:19px 0;background:var(--list);z-index:2;border-bottom:1px solid var(--linija)}
+.dk header h2 {min-width:0;overflow-wrap:anywhere;font-size:clamp(19px,3vw,26px);line-height:1.15}
+.dk header .gumb {flex:none}
+.dk :is(input,textarea,button,summary,select) {scroll-margin-block:96px 18px}
 .dk-korak, .dk fieldset, .dk-podaci, .dk-potvrda, .dk-izvor, .dk-zapis {display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0;overflow-wrap:anywhere}
 .dk-korak {margin-top:18px}
 .dk fieldset {border:0;padding:0;margin:0}
 .dk-url {align-items:end;gap:12px}
 .dk-url label {flex:1;min-width:0}
 .dk-url + p {margin-top:-10px}
-.dk-upload {padding:16px 0;border-block:1px solid var(--linija)}
-.dk-upload input {padding:5px 0;border:none}
-.dk-upload input::file-selector-button {font:inherit;border:1px solid var(--tinta);padding:4px 12px;color:var(--tinta);background:var(--list);cursor:pointer}
+.dk .dk-upload {display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;padding-bottom:16px;border-bottom:1px solid var(--linija)}
+.dk .dk-upload .sitno {flex:1 1 270px;line-height:1.45}
+.dk .dk-upload .ucitaj:has(input:disabled) {cursor:wait;opacity:.65}
+.dk .dk-spremanje {display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.dk .dk-spremanje .gumbi {align-items:center}
+.dk .dk-pdf {padding-top:18px;border-top:1px solid var(--linija)}
+.dk .dk-pdf p {margin-top:5px;line-height:1.45}
+.dk .dk-prilozi {padding:0;margin:10px 0 0;max-height:28dvh;overflow:auto}
+.dk .dk-prilozi li {display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding-block:10px;border-top:1px solid var(--linija)}
+.dk .dk-prilozi .sitno {flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dk .dk-izvor strong {font-weight:550}
 .dk details > *+* {margin-top:10px}
-.dk select, .dk textarea, .dk input[type=file] {max-width:100%;width:100%}
+.dk select, .dk textarea {max-width:100%;width:100%}
 .dk-puni textarea {background:var(--papir);border:1px solid var(--linija);padding:10px;line-height:1.45}
 .dk .polje textarea {min-height:72px}
 .dk-uvjet {border-left:3px solid var(--plava);padding:10px 15px;background:#f0f4fb}
@@ -81,5 +92,7 @@ body:has(.dk[open]) {overflow:hidden}
 .red-mentorstva > .dk-zapis,.red-mentorstva > .gumbi {grid-column:1 / -1}
 [data-uvjet] .dk-gumb,#mentorstva .dk-gumb {color:var(--plava);border-color:#9bafd1}
 @media (max-width:520px) {
-  .dk-potvrda .gumbi > .gumb {width:100%}
+  .dk-potvrda .gumbi > .gumb, .dk .dk-spremanje .gumb, .dk .dk-upload .gumb {width:100%}
+  .dk .dk-spremanje .gumbi {gap:6px}
+  .dk .dk-spremanje .sitno {text-align:center;width:100%}
 }

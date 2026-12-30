@@ -103,23 +103,31 @@
     }
     ctx.putImageData(frame,0,0);
   }
-  async function scan(page,image,id,invalid=false) {
+  async function renderScan(page,image,id,invalid,retry) {
     check(id);
     const canvas=document.createElement("canvas");
     const {width,height}=page?page.getViewport({scale:1}):image;
-    const dpi=invalid?216:200;
-    const factor=scale(width,height,page?dpi/72:1);
+    const dpi=retry?260:invalid?216:200;
+    const factor=scale(width,height,page?dpi/72:retry?1.5:1);
     canvas.width=Math.ceil(width*factor);
     canvas.height=Math.ceil(height*factor);
-    const ctx=canvas.getContext("2d",{alpha:false});
+    const ctx=canvas.getContext("2d",{alpha:false,willReadFrequently:true});
     try {
       ctx.fillStyle="#fff";
       ctx.fillRect(0,0,canvas.width,canvas.height);
       if(page) await page.render({canvasContext:ctx,viewport:page.getViewport({scale:factor})}).promise;
       else ctx.drawImage(image,0,0,canvas.width,canvas.height);
-      if(!invalid) contrast(ctx);
+      if(!invalid && !retry) contrast(ctx);
       return await recognize(canvas,id,dpi);
     } finally { canvas.width=canvas.height=0; }
+  }
+  async function scan(page,image,id,invalid=false) {
+    const first=await renderScan(page,image,id,invalid,false);
+    if(/[\p{L}\d]/u.test(first)) return first;
+    // Pojačanje kontrasta može izbrisati blijedi tekst. Ponovi bez filtra i
+    // u većoj razlučivosti, bez spajanja dvaju prijepisa iste stranice.
+    const second=await renderScan(page,image,id,invalid,true);
+    return /[\p{L}\d]/u.test(second) ? second : "";
   }
   async function process(file,name,{progress=()=>{},maxPages=12,layout=false,report=false,retryImages=false},id) {
     check(id);

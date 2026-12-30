@@ -35,7 +35,7 @@
     const broj = radovi.filter(r => r.ubrojen && r.bodovi == null).length;
     if (broj) return {
       id: "raniji-bodovi", naslov: "Provjerite bodove iz ranijeg izbora",
-      razlog: "Nedostaju pojedinačni bodovi (" + broj + "). Procjenu možete spremiti zasebno.",
+      razlog: "Broj radova bez upisanih bodova · " + broj + ". Za karijerni zbroj provjerite procjenu i potvrdite prijenos ili upišite iznose iz odluke.",
       akcija: "Provjeri bodove", selector: '#ranije-izvjesce [data-ri="score"]'
     };
     const z = M.bodoviRanijihRadova(radovi);
@@ -439,7 +439,7 @@
     });
   }
 
-  const api = { prikaz, pripremi, povezi, korak, dodajKorak, izmijenjeno, sacuvajUnos };
+  const api = { prikaz, pripremi, povezi, korak, slijedi, dodajKorak, izmijenjeno, sacuvajUnos };
   if (node) module.exports = api;
   else root.ZVANJE.razdoblja = api;
 })(typeof window !== "undefined" ? window : globalThis);

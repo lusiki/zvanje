@@ -41,12 +41,15 @@ const dokaz = (id,naziv) => ({prilog:id,naziv,vrsta:"application/pdf",velicina:1
 async function pokreni() {
   const prvi = T.rad({oznaka:"R1",kvartil:"Q1",stanje:"za_potvrdu",broj_autora:3,
     dokazi:[dokaz("a","potvrda.pdf"),dokaz("b","potvrda.pdf")]});
+  prvi.baza = "scopus";
   prvi.doi = "10.0000/primjer";
   prvi.sazetak = "Sažetak o ponudi & potražnji.";
   prvi.prikaz.doprinos_polju = "Analiza tržišnih cijena.";
   prvi.prikaz.doprinos_pristupnika = "Obrada anketnih odgovora.";
   prvi.pitanja = [{tekst:"Provjeriti prihvat u bazu."}];
   const drugi = T.rad({oznaka:"R2",status_objave:"prihvacen",datum_prihvata:"2024-08-12"});
+  drugi.baza = "np";
+  drugi.wos_scopus = false;
   drugi.datoteka = "skrovito/podmapa/otisak.pdf";
   drugi.url = "file:///skrovito/podmapa/otisak.pdf";
   const treci = T.rad({oznaka:"R3",ubrojen:false});
@@ -69,6 +72,10 @@ async function pokreni() {
       {id:"16",naziv:"Životopis",stanje:"otvoreno",dokazi:[dokaz("z","pregled.pdf")]}
     ]};
   const glavni = await izradi(p);
+  T.provjera("Word čuva naziv baze i razlikuje nepoznatu indeksiranost od odgovora ne",()=>{
+    sadrzi(glavni.tekst,"Indeksiranost publikacije · Scopus","WoSCC ili Scopus – DA",
+      "Indeksiranost publikacije · Nije primjenjivo ili nema potvrde","WoSCC ili Scopus – —");
+  });
   T.provjera("Četiri cjeline, tablice, povratne poveznice i sva kazala",()=>{
     const {tekst,xml} = glavni;
     sadrzi(tekst,"ŽIVOTOPIS PRISTUPNICE","Od početka do danas.","Ogledna disertacija.","Član Primjer",
@@ -196,7 +203,7 @@ async function pokreni() {
     assert.equal(podaci["Datum zahtjeva"],uvoz.odbor.datumZahtjeva);
     sadrzi(podaci["Prethodni izbori"],"15. 3. 2022.");
     sadrzi(podaci["Stručno povjerenstvo"],"Član Primjer");
-    sadrzi(kratki.tekst,podaci["Prethodni izbori"],"Raniji bodovi još nisu uneseni u karijerni zbroj.");
+    sadrzi(kratki.tekst,podaci["Prethodni izbori"],"Ranije vrednovani radovi izdvojeni su iz novog obračuna.", "Za karijerni zbroj provjerite i prenesite ranije iznose po skupinama.");
     neSadrzi(kratki.tekst,"Ta izvješća još nisu u spisu.","Pristupnik nema prethodni izbor");
     const bezDatuma = T.kopija(uvoz);
     bezDatuma.postupak.datum_posljednjeg_izbora = null;

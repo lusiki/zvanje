@@ -1,0 +1,26 @@
+#doprinosi-recenzije {grid-column:2/-1;min-width:0;scroll-margin-block:82px 100px;overflow-wrap:anywhere}
+#doprinosi-recenzije summary {color:var(--plava);cursor:pointer;padding:7px 0;font-weight:500;line-height:1.55}
+#doprinosi-recenzije[open] {border-left:3px solid var(--plava);padding:0 16px}
+#doprinosi-recenzije .gumb {margin:0;min-height:40px}
+.rec-red {display:flex;align-items:center;gap:8px 18px;justify-content:space-between;padding:10px 0;border-top:1px solid var(--linija)}
+.rec-red .stupac {min-width:0;font-size:15px;line-height:1.4}
+.rec-red strong {font-weight:550}
+.rec-veze {display:flex;gap:8px;flex-wrap:wrap}
+.rec-veze .veza-prilog {max-width:100%;overflow-wrap:anywhere}
+.rec-obrazac {width:min(94vw,610px);max-width:94vw;max-height:92dvh;background:var(--list);color:var(--tinta);padding:clamp(16px,4vw,28px);border:1px solid var(--linija);overscroll-behavior:contain}
+.rec-obrazac::backdrop {background:rgb(19 26 40 / 40%)}
+.rec-obrazac [hidden], .rec-obrazac [role=alert]:empty, #doprinosi-recenzije [role=status]:empty {display:none}
+.rec-obrazac [role=alert] {color:var(--crvena)}
+.rec-obrazac fieldset {border:1px solid var(--linija);padding:6px 12px 12px;min-width:0;overflow-wrap:anywhere}
+.rec-obrazac label.kvacica {font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.rec-obrazac .kvacica input {flex:none}
+.rec-obrazac .polje, .rec-obrazac .polje :is(input,select) {min-width:0;max-width:100%;width:100%}
+.rec-polja {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.rec-datum {display:flex;gap:6px;min-width:0}
+.rec-datum input.izbor-kalendar {flex:0 0 40px;width:40px;padding:6px;position:relative;color:transparent}
+@media(max-width:720px) {
+  #doprinosi-recenzije {grid-column:1/-1}
+  #doprinosi-recenzije[open] {padding-right:0}
+  .rec-red {flex-wrap:wrap}
+}
+@media(max-width:470px) {.rec-polja {grid-template-columns:minmax(0,1fr)}}

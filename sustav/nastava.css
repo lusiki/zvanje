@@ -1,0 +1,19 @@
+#nt-popis { border-top: 1px solid var(--linija); padding-top: 16px; scroll-margin-top: 24px; }
+#nt-popis, .nt-obrazac { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.nt-obrazac { width: min(94vw, 680px); max-width: 94vw; max-height: 92dvh; padding: clamp(16px,4vw,32px); background: var(--list); color: var(--tinta); border: 1px solid var(--linija); }
+.nt-obrazac::backdrop { background: rgb(20 30 45 / 38%); }
+.nt-obrazac .polje, .nt-obrazac select, .nt-obrazac input { min-width: 0; max-width: 100%; }
+.nt-obrazac [role=alert] { color: var(--crvena); }
+.nt-obrazac [role=alert]:empty, #nt-poruka:empty, .nt-redovi:empty { display: none; }
+.nt-pozor { color: #854010; }
+.nt-provjera { border-left: 3px solid var(--zuta); padding: 8px 0 8px 16px; }
+.nt-stavka { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; border-top: 1px solid var(--linija); padding: 12px 0; }
+.nt-stavka > :first-child { flex: 1 1 320px; min-width: 0; }
+.nt-izvor { border: 0; padding: 0 4px; background: transparent; text-decoration: underline; cursor: pointer; color: var(--plava); }
+.nt-polja, .nt-zbroj { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,210px),1fr)); gap: 12px 20px; }
+.nt-zbroj > div { border-top: 2px solid var(--tinta); padding-top: 8px; }
+.nt-zbroj b { display: block; font-size: 19px; font-weight: 500; }
+@media (max-width: 520px) {
+  #nt-popis button { min-height: 40px; }
+  .nt-stavka .gumbi { gap: 8px; }
+}

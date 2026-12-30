@@ -157,7 +157,7 @@ def rijesi(radovi, rezim, pragovi_kapa, proceedings_kapa, potrebno=None, polazis
     if wos is not None:
         red = np.zeros(n)
         for i, r in enumerate(radovi):
-            if r["wos_scopus"] and r["vrsta"] == "clanak" and r["skupina"] == "a1":
+            if r["wos_scopus"] and r["vrsta"] == "clanak" and not r["zbornik"] and r["skupina"] == "a1":
                 red[i] = -1
         A.append(red)
         b.append(-wos)
@@ -209,10 +209,13 @@ def ocijeni(slucaj, oznaka, put):
             else:
                 puni = poslije = PRIJELAZNI_NAKON[L]
                 wos, sam, hr = EKONOMIJA_WOS, EKONOMIJA_SAMOSTALNI[L], HRVATSKI
-            najveci = rijesi(nakon, rezim, puni, None, maksimiziraj=True)[1]
-            ok = ok and rijesi(nakon, rezim, puni, None, potrebno=poslije, wos=wos)[0]
+            # Pri preklapanju ograničenja veći zbroj može ostaviti premalo bodova iz časopisa.
+            # Uspoređujemo najveći zbroj koji ujedno zadovoljava bodovne pragove.
+            ok, najveci = rijesi(nakon, rezim, puni, None, potrebno=poslije, wos=wos, maksimiziraj=True)
             ok = ok and sum(1 for r in nakon if r["samostalni"] and r["broj_autora"] <= 1) >= sam
             ok = ok and sum(1 for r in nakon if r["hrvatski"]) >= hr
+            if not ok:
+                najveci = rijesi(nakon, rezim, puni, None, maksimiziraj=True)[1]
         if (ok, najveci) > najbolje:
             najbolje = (ok, najveci)
     return najbolje

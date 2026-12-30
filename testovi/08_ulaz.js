@@ -199,7 +199,7 @@ provjera("registar · dvije datoteke za isto polje, pravila bez popisa polja i p
 });
 provjera("registar · index.html, popis za Node i mapa pravila navode iste datoteke", () => {
   const html = fs.readFileSync(path.join(KORIJEN, "index.html"), "utf8");
-  const uStranici = (html.match(/<script src="pravila\/[^"]+\.js"><\/script>/g) || []).map((x) => x.replace(/^.*pravila\//, "").replace(/".*$/, "")).sort();
+  const uStranici = Array.from(html.matchAll(/<script src="pravila\/([^"?]+\.js)(?:\?v=[\d.]+)?"><\/script>/g), m=>m[1]).sort();
   const uMapi = fs.readdirSync(path.join(KORIJEN, "pravila")).filter((f) => /\.js$/.test(f) && f !== "popis.js").sort();
   ocekuj(uStranici.join() === uMapi.join(), "index.html: " + uStranici.join() + ", mapa: " + uMapi.join());
   ocekuj(SVA.length === uMapi.length && uMapi.every((f) => SVA.indexOf(require(path.join(KORIJEN, "pravila", f))) >= 0), "pravila/popis.js ne navodi iste datoteke kao mapa");
@@ -288,7 +288,7 @@ provjera("stranica · sve datoteke koje index.html i manifest navode postoje", (
   const veze = (html.match(/(?:src|href)="([^"#:]+)"/g) || []).map((x) => x.replace(/^.*="/, "").replace(/"$/, ""));
   ocekuj(veze.length >= 12, "premalo veza: " + veze.length);
   veze.forEach((v) => ocekuj(fs.existsSync(path.join(KORIJEN, v.split("?")[0])), "index.html navodi " + v + ", a datoteke nema"));
-  for (const ime of ["motor", "sucelje"]) {
+  for (const ime of ["motor", "sucelje", "recenzije", "nastava", "povijest", "zaposlenje", "evidencija", "analiza"]) {
     ocekuj(veze.includes("sustav/" + ime + ".js?v=" + M.INACICA.oznaka), "Neusklađena inačica za " + ime);
   }
   ocekuj(!/(?:src|href)="https?:/.test(html), "index.html ne smije ništa učitavati s drugog poslužitelja");

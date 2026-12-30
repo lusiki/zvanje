@@ -226,7 +226,7 @@
   /* Svi dokazi u predmetu koji pokazuju na učitanu datoteku, s opisom tvrdnje kojoj pripadaju. */
   D.priloziPredmeta = function (predmet) {
     var out = [];
-    function dodaj(lista, opis) { (lista || []).forEach(function (d) { if (d && d.prilog) out.push({ id: d.prilog, naziv: d.naziv, vrsta: d.vrsta, velicina: d.velicina, sha256: d.sha256, uz: opis }); }); }
+    function dodaj(lista, opis) { (lista || []).forEach(function (d) { if (d && d.prilog) out.push({ id: d.prilog, naziv: d.naziv, vrsta: d.vrsta, velicina: d.velicina, sha256: d.sha256, dodano: d.dodano, uz: opis }); }); }
     (predmet.radovi || []).forEach(function (r) { dodaj(r.dokazi, "rad " + r.oznaka); });
     (predmet.doprinosi || []).forEach(function (x) { dodaj(x.dokazi, "kriterij " + x.oznaka + (x.rezim === "prijelazni" ? ", prijelazni" : "")); });
     Object.keys(predmet.opci_uvjeti || {}).forEach(function (k) { dodaj((predmet.opci_uvjeti[k] || {}).dokazi, "opći uvjet " + k); });
@@ -236,6 +236,19 @@
     Object.entries(predmet.evidencija || {}).forEach(function (par) { dodaj(par[1].dokazi, "isprave · " + par[0]); });
     dodaj((predmet.raniji_bodovi || {}).dokazi, "raniji bodovi");
     return out;
+  };
+  // Provjeravamo stvarne bajtove u ovom predmetu. Poveznica iz JSON kopije
+  // može postojati i kad odgovarajućeg izvornika više nema u pregledniku.
+  D.zajednickiIzvor = async function (prilozi, sha256, sha, id) {
+    const pregledani = new Set();
+    for (const x of prilozi) {
+      if (x.sha256 !== sha256 || (id && x.id !== id) || pregledani.has(x.id)) continue;
+      pregledani.add(x.id);
+      const z = await D.dohvati(x.id);
+      if (z && await sha(z.podaci) === sha256)
+        return {id:z.id, naziv:z.naziv, velicina:z.velicina, vrsta:z.vrsta, sha256};
+    }
+    return null;
   };
 
   root.ZVANJE = root.ZVANJE || {};

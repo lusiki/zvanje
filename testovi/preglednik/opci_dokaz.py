@@ -91,7 +91,7 @@ def run(browser, url):
     expect(opci("nastava").locator('[href="#dopune-D03"]')).to_have_text("Kako do potvrde o održanoj nastavi?")
     expect(opci("doktorat")).to_be_hidden()
     p.click('nav [href="#pregled"]')
-    p.locator('[data-sk-uvjet="croris"]').click()
+    p.locator('.gumb[data-sk-uvjet="croris"]').click()
     expect(p.locator("#opci-odabir")).to_have_value("croris")
     expect(opci("croris")).to_be_focused()
     web("", host+"nastava")

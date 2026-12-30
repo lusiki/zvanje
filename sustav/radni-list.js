@@ -114,6 +114,7 @@
       return '<section class="stupac g12" data-uvjet="'+condition+'" data-opci-odjeljak="'+condition+'"'+(izbor===condition?'':' hidden')+'>'+
         textFields({[key]:label},p.odbor,"data-odbor",true)+
         Z.dokazKriterija.prikaz(item,condition,"opci")+
+        (condition==="nastava"?Z.nastava.prikaz(p,false):"")+
         api.list(Z.dokazKriterija.ostali(item?.dokazi||[]),"opci",condition)+
         '<div class="gumbi">'+api.upload("opci",condition,uploadLabel)+'</div>'+api.note("opci",condition)+'</section>';
     }
@@ -156,6 +157,8 @@
     const fmt=formats[id];
     if(!fmt)return "";
     const old=source(p);
+    if(id==="11" && old.some(row=>Object.keys(row).some(k=>!fmt.keys.includes(k))))
+      return '<p class="tekst16"><a href="#opci-nastava">Uredi kolegije i izvore u Nastavi</a> · '+old.length+' redaka za izvješće.</p>';
     const raw=old.map(row=>fmt.keys.map(k=>row[k]??"").join("\t")).join("\n");
     return '<details class="rl-detalji"><summary>'+fmt.title+' · tablica za izvješće ('+old.length+')</summary>'+
       '<div class="stupac g12"><p class="tekst">Kopirajte retke iz tablice bez zaglavlja. Stupce odvojite tabulatorom ili znakom ; i sačuvajte njihov redoslijed. Brojčano polje ostavite prazno ako podatak nedostaje. Tablica ne mijenja bodove.</p>'+
@@ -184,6 +187,7 @@
       if(id==="8")p.citiranost=data;
       else p.opci_uvjeti[id==="11"?"nastava":"anketa"].redovi=data;
       api.save();
+      api.refresh();
       document.getElementById("rl-redovi").defaultValue=input;
       btn.closest("details").querySelector("summary").textContent=fmt.title+" · tablica za izvješće ("+data.length+")";
       msg.textContent="Redaka u nacrtu "+data.length+".";
@@ -225,10 +229,11 @@
       api.list(s.dokazi,"odbor",id)+
       (s.dokazi.length?'<div class="dva">'+s.dokazi.map(d=>'<label class="polje">Stanje na dan · '+e(d.naziv)+'<input type="date" data-presjek="'+e(d.prilog)+'" value="'+e(d.presjek||"")+'"></label>').join("")+'</div>':"")+
       (Z.odbor.provjeraDatuma(s,p)?'<p class="tekst16" role="status">'+e(Z.odbor.provjeraDatuma(s,p))+'</p>':"")+'<div id="rl-prijepis" class="stupac g12" aria-live="polite"></div>'+
-      Z.analiza.render(count,free,p.pristupnik.ime)+
+      Z.analiza.render(Z.analiza.broj(p),free,p.pristupnik.ime)+
       '<p class="tekst"><a href="#izvjesce-izvoz">Idi na preuzimanje izvješća</a></p>'+
       (free?manualReview(p):editor(p))+
       (fields[id]?'<div class="dva">'+textFields(fields[id],c,"data-odbor",false)+'</div>':"")+
+      (id==="4"?'<a href="#pocetak-zaposlenje">Uredi razdoblja rada, udjele i ugovoreni rok</a>':"")+
       '<label class="polje">Bilješka za radni list<textarea id="rl-biljeska" rows="3" maxlength="16000" placeholder="Što se još čeka ili što treba provjeriti?">'+e(s.tekst)+'</textarea></label>'+
       (free?'<div class="dva">'+textFields(manual,c,"data-odbor",true)+'</div>':'<p class="tekst">Bodove i uvjete provjerite zasebno u odjeljcima <a href="#radovi">Radovi</a>, <a href="#doprinosi">Doprinosi</a> i <a href="#opci">Nastava i opći uvjeti</a>. Učitavanje isprave samo po sebi ne mijenja bodove.</p>')+
       extended(p,s)+
@@ -307,6 +312,7 @@
         if(m&&["1","2"].includes(k)) marks[field+(k==="1"?"Zahtjeva":"Senata")]=m[1];
       }
       box.innerHTML='<p class="tekst">Provjerite i skratite prijepis prije dodavanja. PDF se čita do '+(btn.dataset.ocr?24:12)+'. stranice. Prikaz je ograničen na 80 000 znakova.</p>'+
+        Z.opciAnaliza.provjeraOiba(text).map(msg=>'<p class="pv-paznja" role="alert">'+e(msg)+'</p>').join("")+
         '<label class="polje">Prijepis<textarea id="rl-izvadak" rows="6"></textarea></label><div class="gumbi"><label class="polje">Dodaj u<select id="rl-cilj">'+options(dest,def)+'</select></label>'+
         '<button class="gumb" type="button" id="rl-prihvati">Dodaj tekst</button><button type="button" class="gumb" id="rl-zatvori">Zatvori</button></div>'+
         (Object.keys(marks).length?'<button class="gumb" type="button" id="rl-oznake">Popuni prazna polja · '+e(Object.values(marks).join(" · "))+'</button>':'')+
@@ -375,6 +381,7 @@
         Z.obrazacRada.osvjezi(el.closest(".or-obrazac"),r,paper);
       }else return;
       const saved=api.save();
+      if(key==="pocetakRada")api.refresh();
       const message=document.getElementById("rl-unos-poruka");
       if(message)message.textContent=saved?"Spremljeno u pregledniku. Uvjete i bodove provjerite zasebno.":
         "Preglednik nije spremio izmjenu. Preuzmite ZIP prije zatvaranja stranice.";

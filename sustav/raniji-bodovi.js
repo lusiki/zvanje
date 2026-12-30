@@ -120,7 +120,9 @@
       '<p class="tekst">'+e(rezim.naziv)+' · prije zajedničkih ograničenja. '+
       (z.donje?'Broj radova a1 bez potvrđenog kvartila · '+z.donje+'. Za njih je prikazana donja procjena. ':"")+
       (z.broj<items.length?'Dopunite vrstu rada ili broj autora za preostale radove. ':"")+
-      'Za priznate iznose provjerite raniju odluku.</p></div>';
+      (p.raniji_bodovi.izracun_iz_popisa ? 'U zbroju je prenesena procjena. Provjerite je prema odluci.' :
+        groups.some(g=>p.raniji_bodovi[g]!=null) ? 'Za karijerni zbroj vrijede upisani iznosi po skupinama.' :
+        'Procjena ne mijenja karijerni zbroj dok ne potvrdite prijenos.')+'</p></div>';
   }
   function select(k,label,values,current) {
     return '<label class="polje">'+label+'<select data-rb="'+k+'">'+values.map(([value,text])=>
@@ -152,7 +154,7 @@
       'Ako izvješće sadrži priznati iznos, on ima prednost. Promijenite podatke za novi izračun ili izravno ispravite bodove.</p>'+
       items.map(editor).join("")+
       '<div class="rb-actions stupac g8"><strong data-rb="summary" aria-live="polite"></strong>'+
-      (block?'<p class="tekst">'+e(block)+'</p>':'<label class="kvacica"><input type="checkbox" data-rb="transfer">Potvrđujem da popis pokriva sve radove vrednovane do '+M.hrDatum(M.izborZaRadove(p.postupak))+' Prenesi procjenu u karijerni zbroj na provjeru.</label>')+
+      (block?'<p class="tekst">'+e(block)+'</p>':'<label class="kvacica"><input type="checkbox" data-rb="transfer">Popis je potpun do '+M.hrDatum(M.izborZaRadove(p.postupak))+' Prenesi procjenu u karijerni zbroj na provjeru.</label>')+
       '<p class="tekst" data-rb="effect" aria-live="polite"></p>'+
       '<p data-rb="error" class="greska" role="alert"></p>'+
       '<button class="gumb puni" type="submit">Spremi procjenu</button></div></form>';

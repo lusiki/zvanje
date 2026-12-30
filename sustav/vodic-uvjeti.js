@@ -48,11 +48,8 @@
           "Dokumentirani doprinos nije označen za zbroj. Označite Ubroji samo ako ga želite prijaviti.",
           "Do odabira za "+kod,'[data-a="ubroji-doprinos"][data-i="'+i+'"]'));
       }
-      rezultat.push(korak("doprinosi","doprinos-izvor","Povežite dokaz s kriterijem",
-        "Potrebno je "+u.potrebno+". Dodajte poveznicu ili dokument. Provjerite koji kriterij izvadak podupire.",
-        "Dodajte dokaz",'[data-dk=""]',{klik:true}));
-      if (popis) rezultat.push(korak("doprinosi","doprinos-katalog","Pronađite kriterij po nazivu ili oznaci",
-        "Ako znate koji kriterij želite prikazati, uz njega možete dodati dokaz ili opisati doprinos ručno.",
+      if(popis) rezultat.push(korak("doprinosi","doprinos-katalog","Odaberite kriterij",
+        "Potrebno je "+u.potrebno+". Označite ispunjene kriterije. Dokaze možete dodati uz svaki od njih.",
         "Pronađite kriterij","#dk-trazi"));
     }
     return rezultat;
@@ -69,7 +66,7 @@
       const opis="Za ovaj postupak provjeravaju se godišnje norme "+(reizbor?"nakon posljednjeg izbora":"kumulativno")+". ";
       rezultat.push(korak("opci","opci-nastava","Provjerite nastavnu normu",
         opis+(novo?"Iz potvrde možete preuzeti podatke i provjeriti ih prije spremanja.":
-          n.ostvareno_broj==null?(sati?"Sati su već uneseni. Iz potvrde prepišite broj godišnjih normi.":"Usporedite priloženu potvrdu s brojem normi u predmetu."):
+          n.ostvareno_broj==null?(sati?"Provjerite kolegije i osnovu izračuna ili unesite godišnje norme iz potvrde.":"Usporedite priloženu potvrdu s brojem normi u predmetu."):
           "Upisano je "+n.ostvareno+", a potrebno "+n.potrebno+". Provjerite podatke i stanje dokaza."),
         novo?"Dodajte potvrdu":"Provjerite nastavu",
         novo?'[data-opci-dokaz="nastava"]:not([data-dk-postojeci])':'[data-a="nastava"][data-k="'+polje+'"]',
@@ -111,7 +108,9 @@
 
   function dopune({predmet:p,ocjena,put,rucno}) {
     if (!put && !rucno) return [];
-    const sve=E.pregled(p,ocjena).filter(d=>d.prim!==false && d.code!=="ne" && d.kategorija!=="Ustanova");
+    const redovi=E.pregled(p,ocjena);
+    const otvorene=new Set(E.otvoreno(p,ocjena,redovi).filter(d=>d.prati).map(d=>d.id));
+    const sve=redovi.filter(d=>otvorene.has(d.id) && d.kategorija!=="Ustanova");
     const provjera=sve.find(d=>d.logs.length?d.more:d.code==="provjera" && d.files.length);
     const pribaviti=sve.find(d=>!d.logs.length && d.code==="otvoreno" && (d.prim===true || d.vrsta==="Obvezno"));
     const rezultat=[];

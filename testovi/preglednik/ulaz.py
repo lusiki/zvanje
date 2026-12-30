@@ -147,17 +147,8 @@ with sync_playwright() as p:
         odaberi(page, "sadasnje", "docent")
         ocekuj("15. 3. 2027." in brza.inner_text(), "povratak na docenta vraća upisani datum")
 
-        # Rokovi su vidljivi bez preuzimanja, izvoz je neobvezan.
-        ocekuj(brza.locator(".rok-tijek").is_visible() and not brza.locator('[data-a="kalendar-brza"]').is_visible(), "rokovi se vide bez preuzimanja")
-        brza.locator(".kalendar-opcija summary").click()
-        try:
-            with page.expect_download(timeout=15000) as d:
-                page.get_by_role("button", name="Preuzmi rokove za kalendar").click()
-            ics = open(d.value.path(), "rb").read().decode("utf-8")
-            ocekuj(d.value.suggested_filename == "zvanje_rokovi.ics" and ics.startswith("BEGIN:VCALENDAR\r\n") and "DTSTART;VALUE=DATE:20270315" in ics and ics.count("BEGIN:VEVENT") == 2, "rokovi se preuzimaju kao datoteka za kalendar, s istekom izbora")
-        except Exception as e:
-            ocekuj(False, "rokovi se preuzimaju kao datoteka za kalendar: " + str(e)[:160])
-        ocekuj("zvanje_rokovi.ics" in page.inner_text("#kalendar-brza-poruka"), "preuzimanje je potvrđeno porukom")
+        ocekuj(brza.locator(".rok-tijek").is_visible() and brza.locator(".kalendar-opcija").count() == 0,
+               "na ulazu se vide rokovi bez opcije izvoza")
 
         # Stranica s kriterijima
         brza.locator(".po-pomoc summary").click()
@@ -211,7 +202,9 @@ with sync_playwright() as p:
         try:
             with page.expect_download(timeout=15000) as d:
                 page.get_by_role("button", name="Preuzmi rokove za kalendar").click()
-            ocekuj("20270315" in open(d.value.path(), "rb").read().decode("utf-8"), "rokovi vlastitog predmeta preuzimaju se s Pregleda")
+            ics = open(d.value.path(), "rb").read().decode("utf-8")
+            ocekuj(d.value.suggested_filename == "zvanje_rokovi.ics" and ics.startswith("BEGIN:VCALENDAR\r\n") and "DTSTART;VALUE=DATE:20270315" in ics and ics.count("BEGIN:VEVENT") == 2, "rokovi vlastitog predmeta preuzimaju se s Pregleda")
+            ocekuj("zvanje_rokovi.ics" in page.inner_text("#kalendar-poruka"), "preuzimanje je potvrđeno porukom")
         except Exception as e:
             ocekuj(False, "rokovi vlastitog predmeta preuzimaju se s Pregleda: " + str(e)[:160])
 
@@ -255,6 +248,9 @@ with sync_playwright() as p:
         ocekuj("cookie" not in zadnji["zaglavlja"] and "referer" not in zadnji["zaglavlja"] and "Ivana" not in json.dumps(zadnji), "upit ne nosi ni kolačiće, ni adresu stranice, ni podatke o pristupniku")
         page.locator(f'select[data-a="skupina-rada"]{o}').select_option(value="a1|Q2")
         page.wait_for_timeout(300)
+        ocekuj(not page.locator(f'input[data-a="ubroji-rad"]{o}').is_checked(), "samo razvrstavanje ne uključuje rad")
+        page.locator(f'input[data-a="ubroji-rad"]{o}').check()
+        page.wait_for_timeout(200)
         ocekuj("2,00" in page.inner_text("main") and page.locator(f'input[data-a="ubroji-rad"]{o}').is_checked(), "nakon razvrstavanja preuzeti rad nosi bodove")
         bez_prelijevanja(page, "Radovi nakon dohvata po DOI-ju")
         page.reload()
@@ -296,7 +292,6 @@ with sync_playwright() as p:
     page.goto(adresa)
     zapocni(page)
     page.locator('nav a[href="#doprinosi"]').click()
-    page.locator("#dk-rucno").click()
     page.locator('[data-a="dodaj-doprinos"]').first.click()
     page.wait_for_timeout(500)
     foto = page.locator('input[data-a="fotografiraj-prilog"]')

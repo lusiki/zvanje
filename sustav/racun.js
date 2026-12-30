@@ -129,13 +129,16 @@
       });
       if (info) {
         action("vrati","Otvori kopiju",async()=>{
-          if (!confirm("Zamijeniti otvoreni predmet kopijom s poslužitelja? Za zasebnu kopiju trenutačnog predmeta prvo preuzmite lokalni ZIP.")) {
+          if (!ctx.populated() && !confirm("Otvoriti kopiju s poslužitelja u ovom pregledniku?")) {
             note.textContent="Predmet nije promijenjen."; return;
           }
           const snapshot=JSON.stringify(ctx.get());
           const blob=await request("backup","GET",undefined,info.version);
           if (snapshot!==JSON.stringify(ctx.get())) throw Error("Predmet se promijenio. Provjerite ga prije učitavanja.");
-          await ctx.restore(blob);
+          const restored=await ctx.restore(blob,async()=>{
+            if ((await request("backup/info"))?.version!==info.version) throw Error(errors[409]);
+          });
+          if (!restored) { note.textContent="Predmet nije promijenjen."; return; }
           Z.spremiste.trenutno.pisi(versionKey,info.version);
           dialog.close();
         });

@@ -79,6 +79,7 @@
             try {
               const recognized=await scan(pg,invalid);
               if(recognized.trim()) text=recognized;
+              else if (!text.trim()) progress("OCR nije uspio · stranica "+i,i);
             } catch(err) {
               if(!report) throw err;
               // Jedna oštećena slika ne smije sakriti ostale stranice izvješća.

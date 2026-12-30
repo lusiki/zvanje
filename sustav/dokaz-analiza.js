@@ -55,7 +55,8 @@
     "Provjerite domaću ustanovu, jezik nastave i broj kontaktnih sati.");
   trag("Program cjeloživotnog obrazovanja", cjelozivotno, /\b(?:izvedb|izvod|voditelj|sudjelova|program|izrad|predavac|teach|lectur)\w*/,
     "Provjerite program, odobrenje i svoju ulogu.");
-  trag("Održani sati nastave", nastava, /\b(?:sat(?:a|i|ima)?|norma[ -]?sat\w*|norm[auie]|hours?)\b/,
+  // Termin održavanja obrane u određeni sat ne opisuje nastavnu normu.
+  trag("Održani sati nastave", /\b(?:nastav|predavanj|kolegij|poucava|teach|taught|course|lectur)\w*/, /\b(?:sat(?:a|i|ima)?|norma[ -]?sat\w*|norm[auie]|hours?)\b/,
     "Provjerite broj održanih sati, normu i primjenjivost na svoje mjesto.");
 
   trag("Izlaganja na znanstvenim skupovima", /\b(?:izlag|izlozi|prezentira|prezentacij|priopcenj|predavanj|presented|presentation|speaker|talk)\w*/, skup,

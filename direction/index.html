@@ -15,7 +15,7 @@
 </header>
 <main>
   <div class="intro">
-    <div class="kicker"><b>Product direction</b> <span>Reviewed through build 2.28.0 · 29 December 2026</span></div>
+    <div class="kicker"><b>Product direction</b> <span>Reviewed through build 2.31.0 · 30 December 2026</span></div>
     <h1>From data entry to guided review</h1>
     <p><strong>A professor should supply each piece of evidence once.</strong> Zvanje should carry it through the case, show what it supports and ask for the next decision that needs human judgment. A committee member should be able to trace a statement in the draft back to its source.</p>
   </div>
@@ -38,7 +38,19 @@
   </section>
   <section id="next">
     <h2>What to try next</h2>
-    <div><h3>Can a visitor find the basis for a requirement?</h3>
+    <div><h3>Can someone explain a correction after restoring a case?</h3>
+<p><strong>Observation.</strong> A second table for the same course could disappear among skipped rows. A project review could also appear in the evidence list for a journal review.</p>
+<p><strong>Next trial.</strong> On a phone, give a visitor two fictional course certificates with different hours, a split appointment, two letters about the same reviewed paper and a project review. Ask them to correct the course, defer one decision and reopen a ZIP. Then offer an older copy without the attachments.</p>
+<p><strong>How we will know.</strong> Can they find both originals, explain the change in hours, identify the eligible reviews and cancel the older restore without help? Ask a second person to find the same outstanding item and its source in the Word draft.</p>
+<h3>Can a visitor distinguish saved files from confirmed results?</h3>
+<p><strong>Observation.</strong> A visitor knew the criterion but an automatic suggestion sent the document to another group. A required explanation made it difficult to keep evidence or move on.</p>
+<p><strong>Next trial.</strong> Give a visitor a fictional list of defenses, two journal issues and two teaching certificates covering overlapping periods. Ask them to attach the issues, save selected defenses, return to an omitted one and show what the hours support.</p>
+<p><strong>How we will know.</strong> Can they find the next criterion and tell which files, records, hours and annual loads have been confirmed after reopening the case?</p>
+<h3>Can someone explain both totals after an import?</h3>
+<p><strong>Observation.</strong> A visitor who confirmed previously evaluated titles expected the career total to update. The row actions also looked interchangeable.</p>
+<p><strong>Next trial.</strong> Give a visitor a fictional publication list and an earlier report with groups and no awarded amounts. Ask them to add one paper by hand, check a journal index, save a draft and identify what would change the career total. Then supply an earlier decision with one confirmed zero.</p>
+<p><strong>How we will know.</strong> Can they explain why the new paper entered the working score, why a previous one stayed out, what was attached and how to fill the missing amount without counting a paper twice? Repeat on a phone.</p>
+<h3>Can a visitor find the basis for a requirement?</h3>
 <p><strong>Observation.</strong> Repeated choices about criteria looked like separate decisions. The references named articles without providing a direct way to read them.</p>
 <p><strong>Next trial.</strong> Give a visitor a fictional case and ask them to choose a procedure, find the relevant annex, add a missing paper and reopen their case on the same device.</p>
 <p><strong>How we will know.</strong> Can they find the source, identify which criteria are in use and change the choice without losing the paper?</p>
@@ -80,6 +92,51 @@
   <section id="history">
     <div class="row"><h2>Decisions behind the releases</h2><button type="button" hidden>Expand all</button></div>
     <details open>
+<summary><span>2.31.0</span>Compare teaching records before using the hours</summary>
+<div><p>An importer used the institution, year and course to skip a second row even when the hours had changed. The review now shows both sources and offers a correction, a separate delivery or a deferred decision. Verified working hours per annual load provide a calculation by year. Contact hours can support a separate review of A12 and A13.</p>
+<p><strong>Keep</strong> both originals. An uncertain split around the appointment date stays open. Applying a calculation requires a separate confirmation and leaves the requirement for review. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/nastava.js">Calculation</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/nastava.py">Correction and exports</a></p></div>
+</details>
+<details>
+<summary><span>2.31.0</span>Count reviewed papers separately from their evidence</summary>
+<div><p>Matching the word for a review brought project and book reviews into the journal row. The selected criteria now identify the relevant activity. A short local code links a paper to one or more confirmations. The list distinguishes invitations, dates, distinct papers, journals and sources.</p>
+<p><strong>Keep</strong> confidential manuscript details out of the list. Existing manual assessments remain available until the reviewer chooses to apply the list. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/recenzije.js">Both routes</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/recenzije.py">List and recovery</a></p></div>
+</details>
+<details>
+<summary><span>2.31.0</span>Follow one open item through the case</summary>
+<div><p>Different views could suggest different work after a correction. Dopune, Pregled, Izvješće and the Word drafts now use one list of open items with the issuer, report location and reason for review. Files with the same name and different contents can be compared. Dated assignments reuse the employment start in the report and show a contractual date alongside the appointment dates.</p>
+<p><strong>Keep</strong> submission separate from satisfying a requirement. The user decides whether the current employment share applies to the teaching calculation. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/predmet.js">Open items and periods</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/predmet.py">Word and ZIP</a></p></div>
+</details>
+<details>
+<summary><span>2.31.0</span>Check an original once and trace each use</summary>
+<div><p>The same file could be saved again under a new name. The app now checks the bytes before reusing a stored original. The archive groups its uses, dates and names under one fingerprint. A document review can also flag a possible transcription error in a labelled OIB or more contact hours than working hours on a course.</p>
+<p><strong>Keep</strong> warnings open to human judgment. A check digit cannot identify a person. The warning leaves the number out. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/novi_pristupnik.py">Shared originals</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/21_opci_analiza.js">Reading checks</a></p></div>
+</details>
+<details>
+<summary><span>2.31.0</span>Check the effect of restoring a copy</summary>
+<div><p>An incomplete archive could change a confirmed record before the applicant saw which files were missing. Arhiva shows the last save, checks stored originals and lists recent changes. Before replacing work, the comparison shows changed confirmations, missing files and the effect on the case.</p>
+<p><strong>Keep</strong> the comparison read-only until confirmation. A newer timestamp alone cannot resolve a difference. Local history stays in the browser. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/povijest.py">Recovery checks</a></p></div>
+</details>
+<details>
+<summary><span>2.30.0</span>Select a contribution before adding evidence</summary>
+<div><p>An excerpt could suggest an unrelated activity. The checklist now opens by default with a search field and group filters. Each row has a checkbox and an evidence button. The selected criterion stays fixed. Several files can be attached together and reviewed later. A description is optional. The next action stays in the same list.</p>
+<p><strong>Keep</strong> originals available when text recognition fails. Saving an attachment alone leaves the count and prior decisions unchanged. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/vise_dokaza.py">Evidence and navigation</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/dokaz_kriterija.py">Review</a></p></div>
+</details>
+<details>
+<summary><span>2.30.0</span>Review defenses and teaching certificates</summary>
+<div><p>A list of defenses appeared as a single passage, and a scanned certificate could show only the heading or no text at all. The review now identifies separate defenses, summarizes the selected entries and links them to a common original. The preview and saved list use the same thesis types for A1. Other defenses remain visible in the general record. A second reading can recover faint scans. The reader distinguishes explicit totals for teaching hours and working hours. Each certificate has its own figures and period.</p>
+<p><strong>Keep</strong> the opportunity to correct individual records before confirming them. A repeated defense adds no second entry. Hours alone supply no annual load or split by appointment date. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/mentorstva.py">Defenses</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/satnica.js">Hours</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/ocr.py">Scans</a></p></div>
+</details>
+<details>
+<summary><span>2.29.0</span>Add a paper and see what counts</summary>
+<div><p>Manual entry was hidden behind an import form. The calendar download also distracted from the opening dates. Radovi now offers direct entry alongside CroRIS, a local Google Scholar CSV and individual publication sources. The calendar download stays on Pregled. The review starts with the group and distinguishes evidence, inclusion and classification status. This replaces automatic inclusion on first classification. Economics guidance links to the selected criteria and the transitional journal minimum now excludes conference proceedings.</p>
+<p><strong>Keep</strong> each imported paper as an unscored draft until review. Indexing and the quartile need evidence. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/scholar.py">Import checks</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/putovi.py">Classification</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/03_granice.js">Scoring</a></p></div>
+</details>
+<details>
+<summary><span>2.29.0</span>Separate earlier papers from earlier amounts</summary>
+<div><p>Long rows made it easy to lose the selection and its effect. A running count and a two-way link connect the list and confirmation. Saving a copy of the report is optional. The career total identifies missing groups, shows how to check a transfer or enter the decision and explains the calculation once the amounts are available.</p>
+<p><strong>Keep</strong> a missing amount distinct from zero. Saving a list alone prevents duplicate credit and leaves the amounts unchanged. A transferred estimate still needs review. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/ranije.py">Report checks</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/sljedeci.py">Transfer checks</a></p></div>
+</details>
+<details>
 <summary><span>2.28.0</span>Choose criteria once and keep sources close</summary>
 <div><p>Reader settings, document tools and repeated choices obscured the next step. The initial form offers the applicable criteria. Početak is where to change them. Propisi links to official texts, amendments and annexes. The profile form looks up a pasted link automatically and offers a short text fallback. Radovi labels the option for a paper missing from CroRIS. Arhiva keeps transfers and recovery separate from first entry.</p>
 <p><strong>Keep</strong> approval of suggested fields and evidence with the applicant. Choosing criteria changes the working calculation without filing a request with the institution. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/putovi.py">Check</a></p></div>

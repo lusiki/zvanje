@@ -33,6 +33,7 @@ def run(browser, width, polje):
     p.goto((Path(__file__).resolve().parents[2] / "index.html").as_uri())
     zapocni(p, polje=polje)
     loc('nav [href="#radovi"]').click()
+    loc("#ru-pojedinacno > summary").click()
     loc("#ru-url").fill(DOI)
     loc("#ru-pretraga button[type=submit]").click()
     for k, v in [("status_objave", "objavljen"), ("recenziran", "da"), ("baza", "np"),

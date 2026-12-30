@@ -92,12 +92,9 @@ def run(browser):
     expect(q(".moji-radovi")).to_contain_text(TITLE)
     check_sizes(p, "Pregled", [".napredovanje strong", ".moji-radovi li", "#pregled-rokovi"])
     q('.nav-veze a[href="#doprinosi"]').press("Enter")
-    expect(q("#katalog")).to_be_hidden()
-    check_sizes(p, "Doprinosi", [".dk-dodaj button", ".dk-sazetak"])
-    q("#dk-rucno").press("Enter")
+    expect(q("#katalog")).to_be_visible()
+    check_sizes(p, "Doprinosi", ["[data-dk-filter]", ".dk-sazetak"])
     check_sizes(p, "Odabir kriterija", ["#dk-trazi", ".katalog .dk-alati", "[data-a=dodaj-doprinos]"])
-    q("#dk-zatvori-popis").click()
-    expect(q("#dk-rucno")).to_be_focused()
     assert not errors, errors
     p.close()
 

@@ -20,7 +20,10 @@
       '<div id="analiza-rezultat" role="status"></div><div class="stupac g12" id="analiza-izbor"></div></div>';
   }
   function inputs(p){
-    return (p.odbor?.stavke||[]).flatMap(s=>s.dokazi.map(file=>({slot:s.id,file})));
+    const report=(p.odbor?.stavke||[]).flatMap(s=>s.dokazi.map(file=>({slot:s.id,file})));
+    const teaching=(p.opci_uvjeti.nastava?.dokazi||[]).filter(f=>f.prilog&&!f.potvrda&&
+      !report.some(x=>x.slot==="11"&&x.file.sha256===f.sha256));
+    return report.concat(teaching.map(file=>({slot:"11",file})));
   }
   function rows(p,type){
     if(type==="opis")return [];
@@ -50,7 +53,7 @@
     }
   }
   async function analyse(p,status,mode){
-    const docs=[];
+    const docs=[],provjere=[];
     const files=inputs(p),entries=[],notes=[],refs=[],profiles=[],bibliographies=[],seen=new Set(),existing=new Set();
     for(const type in labels)for(const r of rows(p,type))keys(type,r).forEach(k=>existing.add(k));
     for(const [i,{slot,file}] of files.entries()){
@@ -82,7 +85,10 @@
           if(ocr)note("OCR · provjerite prijepis prema izvorniku.");
         }else text=await Z.citanje.extract(blob,data.naziv);
         if(mode.stop||!status.isConnected)return;
-        if(!/\.xml$/i.test(data.naziv))docs.push({text,slot,file,ocr});
+        if(!/\.xml$/i.test(data.naziv)){
+          docs.push({text,slot,file,ocr});
+          for(const msg of Z.opciAnaliza.provjeraOiba(text))provjere.push({slot,file:file.naziv,msg});
+        }
         if(/\.xml$/i.test(data.naziv)){
           const {row,error}=Z.mentor.procitaj(text,p.pristupnik.ime);
           if(row)entries.push({type:"mentor",row,file});
@@ -150,15 +156,15 @@
         entries.push(item);
       }
     }
+    Z.nastava.oznaci(p,entries.filter(item=>item.type==="nastava"));
     const imported=new Map();
     for(const item of entries){
+      if(item.type==="nastava")continue;
       const ids=keys(item.type,item.row);
-      // Isti kolegij može imati više izvedbi unutar jednog provjerenog obračuna.
-      item.duplicate=ids.some(id=>existing.has(id) || (imported.has(id)&&
-        !(item.type==="nastava"&&imported.get(id)===item.file.sha256)));
+      item.duplicate=ids.some(id=>existing.has(id)||imported.has(id));
       if(!item.duplicate)ids.forEach(id=>imported.set(id,item.file.sha256));
     }
-    return {entries,notes,period,conflict,free:mode.free};
+    return {entries,notes,period,conflict,provjere,free:mode.free};
   }
   function presentation(item){
     const score=item.score,draft=item.essay;
@@ -169,12 +175,13 @@
       (draft?'<details><summary>Nacrt ocjene · '+(draft.hasAbstract?'sažetak i bibliografija':'bibliografija')+'</summary>'+
         [draft.opis,draft.doprinos_polju,draft.doprinos_pristupnika,draft.evidence].filter(Boolean).map(s=>'<p>'+e(s)+'</p>').join("")+'</details>':"")+'</div>';
   }
-  function review(panel,{entries,notes,period,conflict,free},status,accept,preview){
+  function review(panel,{entries,notes,period,conflict,provjere,free},status,accept,preview){
     const available=entries.filter(x=>!x.duplicate);
     const skipped=entries.filter(x=>x.duplicate);
     status.textContent="Za pregled "+available.length+" · preskočeno zbog podudaranja "+(entries.length-available.length)+".";
     if(!entries.length)status.textContent="Nema prijedloga za uvoz. Provjerite što je pročitano, stavku i ime na ispravi. Za uvoz radova priložite ispis iz CroRIS-a u stavku 13. Ostale podatke možete unijeti ručno.";
     let view='<details'+(!entries.length?' open':'')+'><summary>Što je pročitano ('+notes.length+')</summary><ul>'+notes.map(n=>'<li>'+e(n.slot)+' · '+e(n.file)+' — '+e(n.msg)+'</li>').join("")+'</ul></details>';
+    if(provjere.length)view+='<ul class="pv-paznja" role="alert">'+provjere.map(n=>'<li>'+e(n.slot)+' · '+e(n.file)+' · '+e(n.msg)+'</li>').join("")+'</ul>';
     if(conflict)view+='<p class="tekst" role="alert">'+e(conflict)+'</p>';
     if(available.length){
       view+='<p class="tekst">Provjerite odabrane retke. Uvoz ne potvrđuje uvjete ni bodove. Provjerite i neoznačene retke, posebno razlike među izvorima. Za radove provjerite razdoblje, ranije bodovanje, autore, status objave i vrstu rada. Sažeci, neobjavljena izlaganja i ocjenski radovi ostaju u izvornom ispisu.</p>';
@@ -242,7 +249,7 @@
     if(procedure)p.postupak=P.kopija(procedure);
     let n=1;
     for(const r of p.radovi){const m=/^N(\d+)$/.exec(r.oznaka);if(m)n=Math.max(n,+m[1]+1);}
-    for(const {type,row,file,essay,score,proof} of items){
+    for(const {type,row,file,essay,score,proof,usporedba} of items){
       if(type==="opis"){
         const d=inputs(p).find(x=>x.file.prilog===file.prilog)?.file;
         if(d&&!d.opis){
@@ -278,7 +285,8 @@
       }else if(type==="citiranost")(p.citiranost??=[]).push(row);
       else {
         const part=p.opci_uvjeti[type]??={stanje:"otvoreno",dokazi:[]};
-        (part.redovi??=[]).push(row);
+        if(type==="nastava")Z.nastava.dodaj(part,row,usporedba);
+        else (part.redovi??=[]).push(row);
       }
     }
     if(mode.draft&&items.length&&p.postupak.polje_sifra==="5.01")Z.list.ensure(p).nacrt_ocjena=true;
@@ -314,6 +322,12 @@
           msg.textContent="Uvezeno u nacrt · "+Object.entries(labels).map(([k,t])=>[t,items.filter(i=>i.type===k).length]).filter(x=>x[1]).map(x=>x.join(" ")).join(" · ")+
             (mode.free?". Provjerite uvezene retke ispod odjeljka Pregledaj sve isprave.":". Provjerite podatke u Radovima i tablicama izvješća.")+
             (saved?"":" Izmjene vrijede samo u ovoj kartici. Preuzmite kopiju.");
+          if(items.some(i=>i.type==="nastava")){
+            const link=document.createElement("a");
+            link.href="#opci-nastava";
+            link.textContent=items.some(i=>i.usporedba)?"Usporedite sate prije zbrajanja":"Pregledajte kolegije i izračun normi";
+            msg.append(" ",link);
+          }
           msg.scrollIntoView({block:"center"});
         },(items,procedure)=>{
           if(!mode.score||!items.some(i=>i.type==="rad"))return "";
@@ -329,5 +343,5 @@
       finally{button.disabled=false;stop.hidden=true;controls.forEach(c=>c.disabled=false);}
     });
   }
-  Z.analiza={render,bind};
+  Z.analiza={render,bind,broj:p=>inputs(p).length};
 })(window.ZVANJE);

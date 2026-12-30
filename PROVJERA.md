@@ -1,4 +1,30 @@
-# Checks through 29 December 2026
+# Checks through 30 December 2026
+
+## Build 2.31.0 · Corrections, shared evidence and recovery
+
+[Review checks](testovi/recenzije.js) isolate journal articles from books, programmes and projects under both routes. [Browser checks](testovi/preglednik/recenzije.py) cover anonymous paper codes, repeated records, links to originals, dates, Word and archive recovery.
+
+[Teaching checks](testovi/nastava.js) cover repeat imports, competing rows and periods, annual loads and contact hours. [Browser checks](testovi/preglednik/nastava.py) import a correction, keep the earlier confirmed amount, check the conversion and the split around appointment, transfer a proposal, then inspect Word and restore the ZIP.
+
+[Employment and open items](testovi/predmet.js) check dates, simultaneous assignments, changed evidence and the distinction between receipt and assessment. [The browser case](testovi/preglednik/predmet.py) checks matching open lists across three screens, two same-named originals, explicit transfer of the share, both Word drafts and a restored ZIP.
+
+[Recovery checks](testovi/preglednik/povijest.py) exercise the local history, a missing original, cancellation before replacement, a second tab, a failed save and a complete copy. These automated checks use fictional records on desktop and phone layouts. They do not measure usability or establish an institution’s conversion factor.
+
+[Document checks](testovi/21_opci_analiza.js) exercise labelled OIBs, a short number, a wrong check digit and unlabelled text. The check follows [the OIB regulation](https://narodne-novine.nn.hr/clanci/sluzbeni/2009_01_1_6.html). The warning excludes the number. [Attachment checks](testovi/preglednik/novi_pristupnik.py) verify that two references retain their names while sharing one original. The employment test compares SHA-256 values in Arhiva and the ZIP inventory with the extracted bytes.
+
+## Build 2.30.0 · Contributions and teaching evidence
+
+[Contribution tests](testovi/preglednik/dokaz_kriterija.py) check the visible list, a fixed criterion, optional descriptions, confirmation, local save errors and archive restoration. [Batch evidence](testovi/preglednik/vise_dokaza.py) covers the next criterion, repeated files, saving without a new claim and two certificates with an overlapping period.
+
+[Defense extraction](testovi/30_mentorstva.js) and [browser checks](testovi/preglednik/mentorstva.py) cover multiple pages, roles, dates, selection, correction, omitted and duplicate entries, Word and the shared original in the ZIP. [A1 eligibility](testovi/03_granice.js) checks which thesis types count under each route. [Teaching data](testovi/satnica.js) checks explicit totals, units, years and ambiguity. [OCR](testovi/preglednik/ocr.py) checks local reading of faint and mixed documents.
+
+## Build 2.29.0 · Publication review and career total
+
+[Entry](testovi/preglednik/ulaz.py) checks that the landing page shows deadlines and Pregled exports the calendar. [Manual entry](testovi/preglednik/novi_pristupnik.py) adds two papers, checks explicit inclusion and follows them into the archive. [CSV](testovi/29_scholar.js) and [browser checks](testovi/preglednik/scholar.py) use fictional Google Scholar exports, including malformed records, duplicate titles, a cancelled preview and a saved review without a network request. [CroRIS](testovi/preglednik/crosbi.py) uses simulated responses.
+
+[Previous reports](testovi/preglednik/ranije.py) cover selection, correction, optional source storage and the difference between saving a list and transferring points. [Navigation](testovi/preglednik/sljedeci.py) covers missing earlier amounts, a provisional transfer, reopening and checking the Word draft on desktop and phone.
+
+[Boundary checks](testovi/03_granice.js) distinguish eligible journal articles from proceedings for the additional transitional Economics requirement. The [independent calculation](testovi/neovisno/bodovanje.py) compares the maximum consistent with the journal minimum when the thresholds are feasible. [Criteria checks](testovi/preglednik/putovi.py) cover separate database choices for regular and transitional routes. The [Word draft](testovi/11_odbor.js) names the selected index and preserves an unknown answer.
 
 ## Build 2.28.0 · Criteria, sources and simpler entry
 

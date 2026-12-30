@@ -234,6 +234,7 @@
           reizbor: { ukupno: 1, samo_nakon_izbora: true },
           izvor: "čl. 41., tablica 22",
           reizbor_izvor: "čl. 41. st. 3.",
+          recenzije: { oznaka: "B13", najmanje: { 1: 5, 2: 5, 3: 5, 4: 5 }, izvor: "čl. 44. t. 13." },
           /* Kriteriji koji se mogu prebrojati iz popisa s datumima u predmetu. Motor ih za sadašnje razdoblje broji sam.
              čl. 43. t. 1.: za docenta najmanje dva obranjena rada pod mentorstvom ili komentorstvom nakon doktorata,
              za viša radna mjesta najmanje tri nakon prethodnog izbora na radno mjesto. Ključ je razina radnog mjesta. */
@@ -384,6 +385,7 @@
           reizbor: { ukupno: 1, samo_nakon_izbora: true },
           izvor: "Prilog II., čl. 1., tablica 1",
           reizbor_izvor: "Prilog II., čl. 3.",
+          recenzije: { oznaka: "B6", najmanje: { 1: 3, 2: 5, 3: 5, 4: 5 }, izvor: "Prilog II., čl. 2., B. t. 6." },
           /* Prilog II., čl. 2., A. t. 1.: za docenta najmanje dva obranjena rada, za viša radna mjesta
              najmanje pet nakon izbora na prethodno znanstveno-nastavno radno mjesto. */
           iz_popisa: {

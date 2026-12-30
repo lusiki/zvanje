@@ -1,0 +1,21 @@
+.mu-pregled .mu-traka { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; font-size: 15px; }
+.mu-popis { border-top: 1px solid var(--tinta); }
+.mu-red { padding: 10px 0 12px; border-bottom: 1px solid var(--linija); }
+.mu-red .kvacica > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 12px; min-width: 0; }
+.mu-red .kvacica > span > span { font-size: 14px; color: var(--tekst2); }
+.mu-red [data-mu="naslovRada"] { width: 100%; }
+.mu-red [data-mu="poruka"], .mu-red details { margin-left: 35px; }
+.mu-red [data-mu="poruka"]:empty { display: none; }
+.mu-red [data-mu="poruka"] { color: #854010; }
+.mu-red .kvacica:has(:enabled), .mu-red input[type="checkbox"]:enabled { cursor: pointer; }
+.mu-red .kvacica input { accent-color: var(--plava); }
+.mu-red summary { font-size: 14px; padding-block: 4px; }
+.mu-red blockquote { white-space: pre-line; margin: 8px 0 16px; padding-left: 12px; border-left: 2px solid var(--plava); }
+.mu-red .od-polja { grid-template-columns: repeat(auto-fit,minmax(min(100%,230px),1fr)); gap: 10px 16px; }
+.mu-red .od-polja input[type=date] { min-width: 0; }
+.mu-pregled [data-mu="broj"] { font-variant-numeric: tabular-nums; }
+@media (max-width: 520px) {
+  .mu-red details[open] { margin-left: 0; }
+  .mu-red details[open] summary { margin-left: 35px; }
+  .mu-red summary { min-height: 36px; }
+}

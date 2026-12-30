@@ -1,6 +1,6 @@
 # From data entry to guided review
 
-Reviewed through build 2.28.0 · 29 December 2026
+Reviewed through build 2.31.0 · 30 December 2026
 
 **A professor should supply each piece of evidence once.** Zvanje should carry it through the case, show what it supports and ask for the next decision that needs human judgment. A committee member should be able to trace a statement in the draft back to its source.
 
@@ -35,6 +35,30 @@ Carry known publication details into a reviewable suggestion. A prompt can help 
 Give papers, points and deadlines a consistent order, shape and label. Align the figures so people can compare them. Every status needs a text description that still makes sense without colour. At narrow widths, keep each value next to its explanation and action.
 
 ## What to try next
+
+### Can someone explain a correction after restoring a case?
+
+**Observation.** A second table for the same course could disappear among skipped rows. A project review could also appear in the evidence list for a journal review.
+
+**Next trial.** On a phone, give a visitor two fictional course certificates with different hours, a split appointment, two letters about the same reviewed paper and a project review. Ask them to correct the course, defer one decision and reopen a ZIP. Then offer an older copy without the attachments.
+
+**How we will know.** Can they find both originals, explain the change in hours, identify the eligible reviews and cancel the older restore without help? Ask a second person to find the same outstanding item and its source in the Word draft.
+
+### Can a visitor distinguish saved files from confirmed results?
+
+**Observation.** A visitor knew the criterion but an automatic suggestion sent the document to another group. A required explanation made it difficult to keep evidence or move on.
+
+**Next trial.** Give a visitor a fictional list of defenses, two journal issues and two teaching certificates covering overlapping periods. Ask them to attach the issues, save selected defenses, return to an omitted one and show what the hours support.
+
+**How we will know.** Can they find the next criterion and tell which files, records, hours and annual loads have been confirmed after reopening the case?
+
+### Can someone explain both totals after an import?
+
+**Observation.** A visitor who confirmed previously evaluated titles expected the career total to update. The row actions also looked interchangeable.
+
+**Next trial.** Give a visitor a fictional publication list and an earlier report with groups and no awarded amounts. Ask them to add one paper by hand, check a journal index, save a draft and identify what would change the career total. Then supply an earlier decision with one confirmed zero.
+
+**How we will know.** Can they explain why the new paper entered the working score, why a previous one stayed out, what was attached and how to fill the missing amount without counting a paper twice? Repeat on a phone.
 
 ### Can a visitor find the basis for a requirement?
 
@@ -113,6 +137,60 @@ Give papers, points and deadlines a consistent order, shape and label. Align the
 Can someone pick up a saved case and immediately see what is blocking progress? Can a reviewer follow a score or paragraph back to the exact passage and any correction? Test these questions before adding more fields or another screen.
 
 ## Decisions behind the releases
+
+### 2.31.0 · Compare teaching records before using the hours
+
+An importer used the institution, year and course to skip a second row even when the hours had changed. The review now shows both sources and offers a correction, a separate delivery or a deferred decision. Verified working hours per annual load provide a calculation by year. Contact hours can support a separate review of A12 and A13.
+
+**Keep** both originals. An uncertain split around the appointment date stays open. Applying a calculation requires a separate confirmation and leaves the requirement for review. [Calculation](testovi/nastava.js) · [Correction and exports](testovi/preglednik/nastava.py)
+
+### 2.31.0 · Count reviewed papers separately from their evidence
+
+Matching the word for a review brought project and book reviews into the journal row. The selected criteria now identify the relevant activity. A short local code links a paper to one or more confirmations. The list distinguishes invitations, dates, distinct papers, journals and sources.
+
+**Keep** confidential manuscript details out of the list. Existing manual assessments remain available until the reviewer chooses to apply the list. [Both routes](testovi/recenzije.js) · [List and recovery](testovi/preglednik/recenzije.py)
+
+### 2.31.0 · Follow one open item through the case
+
+Different views could suggest different work after a correction. Dopune, Pregled, Izvješće and the Word drafts now use one list of open items with the issuer, report location and reason for review. Files with the same name and different contents can be compared. Dated assignments reuse the employment start in the report and show a contractual date alongside the appointment dates.
+
+**Keep** submission separate from satisfying a requirement. The user decides whether the current employment share applies to the teaching calculation. [Open items and periods](testovi/predmet.js) · [Word and ZIP](testovi/preglednik/predmet.py)
+
+### 2.31.0 · Check an original once and trace each use
+
+The same file could be saved again under a new name. The app now checks the bytes before reusing a stored original. The archive groups its uses, dates and names under one fingerprint. A document review can also flag a possible transcription error in a labelled OIB or more contact hours than working hours on a course.
+
+**Keep** warnings open to human judgment. A check digit cannot identify a person. The warning leaves the number out. [Shared originals](testovi/preglednik/novi_pristupnik.py) · [Reading checks](testovi/21_opci_analiza.js)
+
+### 2.31.0 · Check the effect of restoring a copy
+
+An incomplete archive could change a confirmed record before the applicant saw which files were missing. Arhiva shows the last save, checks stored originals and lists recent changes. Before replacing work, the comparison shows changed confirmations, missing files and the effect on the case.
+
+**Keep** the comparison read-only until confirmation. A newer timestamp alone cannot resolve a difference. Local history stays in the browser. [Recovery checks](testovi/preglednik/povijest.py)
+
+### 2.30.0 · Select a contribution before adding evidence
+
+An excerpt could suggest an unrelated activity. The checklist now opens by default with a search field and group filters. Each row has a checkbox and an evidence button. The selected criterion stays fixed. Several files can be attached together and reviewed later. A description is optional. The next action stays in the same list.
+
+**Keep** originals available when text recognition fails. Saving an attachment alone leaves the count and prior decisions unchanged. [Evidence and navigation](testovi/preglednik/vise_dokaza.py) · [Review](testovi/preglednik/dokaz_kriterija.py)
+
+### 2.30.0 · Review defenses and teaching certificates
+
+A list of defenses appeared as a single passage, and a scanned certificate could show only the heading or no text at all. The review now identifies separate defenses, summarizes the selected entries and links them to a common original. The preview and saved list use the same thesis types for A1. Other defenses remain visible in the general record. A second reading can recover faint scans. The reader distinguishes explicit totals for teaching hours and working hours. Each certificate has its own figures and period.
+
+**Keep** the opportunity to correct individual records before confirming them. A repeated defense adds no second entry. Hours alone supply no annual load or split by appointment date. [Defenses](testovi/preglednik/mentorstva.py) · [Hours](testovi/satnica.js) · [Scans](testovi/preglednik/ocr.py)
+
+### 2.29.0 · Add a paper and see what counts
+
+Manual entry was hidden behind an import form. The calendar download also distracted from the opening dates. Radovi now offers direct entry alongside CroRIS, a local Google Scholar CSV and individual publication sources. The calendar download stays on Pregled. The review starts with the group and distinguishes evidence, inclusion and classification status. This replaces automatic inclusion on first classification. Economics guidance links to the selected criteria and the transitional journal minimum now excludes conference proceedings.
+
+**Keep** each imported paper as an unscored draft until review. Indexing and the quartile need evidence. [Import checks](testovi/preglednik/scholar.py) · [Classification](testovi/preglednik/putovi.py) · [Scoring](testovi/03_granice.js)
+
+### 2.29.0 · Separate earlier papers from earlier amounts
+
+Long rows made it easy to lose the selection and its effect. A running count and a two-way link connect the list and confirmation. Saving a copy of the report is optional. The career total identifies missing groups, shows how to check a transfer or enter the decision and explains the calculation once the amounts are available.
+
+**Keep** a missing amount distinct from zero. Saving a list alone prevents duplicate credit and leaves the amounts unchanged. A transferred estimate still needs review. [Report checks](testovi/preglednik/ranije.py) · [Transfer checks](testovi/preglednik/sljedeci.py)
 
 ### 2.28.0 · Choose criteria once and keep sources close
 

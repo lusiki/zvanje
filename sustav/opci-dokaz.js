@@ -28,7 +28,7 @@
       dodaj(h.oznaka,"horizontalni",h.naziv,h.trazi?.[put.razina]||"",hor.izvor);
     }
     dodaj(datum,"opci",kratko(datum),"Potvrdite datum službene odluke. Prema njemu se računaju rokovi.");
-    dodaj(obrana,"mentorstvo",kratko(obrana),"Potvrdite jednu održanu obranu. Datum određuje u koje razdoblje ulazi.");
+    dodaj(obrana,"mentorstvo",kratko(obrana),"Pregledajte obrane i datume. Možete potvrditi više radova s istog popisa.");
     return popis;
   }
   function uvod() {
@@ -62,7 +62,7 @@
   }
   function polje([ime,naziv,tip],staro,prijedlog) {
     const prije=staro[ime], postoji=cisto(prije)!=="";
-    const oznake=' name="'+ime+'"'+(ime==="ustanova" || tip==="broj" ? "" : " required");
+    const oznake=' name="'+ime+'"'+(ime==="ustanova" || ime==="razdoblje" || tip==="broj" ? "" : " required");
     let unos;
     if (Array.isArray(tip)) unos='<select'+oznake+'><option value="">Odaberite…</option>'+tip.map(([k,n])=>
       '<option value="'+e(k)+'">'+e(n)+'</option>').join("")+'</select>';
@@ -77,7 +77,7 @@
     for (const [ime,naziv,tip] of polja) {
       const unos=cisto(forma.elements[ime].value);
       if (!unos) {
-        if (ime!=="ustanova" && tip!=="broj") throw Error("Upišite podatak za polje „"+naziv+"”.");
+        if (ime!=="ustanova" && ime!=="razdoblje" && tip!=="broj") throw Error("Upišite podatak za polje „"+naziv+"”.");
         continue;
       }
       if (tip==="broj") {
@@ -94,7 +94,7 @@
   }
   function provjeri(k,ctx,d,v) {
     if (k==="nastava") {
-      if (!Object.keys(v).length) throw Error("Upišite broj godišnjih normi ili udio radnog vremena. Broj sati ne pretvaramo u norme.");
+      if (!Object.keys(v).some(k=>k!=="razdoblje")) throw Error("Provjerite sate ili godišnje norme. Za spremanje bez upisa podataka odaberite „Spremi samo izvor”.");
       const kum=v.normi_kumulativno??d?.normi_kumulativno, nakon=v.normi_nakon_izbora??d?.normi_nakon_izbora;
       if (kum!=null && nakon!=null && nakon>kum) throw Error("Broj normi nakon posljednjeg izbora ne može biti veći od ukupnog broja normi.");
     }
@@ -116,7 +116,8 @@
   }
   // Prije potvrde izračunaj normu za predloženi udio, isto kao na glavnom zaslonu.
   function nastava(ctx,d,v) {
-    const p=ctx.predmet, {udio,...brojevi}=v;
+    const p=ctx.predmet, {udio}=v, brojevi={};
+    for (const k of ["normi_kumulativno","normi_nakon_izbora"]) if (v[k]!=null) brojevi[k]=v[k];
     const probni={...p,postupak:{...p.postupak},opci_uvjeti:{...p.opci_uvjeti,nastava:{...d,...brojevi,stanje:"dokumentirano"}}};
     if (udio!=null) probni.postupak.udio_radnog_vremena=udio/100;
     const u=M.ocijeniPredmet(probni,ctx.pravila,ctx.dan).odabrani?.uvjet("nastava");
@@ -127,8 +128,11 @@
 
   function pregled({ctx,odabir,indeks,izvor,okvir,javi,promijeni,spremi}) {
     const k=odabir.kljuc, podrucje=odabir.podrucje;
+    if (k===obrana && indeks==null && Z.mentorstvaUvoz.pregled({ctx,izvor,okvir,javi,spremi})) return;
     const d=red(ctx.predmet,podrucje,k,indeks), prije=podaci(ctx.predmet,d,k);
-    const shema=polja(k,ctx.vrste);
+    const standardna=polja(k,ctx.vrste);
+    const sati=[["norma_sati","Norma-sati","broj"],["radni_sati","Radni sati","broj"],["razdoblje","Akademske godine"]];
+    let shema=standardna;
     const analiza=tekst=>Z.opciAnaliza.analiziraj({tekst,ime:ctx.ime,katalog:ctx.katalog,kljuc:k,
       datumIzbora:ctx.predmet.postupak.datum_posljednjeg_izbora});
     const a=analiza(izvor.tekst), izbor=a.alternative.filter(x=>x.kljuc!==k);
@@ -139,10 +143,14 @@
     okvir.innerHTML='<div class="dk-uvjet"><strong>'+e(odabir.trazi||odabir.naziv)+'</strong>'+
       (odabir.izvor?'<p class="sitno">'+e(odabir.izvor)+'</p>':"")+'</div>'+
       (ostalo?'<div class="gumbi"><span class="sitno">U izvoru se spominje i</span>'+ostalo+'</div>':"")+
-      '<form class="dk-potvrda"><label class="polje">Izvadak iz izvora'+
+      '<form class="dk-potvrda">'+
+      (k==="nastava"?'<div class="od-sati stupac g8" hidden></div>':"")+
+      '<label class="polje">Izvadak iz izvora'+
       '<textarea required rows="3" maxlength="1400" name="isjecak" placeholder="Označite dio teksta izvora iznad."></textarea></label>'+
-      '<div class="dk-rezultat"></div><div class="od-polja"></div>'+
-      (k==="nastava"?'<p class="sitno">Prazna polja neće promijeniti postojeće podatke. Sate nastave ne pretvaramo u godišnje norme.</p>':"")+
+      '<div class="dk-rezultat"></div>'+
+      (k==="nastava"?'<details class="od-norme" open><summary>Godišnje norme i udio radnog vremena</summary>':"")+
+      '<div class="od-polja od-unos"></div>'+
+      (k==="nastava"?'<p class="sitno">Ispunite samo polja za koja imate potvrdu. Prazna polja čuvaju ranije podatke.</p></details>':"")+
       (k===obrana?'<p class="sitno">Spremite samo održanu obranu. Ulazi u popis koji se koristi za provjeru mentorstva.</p>':"")+
       (profil?'<label class="kvacica od-profil" hidden><input type="checkbox" name="profil">'+
         (postojeci?'Zamijeni i podatak na Početku ('+e(postojeci)+')':"Upiši i u moje podatke na Početku")+'</label>':"")+
@@ -168,6 +176,10 @@
         try {n=nastava(ctx,d,vrijednosti(shema,forma));}
         catch {n={tekst:"Provjerite upisane norme i udio radnog vremena.",dovoljno:false};}
         okvir.querySelector(".dk-uvjet strong").textContent=n.tekst;
+        const samoSati=!!(f.norma_sati?.value || f.radni_sati?.value) && !standardna.some(([ime])=>f[ime].value);
+        okvir.querySelector(".dk-uvjet").hidden=samoSati && !n.dovoljno;
+        f.potpun.closest("label").hidden=samoSati && !n.dovoljno;
+        forma.querySelector("button.puni").textContent=samoSati?"Spremi sate i PDF":"Spremi dokaz i PDF";
         if (!n.dovoljno) f.potpun.checked=false;
         f.potpun.disabled=!n.dovoljno;
         f.potpun.closest("label").title=n.dovoljno?"":"Upisana norma još ne doseže potrebnu vrijednost.";
@@ -186,14 +198,31 @@
     }
     function prikazi(rez) {
       const prijedlog=rez.polja;
-      const okvirPolja=okvir.querySelector(".od-polja");
-      okvirPolja.innerHTML=shema.map(s=>polje(s,prije,prijedlog)).join("");
+      const imaSate=k==="nastava" && (prijedlog.norma_sati!=null || prijedlog.radni_sati!=null);
+      shema=imaSate?[...sati,...standardna]:standardna;
+      if(k==="nastava") {
+        const odjeljak=okvir.querySelector(".od-sati");
+        odjeljak.hidden=!imaSate;
+        const norme=forma.querySelector(".od-norme");
+        const samoSati=imaSate && !standardna.some(([ime])=>prijedlog[ime]!=null);
+        norme.open=!samoSati;
+        norme.querySelector("summary").textContent=samoSati?"Unesi i godišnje norme ili udio radnog vremena (neobvezno)":"Godišnje norme i udio radnog vremena";
+        if (samoSati) requestAnimationFrame(()=>{f.isjecak.scrollTop=f.isjecak.scrollHeight;});
+        odjeljak.innerHTML=imaSate?'<h3>Sati na ovoj potvrdi</h3><div class="od-polja">'+
+          sati.map(s=>polje(s,{},prijedlog)).join("")+'</div>'+
+          '<p class="tekst">Provjerite ukupne sate. Čuvaju se uz ovu potvrdu. Godišnje norme unose se zasebno.</p>':"";
+      }
+      const okvirPolja=forma.querySelector(".od-unos");
+      okvirPolja.innerHTML=standardna.map(s=>polje(s,prije,prijedlog)).join("");
       for (const [ime,,tip] of shema) {
         const vrijednost=prijedlog[ime]??(k===obrana?prije[ime]:null);
         if (vrijednost!=null) f[ime].value=tip==="broj"?prikaz(vrijednost,tip):vrijednost;
       }
-      okvir.querySelector(".dk-rezultat").innerHTML='<p>'+e(rez.povezano.join(" "))+'</p>'+
-        (rez.provjeriti.length?'<ul>'+rez.provjeriti.map(t=>'<li>'+e(t)+'</li>').join("")+'</ul>':"");
+      const upute=imaSate?rez.provjeriti.filter(t=>!t.startsWith("Provjerite razdoblje i odvojite norme") && !t.startsWith("Možete spremiti sate")):rez.provjeriti;
+      const poruka=okvir.querySelector(".dk-rezultat");
+      poruka.innerHTML=(imaSate?"":'<p>'+e(rez.povezano.join(" "))+'</p>')+
+        (upute.length?'<ul>'+upute.map(t=>'<li>'+e(t)+'</li>').join("")+'</ul>':"");
+      poruka.hidden=!poruka.innerHTML;
       osvjezi();
     }
     f.isjecak.value=a.isjecak;
@@ -227,6 +256,10 @@
         const potpun=!ispunjeno || f.potpun.checked;
         const nova={...d,...v};
         delete nova.udio;
+        // Satnica ostaje uz svoju potvrdu. Ne prepisuje ranije retke ili norme predmeta.
+        if (k==="nastava") for (const [ime] of sati) {
+          if (d && Object.hasOwn(d,ime)) nova[ime]=d[ime]; else delete nova[ime];
+        }
         if (k===obrana) {
           if (!d) Object.assign(nova,{uid:P.noviId(),dodan_u_aplikaciji:true});
         } else {
@@ -237,7 +270,11 @@
         const upis=profil && f.profil.checked && !okvir.querySelector(".od-profil").hidden?profil:null;
         const promjena={podrucje,k,indeks,stara:d,nova,v,upis};
         const obrazac={isjecak,obrazlozenje,potpun,promjena};
-        if (k==="nastava") obrazac.trazi=nastava(ctx,d,v).tekst;
+        if (k==="nastava") {
+          obrazac.trazi=nastava(ctx,d,v).tekst;
+          if(v.norma_sati!=null || v.radni_sati!=null)
+            obrazac.satnica=Object.fromEntries(sati.filter(([ime])=>v[ime]!=null).map(([ime])=>[ime,v[ime]]));
+        }
         await spremi(obrazac,ev.submitter?.hasAttribute("data-nastavi"));
       } catch (err) {javi(err.message||"Dokaz nije spremljen.",true);}
     };
@@ -247,6 +284,7 @@
     const {podrucje,k,indeks,stara,nova,v}=z;
     const greska=()=>{throw Error("Predmet se promijenio. Ponovno otvorite dokaz.");};
     if (red(predmet,podrucje,k,indeks)!==stara) greska();
+    if (podrucje===obrana && z.obrane?.length) return Z.mentorstvaUvoz.izmjene(predmet,z.obrane,nova.dokazi,nova);
     if (podrucje===obrana || podrucje==="horizontalni") {
       const kljuc=podrucje===obrana?"mentorstva":"horizontalni", lista=predmet[kljuc]||[];
       if (stara && !lista.includes(stara)) greska();

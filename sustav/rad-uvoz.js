@@ -1,4 +1,4 @@
-/* Uvoz jednog rada. Nedovršena provjera iz CroRIS-a ostaje u nacrtu bez bodovanja. */
+/* Uvoz jednog rada. Nedovršena provjera uvezenog popisa ostaje u nacrtu bez bodovanja. */
 (function (Z) {
   "use strict";
   const U = Z.uvoz;
@@ -7,16 +7,15 @@
   function panel() {
     prikazaniRadovi=ctx.get().radovi;
     const prazno=!prikazaniRadovi.length;
-    const rucno=prazno && !Z.crosbi?.osoba(ctx.get().pristupnik.croris);
-    return '<details class="ru-detalji" id="ru-pojedinacno"'+(prazno?' data-prazno':'')+(rucno?' open':'')+'>'+
-      '<summary>'+(rucno?'Dodaj rad bez CroRIS-a':'Dodaj rad koji nedostaje u CroRIS-u')+'</summary>'+
+    return '<details class="ru-detalji" id="ru-pojedinacno"'+(prazno?' data-prazno':'')+'>'+
+      '<summary>DOI, poveznica ili datoteka</summary>'+
       '<section id="ru-uvoz" class="stupac g12" aria-label="Uvoz rada">' +
       '<form class="ru-traka" id="ru-pretraga"><label class="polje">DOI ili poveznica na rad' +
       '<input id="ru-url" type="text" autocomplete="off" placeholder="10.… ili https://…" required maxlength="2000"></label>' +
       '<button class="gumb puni" type="submit">Dohvati podatke</button>' +
       '<button class="gumb" type="button" data-ru="datoteka">Učitaj rad</button>' +
       '<input hidden type="file" id="ru-datoteka" accept=".pdf,.docx,.txt,.html,.htm">' +
-      '<button class="gumb" type="button" data-a="dodaj-rad">Dodaj rad ručno</button></form>' +
+      '</form>' +
       '<p role="status" class="ru-status tekst"></p>' +
       '<details class="ru-detalji"><summary>Zalijepi tekst rada</summary><label class="polje">Kopirajte početak rada s naslovom, autorima i sažetkom' +
       '<textarea id="ru-tekst" rows="5" maxlength="32000"></textarea></label>' +
@@ -201,37 +200,49 @@
     const izbor=cl?.crosbi?.ceka?cl.crosbi.odabir:"";
     const info = r?.naslov ? "Provjerite podatke rada "+r.oznaka+"." :
       "Provjerite prepoznate podatke i dopunite prazna polja.";
+    const nazivBaze = cl?.baza || (cl?.wos_scopus ? "ws" : "");
+    const skupina = rezim ? '<label class="polje">Skupina i kvartil<select name="skupina">'+
+      [['|','Bez skupine'],...ctx.skupine.filter(([v])=>v!=="|")].map(([v,t])=>'<option value="'+v+'"'+(izbor===v?' selected':'')+'>'+e(t)+'</option>').join("")+
+      '</select></label>' : "";
+    const uputa = rezim ? '<section class="stupac g8 ru-skupina"><h3>1. Provjerite skupinu rada</h3>'+
+      '<div class="ru-grid">'+skupina+odabir("baza","Indeksiranost publikacije",Z.propisi.baze(rezim,nazivBaze),nazivBaze)+'</div>'+
+      '<p class="tekst" id="ru-nesklad" role="status"></p>'+Z.propisi.skupine(rezim,"ru-skupine")+'</section>' : "";
     modal.innerHTML = '<form class="stupac g16" autocomplete="off" novalidate>' +
-      '<div class="red-izmedju"><h2 id="ru-naslov">Provjerite podatke o radu</h2><button class="gumb mali" type="button" data-ru="odustani">Odustani</button></div>' +
+      '<div class="red-izmedju"><h2 id="ru-naslov">'+(izCroRIS&&rezim?"Provjera za bodovanje · "+e(r.oznaka):"Provjerite podatke o radu")+'</h2><button class="gumb mali" type="button" data-ru="odustani">Odustani</button></div>' +
       '<div class="ru-provjera"><span id="ru-nedostaje" role="status"></span>'+
       '<button class="gumb mali" type="button" data-ru="prvo">Pokaži prvo polje</button></div>'+
+      (izCroRIS?'<div class="stupac g4"><strong>'+e(cl.crosbi.nacrt?.naslov || cl.naslov)+'</strong><p class="tekst">'+
+        e([cl.casopis,cl.godina,izvor].filter(Boolean).join(" · "))+'</p></div>'+uputa+
+        '<details class="ru-detalji" id="ru-podaci"><summary>Provjeri ili ispravi bibliografske podatke</summary><div class="stupac g12">'+
+        (napomena?'<p class="tekst">'+e(napomena)+'</p>':"")+Z.crosbi.izvori(cl):
       '<p class="tekst">'+e(izvor)+(izvorUrl?' · <a href="'+e(izvorUrl)+'" target="_blank" rel="noopener noreferrer">Otvori zapis</a>':'')+
       ' · '+e(info)+' '+e(napomena)+(lokalno?" Datoteke se ovdje ne spremaju kao dokaz.":"")+'</p>' +
       (cl?.crosbi ? Z.crosbi.izvori(cl) : "")+
       (lokalno ? '<div class="ru-dopuna"><button class="gumb mali" type="button" data-ru="dopuni">Dopuni iz Crossrefa</button>' +
-       '<span class="sitno">Registru se šalje samo DOI iz polja. Dopunit će se prazna polja.</span></div><p class="tekst ru-status" role="status"></p>' : "") +
+       '<span class="sitno">Registru se šalje samo DOI iz polja. Dopunit će se prazna polja.</span></div><p class="tekst ru-status" role="status"></p>' : "")) +
       '<div class="ru-grid">'+unos("doi","DOI")+unos("url","Javna poveznica na rad","url")+'</div>'+
       '<label class="polje">Naslov rada<textarea name="naslov" rows="2" required maxlength="1200">'+e(data.naslov)+'</textarea></label>' +
       '<div class="ru-grid"><label class="polje">Autori redoslijedom, svaki u svoj red<textarea name="autori" required rows="3">'+e((data.autori||[]).join("\n"))+'</textarea></label>' +
       unos("broj_autora","Ukupan broj autora","number",'min="1" step="1" required') + '</div>' +
       '<div class="ru-grid">'+unos("casopis","Časopis ili publikacija")+
       '<label class="polje">Izdanje i stranice<textarea name="izdanje" rows="3">'+e(data.izdanje)+'</textarea></label>'+
-      odabir("vrsta","Vrsta rada",cl?.crosbi?ctx.vrste.concat([["ostalo","Ostalo, izvan bodovanja"]]):ctx.vrste,polja.vrsta || cl?.vrsta) +
       unos("godina","Godina","number",'min="1900" max="2100" required')+
       unos("datum_objave","Datum objave, ako je poznat","date")+unos("datum_prihvata","Datum prihvata, ako je poznat","date")+'</div>' +
       '<label class="polje">Sažetak<textarea name="sazetak" rows="4" maxlength="12000">'+e(data.sazetak)+'</textarea></label>' +
-      '<h3>Potvrdite prije spremanja</h3>' +
-      '<div class="ru-grid">'+odabir("status_objave","Status objave",cl?.crosbi ? ctx.statusi.slice(0,2).concat([["u_postupku","Nije objavljen ni prihvaćen"]]) : ctx.statusi,cl?.status_objave)+
-      odabir("recenziran","Je li rad recenziran?",bool,daNe(cl?.recenziran))+
-      odabir("baza","Indeksiranost u godini objave",[["wos","Web of Science Core Collection"],["scopus","Scopus"],["obje","WoSCC i Scopus"],["ne","Ni u jednoj od tih baza"],["np","Nije primjenjivo ili nema potvrde"]],cl?.baza)+
+      (izCroRIS?'</div></details>':uputa) +
+      '<h3>'+(rezim?'2. Provjerite uvjete za bodovanje':'Provjerite podatke o objavi')+'</h3>'+
+      (rezim?'<p class="tekst">Računaju se radovi s neovisnom recenzijom. Autorstvo utječe na uvjete izbora. Rad koji je već bodovan ne ulazi ponovno u zbroj.</p>':"")+
+      '<div class="ru-grid">'+
+      odabir("vrsta","Vrsta rada",cl?.crosbi?ctx.vrste.concat([["ostalo","Ostalo, izvan bodovanja"]]):ctx.vrste,polja.vrsta || cl?.vrsta) +
+      odabir("status_objave","Status objave",cl?.crosbi ? ctx.statusi.slice(0,2).concat([["u_postupku","Nije objavljen ni prihvaćen"]]) : ctx.statusi,cl?.status_objave)+
+      odabir("recenziran","Je li rad neovisno recenziran?",bool,daNe(cl?.recenziran))+
+      (!rezim?odabir("baza","Indeksiranost publikacije",Z.propisi.baze(null,nazivBaze),nazivBaze):"")+
       odabir("uloga","Vaše autorstvo",[["samostalni","Samostalni autor"],["glavni","Glavni autor"],["koautor","Suautor"]],cl?.samostalni?"samostalni":cl?.glavni_autor?"glavni":"")+
       odabir("ranije_bodovan","Je li rad već bodovan?",bool,daNe(cl?.ranije_bodovan))+'</div>' +
       '<div class="kvacice">'+kvacica("hrvatski","Na hrvatskom jeziku")+kvacica("urednik","Urednička uloga pri objavi")+kvacica("zbornik","Rad u zborniku")+'</div>' +
       '<p class="tekst" role="status" id="ru-upozorenje"></p>' +
-      (rezim?'<section class="ru-bodovi stupac g8"><h3>Bodovanje</h3><div class="ru-grid">'+
-        '<label class="polje">Skupina i kvartil<select name="skupina">'+
-        [['|','Bez skupine'],...ctx.skupine.filter(([v])=>v!=="|")].map(([v,t])=>'<option value="'+v+'"'+(izbor===v?' selected':'')+'>'+e(t)+'</option>').join("")+
-        '</select></label><label class="kvacica"><input type="checkbox" name="ubrojen">Ubroji u zbroj</label></div>'+
+      (rezim?'<section class="ru-bodovi stupac g8"><h3>3. Odlučite ulazi li rad u izračun</h3>'+
+        '<label class="kvacica"><input type="checkbox" name="ubrojen" aria-describedby="ru-bodovanje">Ubroji u zbroj</label>'+
         '<p class="tekst" role="status" id="ru-bodovanje"></p></section>':
         '<p class="tekst">Rad se sprema u nacrt. Za ovaj postupak nema automatskog bodovanja.</p>')+
       '<p class="greska" role="alert" id="ru-poruka"></p>'+
@@ -246,7 +257,7 @@
     if(izCroRIS) {
       const {indeksi,autor,nacrt}=cl.crosbi;
       const wos=/woscc|web of science core collection/i.test(indeksi), scopus=/\bscopus\b/i.test(indeksi);
-      if(wos||scopus) f.baza.value=wos&&scopus?"obje":wos?"wos":"scopus";
+      if(!nazivBaze && (wos||scopus)) f.baza.value=wos&&scopus?"obje":wos?"wos":"scopus";
       if(!autor) f.uloga.value="";
       for(const el of nacrtPolja) {
         const v=nacrt?.[el.name];
@@ -267,6 +278,8 @@
         recenziran:f.recenziran.value==="ne"?false:f.recenziran.value==="da"?true:null,
         ranije_bodovan:f.ranije_bodovan.value==="da",status_objave:f.status_objave.value,
         zbornik:f.zbornik.checked,svezak_kljuc:polja.svezak_kljuc||cl?.svezak_kljuc};
+      const nesklad=Z.propisi.provjeriBazu(rezim,{...kandidat,baza:f.baza.value});
+      modal.querySelector("#ru-nesklad").textContent=nesklad;
       const provjera=Z.motor.prihvatljivost(kandidat,rezim);
       f.ubrojen.disabled=!provjera.moze;
       if(f.ubrojen.disabled)f.ubrojen.checked=false;
@@ -274,7 +287,7 @@
       const procjena=mozeProcjena?"Bodovi prije ograničenja · "+Z.motor.broj(Z.motor.bodoviRada(kandidat,rezim))+". ":"";
       modal.querySelector("#ru-bodovanje").textContent=kandidat.ranije_bodovan?"Ranije bodovan rad ne ulazi ponovno u zbroj.":
         !skupina?"Odaberite skupinu prema potvrdi knjižnice. Rad možete spremiti i bez bodovanja.":
-        !provjera.moze?provjera.razlog:procjena+(f.ubrojen.checked?"Nakon spremanja aplikacija provjerava razdoblje i ograničenja.":"Za uključivanje označite Ubroji u zbroj.");
+        !provjera.moze?provjera.razlog:procjena+(f.ubrojen.checked?"Nakon potvrde Zvanje provjerava razdoblje i ograničenja. Bodovi ostaju za potvrdu.":"Bez kvačice rad ostaje na popisu bez bodova.");
     }
     let prijePodudaranja=null;
     function povijest() {
@@ -310,15 +323,16 @@
       sazetak:["sažetak","Skratite sažetak na najviše 12 000 znakova."],
       status_objave:["status objave","Odaberite status objave rada."],
       recenziran:["recenziju","Potvrdite je li rad prošao recenziju."],
-      baza:["indeksiranost","Odaberite bazu za godinu objave. Ako nemate potvrdu, odaberite posljednju mogućnost."],
+      baza:["indeksiranost","Odaberite bazu prema potvrdi knjižnice ili označite da nemate potvrdu."],
       uloga:["autorstvo","Odaberite svoje autorstvo na ovom radu."],
       ranije_bodovan:["ranije bodovanje","Označite je li rad već bodovan u prethodnom izboru."]
     };
     const napomene=new Map(), popis=modal.querySelector("#ru-nedostaje");
     const poruka=modal.querySelector("#ru-poruka"), prvo=modal.querySelector('[data-ru="prvo"]');
     let pokusaj=false;
-    for (const k of Object.keys(upute)) {
-      const el=f[k], opis=document.createElement("span");
+    for (const el of nacrtPolja) {
+      if(!Object.hasOwn(upute,el.name))continue;
+      const k=el.name, opis=document.createElement("span");
       opis.id="ru-pomoc-"+k;
       opis.className="ru-pomoc";
       el.setAttribute("aria-label",el.closest("label").firstChild.textContent);
@@ -366,6 +380,8 @@
       return prvaGreska;
     }
     function doPolja(el) {
+      const odjeljak=el.closest("details");
+      if(odjeljak)odjeljak.open=true;
       el.focus({preventScroll:true});
       el.closest("label").scrollIntoView({block:"center"});
     }
@@ -376,6 +392,8 @@
       provjeri();
     });
     provjeri();
+    const meta=modal.querySelector("#ru-podaci");
+    if(meta && meta.querySelector(":invalid"))meta.open=true;
     if(izCroRIS) modal.querySelector('[data-ru="nacrt"]').onclick=()=>{
       if(predmet!==ctx.get() || !modal.open) return;
       const vrijednosti=Object.fromEntries(nacrtPolja.map(el=>[el.name,el.type==="checkbox"?el.checked:el.value]));
@@ -417,7 +435,7 @@
         doi:U.doi(f.doi.value)||null,url:f.url.value.trim()||null,sazetak:f.sazetak.value.trim(),
         status_objave:f.status_objave.value,recenziran:f.recenziran.value==="da",ranije_bodovan:f.ranije_bodovan.value==="da",
         samostalni:f.uloga.value==="samostalni",glavni_autor:f.uloga.value==="glavni",
-        baza:f.baza.value,wos_scopus:["wos","scopus","obje"].includes(f.baza.value),
+        baza:f.baza.value,wos_scopus:Z.propisi.jeWS(f.baza.value),
         hrvatski:f.hrvatski.checked,zbornik:f.zbornik.checked,urednik:f.urednik.checked,
         skupina:null,kvartil:null,ubrojen:false,stanje:"otvoreno",autorstvo_dokumentirano:false};
       if (polja.svezak_kljuc) rezultat.svezak_kljuc = polja.svezak_kljuc;
@@ -464,7 +482,7 @@
   function provjeriCroRIS(r,ubroji=false) {
     if (!r?.crosbi?.ceka || !ctx.get().radovi.includes(r)) return;
     const v=r.crosbi;
-    prikazi(document.getElementById("cb-panel"),{polja:{},izCroRIS:true,izvor:"CroRIS · CROSBI "+v.id,napomena:v.opis,ubroji},r);
+    prikazi(document.getElementById("cb-panel"),{polja:{},izCroRIS:true,izvor:v.izvor==="Google Scholar"?"Google Scholar · CSV":"CroRIS · CROSBI "+v.id,napomena:v.opis,ubroji},r);
   }
   Z.radUvoz = { bind, panel, sacuvajUnos, dohvatiDoi, provjeriCroRIS };
 })(window.ZVANJE);

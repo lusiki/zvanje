@@ -145,6 +145,13 @@ def run(browser, url):
     upload(page, "kopija.docx", mime, cv, duplicate=True)
     expect(page.locator("#radni-list")).to_contain_text("već je priložena")
     expect(page.locator("#radni-list .veza-prilog")).to_have_count(1)
+    page.get_by_role("button", name="Prijedlog za izvješće", exact=True).click()
+    expect(page.locator("#fi-izvadak")).to_have_value("Kratki probni životopis")
+    expect(page.locator("#fi-formulacija")).not_to_have_value("")
+    expect(page.locator("#fi-tumacenje")).not_to_have_value("")
+    expect(page.locator("#fi-uvrsti")).not_to_be_checked()
+    page.locator("#fi-zatvori").click()
+    expect(page.locator("#fi")).to_be_hidden()
     page.locator("[data-citaj]:not([data-ocr])").click()
     expect(page.locator("#rl-izvadak")).to_have_value("Kratki probni životopis")
     expect(page.locator('[data-odbor="zivotopis"]')).to_have_value("")
@@ -153,7 +160,7 @@ def run(browser, url):
     for key, line in [("8", "Baza test;28;3"), ("11", "Test;2023;Kolegij test;15;30"),
                       ("12", "Test;2023;Anketa test;Vježbe;Studij;4,5;12")]:
         page.locator("#rl-odabir").select_option(key)
-        page.locator("#radni-list details summary").first.click()
+        page.locator("#radni-list summary").filter(has_text="tablica za izvješće").click()
         page.locator("#rl-redovi").fill(line)
         if key == "8":
             expect(page.locator("[data-tijek=dalje]")).to_contain_text("Do spremanja")

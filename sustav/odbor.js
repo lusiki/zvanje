@@ -856,6 +856,7 @@
       body(join([/zaposlen/i.test(subjects)&&/proizvodnj/i.test(subjects)?"Povezivanje kretanja zaposlenosti i proizvodnje daje osnovu za praćenje promjena u strukturi sektora.":"",/prihod/i.test(subjects)?"Usporedba prihoda poduzeća dopunjuje podatke o sektoru, uz ograničenje da vodeća poduzeća ne predstavljaju cijelu industriju.":"",
         "Za ocjenu izvornog doprinosa usporediti izvore podataka i metode obrade među izdanjima. Godišnje ažuriranje pokazatelja ne dokazuje samo po sebi novi znanstveni rezultat."]," "));
     }
+    if (dokazIzvoz) write(...dokazIzvoz.formulacije(subject,p,D,FONT));
     heading(2,"3.3. Mišljenje i zaključak");
     summary([...conditions("opci"),...conditions("doprinosi")]);
     body(analysis.doprinosi);
@@ -1243,6 +1244,7 @@
       ...contributions.map(d=>[d.oznaka,d.naziv,d.ostvareno])],true));
     explanations(contributions);
     for (const d of contributions) out.push(...evidenceNotes(d));
+    if (dokazIzvoz) out.push(...dokazIzvoz.formulacije(subject,null,D,FONT));
     body(analysis.doprinosi);
     body(c.misljenje3,"Upisati mišljenje o ostalim doprinosima.");
     title(1,"4. ZAKLJUČAK, MIŠLJENJE I PRIJEDLOG STRUČNOG POVJERENSTVA");

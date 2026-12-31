@@ -1,6 +1,6 @@
 # From data entry to guided review
 
-Reviewed through build 2.33.0 · 30 December 2026
+Reviewed through build 2.34.0 · 31 December 2026
 
 **A professor should supply each piece of evidence once.** Zvanje should carry it through the case, show what it supports and ask for the next decision that needs human judgment. A committee member should be able to trace a statement in the draft back to its source.
 
@@ -35,6 +35,14 @@ Carry known publication details into a reviewable suggestion. A prompt can help 
 Give papers, points and deadlines a consistent order, shape and label. Align the figures so people can compare them. Use one scale for type, one field style and one way of writing a date or a decimal on every screen. Every status needs a text description that still makes sense without colour. At narrow widths, keep each value next to its explanation and action.
 
 ## What to try next
+
+### Can someone distinguish a source from its interpretation?
+
+**Observation.** A professor could collect a document and a short passage but had to write a paragraph elsewhere to explain what each supported.
+
+**Next trial.** Give a visitor a fictional team appointment, a project description and a reviewer invitation. Ask them to edit the appointment paragraph, record an uncertainty and include only the reviewed text. Restore the ZIP on a phone.
+
+**How we will know.** Can the visitor distinguish team leadership from a project application, find the original passage, and explain which paragraphs reached Word and why the score stayed unchanged?
 
 ### Can someone type a date on a phone without the calendar?
 
@@ -153,6 +161,12 @@ Give papers, points and deadlines a consistent order, shape and label. Align the
 Can someone pick up a saved case and immediately see what is blocking progress? Can a reviewer follow a score or paragraph back to the exact passage and any correction? Test these questions before adding more fields or another screen.
 
 ## Decisions behind the releases
+
+### 2.34.0 · Write and interpret an individual source
+
+The evidence review could identify a passage but left the professor to translate it into report wording. An editor beside each saved source keeps the excerpt, proposed wording and interpretation together. The report screen brings the sources into one list. The local reader suggests text, and a signed-in user on a configured server can request an alternative from a reviewed excerpt.
+
+**Keep** a draft editable without changing an assessment. Export only explicitly reviewed wording and interpretation, labelled with the source. Preserve existing confirmations and leave the working excerpt out of the new report section. [Report checks](testovi/32_formulacije.js) · [Project examples](testovi/33_tumacenje_projekta.js) · [Verification](PROVJERA.md)
 
 ### 2.33.0 · Read sizes, fields, dates and marks the same way on every screen
 

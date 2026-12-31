@@ -32,7 +32,7 @@
     const potvrda=dokazi.at(-1)?.potvrda;
     const prilog=potvrda?.izvor_id && dokazi.find(x=>x.id===potvrda.izvor_id && x.prilog && x.sha256===potvrda.sha256);
     if (!prilog) throw Error("Ne mogu povezati obrane s izvornikom.");
-    const {izvor_potvrde,...izvor}=prilog;
+    const {izvor_potvrde,nacrt_izvora,...izvor}=prilog;
     const mentorstva=predmet.mentorstva.slice();
     for (const [i,r] of obrane.entries()) {
       if (postoji(r,mentorstva)) continue;

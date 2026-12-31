@@ -227,6 +227,7 @@
       '<label class="polje">Stanje isprave<select id="rl-stanje">'+options(statuses,s.stanje)+'</select></label></div>'+
       '<div class="gumbi">'+api.upload("odbor",id,"Učitaj isprave")+'</div>'+api.note("odbor",id)+
       api.list(s.dokazi,"odbor",id)+
+      Z.formulacijeUI.pregled(p,s)+
       (s.dokazi.length?'<div class="dva">'+s.dokazi.map(d=>'<label class="polje">Stanje na dan · '+e(d.naziv)+Z.datum.polje('data-presjek="'+e(d.prilog)+'"',d.presjek)+'</label>').join("")+'</div>':"")+
       (Z.odbor.provjeraDatuma(s,p)?'<p class="tekst16" role="status">'+e(Z.odbor.provjeraDatuma(s,p))+'</p>':"")+'<div id="rl-prijepis" class="stupac g12" aria-live="polite"></div>'+
       Z.analiza.render(Z.analiza.broj(p),free,p.pristupnik.ime)+

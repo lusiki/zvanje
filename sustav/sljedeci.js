@@ -319,7 +319,7 @@
       if(gumb)document.activeElement?.blur();
       const ctx=app.ctx();
       // Skok na drugi dio istog izvješća zadržava otvorene obrasce.
-      if(skok && ctx.ekran==="izvjesce" && /^#izvjesce-(isprave|tekst|izvoz|podaci|pregled)$/.test(skok.hash))return;
+      if(skok && ctx.ekran==="izvjesce" && /^#izvjesce-(isprave|formulacije|tekst|izvoz|podaci|pregled)$/.test(skok.hash))return;
       if(link && !ctx.vlastiti)return;
       const current=uTijeku(ctx);
       if(current) {

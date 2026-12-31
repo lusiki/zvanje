@@ -1,0 +1,32 @@
+#fi-pregled, .fi-uz { overflow-wrap:anywhere; scroll-margin-top:24px; }
+#fi-pregled summary, .fi-uz summary, #fi summary { cursor:pointer; color:var(--plava); }
+#fi-pregled[open] > summary, .fi-novi[open] summary, .fi-uz p { margin-bottom:10px; }
+.fi-popis { margin:0; padding:0; list-style:none; }
+.fi-popis li { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; padding:12px 0; border-top:1px solid var(--linija); }
+.fi-popis li > div { flex:1 1 270px; min-width:0; }
+.fi-popis b { display:block; font-size:var(--v16); }
+.fi-popis p { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.fi-uz p { margin-top:10px; white-space:pre-line; }
+.fi-gumb { max-width:100%; }
+.red-priloga:has(.fi-gumb) { flex-wrap:wrap; }
+#fi { margin:auto; width:min(770px,calc(100% - 24px)); max-width:none; max-height:92dvh; padding:0;
+  color:var(--tinta); border:1px solid var(--linija); background:var(--papir); overscroll-behavior:contain; overflow-wrap:anywhere; }
+#fi::backdrop { background:rgb(21 21 21 / 48%); }
+#fi [hidden], #fi [role=status]:empty { display:none; }
+#fi header { display:flex; justify-content:space-between; align-items:center; gap:12px; position:sticky; top:0; z-index:1;
+  background:var(--papir); padding:16px clamp(14px,4vw,28px); border-bottom:1px solid var(--linija); }
+#fi header > div { min-width:0; }
+#fi header .oznaka { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+#fi header h2 { font-size:var(--v27); line-height:1.15; }
+#fi .fi-sadrzaj { padding:16px clamp(14px,4vw,28px) 24px; }
+#fi fieldset { border:0; margin:0; padding:0; min-width:0; }
+#fi .polje, #fi textarea, #fi .gumbi { min-width:0; max-width:100%; }
+#fi textarea { width:100%; font-size:var(--v16); line-height:1.45; }
+#fi .fi-izvor { border-left:3px solid var(--plava); padding-left:12px; }
+#fi .kvacica { display:flex; gap:8px; align-items:flex-start; font-size:var(--v16); line-height:1.5; cursor:pointer; }
+#fi input[type=checkbox] { margin-top:3px; flex:none; }
+#fi button:disabled { opacity:.58; cursor:default; }
+#fi details[open] > summary, #fi-puni textarea, #fi-rezultat p { margin-bottom:10px; }
+#fi .veza-prilog { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+#fi .gumb, #fi-pregled .gumb { white-space:normal; height:auto; min-height:40px; padding-block:8px; }
+#fi * { scroll-margin-block-start:120px; }

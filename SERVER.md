@@ -109,6 +109,8 @@ The server also caps a draft at 2,400 output tokens, one concurrent request per 
 
 The seven options cover a paper description, contribution to the field, methods, evidenced personal contribution, scientific synthesis, teaching synthesis and factual notes for the conclusion. Field guidance is in `server/fields.js`. It does not award points or establish eligibility. Economics remains the only automated scoring field. Expert assessment, decisions and signatures remain with the committee.
 
+On an AI-enabled server, signed-in users can choose **Pripremi novi prijedlog uz AI** in the editor for an individual source. The `isprava` request sends the displayed field and reviewed excerpt with its section identifier. The server requires separate report wording and interpretation plus verbatim support. Users inspect the result before copying it into the editor. Including it in a report requires another explicit choice. With the service disabled the local editor and its rules remain available.
+
 ## How AI could suggest fields from a link
 
 The current app uses import rules in the browser to suggest fields. The optional AI service drafts report paragraphs. Enabling both services still leaves form suggestions to the browser. AI-assisted extraction would need a separate step on the server.

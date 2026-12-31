@@ -409,6 +409,7 @@
       }
       if (dokazIzvoz) out.push(...dokazIzvoz.mentorstva(mentorstva,D,SERIF));
     }
+    if (dokazIzvoz) out.push(...dokazIzvoz.formulacije(predmet,p,D,SERIF));
     out.push(H3("Mišljenje i zaključak"));
     out.push(rezervirano("Ocjenu nastavnog i znanstveno-stručnog doprinosa donosi stručno povjerenstvo."));
     return out;

@@ -269,7 +269,7 @@
           d.opis=row.opis;d.nacrt_vrsta=row.vrsta;
           if(row.odjeljci?.length)d.odjeljci=row.odjeljci;
         }
-      }else if(type==="mentor")p.mentorstva.push({...row,uid:P.noviId(),dokazi:[{...file,id:P.noviId()}]});
+      }else if(type==="mentor")p.mentorstva.push({...row,uid:P.noviId(),dokazi:[novaVeza(file)]});
       else if(type==="rad"||type==="ostalo"){
         const r=B.record({...row,prikaz:{...row.prikaz}},"N"+n++,P.noviId());
         r.recenziran=null;
@@ -282,7 +282,7 @@
             naslov:r.naslov,godina:r.godina,autori:r.autori.join("; "),doi:r.doi||""};
           if(!score?.patch&&score)r.razlog_iskljucenja=score.reason;
           for(const d of [essay?.primary,proof].filter(Boolean)){
-            if(!r.dokazi.some(f=>f.prilog===d.prilog))r.dokazi.push({...d,id:P.noviId()});
+            if(!r.dokazi.some(f=>f.prilog===d.prilog))r.dokazi.push(novaVeza(d));
           }
         }
         if(essay){
@@ -356,5 +356,6 @@
       finally{button.disabled=false;stop.hidden=true;controls.forEach(c=>c.disabled=false);}
     });
   }
+  function novaVeza({nacrt_izvora,...d}){return {...d,id:P.noviId()};}
   Z.analiza={render,bind,broj:p=>inputs(p).length,procitajPrilog};
 })(window.ZVANJE);

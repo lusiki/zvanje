@@ -6,7 +6,7 @@
 
 Zvanje helps university staff in Croatia track publications, teaching, contributions and promotion dates. It checks supported procedures against the Act on Higher Education and Scientific Activity (NN 119/22 and 110/26) and the National University, Scientific and Artistic Criteria (NN 42/26).
 
-**Build 2.33.0 · 30 December 2026.** On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose your field and position if known. Enter the date of your last appointment to see the timeline. When both options apply, choose **Redovni kriteriji** or **Prijelazni kriteriji** next to **Postupak**. The choice carries through the case. Change it under **Početak → Postupak i kriteriji**. **Nastavi na unos** also works with the initial fields blank.
+**Build 2.34.0 · 31 December 2026.** On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose your field and position if known. Enter the date of your last appointment to see the timeline. When both options apply, choose **Redovni kriteriji** or **Prijelazni kriteriji** next to **Postupak**. The choice carries through the case. Change it under **Početak → Postupak i kriteriji**. **Nastavi na unos** also works with the initial fields blank.
 
 [Propisi](https://lusiki.github.io/zvanje/kriteriji/index.html#propisi) opens the national sources, amendments and annexes. The same links appear at the end of the requirements. Check any additional criteria with your institution.
 
@@ -111,6 +111,12 @@ Choose **Sastavi dopis** or **Sastavi zahtjev**, review the recipient and edit t
 Choose **Opširno izvješće s obrazloženjima** on [Izvješće](https://lusiki.github.io/zvanje/#izvjesce) for detailed analyses, evidence notes, earlier papers and committee assessments. Pagination depends on the entered material and word processor. Remove the working section and verify all decisions and signatures before official use. Original attachments travel separately in the ZIP.
 
 ### From documents to Word
+
+[**Izvješće → Formulacije i tumačenja**](https://lusiki.github.io/zvanje/#izvjesce-formulacije) lists evidence files and saved excerpts across the case. Choose a report slot and **Zalijepi novi izvadak** to keep a passage as a text attachment. You can also use **Prijedlog za izvješće** beside a file or a confirmed excerpt. When you open the list, the app prepares local suggestions for earlier attachments too.
+
+Check the working excerpt against the original. For a scan choose **Pročitaj sken (OCR)** or enter the passage yourself. Edit the excerpt and select **Predloži iz izvatka** to draft again. On GitHub Pages suggestions run in your browser. The local rules recognize selected patterns in Croatian, including project roles, teaching hours and reviews. For unfamiliar material they can offer a quotation and questions for review. They do not retrieve related calls or verify facts outside the excerpt.
+
+Edit **Formulacija za izvješće** and **Tumačenje i što treba provjeriti** separately. **Spremi nacrt** keeps unfinished text with the source. To include both paragraphs with the source name in chapter 3, tick the review box and save. Editing clears the selection. Untick it and save to withdraw the paragraphs. The working excerpt stays in the case and ZIP. A confirmed quotation may still appear separately in its existing evidence record. Using this editor changes no scores, confirmations or submission statuses.
 
 1. Choose **Nastavi na unos**. Enter your name and institution on **Početak**. The app uses a manual draft when automatic scoring is unavailable.
 2. Open **Izvješće**, choose the type of evidence and use **Učitaj isprave**. PDF, DOCX, TXT and images are supported up to 25 MB per file. **Pročitaj tekst** offers a local transcript of selectable text, including up to 12 PDF pages. Check it before adding it to a report section. Scans without a text layer need manual entry. For bibliography metrics, teaching and evaluations you can paste rows from a table. Use the date of the source document to distinguish earlier records from current ones.
@@ -274,6 +280,7 @@ node testovi/pokreni.js
 | `04_svojstva.js` | Tests the promises in the engine header on random cases, such as paper order never mattering. |
 | `05_pohrana.js` | Tests the merge of two tabs, damaged records and backups. |
 | `06_izvjesce.js` | Builds the Word report for every route of seven cases and reads it back. |
+| `32_formulacije.js`, `33_tumacenje_projekta.js` | Local suggestions, limitations of project evidence and reviewed wording in three Word formats. |
 | `07_datoteke.js` | Tests the case archive and the rules for uploaded files. |
 | `08_ulaz.js` | Tests that the quick check gives the same requirements as the full evaluation, that the list of what is missing is the evaluation and nothing else, the calendar file, the registry of rules, the DOI import and the storage contract. |
 | `09_objasnjenje.js` | Fails when the criteria pages on disk differ from what the rules give now. |
@@ -299,7 +306,7 @@ Preuzeta inačica i GitHub Pages čuvaju predmet u pregledniku. Na Početku odab
 
 ## Rights
 
-Build 2.33.0 of 30 December 2026.
+Build 2.34.0 of 31 December 2026.
 
 All rights reserved. The code is published for testing and no licence for reuse is granted at this stage.
 

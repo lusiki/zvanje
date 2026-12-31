@@ -878,7 +878,7 @@
     /* Polja dokaza nose i identifikator dokaza. Po njemu se izmjena upisuje u pravi dokaz i kad se popis u međuvremenu promijenio. */
     var dok = (r.dokazi || []).map(function (d, i) {
       var cilj = 'data-o="' + e(r.oznaka) + '" data-i="' + i + '" data-id="' + e(d.id || "") + '"';
-      if (d.prilog) return '<div class="red-dokaza"><label class="polje">Naziv dokaza<input type="text" data-a="rad-dokaz" ' + cilj + ' data-k="naziv" value="' + e(d.naziv) + '"></label><span class="polje">Učitana datoteka<span class="red-priloga">' + vezaPriloga({ prilog: d.prilog, naziv: "Otvori" }) + Z.list.paperRead(d,r) + '<span class="sitno">' + e(D ? D.velicinaTekst(d.velicina) : "") + '</span></span></span><button type="button" class="gumb mali" data-a="ukloni-dokaz" ' + cilj + ">Ukloni</button></div>";
+      if (d.prilog) return '<div class="red-dokaza"><label class="polje">Naziv dokaza<input type="text" data-a="rad-dokaz" ' + cilj + ' data-k="naziv" value="' + e(d.naziv) + '"></label><span class="polje">Učitana datoteka<span class="red-priloga">' + vezaPriloga({ prilog: d.prilog, naziv: "Otvori" }) + Z.list.paperRead(d,r) + (r.izvan_vrednovanja ? "" : Z.formulacijeUI.gumb(d)) + '<span class="sitno">' + e(D ? D.velicinaTekst(d.velicina) : "") + '</span></span></span><button type="button" class="gumb mali" data-a="ukloni-dokaz" ' + cilj + ">Ukloni</button></div>";
       return '<div class="red-dokaza"><label class="polje">Naziv dokaza<input type="text" data-a="rad-dokaz" ' + cilj + ' data-k="naziv" value="' + e(d.naziv) + '"></label><label class="polje">Poveznica ili putanja u mapi<input type="text" data-a="rad-dokaz" ' + cilj + ' data-k="adresa" value="' + e(d.url || d.datoteka || "") + '"></label><button type="button" class="gumb mali" data-a="ukloni-dokaz" ' + cilj + ">Ukloni</button></div>";
     }).join("");
     return '<section class="ploca uredjivac" id="uredjivac" aria-label="Podaci o radu ' + e(r.oznaka) + '"><div class="red-izmedju" style="align-items:center"><h2>Podaci o radu ' + e(r.oznaka) + '</h2><div class="rad-radnje">' +
@@ -1564,7 +1564,7 @@
       '<div class="dva">' + poljePristupnika("podrucje", "Znanstveno područje") + poljePristupnika("polje", "Polje") + '</div>' +
       '<label class="polje">Vrsta postupka i ciljno radno mjesto<input data-odbor="postupak" value="' + e(predmet.odbor?.postupak) + '"></label></div>' : "";
     var uvodniDio = zaglavlje("Izvješće", naslov, uvod) + identitet;
-    var dopune = '<div class="gumbi"><a href="#izvjesce-isprave">Učitaj isprave</a><a href="#izvjesce-tekst">Uredi tekst</a>' +
+    var dopune = '<div class="gumbi"><a href="#izvjesce-isprave">Učitaj isprave</a><a href="#izvjesce-formulacije">Formulacije i tumačenja</a><a href="#izvjesce-tekst">Uredi tekst</a>' +
       (p ? '<a href="#izvjesce-pregled">Pregled nacrta</a>' : "") + '</div>' +
       (korisnik && racun.ai ? '<div class="gumbi"><button type="button" class="gumb" data-pisanje-otvori>Pripremi odlomak uz AI</button></div><p class="tekst">Prije slanja usluzi OpenAI pregledajte i uredite izvadak. Odlomak se upisuje tek nakon vaše potvrde.</p>' : "");
     var pocetniDio = uvodniDio + (p ? biljeskePuta(p) : "") + postavkeIzvjesca(o) + dopune +
@@ -1652,7 +1652,7 @@
         else if ((cilj==="opci" || cilj==="horizontalni") && ocjena().odabrani) provjera=Z.opciDokaz.gumb(kljuc,null,d);
         else if (cilj==="mentorstvo") provjera=Z.opciDokaz.gumb("mentorstvo",kljuc,d);
       }
-      return "<li>" + vezaPriloga(d) + provjera + (trenutni()==="izvjesce"?Z.list.readButton(d,cilj):"") + '<span class="sitno">' + e(D ? D.velicinaTekst(d.velicina) : "") + '</span><button type="button" class="gumb mali" data-a="ukloni-prilog" data-cilj="' + cilj + '" data-o="' + e(kljuc == null ? "" : kljuc) + '" data-id="' + e(d.id || "") + '" aria-label="Ukloni dokaz ' + e(d.naziv) + '">Ukloni</button></li>';
+      return "<li>" + vezaPriloga(d) + provjera + Z.formulacijeUI.gumb(d) + (trenutni()==="izvjesce"?Z.list.readButton(d,cilj):"") + '<span class="sitno">' + e(D ? D.velicinaTekst(d.velicina) : "") + '</span><button type="button" class="gumb mali" data-a="ukloni-prilog" data-cilj="' + cilj + '" data-o="' + e(kljuc == null ? "" : kljuc) + '" data-id="' + e(d.id || "") + '" aria-label="Ukloni dokaz ' + e(d.naziv) + '">Ukloni</button></li>';
     }).join("") + "</ul>";
   }
   /* Tvrdnja kojoj dokaz pripada. Popis dokaza nastaje pri prvom unosu. */
@@ -1679,6 +1679,7 @@
   }
   function ucitajPriloge(datoteke, cilj, kljuc) {
     const p = predmet;
+    const noviIzvori=[];
     var poruke = [], dodano = 0, red = Promise.resolve();
     datoteke.forEach(function (f) {
       red = red.then(function () {
@@ -1702,6 +1703,7 @@
           var t = p === predmet && iznova.aktivno() ? ciljDokaza(cilj, kljuc) : null;
           if (!t) { if (!z.zajednicki) ocistiPrilog(z.id); return; }
           t.dokazi.push({ id: P.noviId(), naziv: z.naziv, prilog: z.id, sha256: z.sha256, vrsta: z.vrsta, velicina: z.velicina, dodano: danas });
+          noviIzvori.push(t.dokazi.at(-1));
           if (z.zajednicki) poruke.push("Datoteka " + z.naziv + " povezana je s postojećim izvornikom.");
           if (cilj === "odbor" && t.stanje !== "za_potvrdu") t.stanje = "za_potvrdu";
           if (cilj === "odbor" || cilj === "evidencija") {
@@ -1717,6 +1719,8 @@
       pogled.napomene[kljucPriloga(cilj, kljuc)] = (dodano ? "Učitano datoteka: " + dodano + ". Ostaju u ovom pregledniku. Stanje tvrdnje i dalje mijenjate sami. " : "") + poruke.join(" ");
       if (dodano) spremi();
       crtaj(true);
+      if(dodano) Z.formulacijeUI.pripremi(predmet,noviIzvori);
+      return noviIzvori[0]?.id;
     });
   }
   /* Kriterij iz popisa u pravilima, prema oznaci i režimu. */
@@ -2234,6 +2238,10 @@
       if (!z || (x.sha256 && await Z.citanje.sha(z.podaci) !== x.sha256)) nedostaje.push(x);
     }
     await Z.dokazKriterija.provjeriUvoz(p,ids);
+    const nedostupni=new Set(nedostaje.map(x=>x.id));
+    for (const {d,nepotpuno} of Z.formulacije.izvori(p)) {
+      if ((nepotpuno || nedostupni.has(d.prilog)) && d.nacrt_izvora?.uvrsti) d.nacrt_izvora.uvrsti=false;
+    }
     nepromijenjen();
     if (popunjenPredmet() && !await Z.povijest.pregled({sada:predmet,kopija,izvorno,vrsta,
         ids,nedostaje,spremljeno:pohrana.spremljeno,ocijeni:ocjenaZaPovijest,e})) return null;
@@ -2406,7 +2414,7 @@
     danas = danasnji();
     const vratiUnos = zadrziPomak ? Z.razdoblja?.sacuvajUnos?.(predmet) : null;
     const vratiRad = zadrziPomak ? Z.radUvoz?.sacuvajUnos?.(predmet) : null;
-    const otvoreni = zadrziPomak ? Array.from(document.querySelectorAll("#pocetak-zaposlenje[open], #opci-norme[open], #ev-otvoreno[open], #radovi-bodovi[open], #radovi-ranije[open], #radovi-ranije details[open][id], #ru-pravila[open], #cb-dodatno[open], #cb-google[open], #rad-kako[open], #rad-stanja[open], #rad-skupine[open]"), d=>d.id) : [];
+    const otvoreni = zadrziPomak ? Array.from(document.querySelectorAll("#fi-pregled[open], #pocetak-zaposlenje[open], #opci-norme[open], #ev-otvoreno[open], #radovi-bodovi[open], #radovi-ranije[open], #radovi-ranije details[open][id], #ru-pravila[open], #cb-dodatno[open], #cb-google[open], #rad-kako[open], #rad-stanja[open], #rad-skupine[open]"), d=>d.id) : [];
     const dodatni = zadrziPomak && document.getElementById("dodatni-podaci")?.open;
     var t = trenutni(), y = window.scrollY, fokus = zadrziPomak ? izbornikFokusa(document.activeElement) : null;
     var o, sadrzaj, vodicDostupan = true;
@@ -3058,7 +3066,14 @@
       var izlaz = kratki ? "Sazeti prikaz.docx" : "Dokaz III izvjesce nacrt.docx";
       var putOpisa = o.odabrani ? o.odabrani.naziv : "Nacrt bez bodovanja";
       el.disabled = true; poruka.textContent = "Pripremam dokument…";
-      Promise.resolve().then(function () {
+      Promise.resolve().then(async function () {
+        for(const red of Z.formulacije.izvori(snimka)){
+          if(!Z.formulacije.ukljucen(red,o.odabrani?.rezim)) continue;
+          const {d}=red;
+          const izvor=await D.dohvati(d.prilog);
+          if(!izvor || d.sha256 && await Z.citanje.sha(izvor.podaci)!==d.sha256)
+            throw Error("Za uvrštenu formulaciju nedostaje izvornik. Vratite ZIP ili isključite uvrštavanje uz "+d.naziv+".");
+        }
         meta.otvoreno=Z.evidencija.otvoreno(snimka,o);
         if (kratki) return Z.izvjesce.izradi(snimka,o,pravila,meta);
         Z.list.ensure(snimka);
@@ -3107,7 +3122,7 @@
     }
     return d;
   }
-  var sekcijeIzvjesca = { isprave: "#rl-odabir", tekst: '[data-odbor="zivotopis"]', izvoz: "#izvjesce-izvoz", podaci: "#izvjesce-podaci input", pregled: "#pregled-nacrta" };
+  var sekcijeIzvjesca = { isprave: "#rl-odabir", formulacije:"#fi-pregled > summary", tekst: '[data-odbor="zivotopis"]', izvoz: "#izvjesce-izvoz", podaci: "#izvjesce-podaci input", pregled: "#pregled-nacrta" };
   function nakonAdrese(d) {
     if(d[0]==="doprinosi" && d[1]==="recenzije") { Z.recenzije.prikazi();return; }
     if(d[0]==="opci" && d[1]==="nastava") {
@@ -3199,6 +3214,22 @@
   window.addEventListener("hashchange", function () { var d = primijeniAdresu(); crtaj(false, true); nakonAdrese(d); Z.sljedeci.nakonAdrese(); });
   // Bez spremljenog predmeta ni izravna poveznica ne otvara tuđe podatke.
   var dobrodoslica = !pohrana.redni;
+  Z.formulacijeUI.povezi({
+    get:()=>predmet,rezim:()=>ocjena().odabrani?.rezim,veza:vezaPriloga,
+    field:()=>predmet.pristupnik.polje || zapisPolja(predmet.postupak.podrucje_sifra,predmet.postupak.polje_sifra)?.naziv || "",
+    dodaj:(k,file)=>ucitajPriloge([file],"odbor",k),
+    spremi(d,n){
+      const r=procitajPohranu(), sada=r.stanje==="u_redu"?r.omotnica.predmet:r.stanje==="nema"?izvorniPredmet():null;
+      if(!sada || !P.jednako(sada,baza)) throw Error("Predmet se promijenio. Kopirajte tekst pa ponovno otvorite izvor.");
+      if(!Z.formulacije.valjan(n))throw Error("Provjerite duljinu teksta i sva polja za uvrštavanje.");
+      const stari=d.nacrt_izvora;
+      d.nacrt_izvora=n;
+      if(!spremi("Uređena formulacija uz izvor")){
+        if(stari)d.nacrt_izvora=stari;else delete d.nacrt_izvora;
+        throw Error(pohrana.poruka);
+      }
+    }
+  });
   racun?.bind({
     get:()=>predmet, started:()=>vlastitiPredmet() && !dobrodoslica,
     manual:()=>!ocjena().pravila_unesena,
@@ -3294,6 +3325,7 @@
       if(!podrucje && opis && !nova.ostvareno) nova.ostvareno=opis;
       const promjena=podrucje?{podrucje,k,indeks,stara,nova}:null;
       primijeniDokaz(stara,nova,promjena);
+      Z.formulacijeUI.pripremi(predmet,nova.dokazi.slice(stara?.dokazi?.length||0),izvori);
       const poruka="Spremljeno priloga · "+broj+(broj<izvori.length?" · preskočeni duplikati "+(izvori.length-broj):"")+
         (k==="nastava"?". Norme se upisuju tek nakon potvrde izračuna.":". Za pregled odaberite „Provjeri” uz prilog.");
       pogled.napomene[kljucDokaza(nova,promjena)]=poruka;

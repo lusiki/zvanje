@@ -164,6 +164,7 @@
   window.addEventListener("pageshow",e=>{ if (e.persisted) location.reload(); });
   Z.racun={
     username, ai,
+    nacrt:username && ai ? (input,signal)=>request("draft","POST",input,undefined,signal):null,
     infoKopije:()=>request("backup/info"),
     async izbrisiKopiju(version) {
       if (!username || !version) throw Error("Ponovno provjerite kopiju na poslužitelju.");
@@ -176,7 +177,7 @@
         if (username && ai && event.target.closest("[data-pisanje-otvori]")) {
           Z.pisanje.open({
             predmet:ctx.get(), get:ctx.get, field:ctx.field(), manual:ctx.manual(), apply:ctx.apply,
-            request:(input,signal)=>request("draft","POST",input,undefined,signal)
+            request:Z.racun.nacrt
           });
         }
       });

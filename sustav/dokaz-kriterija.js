@@ -372,7 +372,7 @@
         (izvor.kratko?'<p>Pročitan je samo dio izvora. Provjerite obuhvaća li relevantne stranice.</p>':"")+
         (izvor.ocr && izvor.tekst?'<p>Tekst je prepoznat sa slike. Usporedite ga s izvornikom.</p>':"")+
         spremanje+
-        (izvor.tekst?'<details class="dk-puni"><summary>Pročitaj tekst izvora i označi drugi izvadak</summary>'+
+        (izvor.tekst?'<div class="fi-prijedlog"></div><details class="dk-puni"><summary>Pročitaj tekst izvora i označi drugi izvadak</summary>'+
         '<textarea aria-label="Tekst izvora" readonly rows="7" name="izvor"></textarea>'+
         '<button type="button" class="gumb mali" data-odaberi>Upotrijebi označeni tekst</button></details>'+
         '<div class="dk-podaci"></div>':"")+
@@ -400,6 +400,9 @@
 
     function prikaziKriterij() {
       javi("");
+      const prijedlog=trazi(".fi-prijedlog");
+      if(prijedlog) prijedlog.innerHTML=Z.formulacijeUI.uzDokaz(izvor.tekst,
+        opci?katalog.find(x=>x.kljuc===polje("kod").value):odabrani,predmet);
       const naslov=trazi(".od-odabir summary span");
       if (naslov) naslov.textContent=polje("kod").selectedOptions[0]?.textContent||"Odabrani uvjet";
       const okvir=trazi(".dk-podaci");
@@ -566,7 +569,7 @@
         (satnica || sazet(z.obrazlozenje)===sazet(z.isjecak)?"":'<p class="od-sadrzaj">'+e(z.obrazlozenje)+'</p>')+
         (p.nepotpuno?"":'<div class="gumbi"><span class="sitno">Spremljeni izvor</span>'+(x?app.veza(x):"Nije priložen")+'</div>')+'</details>'+
         '<div class="gumbi">'+(p.nepotpuno?"":app.veza(p)+'<button type="button" class="gumb mali" data-dk-radnja="preuzmi">Preuzmi PDF</button>')+
-        '<button type="button" class="dk-natrag" data-dk-radnja="ukloni">Ukloni zapis</button></div><p role="status"></p></div>';
+        (x?Z.formulacijeUI.gumb(x):"")+'<button type="button" class="dk-natrag" data-dk-radnja="ukloni">Ukloni zapis</button></div><p role="status"></p></div>';
     }).join("");
   }
   async function radnja(b) {
@@ -644,5 +647,5 @@
       for (const d of predmet.doprinosi) if (d.oznaka==="A1" && d.stanje==="dokumentirano") d.stanje="za_potvrdu";
     }
   }
-  Z.dokazKriterija={povezi,gumb,prikaz,ostali,provjeriUvoz};
+  Z.dokazKriterija={povezi,gumb,prikaz,ostali,provjeriUvoz,obnoviIzvor};
 })(window.ZVANJE);

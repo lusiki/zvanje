@@ -97,7 +97,19 @@
   function mentorstva(redovi,D,font) {
     return (redovi || []).filter(Boolean).flatMap(d=>odlomci(d,D,font,{podrucje:"mentorstvo",oznaka:"mentorstvo"}));
   }
-  const API={odlomci,adresa,oznaka,izjava,opci,horizontalni,mentorstva};
+  function formulacije(predmet,put,D,font) {
+    const retci=(node?require("./formulacije.js"):Z.formulacije).zaIzvoz(predmet,put?.rezim);
+    if(!retci.length) return [];
+    const red=(text,bold,keepNext)=>new D.Paragraph({
+      keepNext,widowControl:true,spacing:{before:bold?140:40,after:60,line:270},
+      children:[new D.TextRun({text:tekst(text),font,size:22,bold})]
+    });
+    const odlomci=s=>s.split(/\n+/).filter(t=>t.trim()).map(t=>red(t,false,false));
+    return [red("Obrazloženja uz isprave i izvatke",true,true),...retci.flatMap(r=>[
+      red(r.izvor,true,true),...odlomci(r.formulacija),...odlomci("Tumačenje · "+r.tumacenje)
+    ])];
+  }
+  const API={odlomci,adresa,oznaka,izjava,opci,horizontalni,mentorstva,formulacije};
   if (node) module.exports = API;
   else Z.dokazIzvoz = API;
 })(typeof window !== "undefined" ? window.ZVANJE : null);

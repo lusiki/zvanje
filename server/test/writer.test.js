@@ -45,7 +45,50 @@ test("Only intentional fields go to Responses. Instructions contain no user data
   assert.equal(count, 1);
 });
 
-test("All section prompts are distinct and field guidance changes independently of scoring", async () => {
+const certificate = {
+  section: "isprava", field: "Pedagogija",
+  evidence: "Istraživački tim održao je četiri radionice.\nPristupnica je pripremila nastavni materijal."
+};
+const finding = {
+  text: "Pristupnica je pripremila nastavni materijal za radionice istraživačkog tima.",
+  interpretation: "Izvadak potvrđuje pripremu materijala. Provjerite tko je vodio radionice.",
+  sources: ["četiri radionice", "pripremila nastavni materijal"]
+};
+
+test("Evidence drafting separates the proposed paragraph from interpretation and cites the reviewed excerpt", async () => {
+  let body;
+  const write = createWriter({ ...config, fetchImpl: async (_, options) => {
+    body = JSON.parse(options.body);
+    return Response.json(envelope({ ...finding, interpretation: " " + finding.interpretation + "\n",
+      sources: [...finding.sources, finding.sources[0]] }));
+  } });
+  assert.deepEqual(await write(certificate), finding);
+  assert.equal(body.store, false);
+  assert.deepEqual(body.input, [{ role: "user", content: JSON.stringify({
+    field: certificate.field, title: "", evidence: certificate.evidence
+  }) }]);
+  assert.ok(!body.instructions.includes(certificate.evidence));
+  assert.match(body.instructions, /interpretation/);
+  assert.match(body.instructions, /Ne računaj bodove/);
+  assert.equal(body.text.format.strict, true);
+  assert.equal(body.text.format.schema.additionalProperties, false);
+  assert.deepEqual(body.text.format.schema.required, ["text", "interpretation", "sources"]);
+  assert.equal(body.text.format.schema.properties.interpretation.maxLength, 3000);
+});
+
+test("Only evidence drafts require interpretation and every returned excerpt must match", async () => {
+  await assert.rejects(mock(envelope(draft))(certificate), { status: 502 });
+  await assert.rejects(mock(envelope(finding))(input), { status: 502 });
+  for (const interpretation of [null, 1, "x".repeat(3001), "\u0000", "\ud800"]) {
+    await assert.rejects(mock(envelope({ ...finding, interpretation }))(certificate), { status: 502 });
+  }
+  for (const patch of [{ interpretation: " " }, { text: "" }, { sources: [] },
+    { sources: [...finding.sources, "vodila je radionice"] }]) {
+    await assert.rejects(mock(envelope({ ...finding, ...patch }))(certificate), { status: 422 });
+  }
+});
+
+test("Report section prompts are distinct and field guidance changes independently of scoring", async () => {
   const prompts = new Set();
   const write = createWriter({ ...config, fetchImpl: async (_, options) => {
     prompts.add(JSON.parse(options.body).instructions);

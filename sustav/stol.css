@@ -71,6 +71,9 @@ body:has(#stol[open]) {overflow:hidden}
 .ob-stol button {text-align:inherit}
 .ob-stol label {font-weight:var(--t550)}
 .ob-stol th a {font-size:var(--v14)}
+/* Označena mjesta nacrta u provjeri prije izvoza. */
+#pi-mjesta summary {cursor:pointer;color:var(--plava);font-weight:var(--t550)}
+#pi-mjesta ul {margin:8px 0;padding-left:18px;max-height:32dvh;overflow:auto;overflow-wrap:anywhere}
 @media(max-width:720px){
   #stol {width:97vw;max-width:97vw;max-height:96dvh}
   #stol>header {padding:14px}

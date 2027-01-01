@@ -85,11 +85,18 @@
   }
   // Bez datuma izvođenja ni jedan dio godine koju presijeca izbor ne pripisujemo
   // razdoblju nakon izbora. Za takav redak korisnik unosi potvrđeni dio.
+  // Akademska godina traje od 1. listopada do 30. rujna. Godina koja je završila
+  // prije dana izbora ne traži podjelu sati. Jedna kalendarska godina uspoređuje se po godini.
   function razdoblje(r,datum) {
     if(!datum)return null;
     const y=years(r.godina), election=Number(datum.slice(0,4));
-    if(y && y[0]>election)return r.radni_sati;
-    if(y && y[1]<election)return 0;
+    if(y && y[0]!==y[1]) {
+      if(y[0]+"-10-01">=datum)return r.radni_sati;
+      if(y[1]+"-09-30"<datum)return 0;
+    } else if(y) {
+      if(y[0]>election)return r.radni_sati;
+      if(y[1]<election)return 0;
+    }
     return r.nakon_datuma===datum && num(r.radni_nakon) && r.radni_nakon<=r.radni_sati?r.radni_nakon:null;
   }
   const locationName=r=>r.mjesto_nastave==="hr"?"U Hrvatskoj":

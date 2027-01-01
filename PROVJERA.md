@@ -1,6 +1,20 @@
 # Checks through 1 January 2027
 
-## Unreleased · Publication records, review, print and portfolio
+## Build 2.36.0 · Requirements board, counters, teaching import and repairs to the review tools
+
+The [board checks](testovi/45_ploca.js) cover one row per requirement, the reserve, a recount without each counted paper and the states of the start window and the evidence deadline on fixed dates. The [browser walk](testovi/preglednik/ploca.py) runs at 390 and 1280 CSS pixels with a fixed clock. It compares the rows with the segments and the legend, opens the trial from the board, reads the summary of a trial, follows a search result to a requirement line, presses Escape in a filled search field and reads the menu links by their spoken names. It then checks the counters in five states and the offered start date. Neither width scrolled sideways.
+
+The [teaching checks](testovi/nastava.js) cover an academic year that ended before an election in the same calendar year. The [table checks](testovi/16_tablice.js) cover a stain before a year heading and before a course name. The [report checks](testovi/06_izvjesce.js) cover the form of address in the short report.
+
+The [repair checks](testovi/46_dorade_pregleda.js) cover case endings in search, citation counts, the summary of a trial for each counted paper of the fictional case, approved paragraphs withheld from Word, the count of marked places and the style rule of the A4 view. The [browser walk](testovi/preglednik/dorade_pregleda.py) reads the spoken name of the button under a paper before and after its record changes and follows the warning from the report screen. It compares the list in the check before export with the yellow marks in the print view and confirms that the bibliography reader is absent until an import.
+
+The A4 view had stopped after about a third of a longer private draft in both report lengths, and the comparison of paged text with the draft rejected the result. With gaps above blocks the same draft laid out in full at 54 and 66 pages, and again in 45 copies shifted by one line each. The fictional fixture does not reproduce the stop, so the repository checks the style rule. The [A4 check](testovi/preglednik/stranice.py) passed unchanged.
+
+A review with a complete private case found no page error and no request to another address at 1440 and 390 CSS pixels. [axe-core](https://github.com/dequelabs/axe-core) 4.14.1 reported no violations on nine screens at both widths, in the four windows of the work surface and in an open paper panel. The first load took 2.40 MB in 100 requests, against 2.55 MB in 98 before the bibliography reader moved to the import. An import of 21 private documents stored 45 of 46 teaching rows and left one repeated course for comparison. The previous build stored 43.
+
+Local verification passed 51 application checks and 21 server tests with `npm test`, all 49 browser scripts and the [independent scoring comparison](testovi/neovisno/bodovanje.py) of 1,500 fictional cases with seed 260102, covering 6,411 routes and 39,434 papers. These totals include the checks described in the next section. The direction page was regenerated and `node testovi/08_ulaz.js` passed.
+
+## Build 2.36.0 · Publication records, review, print and portfolio
 
 The [bibliography tests](testovi/41_uvozi.js) read the bundled Citation.js worker. The [browser checks](testovi/preglednik/uvozi.py) cover duplicate review, malformed files, local XML, a simulated Hrčak lookup and Crossref notices. Changing the DOI hides an earlier result. Neither an import nor a notice awarded points. The [Worker tests](testovi/28_profil_worker.mjs) also check the generated module. A separate local check parsed public responses from Hrčak and Crossref and recognised a correction and a retraction. No case data was sent. The hosted reader has not been updated in this build.
 

@@ -43,6 +43,18 @@
         crosbi:{izvor:format,ceka:true,autor:false,opis:"Provjerite redoslijed autora, vrstu i status objave."}};
     });
   }
+  // Čitač Citation.js učitava se tek pri prvom uvozu bibliografije, da ne opterećuje svako otvaranje aplikacije.
+  let citati;
+  function ucitajCitate(){
+    if(Z.citatiRadnik)return Promise.resolve();
+    return citati||(citati=new Promise((ok,fail)=>{
+      const s=document.createElement("script");
+      s.src=new URL("sustav/citati.min.js?v="+encodeURIComponent(Z.motor?.INACICA?.oznaka||""),document.baseURI).href;
+      s.onload=()=>Z.citatiRadnik?ok():fail(Error("Nedostaje lokalni čitač Citation.js. Ponovno otvorite aplikaciju."));
+      s.onerror=()=>{citati=null;s.remove();fail(Error("Lokalni čitač Citation.js nije učitan. Provjerite vezu pa pokušajte ponovno."))};
+      document.head.append(s);
+    }));
+  }
   async function datoteka(file){
     if(file.size>2*1024*1024)throw Error("Odaberite datoteku do 2 MB.");
     const format=/\.(bib|bibtex)$/i.test(file.name)?"BibTeX":/\.ris$/i.test(file.name)?"RIS":/\.json$/i.test(file.name)?"CSL-JSON":null;
@@ -52,7 +64,7 @@
     if(format==="RIS"&&(!/^TY  - /m.test(tekst)||!/^ER  -\s*$/m.test(tekst)||
       (tekst.match(/^TY  - /gm)||[]).length!==(tekst.match(/^ER  -\s*$/gm)||[]).length))
       throw Error("Provjerite početak i kraj svakog zapisa u datoteci RIS.");
-    if(!Z.citatiRadnik)throw Error("Nedostaje lokalni čitač Citation.js. Ponovno otvorite aplikaciju.");
+    await ucitajCitate();
     const lokacija=URL.createObjectURL(new Blob([Z.citatiRadnik],{type:"text/javascript"}));
     let radnik,timer;
     try {

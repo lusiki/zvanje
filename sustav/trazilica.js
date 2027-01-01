@@ -8,6 +8,14 @@
   const {e,tekst}=S;
   const norm=t=>String(t).toLowerCase().normalize("NFD").replace(/\p{M}/gu,"").replace(/đ/g,"d");
   const token=t=>norm(t).match(/[\p{L}\d]+/gu)||[];
+  // Blagi korijen za hrvatske padeže, da upit u jednom padežu nađe riječ u drugom. Kratke riječi, oznake i brojevi ostaju cijeli.
+  const nastavci=["ovima","evima","ijama","ijima","ijom","ama","ima","oga","ega","omu","emu","ija","ije","iji","iju","om","em","og","eg","ih","im","oj","a","e","i","o","u"];
+  function korijen(w){
+    if(w.length<5||/\d/.test(w))return w;
+    for(const n of nastavci)if(w.endsWith(n)&&w.length-n.length>=4){w=w.slice(0,-n.length);break}
+    // Nepostojano a · zaključak i zaključka daju isti korijen.
+    return w.replace(/([^aeiou])a([kc])$/,"$1$2");
+  }
   const polja=o=>Object.values(o||{}).filter(x=>typeof x==="string");
   const kod=s=>/^[ABC]\d{1,3}$/.test(s)?s:null;
   function zapisi(p,o,rezim,stavke){
@@ -21,7 +29,7 @@
       dodaj("Kriterij",tekst(k.oznaka,k.naziv),[k.trazi,k.izvor,x.map(d=>tekst(d.ostvareno,d.napomena))],
         "#doprinosi"+(kod(k.oznaka)?"-"+k.oznaka:""),{tocno:[k.oznaka]});
     }
-    for(const u of o.odabrani?.uvjeti||[])dodaj("Uvjet",u.naziv,[u.izvor,u.napomena,u.ostvareno,u.potrebno],"#pregled");
+    for(const u of o.odabrani?.uvjeti||[])dodaj("Uvjet",u.naziv,[u.izvor,u.napomena,u.ostvareno,u.potrebno],"#pregled",{uvjet:u.kljuc});
     for(const x of stavke)dodaj("Dopuna",tekst(x.id,x.naziv),[x.sto,x.kada,x.napomena,polja(p.evidencija?.[x.id])],"#dopune-"+encodeURIComponent(x.id));
     for(const r of F.izvori(p)){
       const {d,naziv,potvrda}=r,n=d.nacrt_izvora;
@@ -32,14 +40,17 @@
     for(const [k,n] of Object.entries(S.opisi))if(p.odbor?.[k])dodaj("Tekst izvješća",n,U.tekst(p,p.odbor[k]),"#izvjesce-tekst",{polje:k});
     for(const [k,n] of Object.entries(S.analize))if(p.odbor?.analize?.[k])dodaj("Opširno izvješće",n,U.tekst(p,p.odbor.analize[k]),"#izvjesce-tekst",{analiza:k});
     for(const x of p.odbor?.stavke||[])if(x.tekst||x.obrazlozenje)dodaj("Radni list",x.naziv,[x.tekst,U.tekst(p,x.obrazlozenje)],"#izvjesce-"+x.id);
-    for(const x of p.opci_uvjeti?.nastava?.redovi||[])dodaj("Nastava",x.kolegij,polja(x),"#opci-nastava");
+    (p.opci_uvjeti?.nastava?.redovi||[]).forEach((x,i)=>dodaj("Nastava",x.kolegij,polja(x),"#opci-nastava",{nastava:i}));
+    // Citiranost se upisuje u radnom listu izvješća, stavka 8.
+    for(const x of p.citiranost||[])dodaj("Citiranost",x.baza,[x.citati===""||x.citati==null?"":x.citati+" citata",
+      x.h_indeks===""||x.h_indeks==null?"":"h-indeks "+x.h_indeks,x.datum,x.napomena],"#izvjesce-8");
     for(const x of p.recenzije||[])dodaj("Recenzija",tekst(x.oznaka,x.casopis),polja(x),"#doprinosi-recenzije");
     for(const x of p.mentorstva||[])dodaj("Mentorstvo",tekst(x.student,x.naslov),polja(x),"#opci-mentorstva");
     for(const x of p.portfelj||[])dodaj("Portfelj",x.rezultat,[x.vaznost,x.dokaz,x.godina],"#pregled",{portfelj:x.id});
     return a;
   }
   function indeks(retci){
-    const ms=new MS({fields:["naslov","sadrzaj","tip"],tokenize:token}),a=[];
+    const ms=new MS({fields:["naslov","sadrzaj","tip"],tokenize:token,processTerm:korijen}),a=[];
     function dodaj(r){const id=a.length;a.push(r);ms.add({...r,id})}
     retci.forEach(dodaj);
     function nadji(upit){
@@ -54,13 +65,13 @@
     return {dodaj,nadji};
   }
   function oznaci(t,q){
-    const rijeci=new Set(token(q));
-    return t.split(/([\p{L}\d]+)/u).map(w=>rijeci.has(norm(w))?"<mark>"+e(w)+"</mark>":e(w)).join("");
+    const rijeci=new Set(token(q).map(korijen));
+    return t.split(/([\p{L}\d]+)/u).map(w=>rijeci.has(korijen(norm(w)))?"<mark>"+e(w)+"</mark>":e(w)).join("");
   }
   function izrez(t,q){
     const z=norm(t),terms=token(q);
     let i=norm(q).trim()?z.indexOf(norm(q).trim()):-1;
-    if(i<0)for(const w of terms.sort((a,b)=>b.length-a.length))if((i=z.indexOf(w))>=0)break;
+    if(i<0)for(const w of [...terms,...terms.map(korijen)].sort((a,b)=>b.length-a.length))if((i=z.indexOf(w))>=0)break;
     const od=Math.max(0,i-55),doKraja=od+205;
     return (od?"…":"")+t.slice(od,doKraja)+(t.length>doKraja?"…":"");
   }
@@ -79,6 +90,8 @@
     const el=s=>okvir.querySelector("#st-"+s),q=el("upit"),lista=el("nalazi"),dalje=el("vise");
     let nalazi=[],broj=20;
     const ix=indeks(zapisi(p,o,rezim,app.stavke(o)));
+    // Polje pretrage inače prvim pritiskom samo briše upit. Ovdje Escape odmah zatvara pretragu, kao i ostale prozore.
+    q.addEventListener("keydown",ev=>{if(ev.key==="Escape"){ev.preventDefault();d.close()}});
     function crtaj(){
       nalazi=ix.nadji(q.value);
       el("broj").textContent=q.value.trim()?nalazi.length?"Rezultati · "+nalazi.length:"Nema podudaranja. Pokušajte s drugim izrazom.":
@@ -109,7 +122,10 @@
         if(r.dorada)f=[...document.querySelectorAll("[data-dr-id]")].find(x=>x.dataset.drId===r.dorada);
         if(r.polje)f=document.querySelector('[data-odbor="'+r.polje+'"]');
         if(r.analiza)f=document.querySelector('[data-analiza="'+r.analiza+'"]');
+        if(r.uvjet)f=[...document.querySelectorAll("#pregled-ploca [data-uvjet]")].find(x=>x.dataset.uvjet===r.uvjet);
+        if(r.nastava!=null)f=document.querySelector('#nt-popis [data-nt="uredi"][data-nt-i="'+r.nastava+'"]')?.closest(".nt-stavka");
         if(!f)return;
+        if(!f.hasAttribute("tabindex"))f.tabIndex=-1;
         for(let x=f.parentElement;x;x=x.parentElement)if(x.tagName==="DETAILS")x.open=true;
         f.focus();f.scrollIntoView({block:"center"});
       };
@@ -141,5 +157,5 @@
     };
     crtaj();q.focus();
   }
-  if(node)module.exports={zapisi,indeks,izrez,norm};else S.trazi=trazi;
+  if(node)module.exports={zapisi,indeks,izrez,norm,korijen};else S.trazi=trazi;
 })(typeof window==="undefined"?null:window.ZVANJE);

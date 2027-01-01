@@ -50,8 +50,8 @@
     }
     app.otvori=otvori;
     document.addEventListener("click",ev=>{
-      const g=ev.target.closest("button[data-stol]");
-      if(g)otvori(g.dataset.stol);
+      const g=ev.target.closest("button[data-stol],button[data-stol-uz]");
+      if(g)otvori(g.dataset.stol||g.dataset.stolUz,g.dataset.odabran);
     });
     document.addEventListener("keydown",ev=>{
       if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==="k"&&!ev.altKey&&!ev.shiftKey&&app.aktivan()&&!document.querySelector("dialog[open]")){

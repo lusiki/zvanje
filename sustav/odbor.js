@@ -681,7 +681,7 @@
       const sum = key => !calculation.doubles.length && hours.every(h=>Number.isFinite(h[key])) ? M.broj(hours.reduce((t,h)=>t+h[key],0)) : "—";
       caption("Nastavno opterećenje prema ispravi");
       write(table([1850,4466,1350,1350],[["Ustanova i godina","Kolegij","Norma-sati","Radni sati"],
-        ...hours.map(h=>[join([h.ustanova,h.godina]),h.kolegij,h.norma_sati,h.radni_sati]),
+        ...hours.map(h=>[join([h.ustanova,h.godina]),h.kolegij,...["norma_sati","radni_sati"].map(k=>Number.isFinite(h[k])?M.broj(h[k]):h[k])]),
         [totals.length?"Ukupno po kolegijima":"Ukupno","",sum("norma_sati"),sum("radni_sati")]],true,[2,3]));
       if (expanded) {
         const academic = groupBy(hours,h=>join([h.ustanova,h.godina]));

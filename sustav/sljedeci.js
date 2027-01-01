@@ -55,7 +55,8 @@
     if(put) {
       const current=rows.filter(r=>!r.crosbi?.ceka && !r.ranije_bodovan);
       const missing=current.find(r=>r.ubrojen && (!r.skupina||r.kvartil_procjena)) ||
-        current.find(r=>!r.skupina && r.vrsta!=="ostalo" && r.status_objave!=="u_postupku" && !r.razlog_iskljucenja);
+        // Rad za koji je upisano da nije recenziran ne može dobiti skupinu, pa ne traži odluku.
+        current.find(r=>!r.skupina && r.vrsta!=="ostalo" && r.status_objave!=="u_postupku" && !r.razlog_iskljucenja && r.recenziran!==false);
       const open=put.izvan_zbroja?.find(x=>current.some(r=>r.oznaka===x.oznaka && r.ubrojen));
       if(open)steps.push(papers("izvan","Provjerite zašto "+open.oznaka+" nije u zbroju",open.razlog,
         "Otvorite rad "+open.oznaka,'[data-a="uredi-rad"][data-o="'+CSS.escape(String(open.oznaka))+'"]',true));

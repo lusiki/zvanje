@@ -62,7 +62,16 @@
     }
     return zapis;
   }
-  const api={polja,kljucevi,kontekst,stanje,promijeni,zaIzvjesce};
+  // Potvrđeni odlomci koje Word trenutačno zamjenjuje napomenom, jer su se podaci rada promijenili nakon potvrde.
+  function povuceni(p,rezim){
+    const c=kontekst(p,rezim), a=[];
+    for(const r of p?.radovi||[]){
+      if(!r?.tekst_rada || r.izvan_vrednovanja)continue;
+      for(const k of kljucevi)if(r.tekst_rada[k]?.potvrda && stanje(r,c,k).staro)a.push({oznaka:r.oznaka,kljuc:k,naziv:polja[k]});
+    }
+    return a;
+  }
+  const api={polja,kljucevi,kontekst,stanje,promijeni,zaIzvjesce,povuceni};
   if(node)module.exports=api;
   else Z.tekstRada=api;
 })(typeof window==="undefined"?null:window.ZVANJE);

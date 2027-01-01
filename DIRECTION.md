@@ -1,6 +1,6 @@
 # From data entry to guided review
 
-Reviewed through build 2.35.0 · 1 January 2027
+Reviewed through build 2.36.0 · 1 January 2027
 
 **A professor should supply each piece of evidence once.** Zvanje should carry it through the case, show what it supports and ask for the next decision that needs human judgment. A committee member should be able to trace a statement in the draft back to its source.
 
@@ -35,6 +35,14 @@ Carry known publication details into a reviewable suggestion. A prompt can help 
 Give papers, points and deadlines a consistent order, shape and label. Align the figures so people can compare them. Use one scale for type, one field style and one way of writing a date or a decimal on every screen. Every status needs a text description that still makes sense without colour. At narrow widths, keep each value next to its explanation and action.
 
 ## What to try next
+
+### Can someone read the overview as a list of what is met and what is at risk?
+
+**Observation.** In a review with a complete case the overview named only the requirements that still waited. A reserve smaller than one paper was visible only in the last table of the Word draft, and a passed evidence deadline looked like any other past date.
+
+**Next trial.** Give a visitor a fictional case that meets every threshold through one accepted paper, with a start decision dated twenty days ago. Ask what is already settled, which paper the result depends on and what to do about the deadline. Then ask them to try the total without that paper. Repeat on a phone.
+
+**How we will know.** Can they name the settled requirements without opening another screen, find the paper that carries the threshold and say that the evidence deadline has passed? Does the summary of the trial tell them which requirement is no longer met? Do they notice the marks beside the steps in the menu, and can they say what a mark means?
 
 ### Can a reviewer recognise the right revision on a phone?
 
@@ -184,25 +192,45 @@ Can someone pick up a saved case and immediately see what is blocking progress? 
 
 ## Decisions behind the releases
 
-### Unreleased · Check a passage before export or restore
+### 2.36.0 · See what is met, by how much and until when
+
+The overview listed only the requirements that still waited, so a professor could not see what was already settled or how thin a reserve was. The explanation of points answered that, but in a window behind a button. A passed evidence deadline looked like any other past date, and no step in the menu showed its state. The overview now lists every requirement on one line with achieved against required, a bar with the threshold, the reserve and the state. It names the papers a points threshold depends on and opens the explanation of points at the trial without a paper. It counts the window for starting the procedure, the evidence deadline and the transitional criteria, each with its date. Steps in the menu carry a mark and a count, and a case that already has papers opens on the overview. A decision date typed for the report is offered as the start date, so the same date is not typed twice.
+
+**Keep** the board read-only. It repeats the assessment and never changes a requirement, a paper or a transfer. Detail stays in the explanation of points, so the board shows the split by groups only when a total reaches the threshold and the requirement is still open. Counters take their dates from the same calculation as the report and name no legal consequence of a passed deadline. The lengths of the later steps come from the rules without dates, because their start depends on decisions of the bodies. Menu states live in attributes, so link names stay as they were. The catalogue of criteria still opens on the full list, and a case without papers still opens on Početak. This followed a review with one complete case. No usability trial has measured it. [Board data](testovi/45_ploca.js) · [Board in the browser](testovi/preglednik/ploca.py) · [Verification](PROVJERA.md)
+
+### 2.36.0 · Trust the teaching totals after an import
+
+A stain before an academic year in a scanned certificate filed a whole year of courses under the previous year, so real courses looked like repeats and waited outside the sum. An academic year that ended before the election still asked for a split of hours when both fell in one calendar year. Decimals in the document review and in the teaching table of the report used a point. The guide asked for a group for a paper recorded as not reviewed. The short report ignored the chosen form of address. A scanned earlier report with an unreadable text layer returned no papers until OCR was started by hand, and now tries OCR once by itself.
+
+**Keep** rows that repeat a course waiting for comparison outside the sum. The import result now says how many wait. A stain is removed only before a year heading, or before a course name that also occurs without it. [Academic year](testovi/nastava.js) · [Scanned table](testovi/16_tablice.js) · [Form of address](testovi/06_izvjesce.js)
+
+### 2.36.0 · Rely on the review tools with a long draft
+
+The A4 view stopped part of the way through a longer draft and fell back to the plain view, because the page layout ended after a paragraph that left only its lower gap at the foot of a page. The summary of a trial named only the first total, so a requirement that stopped being met could sit out of view. Search missed a word in another grammatical case, left out citation counts and led a requirement to the top of the overview. An approved paragraph was replaced by a note in Word after its paper changed, and only a label under that paper said so. The check before export did not say how many places the draft still marked. The button under a paper announced its purpose to a screen reader without its state.
+
+Gaps in the A4 view now stand above a block. The summary of a trial names every total that changed and any requirement that is no longer met. Search reduces Croatian case endings, includes citation counts, opens a requirement at its line and a course at its row, and closes on Escape. The report screen and the check before export list approved paragraphs that wait for a new check. The check lists the marked places from a fresh Word file. The button under a paper reads its state aloud, and the bibliography reader loads when a bibliography is imported.
+
+**Keep** the comparison of paged text with the draft. It still decides whether the A4 view is shown. The fictional fixture does not reproduce the stop, so the repository checks the style rule. Word stems are light and can miss an irregular form. Text that was never approved is printed as written and is not compared with the record. A count of marked places is not a statement that the draft is complete. [Repairs](testovi/46_dorade_pregleda.js) · [Repairs in the browser](testovi/preglednik/dorade_pregleda.py) · [Verification](PROVJERA.md)
+
+### 2.36.0 · Check a passage before export or restore
 
 A professor could lose a draft when opening an older archive. The comparison now marks changes to wording, draft text, inclusion and reference targets before replacement. The report review puts the selected passage beside its source, opens related notes and looks for the wording in a freshly generated Word file. The professor can keep a comparison point for the current tab.
 
 **Keep** backups private. The comparison point disappears on reload. A repeated phrase can occur in more than one place in Word. Check the context before approving it. [Review and restore](testovi/preglednik/stol.py)
 
-### Unreleased · Follow a paper through renumbering and page breaks
+### 2.36.0 · Follow a paper through renumbering and page breaks
 
 Reordering papers could leave a manually typed number pointing to the wrong publication. Inserted references now follow the paper into Word. The optional A4 view shows a linked contents page, running headings and page numbers for the browser printout.
 
 **Keep** ordinary typed numbers unchanged. Ask the author to resolve missing, ambiguous or set-aside references. Return to the original print view if pagination loses content. Word can break pages differently. [Paper references](testovi/43_uputnice.js) · [A4 and PDF](testovi/preglednik/stranice.py)
 
-### Unreleased · Reuse a bibliography and check publication notices
+### 2.36.0 · Reuse a bibliography and check publication notices
 
 An author with a bibliography still had to retype papers. The import now reads selected Zotero CSL JSON, BibTeX or RIS records locally. A Hrčak article can also start a draft from its public record or a saved XML file. The author can check a DOI for corrections and retractions.
 
 **Keep** authorship, publication status, classification and assessment separate from metadata. A missing notice proves nothing about the paper. [Import and review](testovi/preglednik/uvozi.py)
 
-### Unreleased · Find records, try another selection and prepare a portfolio
+### 2.36.0 · Find records, try another selection and prepare a portfolio
 
 Finding a sentence meant opening several records. Explaining a lower total meant following the deductions across screens. Local search now leads to the relevant entry or passage. The calculator shows thresholds, evidence and deductions, with a temporary selection of papers. A professor can reuse results across six areas of a career and choose entries for a separate portfolio.
 

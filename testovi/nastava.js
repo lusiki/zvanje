@@ -146,4 +146,19 @@ for(const bad of [[null],[[]],[true],["A"],{},[{radni_sati:-1}],[{izvor_sati:{sh
   c.opci_uvjeti.nastava.redovi=bad;
   assert.ok(N.provjeri(c).length);
 }
+// Akademska godina koja je završila prije dana izbora ne traži podjelu, ni kad je izbor u istoj kalendarskoj godini.
+{
+  const q={postupak:{sadasnje:"docent",datum_posljednjeg_izbora:"2022-11-15"},opci_uvjeti:{nastava:{
+    redovi:[row("2021./2022.",40),row("2023./2024.",60)],radni_sati_po_normi:100,potvrdena_osnova:100}}};
+  assert.equal(N.izracun(q).later,.6);
+  q.opci_uvjeti.nastava.redovi.push(row("2022./2023.",30,"Druga analiza"));
+  assert.equal(N.izracun(q).later,null);
+  q.postupak.datum_posljednjeg_izbora="2022-10-01";
+  assert.equal(N.izracun(q).later,.9);
+  q.postupak.datum_posljednjeg_izbora="2022-09-30";
+  assert.equal(N.izracun(q).later,null);
+  q.opci_uvjeti.nastava.redovi=[row("2022",40),row("2023",60)];
+  q.postupak.datum_posljednjeg_izbora="2022-11-15";
+  assert.equal(N.izracun(q).later,null);
+}
 console.log("Nastava · ispravak, ponovljeni kolegij, osnova, presjek izbora, prijenos i kontaktni sati · prošlo");

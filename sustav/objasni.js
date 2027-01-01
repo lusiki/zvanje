@@ -55,7 +55,17 @@
     if(k==="naslov")return (a.naslov||"").localeCompare(b.naslov||"","hr",{numeric:true});
     return (a[k]??-1)-(b[k]??-1);
   }
-  function racun({app,p,o,okvir,rezim}){
+  // Sažetak pokusa navodi svaku mjeru koja se promijenila i izrijekom uvjet koji više nije ispunjen.
+  function sazetak(put,q,glavna){
+    const parovi=q.uvjeti.map(u=>[put.uvjet(u.kljuc),u]).filter(([a,b])=>a&&(a.ostvareno_broj!==b.ostvareno_broj||a.stanje!==b.stanje));
+    const brojcani=parovi.filter(([a,b])=>Number.isFinite(a.ostvareno_broj)&&Number.isFinite(b.ostvareno_broj)&&a.ostvareno_broj!==b.ostvareno_broj);
+    const pali=parovi.filter(([a,b])=>b.stanje==="otvoreno"&&a.stanje!=="otvoreno").map(([,b])=>b.naziv);
+    const vraceni=parovi.filter(([a,b])=>a.stanje==="otvoreno"&&b.stanje!=="otvoreno").map(([,b])=>b.naziv);
+    const mjere=brojcani.length?brojcani.map(([a,b])=>b.naziv+" · "+broj(a.ostvareno_broj)+" → "+broj(b.ostvareno_broj)).join(". ")+".":
+      (q.uvjet(glavna)?.naziv||"Bodovi")+" · "+broj(put.uvjet(glavna)?.ostvareno_broj)+" → "+broj(q.uvjet(glavna)?.ostvareno_broj)+".";
+    return mjere+(pali.length?" Više nije ispunjeno · "+pali.join(", ")+".":"")+(vraceni.length?" Sada je ispunjeno · "+vraceni.join(", ")+".":"");
+  }
+  function racun({app,p,o,okvir,rezim,odabran}){
     const put=o.odabrani;
     if(!put)return;
     const odabir=new Map();
@@ -79,7 +89,7 @@
         rs.map(({id,naslov,godina,rad,bodovi,priznato,opis})=>'<tr><th scope="row"><label><input type="checkbox" data-ob="'+e(id)+'"'+((odabir.get(id)??rad.ubrojen)?' checked':'')+'> '+e(id)+' · '+e(naslov||"Bez naslova")+'</label><p class="sitno">'+e(opis)+'</p><a href="#radovi-'+encodeURIComponent(id)+'">Pregledaj rad</a></th>'+
           '<td data-label="Godina">'+e(godina||"—")+'</td><td data-label="Prije ograničenja">'+broj(bodovi)+'</td><td data-label="Priznato">'+broj(priznato)+'</td></tr>').join("")+'</tbody></table>';
       el("ponisti").disabled=!odabir.size;
-      el("stanje").textContent=odabir.size?"Pokus · "+odabir.size+" izmjena. "+(q.uvjet(glavna)?.naziv||"Bodovi")+" · "+broj(put.uvjet(glavna)?.ostvareno_broj)+" → "+broj(q.uvjet(glavna)?.ostvareno_broj)+". Predmet ostaje nepromijenjen.":"Prikazan je spremljeni odabir radova.";
+      el("stanje").textContent=odabir.size?"Pokus · "+odabir.size+" "+(odabir.size===1?"izmjena":"izmjene")+". "+sazetak(put,q,glavna)+" Predmet ostaje nepromijenjen.":"Prikazan je spremljeni odabir radova.";
       el("uvjeti").innerHTML=q.uvjeti.map(u=>uvjet(u,put.uvjet(u.kljuc),odabir.size)).join("");
     }
     el("tablica").onchange=ev=>{
@@ -94,6 +104,7 @@
     };
     el("ponisti").onclick=()=>{odabir.clear();prikazi()};
     prikazi();
+    if(odabran==="pokus"&&!el("pokus").hidden){el("pokus").open=true;el("pokus").querySelector("summary").focus()}
   }
-  if(node)module.exports={probaj,redovi,usporedi,mjera,uvjet};else S.racun=racun;
+  if(node)module.exports={probaj,redovi,usporedi,mjera,uvjet,sazetak};else S.racun=racun;
 })(typeof window==="undefined"?null:window.ZVANJE);

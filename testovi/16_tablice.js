@@ -75,6 +75,24 @@ T.provjera("Dvije vrste sati, višeredni kolegij i promjena godine",()=>{
   assert.equal(rows[2].row.norma_sati,18.5);
   assert.equal(rows[0].row.norma_sati,12.5);
 });
+T.provjera("Mrlja ispred godine ne premješta kolegije u prethodnu godinu",()=>{
+  for (const mrlja of ["B 2014./2015. Tehnike","Lo | 2014./2015. Tehnike","B 2014./2015. | Tehnike","a b 2014./2015. Tehnike"]) {
+    const rows = sati(dvije.replace("2014./2015. Tehnike",mrlja));
+    assert.equal(rows.length,3,mrlja);
+    assert.equal(rows[1].row.godina,"2013./2014.",mrlja);
+    assert.equal(rows[2].row.godina,"2014./2015.",mrlja);
+    assert.equal(rows[2].row.kolegij,"Tehnike prikazivanja podataka",mrlja);
+  }
+});
+T.provjera("Velika slova ispred naziva miču se samo kad isti naziv bez njih postoji u drugom retku",()=>{
+  const mrlja = sati(dvije.replace("2014./2015. Tehnike","2014./2015. NR Tehnike"));
+  assert.equal(mrlja.length,3);
+  assert.equal(mrlja[2].row.kolegij,"Tehnike prikazivanja podataka");
+  const kratica = sati(dvije.replace(/Tehnike prikazivanja/g,"IT Tehnike prikazivanja"));
+  assert.deepEqual(kratica.map(x=>x.row.kolegij).filter(k=>k.startsWith("IT ")).length,2);
+  const jedina = sati(dvije.replace("2014./2015. Tehnike prikazivanja podataka","2014./2015. EU Uvod u gospodarstvo"));
+  assert.equal(jedina[2].row.kolegij,"EU Uvod u gospodarstvo");
+});
 T.provjera("Za uvoz su potrebna oba odgovarajuća zbroja",()=>{
   for (const bad of [dvije.replace("12,5","12,6"),dvije.replace("97","96"),
     dvije.split("UKUPNO")[0],dvije.replace("2014./2015","2014./2017"),

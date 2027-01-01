@@ -12,25 +12,28 @@
       for (const id of red) if (!brojevi.has(id)) brojevi.set(id,i+1);
     return brojevi;
   }
+  // Razmak stoji iznad bloka. Uz razmak ispod bloka Paged.js je na duljem nacrtu prekidao slaganje
+  // iza odlomka kojem je na dnu stranice ostao samo donji razmak, pa je ostatak teksta izostao.
   const stil = `
     @page { size:A4; margin:21mm 21mm 20mm; }
     body { margin:0; color:#151515; font:12pt/1.38 "Times New Roman",serif; overflow-wrap:anywhere; }
-    p { margin:0 0 6pt; white-space:pre-wrap; orphans:2; widows:2; }
-    h1,h2,h3,h4 { font:bold 12pt/1.25 "Times New Roman",serif; margin:12pt 0 6pt; break-after:avoid; }
+    p { margin:6pt 0 0; white-space:pre-wrap; orphans:2; widows:2; }
+    h1,h2,h3,h4 { font:bold 12pt/1.25 "Times New Roman",serif; margin:12pt 0 0; break-after:avoid; }
     h1 { font-size:15pt; }
     h2 { font-size:13pt; }
     a { color:#203f61; text-decoration:underline; text-underline-offset:2px; }
     .ispis-vezi { break-after:avoid; }
     .ispis-nova { break-before:page; margin-top:0; }
     .ispis-dopuna { background:#fff0a8; }
-    .ispis-sadrzaj { font-size:11pt; margin-bottom:3pt; line-height:1.25; break-inside:avoid; }
+    .ispis-sadrzaj { font-size:11pt; margin-top:3pt; line-height:1.25; break-inside:avoid; }
     .kazalo { padding-right:11mm; position:relative; border-bottom:.4pt dotted #c4c9cf; }
     .kazalo a { text-decoration:none; }
     .kazalo .broj { position:absolute; bottom:0; right:0; }
     .broj { display:inline-block; width:10mm; text-align:right; font-variant-numeric:tabular-nums; }
-    table { width:100%; table-layout:fixed; border-collapse:collapse; margin:0 0 10pt; font-size:10pt; line-height:1.24; }
+    table { width:100%; table-layout:fixed; border-collapse:collapse; margin:6pt 0 0; font-size:10pt; line-height:1.24; }
     th,td { text-align:left; vertical-align:top; border:.6pt solid #767676; padding:3pt 4pt; }
     thead { background:#eef1f4; }
+    table + p, table + h1, table + h2, table + h3, table + h4 { margin-top:10pt; }
     table p { margin:0; }
     .ispis-cijeli { break-inside:avoid; }
   `;
@@ -306,7 +309,7 @@
     };
     dialog.addEventListener("close",zatvori,{once:true});
   }
-  const api={oznaka,polje,kazalo,povezi};
+  const api={oznaka,polje,kazalo,povezi,stil};
   if(typeof module!=="undefined"&&module.exports) module.exports=api;
   else Z.stranice=api;
 })(typeof window==="undefined" ? null : window.ZVANJE);

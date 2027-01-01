@@ -14,7 +14,7 @@
   const metode=[
     [/machine learning|strojn\w* učenj|neural network|neuronsk\w* mrež/i,"strojno učenje","Za procjenu prediktivne vrijednosti važna je usporedba s jednostavnijim modelom na podacima izvan uzorka za učenje."],
     [/panel[- ](?:data|model|analys)|panel[- ](?:poda|analiz|model)/i,"panel analiza","Za tumačenje nalaza važno je razlikovati razlike među jedinicama od promjena unutar iste jedinice kroz vrijeme."],
-    [/time[- ]series|vremensk\w* (?:niz|serij)|kointegracij|cointegrat|garch/i,"vremenski nizovi","Vrijednost usporedbe kroz vrijeme ovisi o učestalosti mjerenja i mogućim prekidima u nizu."],
+    [/time[- ]series|vremensk\w* (?:niz|serij)|kointegracij|cointegrat|garch/i,"vremenski nizovi","Vrijednost usporedbe kroz vrijeme ovisi o učestalosti mjerenja i mogućim prekidima u nizu.",true],
     [/regresij|regression|logit\b|probit\b/i,"regresijska analiza","Pri tumačenju procijenjenih veza važni su izbor kontrolnih varijabli i stabilnost procjena u različitim modelima."],
     [/content analysis|analiz\w* sadržaj/i,"analiza sadržaja","Pouzdanost usporedbe ovisi o izboru građe i dosljednosti kodiranja."],
     [/anket|upitnik|questionnaire|\bsurvey\b/i,"anketno istraživanje","Sastav uzorka i odaziv određuju na koju se populaciju nalazi mogu prenijeti."],
@@ -63,7 +63,8 @@
     if(doprinos && nalaz)p.push("Uz to se navodi nalaz "+navod(nalaz)+".");
     if(tema) p.push((nalaz||doprinos?"Znanstveni doprinos rada ekonomiji može se razmotriti kroz ":"Naslov upućuje na mogući doprinos ekonomiji kroz ")+tema[1]+".");
     if(metoda) {
-      p.push((izTeksta?"U "+izvor:"U naslovu")+" se spominje "+metoda[1]+".");
+      // Četvrti član označava naziv u množini, da se glagol složi s njim.
+      p.push((izTeksta?"U "+izvor:"U naslovu")+(metoda[3]?" se spominju ":" se spominje ")+metoda[1]+".");
       provjere.push(metoda[2]);
     }
     if(!nalaz && !doprinos) {

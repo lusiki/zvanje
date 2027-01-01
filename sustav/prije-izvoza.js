@@ -95,20 +95,37 @@
     if(xml.querySelector("parsererror"))throw Error("Ne mogu pročitati nacrt.");
     return svi(xml,"p").map(p=>tekst(svi(p,"t").map(t=>t.textContent).join(""))).filter(Boolean).join(" ");
   }
+  // Žuto označena mjesta su ono što u nacrtu još čeka dopunu ili provjeru. Isti tekst broji se jednom, s brojem ponavljanja.
+  function prebroji(tekstovi){
+    const broj=new Map();
+    for(const t of tekstovi.map(x=>tekst(x)).filter(Boolean))broj.set(t,(broj.get(t)||0)+1);
+    return [...broj].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"hr"));
+  }
+  async function mjestaWorda(blob){
+    const zip=await JSZip.loadAsync(blob);
+    const xml=new DOMParser().parseFromString(await zip.file("word/document.xml").async("string"),"application/xml");
+    const W="http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+    const svi=(el,t)=>[...el.getElementsByTagNameNS(W,t)];
+    if(xml.querySelector("parsererror"))throw Error("Ne mogu pročitati nacrt.");
+    return prebroji(svi(xml,"r").filter(r=>svi(r,"highlight").length).map(r=>svi(r,"t").map(t=>t.textContent).join("")));
+  }
   function izvoz({p,o,app,d,okvir}){
     const rezim=o.odabrani?.rezim;
-    let izbor=0,pogled="izmjene",popis=[],word=null;
+    let izbor=0,pogled="izmjene",popis=[],word=null,nacrt=null,mjesta=null;
+    const dohvati=()=>nacrt||(nacrt=app.word());
     const el=s=>okvir.querySelector("#pi-"+s);
     function postavi(){
       const aktivni=odlomci(p,rezim);
       const prije=snimke.get(p);
       popis=parovi(prije?.stavke||[],aktivni);
       const otvorene=Z.dorade.broj(p);
-      const oprez=U.upozorenja(p,rezim);
+      const oprez=U.upozorenja(p,rezim).concat(T.povuceni(p,rezim?{oznaka:rezim}:null).map(x=>
+        x.oznaka+" · "+x.naziv+" čeka ponovnu potvrdu uz rad. U Wordu na tom mjestu stoji napomena."));
       const pending=aktivni.filter(x=>x.ukljucen===false||x.nacrt!==undefined).length;
       const nedovrseno=Z.evidencija.otvoreno(p,o).length;
       okvir.innerHTML='<div class="st-red"><span class="tekst16">Odlomci uz izvore · '+F.pregledani(p,rezim).length+' uvršteno</span><a href="#izvjesce-formulacije">Uredi formulacije</a></div>'+
         '<div class="st-red"><a href="#izvjesce-dorade">Otvorene dorade · '+otvorene+'</a><a href="#dopune">Otvorene stavke · '+nedovrseno+'</a><span>Izvan nacrta ili na čekanju · '+pending+'</span></div>'+
+        '<details id="pi-mjesta"><summary>Brojim označena mjesta u nacrtu…</summary></details>'+
         (oprez.length?'<div role="alert">'+oprez.map(t=>'<p>'+e(t)+'</p>').join("")+'</div>':"")+
         (popis.length?'<label class="polje">Odaberi odlomak<select id="pi-izbor">'+popis.map(({x},i)=>'<option value="'+i+'">'+e(x.tip+" · "+x.naslov)+(x.uklonjen?" · uklonjeno":"")+'</option>').join("")+'</select></label>'+
         '<div class="st-red"><div class="st-grupa">'+[["izmjene","Izmjene"],["word","U Wordu"],["biljeske","Bilješke"]].map(([k,l])=>'<button type="button" class="gumb mali" data-pi="'+k+'">'+l+'</button>').join("")+'</div>'+
@@ -118,6 +135,15 @@
         '<button type="button" class="gumb mali" id="pi-snima">'+(prije?"Zamijeni polazište":"Zapamti za usporedbu")+'</button></div>'+
         '<p class="tekst">Privatna rasprava i portfelj ostaju u kopijama ZIP i JSON. Prije dijeljenja pregledajte sadržaj arhive.</p>'+
         '<div class="gumbi"><a href="#izvjesce-izvoz">Nastavi na izvoz</a><a href="#izvjesce-tekst">Uredi tekst izvješća</a></div>';
+      // Popis se čita iz svježeg Worda, pa pokazuje isto što će biti u izvozu.
+      const m=el("mjesta");
+      (mjesta||(mjesta=dohvati().then(mjestaWorda))).then(a=>{
+        if(!d.open||!m.isConnected)return;
+        const n=a.reduce((z,x)=>z+x[1],0);
+        m.innerHTML=n?'<summary>Označena mjesta u nacrtu · '+n+'</summary><ul>'+a.map(([t,k])=>'<li>'+e(t)+(k>1?' · '+k+' puta':'')+'</li>').join("")+'</ul>'+
+          '<p class="tekst">Ta mjesta čekaju dopunu ili provjeru i u nacrtu su označena žutom bojom. U pregledu „Ispis i PDF” vide se na svom mjestu.</p>':
+          '<summary>U nacrtu nema označenih mjesta za dopunu</summary>';
+      }).catch(()=>{if(m.isConnected)m.innerHTML='<summary>Označena mjesta nisu prebrojena</summary>'});
       el("snima").onclick=()=>{
         if(prije&&!confirm("Zamijeniti dosadašnje polazište u ovoj kartici?"))return;
         snimke.set(p,{stavke:aktivni.map(({kljuc,tip,naslov,polja,veze,nacrt,ukljucen})=>({kljuc,tip,naslov,polja,veze,nacrt,ukljucen})),
@@ -146,7 +172,7 @@
       }else if(pogled==="word"){
         if(x.uklonjen||x.ukljucen===false||!novi)prikaz="Ovaj odlomak nije uvršten.";
         else{
-          if(!word)word=app.word().then(tekstWorda);
+          if(!word)word=dohvati().then(tekstWorda);
           const broj=izbor;
           prikaz="Provjeravam sadržaj dokumenta…";
           const upisi=t=>{if(d.open&&pogled==="word"&&broj===izbor)el("sadrzaj").textContent=t};
@@ -172,7 +198,7 @@
       if(vezan)el("izvor").onclick=()=>Z.formulacijeUI.prikaziIzvornik(x.izvor.id);
       if(x.izvor)el("uredi").onclick=()=>{
         Z.formulacijeUI.otvoriId(x.izvor.id);
-        document.getElementById("fi")?.addEventListener("close",()=>{word=null;postavi()},{once:true});
+        document.getElementById("fi")?.addEventListener("close",()=>{word=null;nacrt=null;mjesta=null;postavi()},{once:true});
       };
       if(x.polje||x.analiza)el("polje").onclick=ev=>{
         const f=document.querySelector(x.analiza?'[data-analiza="'+x.analiza+'"]':'[data-odbor="'+x.polje+'"]');
@@ -184,5 +210,5 @@
     }
     postavi();
   }
-  if(node)module.exports={razlika,odlomci,parovi,usporedba};else Object.assign(S,{izvoz,promjene});
+  if(node)module.exports={razlika,odlomci,parovi,usporedba,prebroji};else Object.assign(S,{izvoz,promjene});
 })(typeof window==="undefined"?null:window.ZVANJE);

@@ -45,13 +45,15 @@
     const fields={mentor:["student","naslov","datum"],citiranost:["baza"],nastava:["ustanova","godina","kolegij"],anketa:["ustanova","semestar","kolegij","oblik","studij"]};
     return [type+"/"+fields[type].map(k=>B.key(r[k])).join("/")];
   }
+  // Decimalni broj piše se sa zarezom, kao u ostatku aplikacije.
+  const br=n=>typeof n==="number"&&Number.isFinite(n)?Z.motor.broj(n):n;
   function description(type,r){
     switch(type){
       case "opis":return [r.vrsta,r.opis,...(r.odjeljci||[]).map(x=>x.naziv+" (str. "+x.stranica+") · "+x.tekst)];
       case "mentor":return [r.uloga,r.student,r.naslov,r.datum,r.ustanova];
       case "citiranost":return [r.baza,r.citati+" citata","h-indeks "+r.h_indeks];
-      case "nastava":return [r.ustanova,r.godina,r.kolegij,r.radni_sati+" radnih sati",r.norma_sati!=null?r.norma_sati+" norma-sati":""];
-      case "anketa":return [r.ustanova,r.semestar,r.kolegij,r.studij,r.oblik,r.ocjena==null?"bez ocjene":"ocjena "+r.ocjena,r.odgovora!=null?"N = "+r.odgovora:""];
+      case "nastava":return [r.ustanova,r.godina,r.kolegij,br(r.radni_sati)+" radnih sati",r.norma_sati!=null?br(r.norma_sati)+" norma-sati":""];
+      case "anketa":return [r.ustanova,r.semestar,r.kolegij,r.studij,r.oblik,r.ocjena==null?"bez ocjene":"ocjena "+br(r.ocjena),r.odgovora!=null?"N = "+r.odgovora:""];
       default:return [r.naslov,r.godina,r.autori.join(", "),r.casopis,r.doi,r.prikaz.vrsta_rada,
         {prihvacen:"Prihvaćen",u_postupku:"Status za provjeru",objavljen:"Objavljen prema ispisu"}[r.status_objave]];
     }
@@ -332,7 +334,8 @@
           if(!P.jednako(p,api.get()))throw Error("Predmet je izmijenjen. Ponovite pregled.");
           const saved=api.apply(insert(P.kopija(p),items,mode,procedure));
           const msg=document.querySelector("#analiza-rezultat");
-          msg.textContent="Uvezeno u nacrt · "+Object.entries(labels).map(([k,t])=>[t,items.filter(i=>i.type===k).length]).filter(x=>x[1]).map(x=>x.join(" ")).join(" · ")+
+          const ceka=items.filter(i=>i.type==="nastava"&&i.usporedba).length;
+          msg.textContent="Uvezeno u nacrt · "+Object.entries(labels).map(([k,t])=>[t,items.filter(i=>i.type===k).length]).filter(x=>x[1]).map(x=>x.join(" ")+(x[0]===labels.nastava&&ceka?", od toga "+ceka+" za usporedbu":"")).join(" · ")+
             (mode.free?". Provjerite uvezene retke ispod odjeljka Pregledaj sve isprave.":". Provjerite podatke u Radovima i tablicama izvješća.")+
             (saved?"":" Izmjene vrijede samo u ovoj kartici. Preuzmite kopiju.");
           if(items.some(i=>i.type==="nastava")){

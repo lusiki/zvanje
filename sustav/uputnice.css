@@ -7,8 +7,8 @@
 .up-pregled strong { color: var(--tinta); text-decoration: underline; text-decoration-color: var(--crvena); }
 .up-pregled b { color: var(--plava); }
 #up-upozorenja:empty { display: none; }
-#up-upozorenja { border-left: 3px solid var(--zuta); padding: 8px 14px; overflow-wrap: anywhere; }
-#up-upozorenja ul { margin: 8px 0; padding-left: 18px; }
+#up-upozorenja, #tr-upozorenja { border-left: 3px solid var(--zuta); padding: 8px 14px; overflow-wrap: anywhere; }
+#up-upozorenja ul, #tr-upozorenja ul { margin: 8px 0; padding-left: 18px; }
 #up-izbor { width: min(560px, calc(100% - 24px)); max-height: 90dvh; border: 1px solid var(--linija); padding: 20px; background: var(--list); color: var(--tinta); }
 #up-izbor::backdrop { background: rgb(0 0 0 / 40%); }
 #up-radovi { max-height: 38dvh; overflow-y: auto; }

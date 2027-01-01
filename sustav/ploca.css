@@ -1,0 +1,85 @@
+/* Ploča uvjeta na Pregledu. Jedan red po uvjetu, a pojedinosti otvara izračun bodova. Boje i veličine dolaze iz zajedničkog sloga. */
+.pl-ploca, .pl-ploca > *, .pl-rizik > * {min-width:0;max-width:100%}
+.pl-glava {display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
+.pl-zbir {display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px}
+.pl-segmenti {display:flex;gap:4px;height:12px;flex:1 1 240px;max-width:420px}
+.pl-segmenti i {flex:1;min-width:6px;background:var(--traka)}
+.pl-segmenti .dokumentirano {background:var(--plava)}
+.pl-segmenti .za_potvrdu {background:var(--zuta);box-shadow:inset 0 0 0 1px var(--tinta)}
+.pl-segmenti .otvoreno {background:var(--cinober, #C4331C)}
+.pl-legenda {display:flex;flex-wrap:wrap;gap:4px 20px;font-size:var(--v14);color:var(--tekst2)}
+table.pl-tablica {min-width:620px;table-layout:fixed}
+table.pl-tablica thead th:nth-child(1) {width:36%}
+table.pl-tablica thead th:nth-child(2) {width:36%}
+table.pl-tablica thead th:nth-child(3) {width:12%}
+table.pl-tablica tbody th, table.pl-tablica tbody td {padding-top:9px;padding-bottom:9px;vertical-align:middle}
+table.pl-tablica tbody th {text-transform:none;letter-spacing:0;font-size:var(--v16);font-weight:var(--t400);color:var(--tinta)}
+table.pl-tablica tbody th a {font-weight:var(--t550);text-decoration:none}
+table.pl-tablica tbody th a:hover {text-decoration:underline}
+table.pl-tablica tbody tr:focus {outline:2px solid var(--plava);outline-offset:-2px}
+.pl-vrijednost {font-variant-numeric:tabular-nums}
+.pl-mjera {display:flex;align-items:center;gap:12px}
+.pl-iznos {flex:none;min-width:98px}
+.pl-iznos b {font-weight:var(--t650)}
+.pl-opis {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-raspodjela {display:block;margin-top:2px}
+.pl-traka {position:relative;flex:1 1 auto;min-width:40px;height:8px;background:var(--traka)}
+.pl-traka i {position:absolute;top:0;left:0;height:8px}
+.pl-traka .pl-ostvareno {background:var(--zuta)}
+.pl-traka .pl-ostvareno.dokumentirano, .pl-traka .pl-dokumentirano {background:var(--plava)}
+.pl-traka .pl-ostvareno.otvoreno {background:var(--cinober, #C4331C)}
+.pl-traka .pl-prag {top:-3px;width:2px;height:14px;background:var(--tinta)}
+.pl-rezerva {font-variant-numeric:tabular-nums;font-weight:var(--t550);white-space:nowrap}
+.pl-manjak, .pl-na-pragu {color:#A32A17}
+.pl-kartice {list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 24px}
+.pl-kartice li {display:flex;flex-direction:column;gap:4px;padding:12px 0;border-top:1px solid var(--linija)}
+.pl-kartice strong {font-size:var(--v16);line-height:22px;font-weight:var(--t550)}
+.pl-brojaci {display:flex;flex-wrap:wrap;gap:16px}
+.pl-brojac {flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:8px;padding:20px;background:var(--list);border:1px solid var(--linija)}
+.pl-brojaci {margin-bottom:16px}
+.pl-brojac strong {font-size:var(--v27);line-height:32px;font-weight:var(--t550);letter-spacing:-.01em}
+.pl-brojac.tece {background:var(--hladna);border-color:var(--hladna)}
+.pl-brojac.tece .oznaka {color:var(--plava)}
+.pl-brojac.uskoro {background:#F6E3AE;border-color:#F6E3AE}
+.pl-brojac.uskoro .oznaka, .pl-brojac.uskoro .tekst {color:var(--tinta)}
+.pl-brojac.istekao {border-top:3px solid var(--cinober, #C4331C)}
+.pl-brojac.istekao strong, .pl-brojac.istekao .oznaka {color:#A32A17}
+.pl-tijek {height:6px;background:var(--list)}
+.pl-brojac.mirno .pl-tijek, .pl-brojac.istekao .pl-tijek {background:var(--traka)}
+.pl-tijek i {display:block;height:6px;background:var(--plava)}
+.pl-brojac.uskoro .pl-tijek i {background:var(--tinta)}
+.pl-brojac.istekao .pl-tijek i {background:var(--cinober, #C4331C)}
+.pl-koraci {margin-bottom:16px}
+/* Stanje koraka u izborniku. Crta se iz atributa i s praznim zamjenskim tekstom, pa naziv i ime poveznice ostaju isti. Dovršeno je mirno, da se vidi ono što čeka. */
+.nav-veze a[data-stanje]::after {content:attr(data-broj);content:attr(data-broj) / "";flex:none;margin-left:auto;padding-left:18px;min-height:12px;line-height:12px;font-size:var(--v12);font-weight:var(--t400);color:var(--tinta);font-variant-numeric:tabular-nums;white-space:nowrap;background:no-repeat left center/12px 12px}
+.nav-veze a[data-stanje=dokumentirano]::after {padding-left:12px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Ccircle cx='6' cy='6' r='6' fill='%231D4E9E'/%3E%3C/svg%3E")}
+.nav-veze a[data-stanje=za_potvrdu]::after {background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 1.3 11.2 11.5H.8Z' fill='%23E2A400' stroke='%23151515'/%3E%3C/svg%3E")}
+.nav-veze a[data-stanje=otvoreno]::after {background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Crect width='12' height='12' fill='%23C4331C'/%3E%3C/svg%3E")}
+.nav-veze a[data-stanje=stavke]::after, .nav-veze a[data-stanje=zbroj]::after {padding-left:0;color:var(--oznaka)}
+@media (max-width: 720px) {
+  .nav-veze a[data-stanje]::after {display:none}
+  /* Na uskom zaslonu uvjet stane u dva reda. Naziv i stanje su gore, a iznos s trakom i rezerva ispod. */
+  table.pl-tablica {min-width:0;display:block;table-layout:auto}
+  table.pl-tablica thead {position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%)}
+  table.pl-tablica tbody {display:block}
+  table.pl-tablica tr {display:grid;grid-template-columns:minmax(0,1fr) 136px;gap:4px 12px;padding:10px 0;align-items:center}
+  table.pl-tablica tbody th, table.pl-tablica tbody td {padding:0;width:auto}
+  table.pl-tablica tbody th {grid-column:1;grid-row:1}
+  table.pl-tablica td.pl-stanje {grid-column:2;grid-row:1;justify-self:end}
+  table.pl-tablica td.pl-vrijednost {grid-column:1;grid-row:2;min-width:0}
+  table.pl-tablica td.pl-rezerva {grid-column:2;grid-row:2;justify-self:end}
+  table.pl-tablica td.pl-bez {display:none}
+  table.pl-tablica tr.pl-bez-rezerve td.pl-vrijednost {grid-column:1 / -1}
+  .pl-opis {white-space:normal}
+  .pl-iznos {min-width:88px}
+  .pl-brojac {flex-basis:100%;padding:12px 16px;gap:4px}
+  .pl-brojac strong {font-size:var(--v19);line-height:26px}
+}
+/* Na mobitelu zaglavlje ostavlja više mjesta sadržaju. Opis radnog mjesta stoji i u uvodu zaslona, a oznaka inačice na Arhivi. */
+@media (max-width: 540px) {
+  .nav .nav-predmet .tekst, .nav .nav-gradnja {display:none}
+  .nav .nav-predmet {align-items:center}
+}
+@media print {
+  .pl-traka i, .pl-segmenti i, .pl-tijek i {print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}

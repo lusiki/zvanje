@@ -98,8 +98,9 @@
   const totalHours = s => number(s.replace(/\.(?=\d{3}(?:$|,))/u,""));
 
   function courseLine(line) {
-    // Kratke mrlje u praznoj ćeliji godine prije okomite crte.
+    // Kratke mrlje u praznoj ćeliji godine prije okomite crte ili ispred same godine.
     return clean(line.replace(/^(?:\p{L}{1,2} ){1,2}\| (?=\p{Lu})/u,"")
+      .replace(/^(?:\p{L}{1,2} ){1,2}(?:\| )?(?=(?:19|20)\d{2}\.? *\/)/u,"")
       .replace(/[|[\]\\_]+/gu," "));
   }
 
@@ -115,6 +116,10 @@
           // Bez vidljive crte traži se potvrda istog naziva u drugoj godini.
           const title = row.kolegij.replace(/^\p{L}?\p{Ll} (?=\p{Lu})/u,"");
           if (titles.has(title)) row.kolegij = title;
+          // Jedno ili dva velika slova ispred naziva mrlja su samo kad se takav naziv javlja jednom,
+          // a isti naziv bez njih stoji u drugom retku. Kratica koja se ponavlja ostaje dio naziva.
+          const kratko = row.kolegij.replace(/^\p{Lu}{1,2} (?=\p{Lu})/u,"");
+          if (kratko !== row.kolegij && titles.has(kratko) && rows.filter(r=>r.kolegij === row.kolegij).length === 1) row.kolegij = kratko;
           return {type:"nastava",row,ocr:true,
             note:"Oba zbroja odgovaraju potvrdi. Provjerite nazive kolegija i pojedinačne sate."};
         });

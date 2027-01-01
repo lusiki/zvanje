@@ -82,4 +82,18 @@ provjera("pregled nacrta · bez otvorenog puta javlja grešku i ne ostavlja trag
   ocekuj(a === b && a >= 10, "nakon prekinutog slaganja popis odjeljaka nije čist: " + a + " i " + b);
 });
 
+/* Oblik oslovljavanja prati odabir na Početku. Bez odabira ostaje opći oblik. */
+{
+  const p = T.kopija(T.primjer); p.pristupnik.spol = "ž";
+  const oc = T.ocijeni(p);
+  cekanja.push(Izvjesce.izradiMedjuspremnik(p, oc, pravila, { izmjena: 0, otisak: "test", danas: T.DANAS }).then((buf) => {
+    provjera("izvješće · oblik oslovljavanja", () => {
+      const tekst = tekstIz(procitajZip(buf)["word/document.xml"].toString("utf8"));
+      ocekuj(/Životopis pristupnice/.test(tekst) && /djelatnosti pristupnice/.test(tekst), "nema ženskog oblika");
+      const ostalo = tekst.match(/.{0,50}(pristupnika|Pristupnik\b|pristupnik\b).{0,25}/);
+      ocekuj(!ostalo, "ostao je opći oblik: " + (ostalo || [""])[0]);
+    });
+  }));
+}
+
 Promise.all(cekanja).then(() => { process.exitCode = T.sazetak("Izvješće") ? 0 : 1; });

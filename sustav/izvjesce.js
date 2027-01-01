@@ -100,6 +100,13 @@
   var NAZIV_OGRANICENJA = { isti_casopis: "isti časopis", urednik: "urednička uloga", zbornici: "zbornici radova", prihvaceni: "radovi prihvaćeni za objavu", isti_svezak: "isti svezak", nije_objavljeno: "knjiga nije objavljena" };
   var VRSTA_RADA = { clanak: "Znanstveni rad", poglavlje: "Poglavlje u knjizi", knjiga: "Knjiga", radni_rad: "Radna inačica" };
   var STATUS_OBJAVE = { objavljen: "Objavljen", prihvacen: "Prihvaćen za objavu, priznaje se na temelju potvrde uredništva", u_postupku: "U postupku objave, još nije prihvaćen" };
+  /* Oblik oslovljavanja iz podataka o pristupniku. Bez odabira ostaje opći oblik. Postavlja se na ulazu u izradu dokumenta. */
+  function oblik(pr) {
+    var z = ["ž", "z", "f", "female", "ženski"].indexOf(String(pr && pr.spol || "").trim().toLowerCase()) >= 0;
+    return { gen: z ? "pristupnice" : "pristupnika", nom: z ? "pristupnica" : "pristupnik", Nom: z ? "Pristupnica" : "Pristupnik",
+      urednik: z ? "bila urednica ili članica" : "bio urednik ili član", clan: z ? "članica" : "član" };
+  }
+  var OBLIK = oblik(null);
   function mjesto(predmet, pravila, p) { return pravila.razine[p.vrsta === "reizbor" ? predmet.postupak.sadasnje : predmet.postupak.ciljno]; }
   function bezTocke(t) { return String(t || "").replace(/\.$/, ""); }
   function razvrstavanje(r) { return (r.skupina || "") + "|" + (r.skupina === "a1" ? (r.kvartil || "Q4") : ""); }
@@ -118,7 +125,7 @@
       new D.Table({ width: { size: 1440, type: D.WidthType.DXA }, columnWidths: [1440], layout: D.TableLayoutType.FIXED, borders: { top: BEZ, bottom: BEZ, left: BEZ, right: BEZ, insideHorizontal: BEZ, insideVertical: BEZ },
         rows: [new D.TableRow({ height: { value: 120, rule: D.HeightRule.EXACT }, children: [new D.TableCell({ width: { size: 1440, type: D.WidthType.DXA }, shading: { type: D.ShadingType.CLEAR, fill: TINTA, color: "auto" }, children: [new D.Paragraph({ children: [], spacing: { after: 0, line: 120, lineRule: D.LineRuleType.EXACT } })] })] })] }),
       prazno(400),
-      oznaka("Pristupnik", { poslije: 120 }),
+      oznaka(OBLIK.Nom, { poslije: 120 }),
       P([R([pr.titula, pr.ime].filter(Boolean).join(" "), { size: 44 })], { poslije: 120, prored: 264 }),
       P([R("Znanstveno područje " + pr.podrucje.replace("društvene znanosti", "društvenih znanosti") + ", polje " + pr.polje, { size: 26, color: SIVA })], { poslije: 320 }),
       oznaka("Postupak i kriteriji", { poslije: 100 }),
@@ -148,12 +155,12 @@
     var prijelazni = p.rezim === "prijelazni";
     var odbor = predmet.odbor || {};
     var redovi = [
-      ["Ime i prezime pristupnika", pr.ime],
+      ["Ime i prezime " + OBLIK.gen, pr.ime],
       ["Postupak koji se provodi", POSTUPAK[p.vrsta].opis + ". " + bezTocke(p.izvor) + "."],
       ["Vrsta i razina radnog mjesta", "Znanstveno-nastavno radno mjesto " + m.naziv_genitiv],
       ["Znanstveno područje i polje", pr.podrucje + ", polje " + pr.polje],
       ["Ustanova koja provodi izbor", [pr.ustanova, pr.jedinica].filter(Boolean).join(", ") || "[Ustanova]"],
-      ["Kriteriji koji se primjenjuju", prijelazni ? "Nacionalni sveučilišni, znanstveni i umjetnički kriteriji (NN 42/26), na zahtjev pristupnika prema čl. 98. st. 1. primjenjuju se Prilog I. i Prilog II." : "Nacionalni sveučilišni, znanstveni i umjetnički kriteriji (NN 42/26), redovne odredbe dijela drugog."]
+      ["Kriteriji koji se primjenjuju", prijelazni ? "Nacionalni sveučilišni, znanstveni i umjetnički kriteriji (NN 42/26), na zahtjev " + OBLIK.gen + " prema čl. 98. st. 1. primjenjuju se Prilog I. i Prilog II." : "Nacionalni sveučilišni, znanstveni i umjetnički kriteriji (NN 42/26), redovne odredbe dijela drugog."]
     ];
     if (p.vrsta === "izbor") redovi.push(["Datum zahtjeva", odbor.datumZahtjeva || "Provjeriti datum i dokaz zaprimanja zahtjeva."]);
     if (p.vrsta === "natjecaj") redovi.push(["Javni natječaj", po.natjecaj_otvoren ? "Podaci o objavi natječaja upisuju se prema Narodnim novinama i mrežnim stranicama ustanove." : "U predmetu nije zabilježen raspisan natječaj. Izvješće prikazuje ispunjavanje kriterija za slučaj da se natječaj raspiše."]);
@@ -214,7 +221,7 @@
     var url = String(r.url == null ? "" : r.url).trim();
     var adresa = r.doi ? "https://doi.org/" + String(r.doi).trim() : (/^https?:\/\/\S+$/i.test(url) ? url : "");
     var poveznica = adresa ? new D.Paragraph({ children: [veza(adresa, adresa)], spacing: { after: 0 } }) : (url || "Bibliografski zapis u spisu.");
-    var kriteriji = [["Rad je samostalni rad pristupnika", M.jeSamostalni(r)], ["Rad je objavljen na hrvatskom standardnom jeziku", r.hrvatski], ["Časopis je zastupljen u bazama WoSCC ili Scopus", propisi.casopisWS(r)], ["Pristupnik je bio urednik ili član uredništva pri objavi", r.urednik]].map(function (k) {
+    var kriteriji = [["Rad je samostalni rad " + OBLIK.gen, M.jeSamostalni(r)], ["Rad je objavljen na hrvatskom standardnom jeziku", r.hrvatski], ["Časopis je zastupljen u bazama WoSCC ili Scopus", propisi.casopisWS(r)], [OBLIK.Nom + " je " + OBLIK.urednik + " uredništva pri objavi", r.urednik]].map(function (k) {
       return P([R(k[0], { size: 20 }), new D.TextRun({ text: "\t" + daNe(k[1]), font: SANS, size: 18, bold: true })], { poslije: 0, prored: 264, tabStops: [{ type: D.TabStopType.RIGHT, position: SIRINA - 2500 - 200 }] });
     });
     /* Obrazloženje je napisano za određeno razvrstavanje. Ako se razvrstavanje promijenilo, to se kaže u tekstu. */
@@ -253,7 +260,7 @@
     else if (info && info.status_na_presjek === "prihvacen") parovi.push(["Status objave", "Na dan pokretanja postupka rad je bio prihvaćen za objavu, " + M.hrDatum(r.datum_prihvata) + " Objavljen je poslije, pa se boduje kao prihvaćeni rad."]);
     else if (promijenjeno("status")) parovi.push(["Status objave", "Objavljen" + (M.jeDatum(r.datum_objave) ? ", " + M.hrDatum(r.datum_objave) : ". Datum objave nije upisan.") + " Opis rada u ovoj tablici napisan je dok je rad bio prihvaćen za objavu."]);
     var provjere = M.provjereRada(r).filter(function (c) { return c.kljuc !== "prikaz"; });
-    parovi.push(["Kategorizacija rada", kat], ["Broj bodova", tekstBodova(r, rezim, info)], ["Obrazloženje kategorizacije", obrazlozenje], ["Dokaz o kategorizaciji", uskladiti(x.dokaz || (r.dokazi || []).map(function (d) { return d.naziv; }).filter(Boolean).join("; "), "dokaz")], ["Opis rada", uskladiti(x.opis || (r.sazetak ? "Sažetak rada. " + String(r.sazetak).trim() : ""), "opis")], ["Znanstveni doprinos polju ekonomije", uskladiti(x.doprinos_polju, "doprinos_polju")], ["Doprinos pristupnika izradi rada", uskladiti(x.doprinos_pristupnika, "doprinos_pristupnika")], ["Zasebno navedeni kriteriji", kriteriji]);
+    parovi.push(["Kategorizacija rada", kat], ["Broj bodova", tekstBodova(r, rezim, info)], ["Obrazloženje kategorizacije", obrazlozenje], ["Dokaz o kategorizaciji", uskladiti(x.dokaz || (r.dokazi || []).map(function (d) { return d.naziv; }).filter(Boolean).join("; "), "dokaz")], ["Opis rada", uskladiti(x.opis || (r.sazetak ? "Sažetak rada. " + String(r.sazetak).trim() : ""), "opis")], ["Znanstveni doprinos polju ekonomije", uskladiti(x.doprinos_polju, "doprinos_polju")], ["Doprinos " + OBLIK.gen + " izradi rada", uskladiti(x.doprinos_pristupnika, "doprinos_pristupnika")], ["Zasebno navedeni kriteriji", kriteriji]);
     if (provjere.length) parovi.push(["Podaci koje treba uskladiti", provjere.map(function (c) { return c.tekst; }).join(" ")]);
     return [H3(r.oznaka + "  " + (r.kratki_naslov || r.naslov || ""), nova, mapa, r), poljaTablica(parovi), prazno(120)];
   }
@@ -291,7 +298,7 @@
     var rezim = pravila.rezimi[p.rezim], po = predmet.postupak;
     var bodovani = predmet.radovi.filter(function (r) { return r.skupina; }), ostali = predmet.radovi.filter(function (r) { return !r.skupina; });
     var n = p.uvjet("bodovi_nakon"), k = p.uvjet("bodovi_kumulativno"), z = p.bodovi.radno, out = [];
-    out.push(H1("2. Analiza i ocjena znanstvene djelatnosti pristupnika", true));
+    out.push(H1("2. Analiza i ocjena znanstvene djelatnosti " + OBLIK.gen, true));
     out.push(H2("2.1. Prethodni izbori"));
     izboriZaPrikaz(po).forEach(function (s) { out.push(P(s)); });
     out.push(H2("2.2. Ranija vrednovanja"));
@@ -320,7 +327,7 @@
     var brojUbrojenih = Object.keys(p.radovi).filter(function (o) { return p.radovi[o].ulazi && !p.radovi[o].iskljuceno; }).length;
     var tekst = "U zbroj ulazi " + brojUbrojenih + " radova." + (nepriznati.length ? " Uvjete za bodovanje ispunjava i " + nepriznati.join(", ") + ", ali se ne priznaje zbog ograničenja broja prihvaćenih radova ili radova iz istog sveska, pa ne nosi bodove i ne broji se ni u uvjetima koji broje radove." : "") + " Priznato je " + M.fmt(z.a1) + " boda u skupini a1, " + M.fmt(z.a2) + " u skupini a2 i " + M.fmt(z.a3) + " u skupini a3, ukupno " + M.fmt(z.ukupno) + ".";
     if (n && n.prijenos.prijenosi.length) tekst += " Višak iz više skupine pokriva nižu (" + bezTocke(rezim.prijenos_viska_izvor) + "): " + n.prijenos.prijenosi.map(function (t) { return M.fmt(t.bodovi) + " iz " + t.iz + " u " + t.u; }).join(", ") + ".";
-    if (z.urednik && z.urednik.radovi.length) tekst += " Rad " + z.urednik.radovi.join(", ") + " objavljen je u publikaciji u kojoj je pristupnik član uredništva. Takvi radovi smiju nositi najviše " + M.fmt(z.urednik.granica) + " boda, a nose " + M.fmt(z.urednik.bodovi) + " (" + bezTocke(rezim.ogranicenja.urednik.izvor) + ").";
+    if (z.urednik && z.urednik.radovi.length) tekst += " Rad " + z.urednik.radovi.join(", ") + " objavljen je u publikaciji u kojoj je " + OBLIK.nom + " " + OBLIK.clan + " uredništva. Takvi radovi smiju nositi najviše " + M.fmt(z.urednik.granica) + " boda, a nose " + M.fmt(z.urednik.bodovi) + " (" + bezTocke(rezim.ogranicenja.urednik.izvor) + ").";
     z.ogranicenja.forEach(function (g) {
       tekst += " Ograničenje " + (NAZIV_OGRANICENJA[g.vrsta] || g.vrsta) + (g.casopis ? ", " + g.casopis : "") + ": odbijeno " + M.fmt(g.odbijeno) + (g.radovi && g.radovi.length ? " na radovima " + g.radovi.join(", ") : "") + (g.izvor ? " (" + bezTocke(g.izvor) + ")" : "") + ".";
     });
@@ -480,7 +487,7 @@
     }))));
     out.push(prazno(100));
     if (nepriznati.length) out.push(P([R("U stupcu U zbroju DA nosi samo rad koji je priznat. " + nepriznati.map(function (r) { return r.oznaka; }).join(", ") + " ispunjava uvjete za bodovanje, ali se ne priznaje zbog ograničenja broja prihvaćenih radova ili radova iz istog sveska.", { size: 17, color: SIVA })]));
-    out.push(P([R("Stupac Priznato prikazuje bodove nakon udjela autora i svih ograničenja.  ¹ Rad je samostalni rad pristupnika.  ² Rad je objavljen na hrvatskom jeziku.  ³ Časopis je u bazama WoSCC ili Scopus.  ⁴ Pristupnik je bio urednik ili član uredništva pri objavi.", { size: 17, color: SIVA })]));
+    out.push(P([R("Stupac Priznato prikazuje bodove nakon udjela autora i svih ograničenja.  ¹ Rad je samostalni rad " + OBLIK.gen + ".  ² Rad je objavljen na hrvatskom jeziku.  ³ Časopis je u bazama WoSCC ili Scopus.  ⁴ " + OBLIK.Nom + " je " + OBLIK.urednik + " uredništva pri objavi.", { size: 17, color: SIVA })]));
 
     out.push(H1("Prilog 4. Radovi iz prethodnih vrednovanja", true));
     var s4 = [1000, 900, 4070, 3100];
@@ -516,6 +523,7 @@
      izvješće se ne izrađuje, da u Wordu nikad ne piše drugi postupak od onoga na zaslonu. */
   function dokument(predmet, ocjena, pravila, meta) {
     var mapa=U.kazalo(predmet);
+    OBLIK = oblik(predmet && predmet.pristupnik);
     predmet = Object.assign({}, predmet, { radovi: M.radoviZaVrednovanje(predmet).map(r=>tekstRada.zaIzvjesce(r,predmet,pravila.rezimi[ocjena.odabrani?.rezim])) });
     var p = ocjena.odabrani;
     if (!p) throw new Error("Odabrani put nije otvoren za ovaj predmet. Odaberite put na zaslonu Izvješće.");
@@ -523,7 +531,7 @@
     var djeca = [].concat(
       naslovnica(predmet, pravila, p),
       podaci(predmet, ocjena, pravila, p, meta),
-      [H1("1. Životopis pristupnika"), rezervirano("Životopis se unosi iz priloženog životopisa pristupnika.")],
+      [H1("1. Životopis " + OBLIK.gen), rezervirano("Životopis se unosi iz priloženog životopisa " + OBLIK.gen + ".")],
       znanstvena(predmet, ocjena, pravila, p, mapa),
       doprinosDio(predmet, ocjena, pravila, p, mapa),
       zakljucak(),
@@ -554,6 +562,7 @@
   /* Pregled nacrta za zaslon: naslov, pristupnik, tablica podataka o predmetu i popis odjeljaka.
      Popis odjeljaka nastaje pri slaganju istog dokumenta, pa pregled ne može pokazati odjeljak kojeg u Wordu nema. */
   function pregled(predmet, ocjena, pravila, meta) {
+    OBLIK = oblik(predmet && predmet.pristupnik);
     var p = ocjena.odabrani;
     if (!p) throw new Error("Odabrani put nije otvoren za ovaj predmet. Odaberite put na zaslonu Izvješće.");
     var pr = predmet.pristupnik, m = mjesto(predmet, pravila, p), naslovi = [];

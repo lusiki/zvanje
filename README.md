@@ -6,18 +6,18 @@
 
 Zvanje helps university staff in Croatia track publications, teaching, contributions and promotion dates. It checks supported procedures against the Act on Higher Education and Scientific Activity (NN 119/22 and 110/26) and the National University, Scientific and Artistic Criteria (NN 42/26).
 
-**Build 2.35.0 · 1 January 2027.** On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose your field and position if known. Enter the date of your last appointment to see the timeline. When both options apply, choose **Redovni kriteriji** or **Prijelazni kriteriji** next to **Postupak**. The choice carries through the case. Change it under **Početak → Postupak i kriteriji**. **Nastavi na unos** also works with the initial fields blank.
+**Build 2.36.0 · 1 January 2027.** On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose your field and position if known. Enter the date of your last appointment to see the timeline. When both options apply, choose **Redovni kriteriji** or **Prijelazni kriteriji** next to **Postupak**. The choice carries through the case. Change it under **Početak → Postupak i kriteriji**. **Nastavi na unos** also works with the initial fields blank.
 
 [Propisi](https://lusiki.github.io/zvanje/kriteriji/index.html#propisi) opens the national sources, amendments and annexes. The same links appear at the end of the requirements. Check any additional criteria with your institution.
 
 * **Unesi ručno** lets you enter your name and institution. To import papers, paste your CroRIS person link or type the profile number. You can do this later.
 * **Preuzmi s poveznice** looks for your details on a university page or another public profile. If the preview has no CroRIS link, paste it in the optional field. Check the suggestions and choose **Preuzmi označeno**.
 
-[Pregled](https://lusiki.github.io/zvanje/#pregled) shows your paper count, recent titles, available points and time to the next date. Select a title to edit it. Automatic scoring covers supported scientific and teaching posts in Economics (5.01). In other fields you can keep records and track dates. A dash means no calculation is available. If you need a committee draft later, open **Izvješće**. The committee verifies the evidence and conclusions.
+[Pregled](https://lusiki.github.io/zvanje/#pregled) shows your paper count, recent titles, available points and time to the next date. Below them **Što je ostvareno** lists every requirement of the chosen procedure on one line with achieved against required, the reserve and the state. **Rezerva i rizik** names the papers a points threshold depends on. Counters under **Rokovi** show the window for starting the procedure, the evidence deadline and the transitional criteria. A case that already has papers opens on this screen, and steps in the menu carry a mark for their state. Select a title to edit it. Automatic scoring covers supported scientific and teaching posts in Economics (5.01). In other fields you can keep records and track dates. A dash means no calculation is available. If you need a committee draft later, open **Izvješće**. The committee verifies the evidence and conclusions.
 
 **[Deploy with Node.js or Docker](SERVER.md)** to enable optional accounts, private backups and reviewed AI drafting. The downloaded app and GitHub Pages keep working without a backend, account or key. Use **Ispis i PDF** on **Izvješće** for the local print view. Choose Save as PDF in the browser. Pagination can differ from Word.
 
-## In the local build · unreleased
+## Search, review and print tools
 
 Open [index.html](index.html) for offline work. Use [Pokreni-Zvanje.cmd](Pokreni-Zvanje.cmd) on Windows or `npm run desktop` for the local web reader. Different browser origins have separate storage. Use a private ZIP to transfer a case between them.
 
@@ -26,10 +26,10 @@ Open [index.html](index.html) for offline work. Use [Pokreni-Zvanje.cmd](Pokreni
 | Reuse an existing bibliography | **Radovi → Zotero · BibTeX · RIS**. Export CSL JSON from Zotero, or select a UTF-8 BibTeX or RIS file. Review possible duplicates and select up to 1,000 records in a file up to 2 MB. The new records need review before scoring. |
 | Start from a Croatian journal article | **Radovi → DOI, poveznica ili datoteka**. Paste a [Hrčak](https://hrcak.srce.hr/interoperabilnost) article link or load a saved OAI-PMH XML record in `oai_dc` format. Check the suggested authors, publication type and dates. |
 | Check for publication updates | **Provjeri obavijesti** sends the selected DOI to Crossref. Read the linked notices and check their source. Coverage can be incomplete. A notice leaves the paper and its score unchanged. |
-| Find a record, decision or sentence | Select **Traži u predmetu** or press **Ctrl+K** or **⌘K**. Try a DOI, a criterion code or words with or without Croatian diacritics. **Pretraži i tekst datoteka** adds readable evidence on this device. The index lasts until you close search. |
-| Understand a score | **Pregled → Kako se računaju bodovi?** shows thresholds, available documented totals, deductions and the source of each requirement. Sort the paper list and try a different selection. Closing the window discards the trial. This requires a supported assessment route. |
+| Find a record, decision or sentence | Select **Traži u predmetu** or press **Ctrl+K** or **⌘K**. Try a DOI, a criterion code or words with or without Croatian diacritics, in any grammatical case. Citation counts are included. A requirement opens at its line on Pregled and a course at its row. **Pretraži i tekst datoteka** adds readable evidence on this device. The index lasts until you close search. |
+| Understand a score | **Pregled → Kako se računaju bodovi?** shows thresholds, available documented totals, deductions and the source of each requirement. Sort the paper list and try a different selection. The summary of a trial names every total that changed and any requirement that is no longer met. **Isprobaj zbroj bez pojedinog rada** opens the same window at the paper list. Closing the window discards the trial. This requires a supported assessment route. |
 | Keep references accurate | **Umetni oznaku rada** links a report or evidence paragraph to a publication. The displayed number follows that paper into Word. Plain numbers you type stay as written. Check warnings after setting a paper aside or importing an older case. |
-| Review wording before sharing | **Izvješće → Provjera prije izvoza → Zapamti za usporedbu** remembers the current wording until you switch cases or reload. Compare a revision against the source, read linked notes and use **U Wordu** to check for matching wording in the generated draft. A separate comparison is available before restoring a copy. |
+| Review wording before sharing | **Izvješće → Provjera prije izvoza** lists the places the draft still marks in yellow, read from a fresh Word file, and any approved paragraph that waits for a new check after its paper changed. **Zapamti za usporedbu** remembers the current wording until you switch cases or reload. Compare a revision against the source, read linked notes and use **U Wordu** to check for matching wording in the generated draft. A separate comparison is available before restoring a copy. |
 | Check the print layout | **Izvješće → Ispis i PDF → Pregled A4** paginates locally. Follow a contents link or choose a section. Browser and Word page numbers can differ. The original print view remains available. |
 | Prepare a separate academic portfolio | **Pregled → Akademski portfelj**. Start from an existing activity or add a result, evidence and its significance. Choose which entries to include in a separate Word file. Only selected public text, years, headings and the applicant’s name appear there. |
 
@@ -179,7 +179,7 @@ The app keeps files in IndexedDB and records in browser storage. Clearing site d
    - The previous-report reader handles PDF, DOCX, TXT, PNG and JPEG files up to 35 MB. It uses local OCR on scanned pages and imports the text automatically. **Preuzmi tekst (.txt)** saves a copy. For a PDF with both readable text and embedded scans, use **Ponovi OCR na stranicama sa slikama** if text is missing. Check OCR output, especially titles, groups and decimal marks. For longer reports, split the file at 160 PDF pages or 600,000 characters. Individual images have an 80,000-character limit.
 4. **Doprinosi** and **Nastava i opći uvjeti** hold the teaching, professional and general conditions.
 5. **Dopune** lists missing documents and drafts request letters.
-6. **Pregled** shows outstanding requirements and the next date on the timeline. Enter the official start date when available to see the evidence deadline. The calendar export is optional.
+6. **Pregled** shows every requirement with its reserve and state, outstanding items and the next date on the timeline. Enter the official start date when available to see the evidence deadline. The calendar export is optional.
 7. **Izvješće** assembles the editable report and evidence.
 8. **Kako radi** explains the app in Croatian.
 
@@ -352,7 +352,7 @@ Preuzeta inačica i GitHub Pages čuvaju predmet u pregledniku. Na Početku odab
 
 ## Rights
 
-Build 2.35.0 of 1 January 2027.
+Build 2.36.0 of 1 January 2027.
 
 All rights reserved. The code is published for testing and no licence for reuse is granted at this stage.
 

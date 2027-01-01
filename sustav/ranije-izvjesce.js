@@ -654,7 +654,7 @@
       if(!/\.(pdf|docx|txt|jpe?g|png)$/i.test(file.name)) throw Error("Odaberite PDF, DOCX, TXT, PNG ili JPEG.");
       progress("Čitam dokument…");
       const pdf=/\.pdf$/i.test(file.name),image=/\.(png|jpe?g)$/i.test(file.name);
-      const text=pdf || image ?
+      let text=pdf || image ?
         await Z.ocr.read(file,file.name,{maxPages:160,report:true,retryImages:manualOCR,progress}) :
         await Z.citanje.extract(file,file.name,{report:true});
       if(!valid()) return;
@@ -663,18 +663,29 @@
         status.textContent="Tekst je ostao isti. Zadržani su svi prijedlozi i vaše izmjene.";
         return;
       }
-      const result=procitaj(text,p.radovi);
+      let result=procitaj(text,p.radovi), autoOCR=false;
+      // Tekstni sloj skena zna biti nečitljiv. Kad iz njega ne izađe nijedan rad,
+      // jednom se sam pokušava OCR stranica sa slikama. Tekst se zamjenjuje samo ako OCR nađe radove.
+      if(pdf && !manualOCR && !result.radovi.length) {
+        progress("U tekstu nema prepoznatih radova. Pokušavam OCR stranica sa slikama…");
+        const drugi=await Z.ocr.read(file,file.name,{maxPages:160,report:true,retryImages:true,progress});
+        if(!valid()) return;
+        if(cancelled) throw Error();
+        const nalaz=drugi.trim() && drugi!==text?procitaj(drugi,p.radovi):null;
+        if(nalaz?.radovi.length) { text=drugi; result=nalaz; autoOCR=true; }
+      }
       if(partial || failed.length || text.length>=(image?80000:600000) || /\.txt$/i.test(file.name)&&file.size>2400000) result.ograniceno=true;
       const matches=result.radovi.filter(r=>podudaranje(r,p.radovi)).length;
       const div=preview(p,result,app,file,panel.dataset.scored==="true"),state=formState.get(div);
       state.text=text;
       div.addEventListener("input",()=>{state.edited=true;},{once:true});
       div.insertAdjacentHTML("beforeend",'<div class="gumbi ri-tools">'+button("txt","Preuzmi tekst (.txt)","mali")+
-        (pdf && !manualOCR?button("scan","Ponovi OCR na stranicama sa slikama","mali"):"")+'</div>');
+        (pdf && !manualOCR && !autoOCR?button("scan","Ponovi OCR na stranicama sa slikama","mali"):"")+'</div>');
       area.replaceChildren(div);
       status.textContent="Pročitano u pregledniku · "+file.name+". "+
         (result.radovi.length ? "Podudaranja s vašim popisom · "+matches+". " :
         "Nema prepoznatih radova. Rad možete dodati ručno. ")+
+        (autoOCR?"Tekstni sloj nije bio čitljiv, pa su stranice pročitane OCR-om. ":"")+
         (scanned?"Provjerite tekst prepoznat OCR-om. ":"")+
         (failed.length?"OCR nije uspio na stranicama "+failed.join(", ")+".":"");
     } catch(err) {

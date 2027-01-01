@@ -85,6 +85,8 @@ jobs:
       - run: python3 testovi/preglednik/stranice.py
       - run: python3 testovi/preglednik/uputnice.py
       - run: python3 testovi/preglednik/stol.py
+      - run: python3 testovi/preglednik/ploca.py
+      - run: python3 testovi/preglednik/dorade_pregleda.py
       - run: python3 testovi/preglednik/scholar.py
       - run: python3 testovi/preglednik/mentorstva.py
       - run: python3 testovi/preglednik/vise_dokaza.py

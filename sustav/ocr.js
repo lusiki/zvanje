@@ -129,16 +129,20 @@
     const second=await renderScan(page,image,id,invalid,true);
     return /[\p{L}\d]/u.test(second) ? second : "";
   }
-  async function process(file,name,{progress=()=>{},maxPages=12,layout=false,report=false,retryImages=false},id) {
+  async function process(file,name,{progress=()=>{},maxPages=12,layout=false,report=false,retryImages=false,onPage},id) {
     check(id);
     if(/\.pdf$/i.test(name)||file.type==="application/pdf")
-      return Z.citanje.readPdf(file,{maxPages,layout,report,retryImages,
+      return Z.citanje.readPdf(file,{maxPages,layout,report,retryImages,onPage,
         progress:(...args)=>{check(id);progress(...args);},scan:(page,invalid)=>scan(page,null,id,invalid)});
     progress("OCR · slika");
     let image;
     try { image=await createImageBitmap(file); }
     catch { throw Error("Preglednik ne može otvoriti sliku. Pokušajte s PNG-om ili JPEG-om."); }
-    try { return (await scan(null,image,id)).slice(0,80000); } finally { image.close(); }
+    try {
+      const tekst=(await scan(null,image,id)).slice(0,80000);
+      onPage?.({stranica:1,tekst,ocr:true});
+      return tekst;
+    } finally { image.close(); }
   }
   function read(file,name,options={}) {
     const id=generation;

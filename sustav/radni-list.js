@@ -74,10 +74,12 @@
       if(rows.length && (!types || types.includes(type)))groups.push('<details class="rl-detalji" data-rucno="'+type+'"><summary>'+label+' ('+rows.length+')</summary>'+
       '<div class="stupac g16">'+rows.map((r,i)=>r&&typeof r==="object"?renderRow(r,i):"").join("")+'</div></details>');
     }
-    const proseFields={opis:paper.opis,doprinos_polju:paper.doprinos_polju,doprinos_pristupnika:paper.doprinos_pristupnika,dokaz:paper.dokaz};
+    const proseFields={opis:paper.opis,doprinos_pristupnika:paper.doprinos_pristupnika,dokaz:paper.dokaz};
     add("radovi","Radovi i doprinosi autora",p.radovi.filter(r=>r?.izvan_vrednovanja!==true),(r,i)=>
       '<details class="rl-detalji" data-rad="'+e(r.oznaka)+'"><summary>'+e([r.oznaka||i+1,r.naslov||r.kratki_naslov].filter(Boolean).join(" · "))+
       '</summary><p class="tekst">'+e([r.autori?.join(", "),r.izdanje||r.casopis].filter(Boolean).join(" · "))+'</p>'+
+      Z.tekstRadaUI.prikaz(r,Z.tekstRada.kontekst(p))+
+      Z.obrazacRada.credit(r)+
       '<div class="dva">'+textFields(proseFields,r.prikaz,"data-prikaz",true)+'</div></details>');
     for(const [type,fmt] of Object.entries(manualGroups)){
       add(type,fmt.title,manualRows(p,type),(row,i)=>
@@ -266,6 +268,7 @@
         r[key]=v;
         document.querySelector('#uredjivac [data-a="rad-polje"][data-k="'+key+'"]').value=v;
         Z.obrazacRada.osvjezi(document.querySelector("#uredjivac .or-obrazac"),r,paper);
+        Z.tekstRadaUI.osvjezi(document.querySelector("#uredjivac [data-tr-rad]"),r);
         api.save();
       };
       box.querySelector("#rl-kraj").onclick=()=>box.replaceChildren();
@@ -380,6 +383,7 @@
         if(!r)return;
         r.prikaz={...r.prikaz,[detail]:el.value.trim()};
         Z.obrazacRada.osvjezi(el.closest(".or-obrazac"),r,paper);
+        Z.tekstRadaUI.osvjezi(el.closest("#uredjivac,[data-rad]:not(.or-obrazac)")?.querySelector("[data-tr-rad]"),r);
       }else return;
       const saved=api.save();
       if(key==="pocetakRada")api.refresh();

@@ -34,14 +34,20 @@
     for(const part of text.split(/^Title:\s*/im).slice(1)){
       const block=part.split(/^(?:Radovi zastupljeni|Za istinitost|Ostali radovi|Record \d+ of )/im)[0];
       const id=block.match(/Accession Number:\s*(WOS:\d+)/i)?.[1];
-      const meta=block.match(/^([\s\S]*?)Author\(s\):\s*([\s\S]*?)\s*Source:\s*([\s\S]*?)Published\s+Date:\s*(\d{4})/i);
-      if(!id||!meta)continue;
+      // U starijim ispisima WoS-a iza oznake Published stoji i kratica mjeseca.
+      // Čitamo samo datum objave iz polja Source, ne raniju mrežnu objavu ili godinu časopisa.
+      const meta=block.match(/^([\s\S]*?)Author\(s\):\s*([\s\S]*?)\s*Source:\s*([\s\S]*?)\bPublished(?:\s+Date)?\s*:\s*/i);
+      if(!id||!meta||/\b(?:early(?:\s+access)?|first|online|originally|electronically|last|initially|previously)[\s:–-]*$/i.test(meta[3]))continue;
+      const ostatak=block.slice(meta[0].length);
+      if(/\bPublished(?:\s+Date)?\s*:/i.test(ostatak))continue;
+      const datum=ostatak.match(/^(?:(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\s+)?((?:19|20)\d{2})\b(?!\s*(?:[-–—/,;]|(?:19|20)\d{2}\b))/i);
+      if(!datum)continue;
       const names=meta[2].split(/Edited by:/i)[0].split(";").map(a=>{
         const m=a.match(/\(([^(),]+),\s*([^()]+)\)/);
         return m?m[2]+" "+m[1]:"";
       });
       const tail=block.split(/^Document Type:\s*/im)[1]||"";
-      refs.push({base:"WoSCC",id,titles:[meta[1].replace(/<\/?i>/gi,"").replace(/\n\d{1,3}\s*$/,"")],names,year:+meta[4],
+      refs.push({base:"WoSCC",id,titles:[meta[1].replace(/<\/?i>/gi,"").replace(/\n\d{1,3}\s*$/,"")],names,year:+datum[1],
         doi:doi(meta[3]),kind:type(tail.split("\n")[0]),qs:quartiles(tail),
         volume:meta[3].match(/\bVolume:\s*(\d+)\b/i)?.[1],issue:meta[3].match(/\bIssue:\s*(\d+)\b/i)?.[1],
         pages:key(meta[3].match(/\bPages:\s*(\d+\s*[-–]\s*\d+)/i)?.[1]),

@@ -12,6 +12,7 @@
   var docx = uCvoru ? ucitajDocx() : root.docx;
   if (!docx) return;                                   // knjižnica se nije učitala, sučelje to javlja korisniku
   var M = uCvoru ? require("./motor.js") : root.ZVANJE.motor;
+  var tekstRada = uCvoru ? require("./tekst-rada.js") : root.ZVANJE.tekstRada;
   var propisi = uCvoru ? require("./propisi.js") : root.ZVANJE.propisi;
   var dokazIzvoz = uCvoru ? require("./dokaz-izvoz.js") : root.ZVANJE.dokazIzvoz;
   var D = docx;
@@ -215,6 +216,7 @@
     /* Obrazloženje je napisano za određeno razvrstavanje. Ako se razvrstavanje promijenilo, to se kaže u tekstu. */
     var zastarjelo = x.vrijedi_za && x.vrijedi_za !== razvrstavanje(r);
     function uskladiti(tekst, dio) {
+      if (r.tekst_rada?.[dio]?.potvrda) return tekst || "";
       var sto = zastarjeloZa(dio);
       if (!tekst || !sto.length) return tekst || "";
       return "[Uskladiti. Tekst je napisan prije izmjene podataka o radu (" + M.nazivRazlika(sto) + ").] " + tekst;
@@ -233,7 +235,7 @@
     var jezik = x.jezik || (r.hrvatski ? "Hrvatski" : "");
     if (promijenjeno("jezik")) jezik = r.hrvatski ? "Hrvatski" : "[Upisati jezik. Opis navodi " + String(x.jezik).toLowerCase() + ", a rad više nije označen kao rad na hrvatskom jeziku.]";
     else if (promijenjeno("naslov") && x.jezik) jezik = "[Uskladiti.] " + x.jezik;
-    var obrazlozenje = (zastarjelo ? "[Uskladiti. Obrazloženje i dokaz napisani su za razvrstavanje " + citljivo(x.vrijedi_za) + ", a rad je sada razvrstan u " + citljivo(razvrstavanje(r)) + ".] " : "") + uskladiti(x.obrazlozenje, "obrazlozenje");
+    var obrazlozenje = (zastarjelo && !r.tekst_rada?.obrazlozenje?.potvrda ? "[Uskladiti. Obrazloženje i dokaz napisani su za razvrstavanje " + citljivo(x.vrijedi_za) + ", a rad je sada razvrstan u " + citljivo(razvrstavanje(r)) + ".] " : "") + uskladiti(x.obrazlozenje, "obrazlozenje");
     var parovi = [
       ["Referenca rada", u.referenca || r.naslov || r.kratki_naslov || ""],
       ["Poveznica na rad", poveznica],
@@ -302,6 +304,9 @@
         r.crosbi?.ceka ? "Uvezeni nacrt čeka provjeru i ne ulazi u zbroj." : "Bez skupine, izvan zbroja.";
       out.push(P([R(r.oznaka + "  " + (r.kratki_naslov || r.naslov || "") + ". ", { bold: true }),
         R([M.izdanjeRada(r), stanje].filter(Boolean).join(" · ") + " " + (r.pitanja || []).map(function (q) { return q.tekst; }).join(" "))]));
+      for (const k of tekstRada.kljucevi) {
+        if(r.tekst_rada?.[k]?.potvrda && r.prikaz?.[k])out.push(P([R(tekstRada.polja[k]+"   ",{bold:true}),R(r.prikaz[k])]));
+      }
     });
 
     out.push(H2("2.4. Ukupna ocjena znanstvene djelatnosti", true));
@@ -506,7 +511,7 @@
   /* Izvješće se slaže samo za odabrani put (postupak.odabrani_put). Ako taj put nije otvoren,
      izvješće se ne izrađuje, da u Wordu nikad ne piše drugi postupak od onoga na zaslonu. */
   function dokument(predmet, ocjena, pravila, meta) {
-    predmet = Object.assign({}, predmet, { radovi: M.radoviZaVrednovanje(predmet) });
+    predmet = Object.assign({}, predmet, { radovi: M.radoviZaVrednovanje(predmet).map(r=>tekstRada.zaIzvjesce(r,predmet,pravila.rezimi[ocjena.odabrani?.rezim])) });
     var p = ocjena.odabrani;
     if (!p) throw new Error("Odabrani put nije otvoren za ovaj predmet. Odaberite put na zaslonu Izvješće.");
     var pr = predmet.pristupnik;

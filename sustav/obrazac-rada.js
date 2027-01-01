@@ -8,13 +8,48 @@
     broj_godina:"Svezak, broj i godina",stranice:"Od prve do zadnje stranice",jezik:"Jezik cijelog rada",
     vrsta_rada:"Prema oznaci u publikaciji",predmetna_kategorija:"Naziv kategorije iz potvrde baze",
     dokaz:"Izvor, godina ili oznaka potvrde",
-    obrazlozenje:"Koju kategoriju predlažete? Navedite kriterij i podatak iz izvora koji ga potkrepljuje.",
     opis:"Rad istražuje … Primijenjena je metoda … Glavni nalaz je …",
-    doprinos_polju:"Dosadašnji radovi pokazali su … Ovaj rad donosi … To je važno jer …",
     doprinos_pristupnika:"Moj je zadatak bio … Samostalno sam … U suradnji s drugim autorima …",
     opsirno:"Kako se rezultati razlikuju od ranijih nalaza? Opišite ograničenja i moguću primjenu."
   };
   const vrste={clanak:"Članak",knjiga:"Knjiga",poglavlje:"Poglavlje u knjizi",radni_rad:"Radna inačica"};
+  // CRediT (NISO). Ključevi slijede nazive u taksonomiji. Pitanja služe samo za pisanje.
+  const uloge={
+    conceptualization:["Ideja istraživanja","Koje ste istraživačko pitanje ili cilj predložili?"],
+    methodology:["Metodologija","Koju ste metodu osmislili ili prilagodili i zašto?"],
+    investigation:["Provedba istraživanja","Koje ste pokuse, mjerenja ili razgovore proveli?"],
+    "data-curation":["Upravljanje podacima","Kako ste pripremili, provjerili ili dokumentirali podatke za ponovnu uporabu?"],
+    "formal-analysis":["Formalna analiza","Koju ste analizu proveli i koje ste odluke pritom donijeli?"],
+    software:["Razvoj programa","Koji ste dio programa razvili ili testirali?"],
+    validation:["Provjera rezultata","Koji ste nalaz provjerili i kako ste ponovili izračun ili pokus?"],
+    visualization:["Vizualizacija","Koje ste prikaze osmislili i što ste njima pokazali?"],
+    resources:["Materijali i oprema","Koje ste podatke, materijale ili opremu osigurali za rad?"],
+    "funding-acquisition":["Pribavljanje financiranja","Kako ste sudjelovali u pribavljanju sredstava za istraživanje?"],
+    "project-administration":["Koordinacija projekta","Koje ste aktivnosti planirali i usklađivali?"],
+    supervision:["Znanstveno vodstvo","Koga ste usmjeravali i u kojem dijelu istraživanja?"],
+    "writing-original-draft":["Pisanje prvog nacrta","Koje ste dijelove prvog rukopisa napisali?"],
+    "writing-review-editing":["Pregled i uređivanje","Što ste izmijenili tijekom kritičkog pregleda rukopisa?"]
+  };
+  function valjaneUloge(r){
+    const a=r?.credit;
+    return a==null || (Array.isArray(a) && a.length<=Object.keys(uloge).length && new Set(a).size===a.length &&
+      a.every(k=>typeof k==="string" && Object.hasOwn(uloge,k)));
+  }
+  function pitanja(a){
+    return a.map(k=>'<li>'+e(uloge[k][1])+'</li>').join("");
+  }
+  function credit(r){
+    const a=valjaneUloge(r)&&r.credit||[];
+    return '<details class="or-credit"><summary>Pomoć za osobni doprinos · CRediT <span class="sitno" data-or-broj>'+
+      (a.length?"("+a.length+")":"")+'</span></summary><div class="stupac g8">'+
+      '<p class="tekst">Označite svoje uloge i opišite ih vlastitim riječima. Odabir ostaje u predmetu. Pitanja i oznake ne ulaze u izvješće i ne utječu na autorstvo ni bodove.</p>'+
+      '<fieldset class="or-uloge"><legend>Vaše uloge u radu (neobvezno)</legend><div>'+
+      Object.entries(uloge).map(([k,[naziv]])=>'<label class="kvacica"><input type="checkbox" data-or-uloga="'+k+'"'+
+        (a.includes(k)?" checked":"")+'>'+e(naziv)+'</label>').join("")+'</div></fieldset>'+
+      '<ul data-or-pitanja aria-live="polite">'+pitanja(a)+'</ul><p class="tekst" role="status"></p>'+
+      '<div class="gumbi"><button type="button" class="gumb mali" data-or-odgovori>Opiši osobni doprinos</button>'+
+      '<a href="https://credit.niso.org/contributor-roles-defined/" rel="noopener noreferrer" target="_blank">Definicije uloga CRediT ↗</a></div></div></details>';
+  }
   const jezici={en:"Engleski",eng:"Engleski",de:"Njemački",deu:"Njemački",fr:"Francuski",fra:"Francuski",
     it:"Talijanski",ita:"Talijanski",es:"Španjolski",spa:"Španjolski",sl:"Slovenski",slv:"Slovenski"};
 
@@ -108,9 +143,9 @@
       '<h4>Podaci o izdanju</h4><div class="dva">'+["issn","isbn","izdavac","broj_godina","stranice","jezik"].map(k=>polje(k)).join("")+'</div>'+
       '<h4>Kategorizacija i dokaz</h4>'+
       (tragovi.length?'<p class="tekst">CroRIS · '+e(tragovi.join(" · "))+'<br>Jezik cijelog rada i kategoriju časopisa provjerite zasebno.</p>':"")+
-      '<div class="dva">'+polje("vrsta_rada")+polje("predmetna_kategorija")+'</div>'+polje("dokaz")+polje("obrazlozenje",true)+
+      '<div class="dva">'+polje("vrsta_rada")+polje("predmetna_kategorija")+'</div>'+polje("dokaz")+
       '<h4>Opis i doprinos</h4><p class="tekst">Primjeri u praznim poljima služe kao pomoć pri pisanju. Navedite samo provjerene doprinose.</p>'+
-      polje("opis",true)+'<div class="dva">'+polje("doprinos_polju",true)+polje("doprinos_pristupnika",true)+'</div>'+
+      polje("opis",true)+credit(r)+polje("doprinos_pristupnika",true)+
       polje("opsirno",true)+'</div></details>';
   }
 
@@ -128,7 +163,24 @@
   }
 
   function povezi(api,nazivi){
+    document.addEventListener("change",ev=>{
+      if(!ev.target.matches("[data-or-uloga]"))return;
+      const box=ev.target.closest(".or-credit"),rad=box.closest("[data-rad]").dataset.rad;
+      const r=api.get().radovi.find(x=>x.oznaka===rad);
+      if(!r)return;
+      const a=Array.from(box.querySelectorAll("[data-or-uloga]:checked"),el=>el.dataset.orUloga);
+      if(a.length)r.credit=a;else delete r.credit;
+      box.querySelector("[data-or-broj]").textContent=a.length?"("+a.length+")":"";
+      box.querySelector("[data-or-pitanja]").innerHTML=pitanja(a);
+      box.querySelector("[role=status]").textContent=api.save()?"":"Odabir nije spremljen. Preuzmite ZIP prije zatvaranja stranice.";
+    });
     document.addEventListener("click",ev=>{
+      if(ev.target.closest("[data-or-odgovori]")){
+        const unos=ev.target.closest("[data-rad]").querySelector('[data-prikaz="doprinos_pristupnika"]');
+        unos.focus({preventScroll:true});
+        unos.scrollIntoView({block:"center"});
+        return;
+      }
       const cilj=ev.target.closest("[data-or-do]")?.dataset.orDo;
       if(cilj){
         const polje=ev.target.closest("#uredjivac")?.querySelector(cilj==="dokazi"?
@@ -153,12 +205,13 @@
       r.prikaz={...r.prikaz,...unos};
       const spremljeno=api.save();
       osvjezi(box,r,nazivi);
+      Z.tekstRadaUI.osvjezi(document.querySelector("#uredjivac [data-tr-rad]"),r);
       poruka.textContent=spremljeno?"Podaci su spremljeni. Pregledajte i po potrebi uredite tekst.":
         "Preglednik nije spremio izmjenu. Preuzmite ZIP prije zatvaranja stranice.";
       box.querySelector('[data-prikaz="'+Object.keys(unos)[0]+'"]').focus({preventScroll:true});
     });
   }
-  const api={prijedlozi,prikaz,osvjezi,povezi,uputa,obiljezja};
+  const api={prijedlozi,prikaz,osvjezi,povezi,uputa,obiljezja,credit,valjaneUloge};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   else Z.obrazacRada=api;
 })(typeof window!=="undefined"?window.ZVANJE:null);

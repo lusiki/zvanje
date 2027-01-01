@@ -75,7 +75,8 @@
       '<h2>'+e(d.naziv)+'</h2><div id="ev-stavka" class="stupac g16"><p class="tekst16">'+e(d.sto)+'</p>'+
       '<dl class="ev-info"><div><dt>Kome se obratiti</dt><dd>'+e(d.izdaje)+'</dd></div>'+
       '<div><dt>Kada je potrebno</dt><dd>'+e(d.kada)+'</dd></div>'+
-      '<div><dt>Osnova</dt><dd>'+e(d.temelj)+' '+links+'</dd></div></dl>'+
+      '<div><dt>Osnova</dt><dd>'+e(d.temelj)+' '+links+'</dd></div>'+
+      (d.id==="8"?'<div><dt>Bibliometrijska potvrda</dt><dd><a href="https://nsk.hr/bibliometrijske-usluge/" target="_blank" rel="noopener noreferrer">Upute i zahtjev NSK-a ↗</a> · U dopisu možete pregledati popis radova. Podatke šaljete sami.</dd></div>':"")+'</dl>'+
       (d.prim===false?'<p class="tekst">Ova stavka u pravilu se odnosi na drugi postupak. Potvrdite s ustanovom.</p>':"")+
       (old?'<p class="sitno">Povezano sa stavkom '+e(old.oznaka)+' · '+e(old.naziv)+'</p>':"")+
       '<div class="gumbi ev-radnje">'+api.upload(cilj,d.id,"Učitaj isprave")+make("dopis",letterLabel(o,d),"mali")+make("predaja","Evidentiraj predaju","mali")+'</div>'+

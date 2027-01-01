@@ -65,12 +65,15 @@
     return {server,post};
   }
   let sljedeciDohvat=0;
-  async function crosbi({osoba,publikacija},signal) {
+  async function crosbi({osoba,publikacija,projekt},signal) {
     const api=citac(), javni=!api.server && stranicaProjekta();
-    if(!api.server && !javni) throw Error("U ovoj inačici nije dostupan skupni uvoz iz CroRIS-a.");
+    if(!api.server && !javni) throw Error(projekt!==undefined?
+      "Za dohvat projekta pokrenite lokalni čitač ili otvorite mrežnu aplikaciju.":"U ovoj inačici nije dostupan skupni uvoz iz CroRIS-a.");
     const id=n=>Number.isSafeInteger(n) && n>0 && n<=2147483647;
-    if(!id(osoba) || (publikacija!==undefined && !id(publikacija))) throw Error("Provjerite oznaku osobe ili rada u CroRIS-u.");
-    const data={osoba,publikacija};
+    if(projekt!==undefined) {
+      if(!id(projekt) || osoba!==undefined || publikacija!==undefined) throw Error("Provjerite ID projekta u CroRIS-u.");
+    } else if(!id(osoba) || (publikacija!==undefined && !id(publikacija))) throw Error("Provjerite oznaku osobe ili rada u CroRIS-u.");
+    const data=projekt!==undefined ? {projekt} : {osoba,publikacija};
     // Zahtjevi jedne kartice mogu stići na različite primjerke javnog čitača.
     if(javni) {
       while(performance.now()<sljedeciDohvat)
@@ -90,7 +93,7 @@
         throw Object.assign(Error(msg[res.status] || "CroRIS trenutačno nije dostupan. Pokušajte ponovno."),{status:res.status});
       }
       const result=await res.json();
-      if(publikacija===undefined && (!Array.isArray(result?.radovi) || !result.radovi.every(row=>id(row?.id))))
+      if(projekt===undefined && publikacija===undefined && (!Array.isArray(result?.radovi) || !result.radovi.every(row=>id(row?.id))))
         throw Error("Nije moguće prikazati popis radova iz CroRIS-a.");
       return result;
     } catch(err) {

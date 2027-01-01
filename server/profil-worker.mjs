@@ -21,7 +21,7 @@ const MESSAGES = {
   504:"Isteklo je vrijeme za čitanje profila."
 };
 const CROSBI_MESSAGES = {
-  400:"Unesite ispravnu oznaku osobe i, za pojedini rad, oznaku publikacije.",
+  400:"Provjerite oznaku projekta ili oznake osobe i rada.",
   404:"CroRIS nije pronašao zapis.",
   413:"Zahtjev ili zapis je prevelik.",
   415:"Očekuje se zahtjev u obliku JSON.",
@@ -251,7 +251,7 @@ export default {
     const headers={"Cache-Control":"no-store",Vary:"Origin","X-Content-Type-Options":"nosniff"};
     const error=status=>Response.json({error:(crosbi && CROSBI_MESSAGES[status]) || MESSAGES[status]},{status,headers});
     if (path.pathname==="/" && request.method==="GET") {
-      return new Response("Zvanje · Čitač javnih profila i radova\nU aplikaciji Zvanje zalijepite poveznicu na javni profil. Dohvat radova iz CroRIS-a pokrećete zasebno. Čitač ne sprema stranicu ni radove.",{headers});
+      return new Response("Zvanje · Čitač javnih profila, radova i projekata\nU aplikaciji Zvanje zalijepite poveznicu na javni profil. Dohvat radova ili projekta iz CroRIS-a pokrećete zasebno. Čitač ne sprema dohvaćene zapise.",{headers});
     }
     if (!crosbi && (path.pathname!=="/profil" || path.search)) return error(404);
     if (request.headers.get("Origin")!==ORIGIN) return error(403);

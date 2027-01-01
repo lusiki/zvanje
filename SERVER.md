@@ -83,9 +83,13 @@ These imports read public content. Sign-in pages, bot checks and content built e
 
 For **Doprinosi** and **Nastava i opći uvjeti**, matching and PDF creation run in the browser. Confirmed records include the public address, a text copy of a page or the original document, the selected passage and the author's explanation. Both the source and the evidence PDF travel with the case ZIP, including when a user saves a backup to their account. Treat these backups as private.
 
-### CroRIS publications
+### CroRIS publications and projects
 
-The same reader setting enables `POST /api/crosbi`. The client sends a numeric person ID in `osoba` and an optional publication ID in `publikacija`. The server only calls the fixed public CROSBI API on `www.croris.hr`, rejects redirects and limits each response to 6 MiB and 18 seconds. It returns the person name and list or selected bibliographic fields. It omits contact details and other linked people’s records. No API token is needed.
+The same reader setting enables `POST /api/crosbi`. For publications the client sends a numeric person ID in `osoba` and an optional publication ID in `publikacija`. The server calls the public CROSBI API and returns the person name and list or selected bibliographic fields. It omits contact details and other linked people’s records.
+
+For project evidence, the same endpoint accepts a separate request with just one positive integer in `projekt`. The reader uses `https://www.croris.hr/projekti-api/projekt/{id}` and returns the matching ID, title, acronym and dates. The browser builds a link to the public project record. It sends no evidence files, names or URL parameters. If access fails, the user can paste a passage locally. A project record does not confirm the applicant’s role or the outcome of an application.
+
+Both lookups use fixed routes on `www.croris.hr`, reject redirects and limit responses to 6 MiB and 18 seconds. No API token is needed.
 
 Each import takes one request for the list and one per publication. Starts are spaced by at least 700 ms within a server process. If you run multiple processes behind a shared outbound address, coordinate the [CROSBI request limit](https://wiki.srce.hr/spaces/CRORIS/pages/149572593/CROSBI+API) across them. Users can retry failed records and inspect the results before saving drafts.
 
@@ -138,10 +142,10 @@ A local profile is still accessible on the device after sign-out. Use a private 
 - On the target host, repeat a test with fictional material before real users sign in. Check that the signed-out app can work locally, backups survive a restart and accounts are separate. If AI is enabled, verify one approved excerpt with the configured model and inspect the resulting usage. No production credentials are needed in CI.
 
 
-## Profile-only worker
+## Public profile and CroRIS worker
 
 The GitHub Pages profile form uses the [Zvanje profile reader](https://zvanje-profili.luxxio.chatgpt.site/) automatically. Build its Worker entry point with `node alati/profil-worker.mjs path/to/worker/index.js`. It includes the same extraction function used by the local form. Deploy only the generated module in a Worker with public Internet access and no private network bindings, cookies, account credentials, file storage or case data. Rebuild whenever the shared extraction logic changes.
 
 The worker accepts a single public HTTPS URL in a JSON POST to `/profil`. The browser origin is restricted to the project’s GitHub Pages origin. CORS is a browser control and does not authenticate callers. Use host-level rate limits when available. The worker checks redirects, limits input to 4 KiB and HTML to 6 MiB, and uses a 12-second request timeout. It returns the source URL and selected profile fields. A recognized legacy CROSBI link may be checked through the official resolver.
 
-For bibliography imports, `POST /crosbi` accepts the same numeric identifiers as the Node reader. It uses the shared CROSBI lookup, response limits and field selection described above. Requests are paced within each Worker isolate and each browser tab. Separate isolates can still encounter an upstream rate limit. GitHub Pages uses the hosted reader automatically. The desktop and account installations use their own endpoints when enabled.
+For publications and projects, `POST /crosbi` accepts the same numeric identifiers as the Node reader. It uses the shared CroRIS lookup, response limits and field selection described above. Requests are paced within each Worker isolate and each browser tab. Separate isolates can still encounter an upstream rate limit. GitHub Pages uses the hosted reader automatically. Rebuild and deploy the Worker with project support before enabling online project lookup on Pages. The desktop and account installations use their own endpoints when enabled.

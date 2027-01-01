@@ -51,6 +51,7 @@ body:has(.dk[open]) {overflow:hidden}
 .dk-uvjet {border-left:3px solid var(--plava);padding:10px 15px;background:#f0f4fb}
 .dk-uvjet p {margin:3px 0}
 .dk-izvor {gap:0}
+.dk-projekt {white-space:pre-line;background:var(--papir);padding:12px 16px;line-height:1.55;border-left:3px solid var(--plava)}
 .dk-izvor a, .dk-natrag {font-size:var(--v16);color:var(--plava);text-decoration:underline;text-underline-offset:3px}
 .dk-natrag {justify-self:start;cursor:pointer;border:none;background:none;padding:0}
 .dk-rezultat {font-size:var(--v16);line-height:1.4}

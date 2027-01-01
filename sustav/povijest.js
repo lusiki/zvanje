@@ -6,6 +6,7 @@
   const odjeljci = {
     pristupnik:"Podaci o pristupniku", postupak:"Postupak", zaposlenje:"Radni odnos",
     radovi:"Radovi", raniji_radovi:"Ranije vrednovani radovi", raniji_bodovi:"Raniji bodovi",
+    dorade:"Dorade povjerenstva", tudji_radovi:"Pogrešno pripisani radovi",
     doprinosi:"Doprinosi", horizontalni:"Horizontalni kriteriji", mentorstva:"Mentorstva",
     recenzije:"Recenzije", recenzije_primijeni:"Primjena popisa recenzija",
     citiranost:"Citiranost", dopune:"Dopune", evidencija:"Isprave i predaja", odbor:"Izvješće"
@@ -41,6 +42,8 @@
     return {
       "Radovi":p.radovi.length, "Prilozi u zapisu":prilozi(p).size, "Mentorstva":p.mentorstva.length,
       "Recenzije u popisu":p.recenzije?.length || 0,
+      "Otvorene dorade povjerenstva":Z.dorade.broj(p),
+      "Pogrešno pripisani radovi":p.tudji_radovi?.length||0,
       "Potvrđene recenzije u razdoblju":rec?.aktivno ? rec.broj : "bez primjene popisa",
       "Radni sati po kolegijima":broj(t.work), "Radni sati nakon izbora":broj(t.after),
       "Izračun normi po kolegijima":broj(t.total), "Izračun normi nakon izbora":broj(t.later),

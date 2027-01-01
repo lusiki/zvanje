@@ -11,6 +11,30 @@ const publication={crosbiId:23,autori:"Proba, Ana",naslovi:[{naziv:"Pokus"}],
   osobeResources:{_embedded:{osobe:[{crorisId:11,funkcija:{naziv:"autor"},email:"private"},
     {crorisId:42,funkcija:{naziv:"urednik"}}]}},indeksiranost:["Scopus"]};
 const signal=new AbortController().signal;
+test("CroRIS project ID has its own fixed route and returns only project fields",async()=>{
+  const project={id:123,title:[{cfLangCode:"en",naziv:"Sample",original:true},{cfLangCode:"hr",naziv:"<b>Primjer</b>"}],
+    acro:"IZM",pocetak:"01.03.2024",kraj:"31.12.2025",osobeResources:{ime:"Tajno"},summary:"Tajno"};
+  const paths=[];
+  let upstream=project;
+  const read=createCrosbi({interval:0,request:async(url,options)=>{
+    paths.push(url);
+    assert.equal(options.redirect,"error");
+    assert.equal(options.credentials,"omit");
+    return response(upstream);
+  }});
+  for(const body of [{projekt:0},{projekt:1.5},{projekt:"123"},{projekt:2147483648},{projekt:123,osoba:11},
+      {projekt:123,publikacija:23},{projekt:123,url:"https://example.org"},{projekt:null,osoba:11}])
+    await assert.rejects(read(body,signal),{status:400});
+  assert.deepEqual(await read({projekt:123},signal),{id:123,naslov:"Primjer",akronim:"IZM",pocetak:"01.03.2024",kraj:"31.12.2025"});
+  assert.deepEqual(paths,["https://www.croris.hr/projekti-api/projekt/123"]);
+  upstream={...project,title:[{naziv:"Sample",original:true}]};
+  assert.equal((await read({projekt:123},signal)).naslov,"Sample");
+  await assert.rejects(read({projekt:456},signal),{status:502});
+  upstream={...project,title:[]};
+  await assert.rejects(read({projekt:123},signal),{status:502});
+  upstream={...project,deleted:"true"};
+  await assert.rejects(read({projekt:123},signal),{status:404});
+});
 test("CROSBI returns only bibliographic fields and matches applicant roles",async()=>{
   const paths=[];
   const read=createCrosbi({interval:0,request:async(url,options)=>{

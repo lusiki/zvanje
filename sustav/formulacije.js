@@ -2,6 +2,7 @@
 (function(Z){
   "use strict";
   const node=typeof module!=="undefined" && module.exports;
+  const I=node?require("./izvornik.js"):Z.izvornik;
   const cisto=s=>typeof s==="string"?s.replace(/\s+/g," ").trim():"";
   const skupine={nastava:"Nastava",anketa:"Studentske ankete",doktorat:"Doktorat",upisnik:"Upisnik",croris:"CroRIS",
     mentorstvo:"Mentorstvo",datum_pokretanja:"Pokretanje postupka",nastupno_predavanje:"Nastupno predavanje",dodatni_uvjeti:"Dodatni uvjeti"};
@@ -33,21 +34,24 @@
   }
   function ukljucen(r,rezim){
     const n=r.d.nacrt_izvora;
-    return !r.nepotpuno && valjan(n) && n.uvrsti && !(rezim && r.rezim && r.rezim!==rezim);
+    return !r.nepotpuno && valjan(n) && n.uvrsti && !(rezim && r.rezim && r.rezim!==rezim) &&
+      (n.mjesto===undefined || I.pripada(n.mjesto,r.d));
   }
-  function zaIzvoz(p,rezim){
+  function pregledani(p,rezim){
     const vec=new Set(), retci=[];
     for(const r of izvori(p)){
       const n=r.d.nacrt_izvora;
       if(!ukljucen(r,rezim)) continue;
-      const kljuc=JSON.stringify([r.d.sha256||r.d.prilog,n.formulacija,n.tumacenje]);
+      const stranica=n.mjesto?.stranica?I.oznaka(n.mjesto):"";
+      const kljuc=JSON.stringify([r.d.sha256||r.d.prilog,n.formulacija,n.tumacenje,stranica]);
       if(vec.has(kljuc)) continue;
       vec.add(kljuc);
-      retci.push({izvor:[r.naziv,cisto(r.d.naziv).split(/[\\/]/).pop()].filter(Boolean).join(" · "),
-        formulacija:n.formulacija,tumacenje:n.tumacenje});
+      retci.push({d:r.d,navod:{izvor:[r.naziv,cisto(r.d.naziv).split(/[\\/]/).pop(),stranica].filter(Boolean).join(" · "),
+        formulacija:n.formulacija,tumacenje:n.tumacenje}});
     }
     return retci;
   }
+  function zaIzvoz(p,rezim){return pregledani(p,rezim).map(r=>r.navod);}
   // Izbjegni uobičajene identifikatore i tekst recenziranog rukopisa u lokalnom prijedlogu.
   const osjetljivo=/@|https?:\/\/|\b\d{9,}\b|\b(?:OIB|JMBG|MBZ|URBROJ|KLASA|adresa|telefon|potpis)\b/i;
   const oprez=/\b(?:nije|nisu|ne potvrđuje|ne ispunjava|odbijen|opozva|poništ|otkaz|poziva se|pozivamo|pozvan|invited|declined|cancelled|not |prijedlog odluke|nacrt odluke)/i;
@@ -119,7 +123,7 @@
     ].filter(Boolean).join(" ");
     return rezultat(formulacija,tumacenje||"Provjerite na koga se navod odnosi, koju aktivnost opisuje i za koje razdoblje vrijedi. Sam izvadak ne potvrđuje cijeli uvjet.");
   }
-  const api={izvori,predlozi,valjan,zaIzvoz,ukljucen};
+  const api={izvori,predlozi,valjan,pregledani,zaIzvoz,ukljucen};
   if(node) module.exports=api;
   else Z.formulacije=api;
 })(typeof window==="undefined"?null:window.ZVANJE);

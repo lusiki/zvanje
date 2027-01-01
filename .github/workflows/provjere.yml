@@ -77,6 +77,13 @@ jobs:
       - run: python3 testovi/preglednik/profil.py
       - run: python3 testovi/preglednik/crosbi.py
       - run: python3 testovi/preglednik/obrazac_rada.py
+      - run: python3 testovi/preglednik/dorade.py
+      - run: python3 testovi/preglednik/izvornik.py
+      - run: python3 testovi/preglednik/projekt.py
+      - run: python3 testovi/preglednik/autor.py
+      - run: python3 testovi/preglednik/scholar.py
+      - run: python3 testovi/preglednik/mentorstva.py
+      - run: python3 testovi/preglednik/vise_dokaza.py
       - run: python3 testovi/preglednik/popis.py
       - run: python3 testovi/preglednik/izdvajanje.py
       - run: python3 testovi/preglednik/koraci_uvjeta.py

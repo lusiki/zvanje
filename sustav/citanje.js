@@ -54,10 +54,15 @@
     }
     return result;
   }
-  async function readPdf(file,{maxPages=12,scan,progress=()=>{},report=false,layout=false,retryImages=false}={}) {
+  async function pdfTask(file){
     const lib=await (reader || (reader=pdfLib().catch(err=>{reader=null;throw err;})));
     const task=lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,useWorkerFetch:false,disableFontFace:true,useSystemFonts:true,stopAtErrors:false,verbosity:0});
     task.onPassword=()=>task.destroy();
+    return {lib,task};
+  }
+  const plainText=items=>items.map(r=>(r.str || "")+(r.hasEOL?"\n":" ")).join("");
+  async function readPdf(file,{maxPages=12,scan,progress=()=>{},report=false,layout=false,retryImages=false,onPage}={}) {
+    const {lib,task}=await pdfTask(file);
     try {
       const pdf=await task.promise, count=Math.min(pdf.numPages,report?160:24,Math.max(1,Math.floor(+maxPages)||12));
       const limit=report?reportLimit:80000;
@@ -66,10 +71,10 @@
       for(let i=1;i<=count && size<limit;i++){
         const pg=await pdf.getPage(i);
         try {
-          let text="";
+          let text="",ocr=false;
           try {
             const items=(await pg.getTextContent()).items;
-            text=report||layout?reportLines(items):items.map(r=>(r.str || "")+(r.hasEOL?"\n":" ")).join("");
+            text=report||layout?reportLines(items):plainText(items);
           } catch(err) { if(!scan) throw err; }
           const invalid=garbled(text);
           if(invalid) text="";
@@ -78,7 +83,7 @@
             progress("OCR · stranica "+i+" od "+count);
             try {
               const recognized=await scan(pg,invalid);
-              if(recognized.trim()) text=recognized;
+              if(recognized.trim()) {text=recognized;ocr=true;}
               else if (!text.trim()) progress("OCR nije uspio · stranica "+i,i);
             } catch(err) {
               if(!report) throw err;
@@ -86,6 +91,7 @@
               progress("OCR nije uspio · stranica "+i,i);
             }
           } else progress("Tekst · stranica "+i+" od "+count);
+          onPage?.({stranica:i,tekst:text.slice(0,limit-size),ocr});
           pages.push(text);
           size+=text.length+1;
         } finally { pg.cleanup(); }
@@ -93,6 +99,50 @@
       if(pdf.numPages>pages.length) progress("Pročitano "+pages.length+" od "+pdf.numPages+" stranica.");
       return pages.join("\n").trim().slice(0,limit);
     } finally { await task.destroy(); }
+  }
+  // Prikaži jednu stranicu. Točan tekst nalazi se uz sliku, jer PDF daje
+  // položaj cijelog niza znakova pa su granice unutar niza približne.
+  async function prikaziPdf(file,canvas,mjesto,sha256){
+    const {lib,task}=await pdfTask(file);
+    try {
+      const pg=await (await task.promise).getPage(mjesto.stranica);
+      const {width,height}=pg.getViewport({scale:1});
+      const scale=Math.min(1350/width,2300/height,Math.sqrt(3000000/(width*height)));
+      const view=pg.getViewport({scale}), ctx=canvas.getContext("2d");
+      canvas.width=Math.ceil(view.width);
+      canvas.height=Math.ceil(view.height);
+      await pg.render({canvasContext:ctx,viewport:view}).promise;
+      if(mjesto.ocr) return {};
+      const {items}=await pg.getTextContent();
+      const start=Z.izvornik.provjeri(plainText(items),mjesto,sha256);
+      if(start===null) return null;
+      const end=start+mjesto.citat.length;
+      let offset=0, oznaka=null;
+      ctx.fillStyle="rgba(255,209,0,0.50)";
+      ctx.globalCompositeOperation="multiply";
+      for(const item of items){
+        const text=Z.izvornik.cisto(item.str||"");
+        if(!text)continue;
+        if(offset>=end)break;
+        if(offset+text.length>start){
+          const [a,b,c,d,x,y]=lib.Util.transform(view.transform,item.transform);
+          const h=Math.hypot(c,d);
+          ctx.save();
+          ctx.translate(x,y);
+          const kut=Math.atan2(b,a);
+          ctx.rotate(kut);
+          ctx.font=h+"px sans-serif";
+          const ratio=item.width*view.scale/(ctx.measureText(text).width||1);
+          const left=ctx.measureText(text.slice(0,Math.max(0,start-offset))).width*ratio;
+          const right=ctx.measureText(text.slice(0,end-offset)).width*ratio;
+          ctx.fillRect(left,-h,right-left,1.25*h);
+          if(!oznaka) oznaka={x:(x+left*Math.cos(kut))/canvas.width,y:(y+left*Math.sin(kut))/canvas.height};
+          ctx.restore();
+        }
+        offset+=text.length+1;
+      }
+      return oznaka;
+    } finally {await task.destroy();}
   }
   async function extract(file,name,{report=false}={}) {
     if(/\.xml$/i.test(name)) {
@@ -124,5 +174,5 @@
     if(!/\.pdf$/i.test(name)) return "";
     return readPdf(file);
   }
-  Z.citanje = { sha, extract, readPdf, needsOCR };
+  Z.citanje = { sha, extract, readPdf, needsOCR, prikaziPdf };
 })(window.ZVANJE);

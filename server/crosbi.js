@@ -21,6 +21,17 @@ function person(data,number) {
   return {id:number,ime:text(data.ime)+" "+text(data.prezime),radovi:[...items.values()]};
 }
 
+// CroRIS Projekti uses a different module. No names, roles or embedded records leave this reader.
+function project(data,number) {
+  if(data?.id!==number || !Array.isArray(data.title)) fail(502);
+  if(String(data.deleted).toLowerCase()==="true") fail(404);
+  const titles=data.title.filter(t=>typeof t?.naziv==="string" && text(t.naziv));
+  const title=titles.find(t=>t.cfLangCode==="hr") || titles.find(t=>t.original===true || t.cfTrans==="o") || titles[0];
+  if(!title) fail(502);
+  return {id:number,naslov:text(title.naziv,1600),akronim:text(data.acro,160),
+    pocetak:text(data.pocetak,30),kraj:text(data.kraj,30)};
+}
+
 function publication(data,number,personId,adresa) {
   if (+data?.crosbiId!==number) fail(502);
   const roles=list(data.osobeResources?._embedded?.osobe)
@@ -62,7 +73,9 @@ function createCrosbiReader(adresa,{request=fetch,interval=700}={}) {
   // CROSBI allows 100 requests per minute per IP. Space starts per process or Worker isolate.
   let next=0;
   return async function read(input,signal) {
-    if(!id(input?.osoba) || Object.keys(input).some(k=>!["osoba","publikacija"].includes(k))) fail(400);
+    const isProject=id(input?.projekt);
+    if(isProject ? Object.keys(input).length!==1 :
+        !id(input?.osoba) || Object.keys(input).some(k=>!["osoba","publikacija"].includes(k))) fail(400);
     const detail=Object.hasOwn(input,"publikacija");
     if(detail && !id(input.publikacija)) fail(400);
     const wait=Math.max(0,next-Date.now());
@@ -73,9 +86,10 @@ function createCrosbiReader(adresa,{request=fetch,interval=700}={}) {
     try {
       if(wait && !stop.aborted) await pause(wait,stop);
       stop.throwIfAborted();
-      const path=detail?"publikacija/"+input.publikacija:"osoba/"+input.osoba;
-      const response=await request(base+path,{method:"GET",signal:stop,credentials:"omit",redirect:"error",cache:"no-store",
-        headers:{Accept:"application/hal+json, application/json","User-Agent":"Zvanje/2 (user-requested bibliography)"}});
+      const url=isProject?"https://www.croris.hr/projekti-api/projekt/"+input.projekt:
+        base+(detail?"publikacija/"+input.publikacija:"osoba/"+input.osoba);
+      const response=await request(url,{method:"GET",signal:stop,credentials:"omit",redirect:"error",cache:"no-store",
+        headers:{Accept:"application/hal+json, application/json","User-Agent":"Zvanje/2 (user-requested CroRIS lookup)"}});
       if(!response.ok) {
         await response.body?.cancel();
         if(response.status===429) next=Math.max(next,Date.now()+60000);
@@ -96,6 +110,7 @@ function createCrosbiReader(adresa,{request=fetch,interval=700}={}) {
       }
       parts.push(decoder.decode());
       const data=JSON.parse(parts.join(""));
+      if(isProject) return project(data,input.projekt);
       return detail?publication(data,input.publikacija,input.osoba,adresa):person(data,input.osoba);
     } catch(err) {
       if(timeout.aborted) fail(504);

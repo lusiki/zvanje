@@ -60,7 +60,7 @@
   /* Oznaka koda mijenja se pri svakoj izmjeni aplikacije. Zajedno s oznakom pravila ispisuje se na zaslonu,
      u izvješću, u sigurnosnoj kopiji i u zapisu u pohrani, da se uz svaki rezultat zna čime je izrađen.
      Revizija predmeta govori samo o podacima i ne mijenja se kad se promijeni kod. */
-  M.INACICA = { oznaka: "2.34.0", datum: "2026-12-31", opis: "Formulacije i tumačenja uz isprave i izvatke" };
+  M.INACICA = { oznaka: "2.35.0", datum: "2027-01-01", opis: "Pregled povjerenstva, odlomci uz izvore, osobni doprinos i projekti iz CroRIS-a" };
   M.gradnja = function (pravila) {
     var pr = pravila || {};
     var g = { aplikacija: M.INACICA.oznaka, aplikacija_datum: M.INACICA.datum, pravila: pr.oznaka || null, pravila_inacica: pr.inacica || null, stanje_propisa: pr.stanje_propisa || null };
@@ -1729,6 +1729,14 @@
       popisTeksta(r.autori, tko, "autori"); popisTeksta(r.dopune, tko, "dopune"); popisDokaza(r.dokazi, tko);
       if (r.pitanja != null && !(Array.isArray(r.pitanja) && r.pitanja.every(jeZapis))) n.push(tko + ": pitanja moraju biti popis zapisa.");
       if (r.prikaz != null && !jeZapis(r.prikaz)) n.push(tko + ": prikaz mora biti zapis.");
+      if (r.tekst_rada != null) {
+        const valjanOtisak=v=>tekst(v) && /^[a-f0-9]{16}:\d{1,10}$/.test(v);
+        if(!jeZapis(r.tekst_rada) || Object.entries(r.tekst_rada).some(([k,x])=>
+          !["obrazlozenje","doprinos_polju"].includes(k) || !jeZapis(x) ||
+          (x.potvrda!==undefined && !valjanOtisak(x.potvrda)) ||
+          (x.nacrt!==undefined && (!tekst(x.nacrt) || x.nacrt.length>16000 || !valjanOtisak(x.za)))))
+          n.push(tko + ": provjerite nacrt i potvrdu teksta o radu.");
+      }
     });
     popisZapisa(predmet.doprinosi, "Doprinos", function (d, i, tko) {
       if (!d.oznaka || !tekst(d.oznaka)) n.push("Doprinos na mjestu " + (i + 1) + " nema oznaku.");

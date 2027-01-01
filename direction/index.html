@@ -15,7 +15,7 @@
 </header>
 <main>
   <div class="intro">
-    <div class="kicker"><b>Product direction</b> <span>Reviewed through build 2.34.0 · 31 December 2026</span></div>
+    <div class="kicker"><b>Product direction</b> <span>Reviewed through build 2.35.0 · 1 January 2027</span></div>
     <h1>From data entry to guided review</h1>
     <p><strong>A professor should supply each piece of evidence once.</strong> Zvanje should carry it through the case, show what it supports and ask for the next decision that needs human judgment. A committee member should be able to trace a statement in the draft back to its source.</p>
   </div>
@@ -38,7 +38,14 @@
   </section>
   <section id="next">
     <h2>What to try next</h2>
-    <div><h3>Can someone distinguish a source from its interpretation?</h3>
+    <div><h3>Can two people complete a correction without losing the source?</h3>
+<p><strong>Observation.</strong> A reviewer could read the name of a supporting document but still had to find the passage. The professor had no shared record of the question or whether the reply addressed it.</p>
+<p><strong>Next trial.</strong> Give a reviewer a fictional project appointment with the same sentence on two pages. Ask for clarification of one approved paragraph. Have a second person reopen the ZIP on a phone, locate the right page, amend the paragraph and record a reply. Return the updated ZIP for review.</p>
+<p><strong>How we will know.</strong> Can each person find the right passage, explain the difference between a project and a personal appointment, and identify which text reached Word? Can they spot an older copy that lacks the reply before replacing their work?</p>
+<h3>Can an author tell which paragraph still needs review?</h3>
+<p><strong>Observation.</strong> A title may suggest a subject, but it seldom explains what a paper adds to the field. A change to the publication record can affect the category while leaving the finding intact.</p>
+<p><strong>Next trial.</strong> Give a professor a fictional paper with a title alone, then supply an abstract with a negative result. Ask them to edit and approve the contribution, update a quartile and locate the text that will appear in Word. Repeat on a phone.</p>
+<h3>Can someone distinguish a source from its interpretation?</h3>
 <p><strong>Observation.</strong> A professor could collect a document and a short passage but had to write a paragraph elsewhere to explain what each supported.</p>
 <p><strong>Next trial.</strong> Give a visitor a fictional team appointment, a project description and a reviewer invitation. Ask them to edit the appointment paragraph, record an uncertainty and include only the reviewed text. Restore the ZIP on a phone.</p>
 <p><strong>How we will know.</strong> Can the visitor distinguish team leadership from a project application, find the original passage, and explain which paragraphs reached Word and why the score stayed unchanged?</p>
@@ -104,6 +111,26 @@
   <section id="history">
     <div class="row"><h2>Decisions behind the releases</h2><button type="button" hidden>Expand all</button></div>
     <details open>
+<summary><span>2.35.0</span>Review a paragraph against the original and request a correction</summary>
+<div><p>The report identified a file but left the reader to search for the paragraph. An author can now bind a passage to an original. The committee view shows the same approved wording as Word, opens the evidence and keeps a dated exchange about the report, a paper, an item or a source. The archive comparison flags differences in the discussion.</p>
+<p><strong>Keep</strong> the exact passage separate from the working excerpt. Ask which occurrence was intended. For scans, compare the highlighted transcript with the page. A response and its acceptance have no effect on eligibility. Keep comments out of Word. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/izvornik.py">Find a passage</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/dorade.py">Request and reply</a></p></div>
+</details>
+<details>
+<summary><span>2.35.0</span>Reuse the right records and explain personal work</summary>
+<div><p>A library entry with a month before the year could fail to match an otherwise identical paper. A publication assigned to the wrong author kept appearing at each import. A project record required copying by hand, while a generic prompt left coauthors to work out how to describe their own contribution. The reader now accepts additional publication dates and retrieves individual public projects. A profile can remember attribution corrections. Authors can choose research roles to see specific writing questions.</p>
+<p><strong>Keep</strong> the year, authors and identifiers subject to the same checks. A rejected attribution applies to a single pair of identifiers. Project details and CRediT selections cannot establish a personal role or award points. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/15_boduj.js">Library checks</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/projekt.py">Project</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/autor.py">Authorship</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/obrazac_rada.py">Writing</a></p></div>
+</details>
+<details>
+<summary><span>2.35.0</span>Flag changes to published rules for review</summary>
+<div><p>Links to the official acts did not tell maintainers when a later act might affect a rule. A separate maintenance job checks new gazette metadata against the tracked acts. It separates likely amendments from other references and reports incomplete checks.</p>
+<p><strong>Keep</strong> a person responsible for interpreting each change, checking effective dates and testing calculations. No case data enters the job. <a href="https://github.com/lusiki/zvanje/blob/main/alati/propisi.md">Maintenance guide</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/39_propisi.js">Offline tests</a></p></div>
+</details>
+<details>
+<summary><span>2.35.0</span>Review the category and scientific contribution beside a paper</summary>
+<div><p>The report form left a professor to start two assessments from blank fields even when the publication details and abstract were already on file. A link below each title opens two editable suggestions. Local rules use the publication record for the classification and look for the authors’ own words about the contribution or finding. The source and checks sit beside the text.</p>
+<p><strong>Keep</strong> each approval independent. A new draft preserves the previous wording. If the underlying record changes, withhold the affected approval from Word until the author checks it again. Keep points and the author’s personal role separate. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/34_prijedlog_rada.js">Examples</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/35_tekst_rada.js">Report checks</a> · <a href="https://github.com/lusiki/zvanje/blob/main/PROVJERA.md">Verification</a></p></div>
+</details>
+<details>
 <summary><span>2.34.0</span>Write and interpret an individual source</summary>
 <div><p>The evidence review could identify a passage but left the professor to translate it into report wording. An editor beside each saved source keeps the excerpt, proposed wording and interpretation together. The report screen brings the sources into one list. The local reader suggests text, and a signed-in user on a configured server can request an alternative from a reviewed excerpt.</p>
 <p><strong>Keep</strong> a draft editable without changing an assessment. Export only explicitly reviewed wording and interpretation, labelled with the source. Preserve existing confirmations and leave the working excerpt out of the new report section. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/32_formulacije.js">Report checks</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/33_tumacenje_projekta.js">Project examples</a> · <a href="https://github.com/lusiki/zvanje/blob/main/PROVJERA.md">Verification</a></p></div>

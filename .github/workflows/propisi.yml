@@ -1,0 +1,33 @@
+name: Propisi u Narodnim novinama
+on:
+  schedule:
+    - cron: '47 5 * * 1,4'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zvanje-propisi
+  cancel-in-progress: false
+
+jobs:
+  pregled:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node testovi/39_propisi.js
+      - uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/nn-eli.json
+          key: nn-${{ hashFiles('alati/propisi.js') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            nn-${{ hashFiles('alati/propisi.js') }}-
+      - name: Provjeri naslove i veze s propisima iz Zvanja
+        run: node alati/propisi.js --cache "$RUNNER_TEMP/nn-eli.json"

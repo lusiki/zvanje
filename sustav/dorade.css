@@ -1,0 +1,25 @@
+#dorade, #dr-unos { overflow-wrap:anywhere; scroll-margin-top:24px; }
+#dorade summary { color:var(--plava); cursor:pointer; }
+#dorade[open] > summary { margin-bottom:12px; }
+#dorade .dr-novi { border-left:3px solid var(--plava); padding:14px 16px; background:var(--list); }
+#dorade :is(.polje,.stupac,.gumbi), #dr-unos :is(.polje,form) { min-width:0; }
+#dr-cilj { width:100%; min-width:0; max-width:100%; text-overflow:ellipsis; }
+#dorade .dr-stavka { padding:16px 0 0; border-top:1px solid var(--linija); scroll-margin:24px; }
+#dorade .dr-stanje { font-size:var(--v14); font-weight:var(--t550); color:var(--plava); }
+#dorade ol { list-style:none; margin:0; padding:0; }
+#dorade li { border-left:2px solid var(--linija); padding:0 12px; margin-bottom:12px; }
+#dorade li p, .dr-prethodni { white-space:pre-line; }
+#dr-zatvorene .dr-stavka, #dr-navodi .dr-stavka { margin-top:16px; }
+#dr-navodi .dr-stavka p { white-space:pre-line; }
+#dr-unos { margin:auto; width:min(580px,calc(100% - 24px)); max-height:92dvh; padding:clamp(16px,4vw,28px);
+  color:var(--tinta); border:1px solid var(--linija); background:var(--papir); overscroll-behavior:contain; }
+#dr-unos::backdrop { background:rgb(21 21 21 / 48%); }
+#dr-unos textarea { width:100%; font-size:var(--v16); }
+#dr-unos h2 { font-size:var(--v27); }
+#dr-unos .dr-prethodni { border-left:3px solid var(--plava); padding-left:12px; max-height:25dvh; overflow-y:auto; }
+#dr-unos [role=alert] { color:var(--crvena); }
+#dr-unos [role=alert]:empty, #dr-poruka:empty { display:none; }
+#dorade .gumb, #dr-unos .gumb { max-width:100%; height:auto; min-height:40px; white-space:normal; padding-block:8px; }
+@media print {
+  #dorade, #dr-unos, .dr-veza { display:none; }
+}

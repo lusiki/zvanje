@@ -46,9 +46,10 @@
     return z;
   }
 
-  async function ucitaj(nacin,unos,progress,samoPrilog=false) {
+  async function ucitaj(nacin,unos,progress,samoPrilog=false,signal) {
     let izvor;
     if (nacin==="file") izvor=await datoteka(unos,progress,"",samoPrilog);
+    else if (nacin==="projekt") izvor=Z.projekt.izvor(unos,await Z.veze.crosbi({projekt:unos},signal));
     else if (nacin==="web") {
       const odgovor=await Z.veze.dohvati(unos,{izvorniPdf:true});
       if (odgovor.pdf) {
@@ -226,6 +227,24 @@
     // Ponudi samo javni CroRIS ID. Ne prenosi parametre poveznice i ne pokreći dohvat.
     const osoba=opci && cilj==="croris" && !ponovi && Z.crosbi?.osoba(predmet.pristupnik.croris);
     const profil=osoba?"https://www.croris.hr/osobe/"+osoba:"";
+    const projekt=/projek(?:t|at)/i.test(odabrani?.naziv||"");
+    const kontrola=new AbortController();
+    dialog.addEventListener("close",()=>kontrola.abort(),{once:true});
+    function citacProjekta() {
+      const cfg=document.documentElement.dataset;
+      const javni=cfg.veze===undefined && Z.veze.stranicaProjekta();
+      return javni?link(Z.veze.javniCitac,"Mrežni čitač Zvanja"):
+        cfg.lokalno==="true"?"Lokalni čitač":cfg.veze==="true"&&cfg.racun?"Poslužitelj Zvanja":"";
+    }
+    function pomocProjekta() {
+      const id=Z.projekt.broj(polje("url").value), citac=citacProjekta();
+      const otvori=link(id?Z.projekt.poveznica(id):"https://www.croris.hr/projekti/",id?"Otvori projekt u CroRIS-u":"Pronađi projekt u CroRIS-u");
+      trazi(".dk-url button").textContent=id || !polje("url").value.trim() ?
+        (citac?"Dohvati projekt":"Unesi tekst projekta"):"Provjeri poveznicu";
+      trazi(".dk-projekt-uputa").innerHTML=otvori+". "+(citac?
+        citac+" šalje CroRIS-u samo broj projekta. Za druge izvore unesite javnu adresu bez pristupnog koda.":
+        "Za rad bez čitača otvorite javni zapis i zalijepite tekst na ovom uređaju.");
+    }
     let adresa=profil,rucno="",izvor,izvori=[],upozorenja=[],prilog=false;
     function pocetak() {
       javi("");
@@ -235,19 +254,39 @@
         '<input class="vh" type="file" name="file" multiple aria-describedby="dk-format" accept="'+e(D.PRIHVACA)+'"></label>'+
         '<span class="sitno" id="dk-format">Možete odabrati više dokumenata odjednom. PDF, Word (.docx), tekst ili slika do 25 MB po datoteci.</span></div>'+
         (profil && adresa===profil?'<p class="tekst">Profil je preuzet s Početka. Provjerite adresu prije dohvata. Sama poveznica ne potvrđuje ažurnost profila.</p>':"")+
-        '<form class="dk-url"><label class="polje">Javna poveznica na stranicu ili PDF'+
-        '<input type="text" inputmode="url" autocapitalize="off" spellcheck="false" required name="url" placeholder="https://…" autocomplete="off"></label>'+
+        '<form class="dk-url"><label class="polje">'+(projekt?"CroRIS ID projekta ili javna poveznica":"Javna poveznica na stranicu ili PDF")+
+        '<input type="text" inputmode="url" autocapitalize="off" spellcheck="false" required name="url" placeholder="'+(projekt?"123 ili https://…":"https://…")+'" autocomplete="off"></label>'+
         '<button class="gumb" type="submit">Provjeri poveznicu</button></form>'+
-        '<p class="sitno">Unesite javnu adresu bez lozinke i pristupnog koda. Poveznica će biti vidljiva u izvješću.</p>'+
+        (projekt?'<p class="sitno dk-projekt-uputa"></p>':'<p class="sitno">Unesite javnu adresu bez lozinke i pristupnog koda. Poveznica će biti vidljiva u izvješću.</p>')+
         '<details><summary>Zalijepi tekst izvora</summary>'+
         '<label class="polje">Kopirajte dio izvora. Ako ostavite poveznicu u gornjem polju, spremit ćemo je kao neprovjerenu.'+
         '<textarea name="tekst" maxlength="240000" rows="5"></textarea></label>'+
         '<button type="button" class="gumb" data-tekst>Pregledaj tekst</button></details></fieldset>';
       polje("url").value=adresa;
       polje("tekst").value=rucno;
-      trazi("form").onsubmit=ev=>{ev.preventDefault(); procitaj("web",polje("url").value);};
+      if(projekt) {
+        polje("url").oninput=pomocProjekta;
+        pomocProjekta();
+      }
+      trazi("form").onsubmit=ev=>{
+        ev.preventDefault();
+        const unos=polje("url").value, id=projekt && Z.projekt.broj(unos);
+        if(id) {
+          polje("url").value=Z.projekt.poveznica(id);
+          if(!citacProjekta()) {
+            trazi("details").open=true;
+            polje("tekst").focus();
+          } else procitaj("projekt",id);
+        } else if(projekt && (/^\d+$/.test(unos.trim()) || /croris\.hr\/projekti\//i.test(unos))) {
+          javi("Unesite broj projekta ili javnu poveznicu na jedan projekt u CroRIS-u.",true);
+          polje("url").focus();
+        } else procitaj("web",unos);
+      };
       polje("file").onchange=ev=>{ if (ev.target.files.length) procitaj("file",[...ev.target.files]); };
-      trazi("[data-tekst]").onclick=()=>procitaj("tekst",{url:polje("url").value,tekst:polje("tekst").value});
+      trazi("[data-tekst]").onclick=()=>{
+        const id=projekt && Z.projekt.broj(polje("url").value);
+        procitaj("tekst",{url:id?Z.projekt.poveznica(id):polje("url").value,tekst:polje("tekst").value});
+      };
       dialog.scrollTop=0; polje("file").focus({preventScroll:true});
     }
     async function dokumenti(files) {
@@ -291,7 +330,7 @@
       adresa=polje("url").value;
       rucno=polje("tekst").value;
       trazi("fieldset").disabled=true;
-      javi(nacin==="web"?"Dohvaćam javni izvor…":"Čitam dokument…");
+      javi(nacin==="projekt"?"Dohvaćam javne podatke o projektu…":nacin==="web"?"Dohvaćam javni izvor…":"Čitam dokument…");
       upozorenja=[];
       prilog=nacin==="prilog";
       try {
@@ -301,7 +340,7 @@
           unos=[new File([z.podaci],z.naziv,{type:z.vrsta})];
           nacin="file";
         }
-        izvori=nacin==="file"?await dokumenti(unos):[await ucitaj(nacin,unos,javi)];
+        izvori=nacin==="file"?await dokumenti(unos):[await ucitaj(nacin,unos,javi,false,kontrola.signal)];
         if (!aktivno()) return;
         izvor=izvori[0];
         if (prilog) {
@@ -313,8 +352,9 @@
       } catch (err) {
         if (!dialog.open) return;
         pocetak();
-        trazi("details").open=nacin==="tekst";
-        javi(err.message,true);
+        trazi("details").open=nacin==="tekst" || nacin==="projekt";
+        if(nacin==="projekt") polje("tekst").focus();
+        javi(err.message+(nacin==="projekt"?" Otvorite projekt u CroRIS-u i zalijepite tekst.":""),true);
       }
     }
     const analiza=kriterij=>opci?Z.opciAnaliza.analiziraj({tekst:izvor.tekst,katalog,kljuc:kriterij?.kljuc,
@@ -336,7 +376,9 @@
     }
     function pregled() {
       javi("");
-      if (opci && izvor.vrsta==="web" && /^https:\/\/(?:www\.)?croris\.hr\//i.test(izvor.url) && !izvor.tekst.includes(izvor.url)) {
+      const id=izvor.vrsta==="web" && Z.projekt.broj(izvor.url);
+      const zapisProjekta=id && izvor.naslov==="CroRIS · projekt "+id;
+      if (opci && !zapisProjekta && izvor.vrsta==="web" && /^https:\/\/(?:www\.)?croris\.hr\//i.test(izvor.url) && !izvor.tekst.includes(izvor.url)) {
         // Javna adresa nalazi se u zaglavlju spremljene tekstne snimke.
         izvor.tekst=izvor.url+"\n\n"+izvor.tekst;
       }
@@ -367,6 +409,9 @@
         '<span class="sitno">'+(opci?"Bez promjene upisanih vrijednosti.":"Bez promjene zbroja.")+'</span></div></div>';
       korak.innerHTML=(ponovi?'<p class="od-spremljeno" role="note">Spremljeno · '+e(ponovi.naziv)+'. Odaberite sljedeći uvjet.</p>':"")+
         '<fieldset>'+odabir+popis+
+        (zapisProjekta?'<div class="dk-projekt">'+e(izvor.tekst)+'</div><p class="sitno">'+
+          (!izvor.tekst.includes("\nPočetak provedbe projekta:") || !izvor.tekst.includes("\nKraj provedbe projekta:")?"Razdoblje je nepotpuno. ":"")+
+          'Provjerite podatke u izvorniku. Za svoju ulogu i ishod prijave priložite zasebnu ispravu. Spremanje izvora ne potvrđuje kriterij.</p>':"")+
         (upozorenja.length?'<div class="dk-greska">Preskočeno<ul>'+upozorenja.map(t=>'<li>'+e(t)+'</li>').join("")+'</ul></div>':"")+
         (napomena?'<p class="tekst">'+e(napomena)+'</p>':"")+
         (izvor.kratko?'<p>Pročitan je samo dio izvora. Provjerite obuhvaća li relevantne stranice.</p>':"")+

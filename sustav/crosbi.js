@@ -118,9 +118,33 @@
     return radovi.find(x=>r.crosbi?.id && (x.crosbi?.id===r.crosbi.id ||
       x.url==="https://www.croris.hr/crosbi/publikacija/resolve/croris/"+r.crosbi.id)) || U.duplikat(r,radovi);
   }
+  // Pogrešna atribucija vrijedi samo za jedan par CroRIS osobe i CROSBI zapisa.
+  // Ni naslov, DOI, redak CSV-a ni ranije izdvajanje ne znače da rad pripada drugome.
+  const idJeBroj=n=>Number.isSafeInteger(n) && n>0 && n<=2147483647;
+  function valjaniTudji(popis) {
+    if(popis===undefined)return true;
+    if(!Array.isArray(popis))return false;
+    const parovi=new Set();
+    for(const x of popis) {
+      if(!idJeBroj(x?.osoba) || !idJeBroj(x.publikacija) || Object.keys(x).length!==2)return false;
+      const par=x.osoba+"/"+x.publikacija;
+      if(parovi.has(par))return false;
+      parovi.add(par);
+    }
+    return true;
+  }
+  function tudjiZaProfil(popis=[],broj) {
+    return new Set(popis.filter(x=>x.osoba===broj).map(x=>x.publikacija));
+  }
+  function izmjenaAutorstva(popis=[],broj,oznake) {
+    if(!idJeBroj(broj))return;
+    const prije=tudjiZaProfil(popis,broj);
+    if(prije.size===oznake.size && [...oznake].every(id=>prije.has(id)))return;
+    return popis.filter(x=>x.osoba!==broj).concat([...oznake].map(publikacija=>({osoba:broj,publikacija})));
+  }
   const cekaProvjeru=r=>r.crosbi?.ceka && !r.ranije_bodovan && !r.izvan_vrednovanja;
   const sljedeci=rows=>rows.find(r=>cekaProvjeru(r) && r.crosbi.nacrt)||rows.find(cekaProvjeru);
-  const api=Z.crosbi={osoba,prijedlog,scholar,postojeci,sljedeci};
+  const api=Z.crosbi={osoba,prijedlog,scholar,postojeci,sljedeci,valjaniTudji,tudjiZaProfil,izmjenaAutorstva};
   if(typeof document==="undefined")return;
   const e=s=>String(s??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
   api.izvori=r=>{
@@ -156,15 +180,18 @@
   };
   function pregled(redak) {
     const r=redak.r, izvor=r.crosbi;
+    const oznaka=redak.tudji?(redak.spremljen?"Vrati u izbor":"Poništi oznaku"):"Nije moj rad";
+    const gumb=idJeBroj(izvor.id) && !redak.dupli?'<button class="gumb mali cb-autor" type="button" data-cb-autorstvo="'+izvor.id+
+      '" aria-label="'+oznaka+' · '+e(r.naslov)+'">'+oznaka+'</button>':"";
     return '<div class="cb-stavka"><input type="checkbox" aria-label="Dodaj '+e(r.naslov)+'" data-cb-id="'+redak.kljuc+'" '+(izvor.autor?"data-cb-autor ":"")+
-      (redak.dupli?'disabled':(redak.odabran??izvor.autor)?'checked':'')+'><details><summary>'+e(join([r.godina,r.naslov]," · "))+'</summary>'+
+      (redak.dupli||redak.tudji?'disabled':(redak.odabran??izvor.autor)?'checked':'')+'><details><summary>'+e(join([r.godina,r.naslov]," · "))+'</summary>'+
       '<p>'+e(join(r.autori))+'</p><p>'+e(r.izdanje)+'</p><p>'+e(izvor.opis)+'</p>'+
       (r.doi?'<p>DOI '+e(r.doi)+'</p>':"")+(r.sazetak?'<p class="tekst">'+e(r.sazetak)+'</p>':"")+
       api.izvori(r)+'</details>'+
-      '<small>'+e(redak.dupli||(redak.prije?"Ranije bodovan":
+      '<small>'+e(redak.dupli||(redak.tudji?"Nije moj rad":redak.prije?"Ranije bodovan":
         izvor.izvor==="Google Scholar"?(r.casopis||r.prikaz.izdavac||""):
         !izvor.autor?"Provjerite ulogu · "+(izvor.uloga||"autorstvo nije potvrđeno"):
-        join([r.prikaz.vrsta_rada,izvor.status]," · ")))+'</small></div>';
+        join([r.prikaz.vrsta_rada,izvor.status]," · ")))+'</small>'+gumb+'</div>';
   }
   function razlogPodudaranja(r,drugi) {
     const izvor=drugi.oznaka?"U predmetu · "+drugi.oznaka:drugi.crosbi.id?"U ovom uvozu · CROSBI "+drugi.crosbi.id:"U istoj CSV datoteci";
@@ -190,12 +217,15 @@
   function pokreni(panel,broj,izCsv) {
     if(document.getElementById("cb-uvoz"))return;
     const p=ctx.predmet(), dialog=document.createElement("dialog");
+    const oznake=tudjiZaProfil(p.tudji_radovi,broj);
+    const promjene=()=>izmjenaAutorstva(p.tudji_radovi,broj,oznake);
     dialog.id="cb-uvoz";
     dialog.setAttribute("aria-labelledby","cb-naslov");
     dialog.innerHTML='<header class="stupac g8"><div class="cb-red"><h2 id="cb-naslov">'+(izCsv?'Google Scholar · CSV':'Uvoz iz CroRIS-a')+'</h2>'+
       '<button class="gumb mali" id="cb-odustani" type="button">Odustani</button></div>'+
       '<div id="cb-osoba"></div><progress aria-label="Dohvat radova"></progress><p role="status"></p></header>'+
       '<div id="cb-popis"></div><footer class="cb-red" hidden><label class="kvacica"><input type="checkbox" id="cb-sve">'+(izCsv?'Svi novi radovi iz datoteke':'Svi novi radovi s autorskom ulogom')+'</label>'+
+      '<button type="button" id="cb-samo-oznake" class="gumb" hidden>Spremi samo oznake</button>'+
       '<button type="button" id="cb-dodaj" class="gumb puni">Dodaj u Radove</button></footer>';
     const el=s=>dialog.querySelector(s), stanje=el("[role=status]"), lista=el("#cb-popis"), napredak=el("progress");
     const cancel=new AbortController(), signal=cancel.signal;
@@ -216,25 +246,49 @@
       svi.closest("label").hidden=!radovi.length;
       svi.checked=broj>0&&broj===radovi.length;
       svi.indeterminate=broj>0&&broj<radovi.length;
-      el("#cb-dodaj").disabled=!n;
-      el("#cb-dodaj").textContent="Dodaj u Radove ("+n+")";
+      const izmjena=promjene()!==undefined;
+      el("#cb-samo-oznake").hidden=!izmjena || !n;
+      el("#cb-dodaj").disabled=!n && !izmjena;
+      el("#cb-dodaj").textContent=izmjena? (n?"Spremi oznake i dodaj ("+n+")":"Spremi oznake"):"Dodaj u Radove ("+n+")";
     }
     lista.onchange=osvjezi;
     el("#cb-sve").onchange=ev=>{
       for(const check of zaOdabir())check.checked=ev.target.checked;
       osvjezi();
     };
-    el("#cb-dodaj").onclick=()=>{
+    function spremi(samoOznake){
       if(!aktivno())return;
-      const izbor=odabrani(), novi=[];
+      const izbor=odabrani(), novi=[], tudji=promjene();
       for(const {r,kljuc,dupli} of redci) {
-        if(!dupli && izbor.has(kljuc) && !postojeci(r,p.radovi) && !postojeci(r,novi)) novi.push(r);
+        if(!samoOznake && !dupli && !oznake.has(kljuc) && izbor.has(kljuc) && !postojeci(r,p.radovi) && !postojeci(r,novi)) novi.push(r);
       }
-      if(!novi.length)return;
+      if(!novi.length && tudji===undefined)return;
+      const greska=ctx.dodaj(novi,tudji);
+      if(greska){stanje.textContent=greska;return;}
       zatvori();
-      const ishod=ctx.dodaj(novi)||"Dodano u Radove · "+novi.length+
-        (novi.some(cekaProvjeru)?"":" · svi su već vrednovani u prethodnom izboru.");
+      const ishod=(tudji!==undefined?"Spremljen odabir autorstva za CroRIS "+broj+". ":"")+
+        (novi.length?"Dodano u Radove · "+novi.length+(novi.some(cekaProvjeru)?"":" · svi su već vrednovani u prethodnom izboru."):
+          "Popis radova i bodovi ostali su isti.");
       ctx.osvjezi((izCsv?"Google Scholar · ":"")+ishod);
+    }
+    el("#cb-dodaj").onclick=()=>spremi(false);
+    el("#cb-samo-oznake").onclick=()=>spremi(true);
+    function zapamtiOdabir() {
+      const izbor=odabrani();
+      for(const x of redci)if(!x.dupli && !x.tudji)x.odabran=izbor.has(x.kljuc);
+    }
+    lista.onclick=ev=>{
+      const gumb=ev.target.closest("[data-cb-autorstvo]");
+      if(!gumb || !aktivno() || izCsv)return;
+      const id=+gumb.dataset.cbAutorstvo;
+      const x=redci.find(r=>r.kljuc===id);
+      if(!x || x.dupli || !idJeBroj(id))return;
+      zapamtiOdabir();
+      if(x.tudji)oznake.delete(id);else oznake.add(id);
+      prikazi();
+      const cilj=el('[data-cb-autorstvo="'+id+'"]') || el("#cb-preskoceni > summary");
+      if(cilj?.closest("#cb-tudji"))el("#cb-tudji").open=true;
+      cilj?.focus();
     };
     function ponudiNastavak(ponovi,unos) {
       const blok=document.createElement("div");
@@ -253,37 +307,45 @@
     function pripremi(r) {
       const prije=Z.ranijeIzvjesce?.podudaranje(r,p.raniji_radovi||[])?.ubrojen===true;
       if(prije)r.ranije_bodovan=true;
-      redci.push({r,prije,kljuc:r.crosbi.id??redci.length+1});
+      const spremljen=oznake.has(r.crosbi.id);
+      redci.push({r,prije,kljuc:r.crosbi.id??redci.length+1,spremljen,odabran:spremljen?false:undefined});
     }
     function prikazi(greska) {
       napredak.hidden=true;
-      const zauzeto=p.radovi.slice();
+      const zauzeto=p.radovi.slice(), odbijeni=redci.filter(x=>oznake.has(x.kljuc)).map(x=>x.r);
       for(const row of redci) {
+        row.tudji=oznake.has(row.kljuc);
+        if(row.tudji){row.dupli="";continue;}
+        // Drugi ID s istim DOI-jem ili naslovom ostaje dostupan za ručni odabir.
+        if(row.odabran===undefined && odbijeni.length && postojeci(row.r,odbijeni))row.odabran=false;
         const dupli=postojeci(row.r,zauzeto);
         row.dupli=dupli?razlogPodudaranja(row.r,dupli):"";
         if(!dupli)zauzeto.push(row.r);
       }
-      const novi=redci.filter(x=>!x.dupli), dupli=redci.filter(x=>x.dupli);
-      el("#cb-odustani").textContent=novi.length?"Odustani":"Zatvori";
+      const novi=redci.filter(x=>!x.dupli && !x.tudji), dupli=redci.filter(x=>x.dupli);
+      const tudji=redci.filter(x=>x.tudji && x.spremljen), izmjena=promjene()!==undefined;
+      el("#cb-odustani").textContent=novi.length || izmjena?"Odustani":"Zatvori";
       stanje.textContent=join([izCsv?"Učitano iz datoteke · "+redci.length+".":"Dohvaćeno "+redci.length+" od "+autor.radovi.length+".",
         redci.length && greska?.status===502?"":greska?.message,
         dupli.length && novi.length?"Preskočeno zbog podudaranja · "+dupli.length+".":"",
-        novi.length?"Odabrani radovi spremaju se kao nacrti bez bodova.":neuspjelo.length?"":"Nema novih radova. Spremljeni podaci ostaju isti."]," ");
+        izmjena?"Promjene autorstva još nisu spremljene.":novi.length?"Odabrani radovi spremaju se kao nacrti bez bodova.":neuspjelo.length?"":"Nema novih radova. Spremljeni podaci ostaju isti."]," ");
       lista.innerHTML=(neuspjelo.length?'<details class="ru-detalji"><summary>Nedohvaćeno · '+neuspjelo.length+'</summary>'+
         neuspjelo.map(r=>'<p>'+e(join([r.godina,r.naslov,"CROSBI "+r.id]," · "))+'</p>').join("")+'</details>':"")+
         (izCsv && novi.length?'<p class="tekst">Označite svoje radove. Otvorite naslov za pregled autora i izdanja.</p>':
           novi.some(x=>!x.r.crosbi.autor)?'<p class="tekst">Zapise bez potvrđenog autorstva provjerite i označite pojedinačno.</p>':"")+
-        novi.map(pregled).join("")+
+        (!izCsv && (novi.length || izmjena || tudji.length)?'<p class="sitno">„Nije moj rad” preskače zapis samo pri uvozu s ovog profila. Vlastiti rad koji ne želite bodovati spremite pa odaberite „Izdvoji”.</p>':"")+
+        redci.filter(x=>!x.dupli && !(x.tudji && x.spremljen)).map(pregled).join("")+
+        (tudji.length?'<details class="ru-detalji" id="cb-tudji"><summary>Označeno „Nije moj rad” ('+tudji.length+')</summary>'+
+          tudji.map(pregled).join("")+'</details>':"")+
         (dupli.length?'<details class="ru-detalji" id="cb-preskoceni"><summary>Zašto su neki zapisi preskočeni? ('+dupli.length+')</summary>'+
           dupli.map(pregled).join("")+'</details>':"");
       if(neuspjelo.length)ponudiNastavak(()=>{
-        const izbor=odabrani();
-        for(const row of redci)row.odabran=izbor.has(row.kljuc);
+        zapamtiOdabir();
         preostalo=neuspjelo;
         neuspjelo=[];
         dohvati();
       },!novi.length);
-      el("footer").hidden=!novi.length;
+      el("footer").hidden=!novi.length && !izmjena;
       osvjezi();
     }
     async function dohvati() {

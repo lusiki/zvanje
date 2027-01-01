@@ -17,6 +17,8 @@
       '<input hidden type="file" id="ru-datoteka" accept=".pdf,.docx,.txt,.html,.htm">' +
       '</form>' +
       '<p role="status" class="ru-status tekst"></p>' +
+      '<p class="sitno" id="ru-registri">Potražite autora u <a href="https://orcid.org/orcid-search/search" target="_blank" rel="noopener noreferrer">ORCID-u</a> ili rad u '+
+      '<a href="https://openalex.org/works" target="_blank" rel="noopener noreferrer">OpenAlexu</a> pa zalijepite DOI u gornje polje. Poveznice otvaraju praznu pretragu.</p>'+
       '<details class="ru-detalji"><summary>Zalijepi tekst rada</summary><label class="polje">Kopirajte početak rada s naslovom, autorima i sažetkom' +
       '<textarea id="ru-tekst" rows="5" maxlength="32000"></textarea></label>' +
       '<button class="gumb mali" type="button" data-ru="tekst">Prepoznaj podatke</button></details></section></details>';

@@ -6,7 +6,7 @@
 
 Zvanje helps university staff in Croatia track publications, teaching, contributions and promotion dates. It checks supported procedures against the Act on Higher Education and Scientific Activity (NN 119/22 and 110/26) and the National University, Scientific and Artistic Criteria (NN 42/26).
 
-**Build 2.34.0 · 31 December 2026.** On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose your field and position if known. Enter the date of your last appointment to see the timeline. When both options apply, choose **Redovni kriteriji** or **Prijelazni kriteriji** next to **Postupak**. The choice carries through the case. Change it under **Početak → Postupak i kriteriji**. **Nastavi na unos** also works with the initial fields blank.
+**Build 2.35.0 · 1 January 2027.** On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose your field and position if known. Enter the date of your last appointment to see the timeline. When both options apply, choose **Redovni kriteriji** or **Prijelazni kriteriji** next to **Postupak**. The choice carries through the case. Change it under **Početak → Postupak i kriteriji**. **Nastavi na unos** also works with the initial fields blank.
 
 [Propisi](https://lusiki.github.io/zvanje/kriteriji/index.html#propisi) opens the national sources, amendments and annexes. The same links appear at the end of the requirements. Check any additional criteria with your institution.
 
@@ -109,6 +109,29 @@ Open [Dopune](https://lusiki.github.io/zvanje/#dopune) to check what to obtain, 
 Choose **Sastavi dopis** or **Sastavi zahtjev**, review the recipient and edit the text. Copy it or download it in Word. The app does not send anything. Enter the request date after sending it. **Evidentiraj predaju** records selected files, the recipient, date and optional receipt reference. The list also accepts external submissions. Uploading files alone leaves the submission register empty. The dated list is available as Word and in the removable working section of the report.
 
 Choose **Opširno izvješće s obrazloženjima** on [Izvješće](https://lusiki.github.io/zvanje/#izvjesce) for detailed analyses, evidence notes, earlier papers and committee assessments. Pagination depends on the entered material and word processor. Remove the working section and verify all decisions and signatures before official use. Original attachments travel separately in the ZIP.
+
+### Review evidence and corrections
+
+* **Dopune → 8** links to [NSK bibliometric services](https://nsk.hr/bibliometrijske-usluge/). The draft request includes the publication list for your review. **Izvješće → Učitaj isprave** accepts library records in slot 8. The Web of Science reader recognizes a year alone or a month abbreviation and year after `Published:` or `Published Date:`. Verify the original, dates, authors and classification before using the proposal.
+* In the **CroRIS** import preview, **Nije moj rad** sets aside a mistaken attribution for the specific profile and publication. Save just these choices or include them when adding papers. To undo, expand **Označeno „Nije moj rad”**, choose **Vrati u izbor** and save. Use **Izdvoji** for your own paper outside this evaluation. The DOI panel also links to ORCID and OpenAlex for independent searches.
+* Under **Doprinosi**, choose **Dodaj dokaz** for a project criterion. Enter the project number or public CroRIS project link and choose **Dohvati projekt**. Only the numeric project ID goes to the reader. Check the title, acronym and available dates. Saving retains a local record with its source. Verify personal appointments separately. If the reader is unavailable, open the public record and paste the text locally. Hosted lookup requires the [updated reader](SERVER.md).
+* Under **Radovi → Uredi zapis → Podaci za obrazac rada i osobni doprinos**, expand **Pomoć za osobni doprinos · CRediT**. The 14 optional [CRediT roles](https://credit.niso.org/contributor-roles-defined/) give writing prompts in Croatian. Type your own description in **Osobni doprinos radu**. Choices stay in the private case. The questions, choices and author order never supply a statement on your behalf.
+
+In **Izvješće → Formulacije i tumačenja**, open a source. Select a literal passage from one page in the working excerpt or use the entire excerpt. Choose **Prikaži u izvorniku**, check the highlighted quotation and use **Poveži s nacrtom**. If it repeats, choose the correct occurrence. Save the draft. Inclusion in Word still requires explicit review. The case keeps the original quotation and nearby text even when the working excerpt changes. The report adds the page label when available. Search covers up to 24 pages and 80,000 characters. For scans, run OCR first and compare the highlighted transcript with the displayed image. On text PDFs the shading on the page is approximate.
+
+In **Izvješće → Pregled povjerenstva**, open **Odobreni odlomci uz izvore** to compare the text destined for Word with the original. Choose **Zatraži doradu odlomka** or start a request for the whole report, a specific paper, an item or a source. Make corrections in the original editor. Then choose **Zabilježi odgovor**. The reviewer can accept the response, request another correction or withdraw an open request with a reason. **Pregled** links to outstanding requests. These actions change no scores or formal decisions.
+
+The discussion is a private working record. It records actions without authenticating a committee member or providing signatures. Use the latest ZIP to continue on another device. A restored copy replaces the case after the usual review. Separate copies do not synchronize. Both JSON and ZIP contain the discussion, including closed requests. The Word and print drafts omit it. Review archive contents before sharing through an authorized private channel.
+
+### Draft a paper assessment
+
+Under **Radovi**, choose **Kategorizacija i doprinos polju** below a title. The same section opens inside the paper editor. New and existing records get two suggestions in Croatian. Existing wording appears first. Choose **Usporedi s prijedlogom** to see a fresh suggestion and **Preuzmi prijedlog** to copy it into the editor.
+
+**Kategorizacija rada** starts from the recorded publication type, venue and group. For Economics, the selected criteria guide the explanation for a journal, book, chapter or proceedings paper. Other fields require individual assessment. Check the source, database coverage, quartile and review status under **Što provjeriti**. Approving wording leaves the assigned group and points unchanged.
+
+**Znanstveni doprinos rada polju** uses the title and abstract, falling back to the description when the abstract is empty. Local rules can quote a statement of contribution or a finding in its original language and suggest a connection to the field. Add an abstract for a more specific draft. Verify any claim of novelty against earlier research. Record the author’s own role separately. Preparing these suggestions runs in the browser without an AI service or a lookup.
+
+Edit or clear either paragraph and leave the field to save the draft. Choose **Potvrdi za izvješće** for each paragraph you want in Word. A later edit keeps the previously approved wording in the report until you confirm the replacement or choose **Povuci iz izvješća**. If the source changes, the affected approval is withheld until you review it again. Drafts travel with the case backup.
 
 ### From documents to Word
 
@@ -226,6 +249,8 @@ The screens and the Word report read the same result, so the totals on the scree
 
 ## Adding a field
 
+Consult the [committee instructions and example forms at AZVO](https://www.azvo.hr/strucna-i-radna-tijela/matini-odbori-2/upute-maticnih-odbora/) and check their date and applicability. Compare the draft with the relevant form. The [Narodne novine monitor](alati/propisi.md) checks public gazette metadata on Mondays and Thursdays at 05:47 UTC. See the [check results](https://github.com/lusiki/zvanje/actions/workflows/propisi.yml) in GitHub Actions. It can flag potential changes for a maintainer. Only reviewed and tested changes to the rules affect calculations.
+
 1. Write a new rules file in `pravila`, in the shape of the existing one, with its own `polja` and `provjera`.
 2. Add its line to `index.html` before `sustav/registar.js`, and to `pravila/popis.js`.
 3. Mark the field as entered in the catalogue of areas, which lives in the first rules file.
@@ -306,7 +331,7 @@ Preuzeta inačica i GitHub Pages čuvaju predmet u pregledniku. Na Početku odab
 
 ## Rights
 
-Build 2.34.0 of 31 December 2026.
+Build 2.35.0 of 1 January 2027.
 
 All rights reserved. The code is published for testing and no licence for reuse is granted at this stage.
 

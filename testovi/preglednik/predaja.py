@@ -63,6 +63,7 @@ def run(browser, url):
     expect(p.locator("#ev-detalji")).to_be_focused()
     assert "knjižnica" in p.locator(".ev-info").inner_text().lower()
     assert "narodne-novine.nn.hr" in p.locator('#ev-detalji a[target="_blank"]').first.get_attribute("href")
+    expect(p.locator('#ev-detalji a[href="https://nsk.hr/bibliometrijske-usluge/"]')).to_be_visible()
     p.locator('[data-ev="dopis"]').click()
     text = p.locator("#dopis-tekst").input_value()
     assert "indeksiranosti" in text

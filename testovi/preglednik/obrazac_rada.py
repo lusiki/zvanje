@@ -41,7 +41,8 @@ def run(browser, width, polje):
         loc(f'#ru-pregled [name="{k}"]').select_option(v)
     loc("#ru-pregled button[type=submit]").click()
     loc(".or-obrazac > summary").click()
-    expect(loc("[data-prikaz]")).to_have_count(14)
+    expect(loc("[data-prikaz]")).to_have_count(12)
+    expect(loc("[data-tr-polje]")).to_have_count(2)
     assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert loc(".or-obrazac").evaluate("e => e.scrollWidth <= e.clientWidth")
     expect(loc('[data-prikaz="issn"]')).to_have_value("")
@@ -55,7 +56,7 @@ def run(browser, width, polje):
     expect(loc('[data-prikaz="broj_godina"]')).to_have_value("11(3), 2024")
     expect(loc('[data-prikaz="jezik"]')).to_have_value("Engleski")
     expect(loc('[data-prikaz="izdavac"]')).to_have_value("Moj izdavač")
-    for k in ["opis", "dokaz", "doprinos_pristupnika", "doprinos_polju", "opsirno", "obrazlozenje"]:
+    for k in ["opis", "dokaz", "doprinos_pristupnika", "opsirno"]:
         expect(loc(f'[data-prikaz="{k}"]')).to_have_value("")
     loc(".or-sazetak > summary").click()
     expect(loc(".or-sazetak")).to_contain_text(ZAPIS["abstract"])
@@ -63,20 +64,46 @@ def run(browser, width, polje):
     loc("[data-popuni-obrazac]").click()
     expect(loc('[data-prikaz="opis"]')).to_have_value("Sažetak rada. " + ZAPIS["abstract"])
     enter(p, '[data-prikaz="opis"]', "Uređeni tekst o pokusu.")
+    loc(".or-credit > summary").click()
+    expect(loc("[data-or-uloga]")).to_have_count(14)
+    loc('[data-or-uloga="formal-analysis"]').check()
+    loc('[data-or-uloga="methodology"]').check()
+    expect(loc("[data-or-pitanja] li")).to_have_count(2)
+    loc("[data-or-odgovori]").click()
+    expect(loc('[data-prikaz="doprinos_pristupnika"]')).to_be_focused()
+    expect(loc('[data-prikaz="doprinos_pristupnika"]')).to_have_value("")
+    assert loc(".or-credit").evaluate("e => e.scrollWidth <= e.clientWidth")
     p.reload()
     loc('[data-a="uredi-rad"]').first.click()
     loc(".or-obrazac > summary").click()
     expect(loc('[data-prikaz="opis"]')).to_have_value("Uređeni tekst o pokusu.")
     expect(loc('[data-prijedlog="opis"]')).to_have_count(0)
     expect(loc('[data-prikaz="issn"]')).to_have_value("1234-567X")
+    loc(".or-credit > summary").click()
+    expect(loc('[data-or-uloga="methodology"]')).to_be_checked()
+    loc('[data-or-uloga="methodology"]').uncheck()
+    expect(loc("[data-or-pitanja]")).to_contain_text("Koju ste analizu")
+    loc(".tr-pregled > summary").click()
+    for k in ["obrazlozenje", "doprinos_polju"]:
+        expect(loc(f'[data-tr-polje="{k}"]')).not_to_have_value("")
+    assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    enter(p, '[data-tr-polje="doprinos_polju"]', "Zaseban probni nacrt.")
+    enter(p, '[data-tr-polje="obrazlozenje"]', "Pregledana kategorija iz pokusa.")
+    loc('[data-tr-dio="obrazlozenje"] [data-tr-radnja="potvrdi"]').click()
     loc('nav [href="#izvjesce"]').click()
     paper = json.loads(download(p, "preuzmi-kopiju"))["predmet"]["radovi"][0]
+    assert paper["tekst_rada"]["doprinos_polju"]["nacrt"] == "Zaseban probni nacrt."
+    assert not paper["prikaz"].get("doprinos_polju")
+    assert paper["prikaz"]["obrazlozenje"] == "Pregledana kategorija iz pokusa."
     assert "doprinos_pristupnika" not in paper["prikaz"] and "dokaz" not in paper["prikaz"]
     assert not (paper["ubrojen"] or paper["autorstvo_dokumentirano"] or paper["skupina"])
     assert "Moj je zadatak" not in json.dumps(paper)
+    assert paper["credit"] == ["formal-analysis"] and "Koju ste analizu" not in json.dumps(paper)
     if polje == "5|5.02":
         text = word_text(download(p, "izradi-izvjesce"))
+        assert "Pregledana kategorija iz pokusa." in text and "Zaseban probni nacrt." not in text
         assert "Uređeni tekst o pokusu." in text and "Moj je zadatak" not in text
+        assert "Koju ste analizu" not in text and "formal-analysis" not in text
     assert requests == ["https://api.crossref.org/works/" + DOI], requests
     assert not errors, errors
     p.close()

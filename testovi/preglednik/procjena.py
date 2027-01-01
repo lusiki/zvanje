@@ -45,7 +45,7 @@ Godišnji iznosi // Drugi časopis, 1 (2022), 1; 22-25. doi: 10.0000/proba-0124
 Ukupan broj publikacija: 2"""
     records = """Title: Potrošnja i promjene cijena u gradovima
 Author(s): Test, P (Test, Primjer)
-Source: ČASOPIS TEST Volume: 2 Issue: 3 Pages: 7-11 DOI: 10.0000/proba-0123 Published Date: 2022
+Source: ČASOPIS TEST Volume: 2 Issue: 3 Pages: 7-11 DOI: 10.0000/proba-0123 Published: NOV 2022
 Accession Number: WOS:001234567
 Document Type: Article
 WoSCC - JIF:

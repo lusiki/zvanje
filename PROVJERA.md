@@ -1,4 +1,24 @@
-# Checks through 31 December 2026
+# Checks through 1 January 2027
+
+## Build 2.35.0 · Evidence, authorship, committee review and rule monitoring
+
+The [library checks](testovi/15_boduj.js) include month and year, year alone, conflicting years and early access. The [phone check](testovi/preglednik/procjena.py) follows a fictional match through review and Word export. [Authorship](testovi/preglednik/autor.py) checks reversible exclusions for a specific CroRIS profile and publication. The [contribution check](testovi/preglednik/obrazac_rada.py) covers role selection, reopening and exclusion of prompts from Word.
+
+The [project check](testovi/preglednik/projekt.py) used simulated public records to verify the outgoing project ID, manual fallback, source retention and offline ZIP restore. The personal role stayed empty and credit stayed unchecked. The [server](server/test/crosbi.test.js) and [Worker](testovi/28_profil_worker.mjs) cover the reader separately. The public project response format was also checked against CroRIS.
+
+The [source viewer](testovi/preglednik/izvornik.py) reopened a saved passage on a second device layout, distinguished repeated quotations, flagged a source mismatch and displayed a highlighted OCR transcript alongside a scan. The [committee check](testovi/preglednik/dorade.py) carried a request from a desktop browser to a 340 CSS pixel viewport by ZIP. It covered a failed save, responses, further corrections, acceptance, reopening, withdrawal and cancelling an older restore. The discussion stayed in the private case and out of Word. [State checks](testovi/36_dorade.js) cover unchanged assessment results, duplicate references and read-only history when the assessment route is unavailable.
+
+The [monitor](alati/propisi.md) checked public metadata for 692 acts in 44 issues of Narodne novine, from 110 to 153 of 2026. One contextual citation was listed separately. No potential amendment was flagged. [Offline tests](testovi/39_propisi.js) also simulate amendments and incomplete responses. The check cannot establish that all applicable rules are current.
+
+The local runs passed 45 application checks and 21 server tests with `npm test`, all 43 browser scripts and an [independent comparison](testovi/neovisno/bodovanje.py) of 1,500 fictional cases with seed 260101, covering 6,345 routes and 39,753 papers. The browser scripts were rerun in batches after fixing the order of the library links and separating CRediT roles from publication flags. The direction page was regenerated and `node testovi/08_ulaz.js` passed. See [GitHub Actions](https://github.com/lusiki/zvanje/actions) for the separate hosted runs.
+
+## Build 2.35.0 · Paper assessment drafts
+
+[Fictional publications](testovi/34_prijedlog_rada.js) cover both Economics criteria, other fields, conflicting indexing data, chapters, conference papers, title-only records, explicit contributions in Croatian and English, negative findings and unsupported claims. [Review and Word](testovi/35_tekst_rada.js) checks separate approvals, restored drafts, changes to sources, unchanged points, withdrawal and the contents of the Word files for regular, expanded, short and manual reports.
+
+In the browser, a fictional paper was checked at desktop width and 375 CSS pixels. The two suggestions were available from its title. An edited paragraph survived reopening. Changing Q2 to Q3 flagged the classification and preserved the approved contribution. After a new classification approval, changing the abstract flagged just the contribution. The comparison showed the saved text alongside the new statement of contribution and finding. No external writing service was used.
+
+The 40 application checks and 20 server tests passed with `npm test`. The direction page was regenerated and `node testovi/08_ulaz.js` passed. The [browser regression](testovi/preglednik/obrazac_rada.py) was extended and syntax checked. The interactive checks above were run separately.
 
 ## Build 2.34.0 · Individual evidence drafts
 

@@ -34,4 +34,11 @@ assert.deepEqual(U.izStranice({meta:k=>meta[k]?[meta[k]]:[]}).obrazac,
 const tekst=U.izTeksta("Naslov: Pokus\nISSN 1111-2222\ne-ISSN 1111-222X\nIzdavač: Probna naklada\nSažetak\nTekst.\nLiteratura\nISBN 9781000000002");
 assert.deepEqual(tekst.obrazac,{issn:"1111-2222 / 1111-222X",izdavac:"Probna naklada"});
 assert.doesNotMatch(O.prikaz({...r,sazetak:"</p><img src=test>",prikaz:{opis:"</textarea><img src=test>"}},{}),/<img/);
+const odabrano={...r,credit:["formal-analysis","methodology"]};
+assert.equal(O.credit(r).match(/data-or-uloga=/g).length,14);
+assert.doesNotMatch(O.credit(r),/ checked|Koju ste analizu/);
+assert.match(O.credit(odabrano),/Koju ste analizu/);
+assert.deepEqual(O.prijedlozi(odabrano),p);
+for(const credit of ["methodology",["methodology","methodology"],["__proto__"],[null],["<img>"]])
+  assert.equal(O.valjaneUloge({credit}),false);
 console.log("Obrazac rada · provjera podataka, izvora, praznih polja i usklađenosti · prošlo");

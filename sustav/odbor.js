@@ -4,6 +4,7 @@
   "use strict";
   const node = typeof module !== "undefined" && module.exports;
   const M = node ? require("./motor.js") : root.ZVANJE.motor;
+  const tekstRada = node ? require("./tekst-rada.js") : root.ZVANJE.tekstRada;
   const N = node ? require("./nastava.js") : root.ZVANJE.nastava;
   const propisi = node ? require("./propisi.js") : root.ZVANJE.propisi;
   const zaposlenje = node ? require("./zaposlenje.js") : root.ZVANJE.zaposlenje;
@@ -192,6 +193,7 @@
     const reclassified = x.vrijedi_za && x.vrijedi_za !== r.skupina + "|" + (r.skupina === "a1" ? (r.kvartil || "Q4") : "");
     const basis = ["obrazlozenje","dokaz","predmetna_kategorija"];
     function detail(key, fallback) {
+      if (r.tekst_rada?.[key]?.potvrda && clean(x[key])) return clean(x[key]);
       if (changed(key) || (basis.includes(key) && (reclassified || changed("obrazlozenje"))))
         return fallback || missing("Uskladiti s promijenjenim podacima rada.");
       return clean(x[key]) || fallback || missing("Dopuniti prema izvoru.");
@@ -280,7 +282,7 @@
     const z = p.bodovi.radno, range = p.razdoblje_radova || p.razdoblje;
     const info = r => p.radovi[r.oznaka] || {};
     const counted = r => info(r).ulazi && !info(r).iskljuceno;
-    const papers = M.radoviZaVrednovanje(subject), scored = papers.filter(counted);
+    const papers = M.radoviZaVrednovanje(subject).map(r=>tekstRada.zaIzvjesce(r,subject,regime)), scored = papers.filter(counted);
     const imports = papers.filter(pendingImport);
     const recognized = new Map(list(z.po_radu).map(r=>[r.oznaka,r.priznato_tocno ?? r.priznato]));
     const subtotal = rows=>number(rows.reduce((sum,r)=>sum+recognized.get(r.oznaka),0));
@@ -532,6 +534,14 @@
       body(join([r.oznaka, clean(r.naslov).replace(/\.?$/, "."),r.skupina ? "("+M.oznakaKategorije(r)+")" : "", u.ulazi_kumulativno && !u.ulazi ? "Samo kumulativno " + number(u.priznato_kumulativno) :
         outsideReason(r,u),
         ...list(r.pitanja).filter(Boolean).map(q=>q.tekst)]," "));
+      if (!(expanded && r.procjena && r.prikaz?.opis && !changedDraft(r))) {
+        for(const k of tekstRada.kljucevi){
+          if(r.tekst_rada?.[k]?.potvrda && clean(r.prikaz?.[k])) {
+            caption(tekstRada.polja[k]);
+            body(r.prikaz[k]);
+          }
+        }
+      }
       if (expanded && r.procjena && r.prikaz?.opis && !changedDraft(r)){
         const x=r.prikaz,period=M.razdobljeRada(r,po,p.oznaka);
         caption("Pregled izvora i radna ocjena · "+r.oznaka);
@@ -1129,7 +1139,7 @@
     const pr = subject.pristupnik || {}, c = subject.odbor || {}, po = subject.postupak || {};
     const expanded = meta?.opsirno===true, analysis = expanded ? c.analize || {} : {};
     const {name,who,request,senate,dates,members,roles} = identity(pr,c);
-    const papers = M.radoviZaVrednovanje(subject).filter(Boolean), contributions = list(subject.doprinosi).filter(Boolean);
+    const papers = M.radoviZaVrednovanje(subject).filter(Boolean).map(r=>tekstRada.zaIzvjesce(r,subject)), contributions = list(subject.doprinosi).filter(Boolean);
     const general = subject.opci_uvjeti || {};
     const earlier = M.aktivniIzbori(po), last = lastElection(po,earlier);
     const target = postName(po.ciljno);
@@ -1197,6 +1207,7 @@
         ["Autori i izvor",join([list(r.autori).join(", "),r.izdanje || join([r.casopis,r.godina],", "),paperLink(r)])],
         ...(x.dokaz ? [["Vrsta i izvor",join([x.vrsta_rada,x.dokaz])]] : []),
         ["Opis rada",x.opis || r.sazetak],
+        ...(x.obrazlozenje?[["Obrazloženje kategorizacije",x.obrazlozenje]]:[]),
         ["Doprinos polju",x.doprinos_polju],
         ["Doprinos "+who,x.doprinos_pristupnika]
       ],false,[],expanded));

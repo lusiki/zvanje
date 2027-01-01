@@ -163,7 +163,7 @@ try {
   assert.ok(!forbidden.headers.has("Access-Control-Allow-Origin"));
   assert.equal((await lookup({osoba:11},{headers:{...headers,"Content-Type":"text/plain"}})).status,415);
   assert.equal((await lookup({osoba:11},{signal:AbortSignal.abort()})).status,504);
-  for(const body of [null,{},[],{url:source},{osoba:11,url:source},{osoba:"11"},{osoba:0},
+  for(const body of [null,{},[],{url:source},{osoba:11,url:source},{osoba:"11"},{osoba:0},{projekt:"11"},{projekt:123,osoba:11},
     {osoba:2147483648},{osoba:11,publikacija:1.5},{osoba:11,publikacija:"23"},{osoba:11,ime:"Iva"}])
     assert.equal((await lookup(body)).status,400);
   assert.equal(requests.length,0);
@@ -186,7 +186,11 @@ try {
   assert.deepEqual(record.poveznice,["https://journal.example.org/pokus"]);
   assert.deepEqual(record.uloge,["autor"]);
   assert.doesNotMatch(JSON.stringify(record),/Tajno/);
-  assert.deepEqual(requests.map(r=>r.url),["https://www.croris.hr/crosbi-api/osoba/11","https://www.croris.hr/crosbi-api/publikacija/23"]);
+  upstream=()=>Response.json({id:123,title:[{naziv:"Pokus",cfLangCode:"hr"}],pocetak:"01.03.2024",
+    osobeResources:{ime:"Tajno"}});
+  assert.deepEqual(await (await lookup({projekt:123})).json(),{id:123,naslov:"Pokus",akronim:"",pocetak:"01.03.2024",kraj:""});
+  assert.deepEqual(requests.map(r=>r.url),["https://www.croris.hr/crosbi-api/osoba/11","https://www.croris.hr/crosbi-api/publikacija/23",
+    "https://www.croris.hr/projekti-api/projekt/123"]);
   for (const {options} of requests) {
     assert.equal(options.method,"GET");
     assert.equal(options.redirect,"manual");
@@ -196,15 +200,15 @@ try {
   }
   upstream=()=>redirect("https://other.example.org/");
   assert.equal((await lookup({osoba:11})).status,502);
-  assert.equal(requests.length,3);
+  assert.equal(requests.length,4);
   upstream=()=>new Response("Tajno",{status:429});
   const limited=await lookup({osoba:11});
   assert.equal(limited.status,429);
   assert.equal(limited.headers.get("Retry-After"),"60");
   assert.doesNotMatch(await limited.text(),/Tajno/);
   assert.equal((await lookup({osoba:11})).status,429);
-  assert.equal(requests.length,4);
-  console.log("Mrežni čitač · prošli su provjera adresa, ograničenja, izdvajanje polja profila i dohvat radova iz CroRIS-a.");
+  assert.equal(requests.length,5);
+  console.log("Mrežni čitač · prošli su provjera adresa, ograničenja, izdvajanje polja profila te dohvat radova i projekata iz CroRIS-a.");
 } finally {
   Object.assign(globalThis,original);
 }

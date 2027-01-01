@@ -1,6 +1,6 @@
 # From data entry to guided review
 
-Reviewed through build 2.34.0 · 31 December 2026
+Reviewed through build 2.35.0 · 1 January 2027
 
 **A professor should supply each piece of evidence once.** Zvanje should carry it through the case, show what it supports and ask for the next decision that needs human judgment. A committee member should be able to trace a statement in the draft back to its source.
 
@@ -35,6 +35,20 @@ Carry known publication details into a reviewable suggestion. A prompt can help 
 Give papers, points and deadlines a consistent order, shape and label. Align the figures so people can compare them. Use one scale for type, one field style and one way of writing a date or a decimal on every screen. Every status needs a text description that still makes sense without colour. At narrow widths, keep each value next to its explanation and action.
 
 ## What to try next
+
+### Can two people complete a correction without losing the source?
+
+**Observation.** A reviewer could read the name of a supporting document but still had to find the passage. The professor had no shared record of the question or whether the reply addressed it.
+
+**Next trial.** Give a reviewer a fictional project appointment with the same sentence on two pages. Ask for clarification of one approved paragraph. Have a second person reopen the ZIP on a phone, locate the right page, amend the paragraph and record a reply. Return the updated ZIP for review.
+
+**How we will know.** Can each person find the right passage, explain the difference between a project and a personal appointment, and identify which text reached Word? Can they spot an older copy that lacks the reply before replacing their work?
+
+### Can an author tell which paragraph still needs review?
+
+**Observation.** A title may suggest a subject, but it seldom explains what a paper adds to the field. A change to the publication record can affect the category while leaving the finding intact.
+
+**Next trial.** Give a professor a fictional paper with a title alone, then supply an abstract with a negative result. Ask them to edit and approve the contribution, update a quartile and locate the text that will appear in Word. Repeat on a phone.
 
 ### Can someone distinguish a source from its interpretation?
 
@@ -161,6 +175,30 @@ Give papers, points and deadlines a consistent order, shape and label. Align the
 Can someone pick up a saved case and immediately see what is blocking progress? Can a reviewer follow a score or paragraph back to the exact passage and any correction? Test these questions before adding more fields or another screen.
 
 ## Decisions behind the releases
+
+### 2.35.0 · Review a paragraph against the original and request a correction
+
+The report identified a file but left the reader to search for the paragraph. An author can now bind a passage to an original. The committee view shows the same approved wording as Word, opens the evidence and keeps a dated exchange about the report, a paper, an item or a source. The archive comparison flags differences in the discussion.
+
+**Keep** the exact passage separate from the working excerpt. Ask which occurrence was intended. For scans, compare the highlighted transcript with the page. A response and its acceptance have no effect on eligibility. Keep comments out of Word. [Find a passage](testovi/preglednik/izvornik.py) · [Request and reply](testovi/preglednik/dorade.py)
+
+### 2.35.0 · Reuse the right records and explain personal work
+
+A library entry with a month before the year could fail to match an otherwise identical paper. A publication assigned to the wrong author kept appearing at each import. A project record required copying by hand, while a generic prompt left coauthors to work out how to describe their own contribution. The reader now accepts additional publication dates and retrieves individual public projects. A profile can remember attribution corrections. Authors can choose research roles to see specific writing questions.
+
+**Keep** the year, authors and identifiers subject to the same checks. A rejected attribution applies to a single pair of identifiers. Project details and CRediT selections cannot establish a personal role or award points. [Library checks](testovi/15_boduj.js) · [Project](testovi/preglednik/projekt.py) · [Authorship](testovi/preglednik/autor.py) · [Writing](testovi/preglednik/obrazac_rada.py)
+
+### 2.35.0 · Flag changes to published rules for review
+
+Links to the official acts did not tell maintainers when a later act might affect a rule. A separate maintenance job checks new gazette metadata against the tracked acts. It separates likely amendments from other references and reports incomplete checks.
+
+**Keep** a person responsible for interpreting each change, checking effective dates and testing calculations. No case data enters the job. [Maintenance guide](alati/propisi.md) · [Offline tests](testovi/39_propisi.js)
+
+### 2.35.0 · Review the category and scientific contribution beside a paper
+
+The report form left a professor to start two assessments from blank fields even when the publication details and abstract were already on file. A link below each title opens two editable suggestions. Local rules use the publication record for the classification and look for the authors’ own words about the contribution or finding. The source and checks sit beside the text.
+
+**Keep** each approval independent. A new draft preserves the previous wording. If the underlying record changes, withhold the affected approval from Word until the author checks it again. Keep points and the author’s personal role separate. [Examples](testovi/34_prijedlog_rada.js) · [Report checks](testovi/35_tekst_rada.js) · [Verification](PROVJERA.md)
 
 ### 2.34.0 · Write and interpret an individual source
 

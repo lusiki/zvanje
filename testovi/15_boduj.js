@@ -49,6 +49,21 @@ const doc=(text,slot="8")=>({text,slot,file:{naziv:"Dokaz.pdf"}});
 const run=(text=wos,r={},po={})=>Z.boduj.procijeni({...row,...r},Array.isArray(text)?text:[doc(text)],
   {...sample,postupak:{...sample.postupak,...po}});
 const transitional={odabrani_put:"visi_prijelazni"};
+test("Potvrde knjižnice · formati datuma WoS-a za isti rad",()=>{
+  const datum=s=>run(wos.replace("Published Date: 2024",s));
+  for(const s of ["Published: NOV 2024","Published: 2024","Published Date: nov 2024","Published:\nMAR\n2024"])
+    assert.deepEqual(datum(s),run(),s);
+  for(const s of ["Published: ??? 2024","Published: NOV","Published: 2024/25","Published: 2024–2025",
+    "Published: 20240","Early Access: 2024","Published: 2024 2023","Published: NOV 2023",
+    "Early Access Published: NOV 2024","First Published: NOV 2024\nPublished: MAR 2025",
+    "Published: 2024, 2025","Published: NOV 2024\nPublished: FEB 2025"])
+    assert.equal(datum(s).patch,null,s);
+  assert.match(datum("Published: NOV 2023").reason,/godina 2023/);
+  const zapis=wos.replace("Published Date: 2024","Published: FEB 2024");
+  assert.equal(run(zapis.replace("test.123","test.456")).patch,null);
+  assert.equal(run(zapis.replace("Primjer, Ana","Primjer, Iva")).patch,null);
+  assert.equal(run(zapis.replaceAll("2024 Q","2023 Q")).patch.kvartil,null);
+});
 test("Radni prijedlog čuva ulaz, a motor određuje bodove",()=>{
   const before=JSON.stringify([row,sample]);
   const {patch,source,reason}=run();

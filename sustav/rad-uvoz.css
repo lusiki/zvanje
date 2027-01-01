@@ -48,11 +48,12 @@
 .cb-stavka input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--plava); }
 .cb-stavka summary { cursor: pointer; font-weight: var(--t550); color: var(--plava); }
 .cb-stavka small { grid-column: 2; }
+.cb-stavka .cb-autor { grid-column: 2; justify-self: start; }
 .cb-stavka p { margin-block: 8px; }
 @media (max-width: 560px) {
   #cb-uvoz header, #cb-uvoz footer { padding: 12px 14px; }
   #cb-popis { padding-inline: 14px; }
-  #cb-dodaj, #cb-pokreni, #cb-popis .cb-nastavak .gumb { width: 100%; }
+  #cb-dodaj, #cb-samo-oznake, #cb-pokreni, #cb-popis .cb-nastavak .gumb { width: 100%; }
 }
 #ru-pojedinacno[data-prazno] { border-top: 2px solid var(--tinta); padding-top: 10px; }
 .ru-traka, .ru-dopuna, .ru-spremi { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }

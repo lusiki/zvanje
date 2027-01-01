@@ -4,6 +4,7 @@
   "use strict";
   const node=typeof module!=="undefined" && module.exports;
   const Z=root.ZVANJE||{},D=node?require("./datoteke.js"):Z.datoteke;
+  const F=node?require("./formulacije.js"):Z.formulacije;
   const list=a=>Array.isArray(a)?a:[];
   const clean=t=>typeof t==="string"?t.replace(/[\x00-\x1f\x7f\s]+/gu," ").trim().normalize("NFC"):"";
   const base=t=>clean(t).split(/[\\/]/).pop();
@@ -37,6 +38,28 @@
   }
   const key=d=>clean(d.sha256)||clean(d.prilog)||clean(d.datoteka)||clean(d.url)||clean(d.id)||clean(d.naziv);
   const preference=(p,d)=>Object.hasOwn(p.knjiga||{},key(d))?p.knjiga[key(d)]||{}:{};
+  const granice={mjesto:160,izvadak:1000};
+  function validate(p){
+    const obj=p?.knjiga;
+    if(obj==null)return [];
+    if(typeof obj!=="object"||Array.isArray(obj))return ["Provjerite oblik kazala dokaznih isprava."];
+    for(const [id,d] of Object.entries(obj)){
+      if(!id||!d||typeof d!=="object"||Array.isArray(d)||
+        (d.prilog_broj!==undefined&&!number(d.prilog_broj))||
+        ["pregledano","privatno"].some(k=>d[k]!==undefined&&typeof d[k]!=="boolean"))
+        return ["Provjerite oznaku priloga, pregled izvora i postavku dijeljenja."];
+      for(const [k,max] of Object.entries(granice)){
+        const t=d[k];
+        if(t===undefined)continue;
+        if(typeof t!=="string"||t.length>max||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(t))
+          return [(k==="mjesto"?"Mjesto u izvorniku":"Izvadak")+" može imati do "+max+" znakova."];
+      }
+      const m=clean(d.mjesto).match(/^(?:(?:str\.?|stranice?|stranica)\s*)?(-?\d+)\.?(?:\s*(?:[-–—]|do)\s*(-?\d+)\.?)?$/iu);
+      if(m&&(+m[1]<1||!Number.isSafeInteger(+m[1])||m[2]&&(+m[2]<+m[1]||!Number.isSafeInteger(+m[2]))))
+        return ["Navedite pozitivan broj stranice ili rastući raspon u izvorniku."];
+    }
+    return [];
+  }
   const privatno=(p,d)=>preference(p,d).privatno===true||d.privatno===true;
   function route(p,{obj,d,vrsta,k}){
     const pref=preference(p,d), manual=number(pref.prilog_broj)||number(d.prilog_broj);
@@ -101,6 +124,10 @@
       return !!value&&[...names].some(name=>value.includes(name));
     };
     delete p.dorade;delete p.portfelj;
+    for(const [id,r] of Object.entries(p.knjiga||{})){
+      if(off.has(id))delete p.knjiga[id];
+      else if(!r.pregledano){delete r.mjesto;delete r.izvadak;}
+    }
     p.radovi=list(p.radovi).filter(r=>r.izvan_vrednovanja!==true);
     for(const x of Object.values(p.evidencija||{})){
       delete x.biljeska;delete x.predaje;delete x.dopis;delete x.izvornik;
@@ -139,15 +166,18 @@
   }
   function manifest(p,{rezim,prikaziPrivatno=false}={}){
     const all=D.izvoriPredmeta(p), off=hidden(p,all),map=new Map();
+    const approved=new Set(F.izvori(p).filter(x=>F.ukljucen(x,rezim)).map(x=>x.d));
     const publicKeys=new Set(all.filter(({obj})=>!obj.izvan_vrednovanja).map(({d})=>key(d)));
     for(const row of all){
       const {obj,d,vrsta}=row, id=key(d);
       if(!id||!publicKeys.has(id)||obj.izvan_vrednovanja===true || (off.has(id)&&!prikaziPrivatno))continue;
       if(rezim&&vrsta==="doprinos"&&obj.rezim&&obj.rezim!==rezim)continue;
-      const r=route(p,row),url=link(d.url||d.potvrda?.url);
+      const r=route(p,row),url=link(d.url||d.potvrda?.url),pref=preference(p,d);
+      const pregledano=pref.pregledano===true&&!validate({knjiga:{[id]:pref}}).length;
       const naziv=base(d.naziv||d.datoteka)||clean(d.naslov)||url||"Isprava bez naslova";
       const item=map.get(id)||{kljuc:id,id:d.id||"",naziv,prilog:d.prilog||"",sha256:d.sha256||"",datoteka:clean(d.datoteka),
         url,uloga:r.role,vrsta:d.vrsta||"",velicina:d.velicina||0,oznake:[],prilozi:[],veze:[],izvori:[],opisi:[],navodi:[],
+        pregledano,mjesto:pregledano?clean(pref.mjesto):"",rucniIzvadak:pregledano?clean(pref.izvadak):"",
         pocetak:null,kraj:null,privatno:off.has(id),zakljucano:d.privatno===true,prijedlog:false,
         stanje:d.nepotpuno?"Nepotpun zapis":d.prilog?"Priloženo za provjeru":url?"Poveznica":"Bez datoteke"};
       if(d.prilog&&!item.prilog)item.prilog=d.prilog;
@@ -159,10 +189,10 @@
       item.oznake=unique([...item.oznake,r.code,r.tag,...list(d.oznake).map(clean)]);
       item.veze=unique([...item.veze,clean(row.uz)]);
       item.opisi=unique([...item.opisi,clean(d.opis)]);
-      const quote=d.potvrda?.potvrdjeno?d.potvrda.isjecak:d.nacrt_izvora?.uvrsti?d.nacrt_izvora.izvadak:"";
+      const quote=!d.nepotpuno&&d.potvrda?.potvrdjeno?d.potvrda.isjecak:approved.has(d)?d.nacrt_izvora.izvadak:"";
       item.navodi=unique([...item.navodi,clean(quote)]);
       item.opis=item.opisi.join(" · ");
-      item.izvadak=item.navodi.join(" · ");
+      item.izvadak=unique([item.rucniIzvadak,...item.navodi]).join(" · ");
       map.set(id,item);
     }
     // Poveži recenzije s potvrdama i kod više radova na jednoj potvrdi.
@@ -339,10 +369,13 @@
       const heading=wrap(e.naziv,12,width-122).slice(0,3);
       if(heading.join(" ").length<text(e.naziv).length)heading[heading.length-1]=shorten(heading.at(-1),12,width-136)+"…";
       const flags=unique([...e.oznake,...(e.prilozi.length>1?["Prilozi "+e.prilozi.join(", ")]:[])]).join(", ");
-      const status=[flags,e.stanje].filter(Boolean).join(" · ");
+      const status=[shorten(flags,10,(width-55)*3),e.stanje,e.pregledano?"Autor je pregledao izvor":"Pregled autora nije označen"].filter(Boolean).join(" · ");
       const lines=wrap(status,10,width-55);
-      const note=shorten(e.izvadak||e.opis,10,width-55);
-      const h=heading.length*15+lines.length*13+(note?14:0)+(e.url?14:0)+19;
+      if(e.mjesto)lines.push(...wrap("Mjesto u izvorniku · "+e.mjesto,10,width-55));
+      const note=e.rucniIzvadak?wrap("Izvadak · "+e.rucniIzvadak,10,width-55):[];
+      const rest=e.navodi.filter(x=>x!==e.rucniIzvadak).join(" · ")||e.opis;
+      if(rest&&rest!==e.rucniIzvadak)note.push(shorten(rest,10,width-55));
+      const h=heading.length*15+lines.length*13+note.length*14+(e.url?14:0)+19;
       if(y-h-(newGroup?32:0)<63){idx++;y=H-105;previous=0;}
       const group=previous!==g;
       if(group)y-=32;
@@ -373,7 +406,7 @@
     for(let n=1;n<front;n++){
       const page=pages[n];
       draw(page,"Kazalo dokaznih isprava",margin,H-51,21,accent);
-      draw(page,"Odaberite naziv za otvaranje preslike. Oznaka bez broja stranice nema presliku u svesku.",margin,H-73,10.5,grey);
+      draw(page,"Brojevi zdesna označuju stranice ove knjige. Odaberite naslov za otvaranje preslike.",margin,H-73,10.5,grey);
       bar(page,H-85);
       bar(page,49);
       draw(page,shorten(who,10,width-110),margin,31,10,grey);
@@ -387,7 +420,7 @@
       right(page,raspon(e)||"—",at,11.5);
       for(const line of heading){draw(page,line,margin+49,at,12,e.pocetak?accent:black);at-=15;}
       for(const line of lines){draw(page,line,margin+49,at,10,grey);at-=13;}
-      if(note){draw(page,note,margin+49,at,10);at-=14;}
+      for(const line of note){draw(page,line,margin+49,at,10);at-=14;}
       if(e.pocetak)go(page,[margin,at+2,W-margin,y+4],pages[e.pocetak-1]);
       if(e.url){
         draw(page,shorten(e.url,10,width-56),margin+49,at,10,accent);
@@ -440,7 +473,7 @@
     const bytes=await pdf.save({addDefaultPage:false,objectsPerTick:150});
     return {bytes,manifest:entries,stranice:count,upozorenja:warnings};
   }
-  const api={manifest,izradi,nadji,raspon,privatno,zaDijeljenje,route,novaVeza,naslovi:title};
+  const api={manifest,izradi,nadji,raspon,privatno,zaDijeljenje,route,novaVeza,validate,granice,naslovi:title};
   if(node)module.exports=api;
   else Z.knjiga=api;
 })(globalThis);

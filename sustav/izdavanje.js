@@ -16,10 +16,14 @@
   // Podudarne tablice moraju pripadati istom radu, a ne samo istoj oznaci ili rednom broju.
   function usporedi(p,tables){
     const hits=[], papers=(p.radovi||[]).filter(r=>!r.izvan_vrednovanja);
+    const headers=tables.flat().filter(a=>/^Ime i prezime(?:$| pristupni)/iu.test(a[0])&&a[1]);
+    const name=B.key(p.pristupnik?.ime);
+    if(headers.length && (!name||name==="imeiprezime"||headers.some(a=>!B.key(a[1]).endsWith(name))))
+      throw Error("Ime u izvješću ne odgovara pristupniku. Provjerite odabrani dokument i ime u predmetu.");
     for(const rows of tables){
-      if(rows.length<9||!/^Bibliografski navod|^Referenca rada/i.test(rows[0]?.[0]))continue;
+      if(rows.length<9||!rows[0]?.[1]||!/^(?:Bibliografski navod|Referenca rada)/i.test(rows[0][0]))continue;
       const ref=rows[0][1], title=B.key(ref);
-      const doi=B.doi((rows.find(a=>/^Poveznica na rad/i.test(a[0]))||[])[1]||ref).toLowerCase();
+      const doi=(B.doi(rows.find(a=>/^Poveznica na rad/i.test(a[0]))?.[1])||B.doi(ref)).toLowerCase();
       const matches=papers.filter(r=>{
         const own=B.doi(r.doi||r.url).toLowerCase();
         if(doi&&own)return doi===own;
@@ -29,9 +33,11 @@
       if(matches.length!==1)continue;
       const r=matches[0], fields=[];
       for(const [re,k,name] of urednik){
-        const value=rows.find(a=>re.test(a[0]))?.[1]?.trim();
+        let value=rows.find(a=>re.test(a[0]))?.[1]?.trim();
+        if(k==="dokaz")value=value?.split(/\nUz rad priloženo za provjeru/i)[0].trim();
+        if(/^Dopuniti prema|^Nema podatka|^Nije uneseno|^Nije utvrđeno|^Uz rad priloženo za provjeru/i.test(value))continue;
         if(!value||value.length>16000||/^\[|^—$|^Prijedlog za provjeru|^Podaci su promijenjeni|^Nije dostavljen|^Nije navedeno\.|^Poveznica nije evidentirana/i.test(value))continue;
-        if(r.prikaz?.[k]?.trim()||r.tekst_rada?.[k])continue;
+        if(r.prikaz?.[k]?.trim()||r.tekst_rada?.[k]||k==="issn"&&r.prikaz?.isbn)continue;
         fields.push({k,name,value});
       }
       if(fields.length)hits.push({r,fields,ref,match:doi&&B.doi(r.doi||r.url)?"DOI":"naslov i godina"});
@@ -48,8 +54,24 @@
     const cell=c=>kids(c,"p").map(p=>Array.from(p.getElementsByTagNameNS("*","t")).map(n=>n.textContent).join("")).join("\n").trim();
     return Array.from(doc.getElementsByTagNameNS("*","tbl")).map(t=>kids(t,"tr").map(tr=>kids(tr,"tc").slice(0,2).map(cell)));
   }
+  function stanjeIzvora(p,o,rules){
+    if(!o.odabrani)return "";
+    const K=node?require("./knjiga.js"):Z.knjiga;
+    const visible=K.zaDijeljenje(p),files=K.manifest(visible,{rezim:o.odabrani.rezim});
+    const rows=O.provjera(visible,o,rules);
+    if(!files.length&&!rows.length)return "";
+    const unlinked=rows.filter(x=>x.missing.includes("povezana isprava")).map(x=>x.oznaka);
+    const reviewed=files.filter(f=>f.pregledano).length;
+    return '<section class="stupac g8" aria-labelledby="izd-stanje"><h2 id="izd-stanje">Dokazi za povjerenstvo</h2>'+
+      '<p class="tekst16">Pregled izvora označen je za <b>'+reviewed+' od '+files.length+'</b> isprava u kazalu. '+
+      'Obrasci radova za provjeru · <b>'+rows.filter(x=>x.missing.length).length+' od '+rows.length+'</b>.</p>'+
+      (unlinked.length?'<p class="tekst16">Bez povezane isprave za dijeljenje · '+esc(unlinked.join(", "))+'</p>':"")+
+      '<p class="sitno">Oznaka „Dokumentirano” prati unos u predmetu. Pregled izvora bilježi se zasebno. Nijedna od tih oznaka nije odluka povjerenstva.</p>'+
+      '<p><a href="#izvjesce-izvoz">Provjeri isprave i obrasce u izvješću</a></p></section>';
+  }
   function pregled(p,o,rules){
-    const rows=O.provjera(p,o,rules), open=rows.filter(x=>x.missing.length);
+    const view=O.opseg(p,!!o.odabrani)==="povjerenstvo"?(node?require("./knjiga.js"):Z.knjiga).zaDijeljenje(p):p;
+    const rows=O.provjera(view,o,rules), open=rows.filter(x=>x.missing.length);
     return '<details id="izd-provjera" class="rl-detalji"><summary>Provjera obrazaca radova · za pregled '+open.length+' od '+rows.length+'</summary>'+
       '<div class="stupac g12"><p class="tekst">Prikaz obuhvaća radove u bodovnom obračunu. Provjerite izvore i obrazloženja čak i kada su sva polja ispunjena. Prijedlozi ne mijenjaju bodove.</p>'+
       rows.map(x=>'<div class="izd-rad"><a href="#radovi-'+esc(encodeURIComponent(x.oznaka))+'">'+esc(x.oznaka+" · "+x.naslov)+'</a><p class="tekst">'+esc(x.missing.join(", ")||"Polja su ispunjena.")+'</p></div>').join("")+
@@ -126,7 +148,7 @@
       finally{ev.target.value="";}
     });
   }
-  const api={usporedi,tablice,izbor,gumbi,pregled,paket,povezi};
+  const api={usporedi,tablice,izbor,gumbi,pregled,stanjeIzvora,paket,povezi};
   if(node)module.exports=api;
   else Z.izdavanje=api;
 })(typeof window==="undefined"?null:window.ZVANJE);

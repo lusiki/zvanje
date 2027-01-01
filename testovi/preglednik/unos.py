@@ -93,7 +93,10 @@ Anketu je ispunilo 36,7 % studenata, prosječna ocjena nastavnika je 4,25 .""")
     assert paper["naslov"] == "Testni naslov u dva retka" and paper["doi"] == "10.0000/proba-0123"
     assert paper["autori"] == ["Primjer Test", "Druga Osoba"] and paper["godina"] == 2021
     assert not any(paper[k] for k in ("ubrojen", "skupina", "kvartil", "recenziran"))
-    assert case["citiranost"] == [{"baza":"Scopus", "citati":"9", "h_indeks":3}]
+    citation, = case["citiranost"]
+    sources = citation.pop("dokazi")
+    assert citation == {"baza":"Scopus", "citati":"9", "h_indeks":3}
+    assert len(sources) == 1 and sources[0]["naziv"] == "citati.txt" and sources[0]["uloga"] == "citati"
     mentor, = case["mentorstva"]
     assert mentor["uloga"] == "komentor" and mentor["dokazi"][0]["vrsta"] == "text/plain"
     assert case["opci_uvjeti"]["nastava"]["redovi"][0]["norma_sati"] is None

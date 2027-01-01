@@ -49,7 +49,13 @@
       }
       if(!M.uskladjenostPrikaza(r).uskladjeno)missing.push("usklađivanje prikaza");
       if(r.ranije_bodovan==null&&p.postupak.sadasnje!=="nema")missing.push("ranije vrednovanje");
-      if(r.status_objave==="prihvacen"&&!r.datum_prihvata)missing.push("datum prihvata");
+      if(r.status_objave==="prihvacen"){
+        if(!r.datum_prihvata)missing.push("datum prihvata");
+        const match=d=>d?.prilog&&!d.nepotpuno;
+        const hash=new Set((p.odbor?.stavke||[]).find(x=>x.id==="10")?.dokazi?.filter(match).map(d=>d.sha256||d.prilog));
+        if(!(r.dokazi||[]).some(d=>match(d)&&(d.uloga==="prihvat"||hash.has(d.sha256||d.prilog))))
+          missing.push("potvrda prihvata povezana s radom");
+      }
       if(r.stanje!=="dokumentirano")missing.push("provjera skupine");
       if(!(r.dokazi||[]).some(d=>d?.prilog&&!d.nepotpuno))missing.push("povezana isprava");
       rows.push({oznaka:r.oznaka,naslov:r.naslov,missing});
@@ -85,6 +91,9 @@
       }
       if(!text(x.opsirno)&&!r.tekst_rada?.doprinos_polju){
         const provjera=[];
+        if(x.doprinos_polju?.startsWith("Prijedlog za provjeru.")){
+          if(draft.provjeraMetode)provjera.push(draft.provjeraMetode);
+        }
         if(r.ranije_bodovan==null&&s.postupak.sadasnje!=="nema")
           provjera.push("Potrebno je usporediti rad "+r.oznaka+" s popisom već priznatih radova. Godina objave sama ne isključuje mogućnost da je u prethodnom postupku vrednovan prihvaćeni rukopis.");
         if(r.status_objave==="prihvacen")

@@ -102,8 +102,59 @@ async function run(){
     q.odbor={opsirno:false};
     assert.equal(V.odlomci(q,o.odabrani.rezim).find(x=>x.tip==="Obrazloženje kriterija").ukljucen,false);
   });
+  T.provjera("Usporedba bilježi svako bibliografsko polje, sate, ocjene, odaziv, uloge i sastav povjerenstva",()=>{
+    const changed=(modify,tip)=>{
+      const q=T.kopija(p);modify(q);
+      const rows=V.usporedba(p,q,T.ocijeni);
+      assert.ok(rows.some(({x})=>x.tip.includes(tip)),tip+" · "+rows.map(r=>r.x.tip).join(", "));
+    };
+    for (const [k,v] of Object.entries({issn:"ISSN",isbn:"ISBN",izdavac:"Izdavač",jezik:"Jezik",stranice:"Stranice",
+      vrsta_rada:"Vrsta rada",broj_godina:"Broj i godina",predmetna_kategorija:"Relevantnost kategorije"}))
+      changed(q=>q.radovi[0].prikaz[k]="Izmjena polja "+k,v);
+    for (const k of ["norma_sati","radni_sati","studij","kontaktni_sati"])
+      changed(q=>q.opci_uvjeti.nastava.redovi[1][k]=k==="studij"?"Studij X":17,"Nastavno opterećenje");
+    for (const k of ["ocjena","odgovora","odaziv"])changed(q=>q.opci_uvjeti.anketa.redovi[0][k]=0,"Studentska anketa");
+    changed(q=>q.mentorstva[0].uloga="komentor","Obrana i uloga");
+    changed(q=>q.mentorstva[0].izvan_a1=true,"Obrana i uloga");
+    changed(q=>q.odbor.clan2="Ogledni član","Podaci o postupku");
+  });
+  const reviews=T.kopija(p),secretHash="1".repeat(64);
+  reviews.odbor.stavke.push({id:"15",naziv:"Recenzije",
+    dokazi:[doc("ObavijestRecenzentu","recenzija",{sha256:secretHash,privatno:true})]});
+  reviews.recenzije=[{uid:"proba",oznaka:"R3",casopis:"Ogledni časopis",vrsta:"potvrda",datum:"2025-03-19",izvori:[secretHash]}];
+  const privateReview=await report(reviews);
+  T.provjera("Oznaka privatnosti vrijedi i za ranije izračunan sažetak recenzija",()=>{
+    assert.ok(T.ocijeni(reviews).odabrani.recenzije.redovi[0].izvori.includes("ObavijestRecenzentu.pdf"));
+    assert.doesNotMatch(privateReview.text,/ObavijestRecenzentu/);
+    assert.ok(privateReview.text.includes("Izvor nije priložen ovom primjerku."));
+  });
   const unpaired=await report(p);
   T.provjera("Neupareni Word ne izmišlja stranice sveska",()=>assert.doesNotMatch(unpaired.text,/svezak str\./));
+  const excerpt=T.kopija(p);
+  excerpt.knjiga={"CroRIS-ispis":{pregledano:true,mjesto:"Tablica 4, redak 2",izvadak:"Provjereni navod iz zapisa."},
+    Impresum:{pregledano:false,mjesto:"Nepotvrđeno mjesto",izvadak:"Nedovršeni navod."},
+    PrivatniDokaz:{pregledano:true,mjesto:"Skriveno mjesto",izvadak:"Privatni navod."}};
+  const quoted=await report(excerpt,{...committee,knjiga:book.manifest});
+  T.provjera("Izvorni položaj, pregled autora i stranice knjige prikazuju se zasebno",()=>{
+    const index=quoted.block("dokazne_isprave");
+    const pages=K.raspon(book.manifest.find(e=>e.prilog==="CroRIS-ispis"));
+    for (const t of ["Mjesto u izvorniku","Stranice u knjizi dokaza","Tablica 4, redak 2","Provjereni navod iz zapisa.",
+      "Izvor pregledao autor.",pages])assert.ok(index.includes(t),t);
+    assert.doesNotMatch(quoted.text,/Nepotvrđeno mjesto|Nedovršeni navod|Skriveno mjesto|Privatni navod/);
+  });
+  const mixed=T.kopija(p);
+  mixed.odbor.stavke.push({id:"16",naziv:"Životopis i ostali prilozi",dokazi:[
+    doc("Zivotopis","postupak"),doc("CijeliTekst","rad"),doc("PotvrdaMentorstva","mentorstvo")]},
+    {id:"8",naziv:"Bibliometrija",dokazi:[doc("StatusCasopisa","baza"),doc("Pokazatelj","citati")]});
+  const sorted=await report(mixed);
+  T.provjera("Skupni unos razlikuje izvore životopisa i citiranosti od ostalih priloga",()=>{
+    const cv=sorted.block("zivotopis"), citations=sorted.block("citati");
+    assert.ok(cv.includes("Prilog 15.")&&!/Prilog (10|17)\./.test(cv));
+    assert.ok(citations.includes("Prilog 7.")&&!citations.includes("Prilog 6."));
+    assert.ok(sorted.block("prilog_17").includes("CijeliTekst.pdf"));
+    assert.ok(sorted.block("prilog_10").includes("PotvrdaMentorstva.pdf"));
+    assert.ok(sorted.block("prilog_6").includes("StatusCasopisa.pdf"));
+  });
   const selected=T.predmet({radovi:[T.rad({oznaka:"R1",kvartil:"Q1"}),T.rad({oznaka:"R2",kvartil:"Q2"})],
     mentorstva:Array.from({length:8},(_,i)=>({student:"Student "+(i+1),naslov:"Tema "+(i+1),vrsta:"diplomski rad",
       datum:"2024-06-03",uloga:"mentor",izvan_a1:i===7}))});

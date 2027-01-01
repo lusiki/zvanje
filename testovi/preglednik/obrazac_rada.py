@@ -104,6 +104,30 @@ def run(browser, width, polje):
         assert "Pregledana kategorija iz pokusa." in text and "Zaseban probni nacrt." not in text
         assert "Uređeni tekst o pokusu." in text and "Moj je zadatak" not in text
         assert "Koju ste analizu" not in text and "formal-analysis" not in text
+    if polje == "5|5.01":
+        from io import BytesIO
+        from zipfile import ZipFile
+        buf = BytesIO()
+        rows = [("Referenca rada", ZAPIS["title"][0]), ("Poveznica na rad", DOI),
+                ("Kategorizacija rada", "a1 Q1"), ("Broj bodova", "100"),
+                ("Opis rada", "Tekst bez provjere."), ("Dokaz o kategorizaciji", "Potvrda iz pokusa."),
+                ("Izdavač", "Drugi izdavač"), ("Jezik", "Hrvatski"),
+                ("Doprinos pristupnika izradi rada", "Provjereni osobni doprinos.")]
+        table = "".join("<w:tr>" + "".join("<w:tc><w:p><w:r><w:t>" + v + "</w:t></w:r></w:p></w:tc>" for v in pair) + "</w:tr>" for pair in rows)
+        with ZipFile(buf, "w") as archive:
+            archive.writestr("word/document.xml", '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl>' + table + '</w:tbl></w:body></w:document>')
+        loc("#izd-provjera > summary").click()
+        loc("#izd-uvoz").set_input_files({"name":"nacrt.docx","mimeType":"application/vnd.openxmlformats-officedocument.wordprocessingml.document","buffer":buf.getvalue()})
+        loc("#izd-podudaranja summary").click()
+        expect(loc("#izd-podudaranja input")).to_have_count(2)
+        expect(loc("#izd-podudaranja input:checked")).to_have_count(0)
+        loc("label.izd-polje").filter(has_text="Provjereni osobni doprinos").locator("input").check()
+        loc("#izd-spremi").click()
+        p.reload()
+        updated = json.loads(download(p, "preuzmi-kopiju"))["predmet"]["radovi"][0]
+        assert updated["prikaz"]["doprinos_pristupnika"] == "Provjereni osobni doprinos."
+        assert updated["prikaz"]["izdavac"] == "Moj izdavač" and not updated["prikaz"].get("dokaz")
+        assert not updated["ubrojen"] and not updated["skupina"]
     assert requests == ["https://api.crossref.org/works/" + DOI], requests
     assert not errors, errors
     p.close()

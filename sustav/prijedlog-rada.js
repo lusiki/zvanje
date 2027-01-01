@@ -43,7 +43,7 @@
     [/poduzetni|entrepreneur/i,"uvjete poslovanja i razvoja poduzeća"]
   ];
 
-  function doprinos(r,polje,ekonomija,izvori,provjere) {
+  function doprinos(r,polje,ekonomija,izvori,provjere,prijedlog) {
     const naslov=kratak(r.naslov,400), sazetak=tekst(r.sazetak), opis=tekst(r.prikaz?.opis);
     const sadrzaj=(sazetak||opis).slice(0,16000).replace(/^(?:sažetak(?: rada)?|abstract)[.: ]+/i,"");
     const izvor=sazetak?"sažetku":"opisu";
@@ -72,6 +72,7 @@
       // Četvrti član označava naziv u množini, da se glagol složi s njim.
       p.push((izTeksta?"U "+izvor:"U naslovu")+(metoda[3]?" se spominju ":" se spominje ")+metoda[1]+".");
       provjere.push(metoda[2]);
+      if(izTeksta)prijedlog.provjeraMetode=metoda[2];
     }
     if(!nalaz && !doprinos) {
       p.push("Iz dostupnih podataka"+(naslov&&!cilj?" o radu "+navod(naslov):"")+" nije moguće pouzdano izdvojiti glavni nalaz ni ocijeniti izvornost doprinosa"+(polje&&!tema?" polju „"+polje+"“":"")+".");
@@ -185,8 +186,9 @@
     if(r.status_objave==="u_postupku") p.push("Rad još nije prihvaćen za objavu.");
     if(r.recenziran===false) p.push("U zapisu je navedeno da rad nije recenziran.");
     if(r.crosbi?.ceka) p.push("Podaci iz uvoza još nisu potvrđeni.");
-    const doprinos_polju=doprinos(r,polje,ekonomija,izvori,provjere);
-    return {obrazlozenje:spoji(p),doprinos_polju,izvori,provjere};
+    const prijedlog={obrazlozenje:spoji(p),izvori,provjere};
+    prijedlog.doprinos_polju=doprinos(r,polje,ekonomija,izvori,provjere,prijedlog);
+    return prijedlog;
   }
   if(node) module.exports={predlozi};
   else Z.prijedlogRada={predlozi};

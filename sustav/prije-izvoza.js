@@ -4,6 +4,7 @@
   const node=typeof module!=="undefined"&&module.exports;
   const S=node?require("./stol.js"):Z.stol,F=node?require("./formulacije.js"):Z.formulacije;
   const U=node?require("./uputnice.js"):Z.uputnice;
+  const M=node?require("./motor.js"):Z.motor;
   const T=node?require("./tekst-rada.js"):Z.tekstRada,P=node?require("./pohrana.js"):Z.pohrana;
   const Diff=node?require("./diff.min.js"):window.Diff;
   const {e,tekst}=S, snimke=new WeakMap();
@@ -40,7 +41,9 @@
       const veza=r.uid?"rad:uid:"+r.uid:"rad:oznaka:"+r.oznaka+":"+P.otisak(JSON.stringify([r.naslov,r.godina,r.doi]));
       for(const [k,n] of [["obrazlozenje","Kategorizacija"],["doprinos_polju","Doprinos polju"],["doprinos_pristupnika","Osobni doprinos"],
           ["opis","Opis rada"],["opsirno","Dodatna analiza"],["predmetna_kategorija","Relevantnost kategorije"],
-          ["dokaz","Dokaz kategorizacije"],["napomene","Napomena uz rad"]]){
+          ["dokaz","Dokaz kategorizacije"],["napomene","Napomena uz rad"],["issn","ISSN"],["isbn","ISBN"],
+          ["izdavac","Izdavač"],["broj_godina","Broj i godina"],["stranice","Stranice"],["jezik","Jezik"],
+          ["vrsta_rada","Vrsta rada"],["referenca","Referenca"],["casopis","Časopis"]]){
         const v=r.prikaz?.[k]||"",nacrt=r.tekst_rada?.[k]?.nacrt;
         if(!v&&nacrt===undefined)continue;
         const info=put?.radovi?.[r.oznaka];
@@ -50,13 +53,54 @@
         stavke.push({kljuc:kod?"r:"+kod+":"+k:null,tip:r.oznaka+" · "+n,naslov:r.naslov,
           polja:[v],nacrt,veza,sidro:mapa.get(kod)?.sidro,ukljucen:!!spremno.prikaz?.[k]&&available,cilj:"#radovi-"+encodeURIComponent(r.oznaka),izvadak:r.sazetak});
       }
+      const location="#radovi-"+encodeURIComponent(r.oznaka),sidro=mapa.get(kod)?.sidro;
+      unos("rad:"+kod,"Bibliografski podaci",r.naslov,[r.naslov,...(Array.isArray(r.autori)?r.autori:[]),
+        r.casopis,r.izdanje,r.godina,r.doi||r.url],true,location,sidro);
+      if(r.sazetak)unos("sažetak:"+kod,"Sažetak rada",r.naslov,[r.sazetak],!r.prikaz?.opis,location,sidro);
+      if(rezim)unos("kategorija:"+kod,"Kategorija i datumi rada",r.naslov,[r.skupina,r.kvartil,
+        M.hrDatum(r.datum_prihvata),M.hrDatum(r.datum_objave)],true,location,sidro);
     }
     // Ova se obrazloženja nalaze uz svoja ostvarenja, izvan uređivača općih mišljenja.
     // Oznaka, a ne položaj u popisu, povezuje ih u dvije kopije predmeta.
     function unos(key,tip,naslov,polja,ukljucen,cilj,sidro){
-      const tekstovi=polja.filter(t=>typeof t==="string"&&t.trim());
+      const tekstovi=polja.map(t=>Number.isFinite(t)?String(t):t).filter(t=>typeof t==="string"&&t.trim());
       if(tekstovi.length)stavke.push({kljuc:key,tip,naslov,polja:tekstovi,ukljucen,veza:key,cilj,sidro});
     }
+    // Pojedini redak tablice čuva položaj i prazna polja. Premještanje istog broja
+    // iz norma-sati u radne sate zato se vidi i kada ukupna vrijednost ostaje jednaka.
+    const decimal=v=>Number.isFinite(v)?M.broj(v):v;
+    function retci(rows,key,tip,fields,cilj,sidro){
+      (rows||[]).forEach((r,i)=>{
+        if(!r)return;
+        const source=r.izvor_sati, id=r.uid||(source?.sha256&&source.redak?source.sha256+"/"+source.redak:i);
+        const label=r.kolegij||r.student||r.baza||r.oznaka||r.naslov||String(i+1);
+        const values=fields(r,i).map(x=>x==null||x===""?"—":String(x));
+        unos(key+":"+id,tip,label,values,true,cilj,rezim?sidro:null);
+      });
+    }
+    const ou=p.opci_uvjeti||{};
+    retci(ou.nastava?.redovi,"nastava","Nastavno opterećenje",
+      r=>[r.ustanova,r.godina,r.kolegij,r.studij,decimal(r.norma_sati),decimal(r.radni_sati),
+        decimal(r.kontaktni_sati),decimal(r.radni_nakon),r.jezik],"#opci-nastava","izvedbe");
+    retci(ou.nastava?.zbrojevi,"potvrda","Zbroj s potvrde o nastavi",
+      r=>[r.ustanova,r.godina,decimal(r.norma_sati),decimal(r.radni_sati),decimal(r.radni_nakon)],"#opci-nastava","izvedbe");
+    retci(ou.anketa?.redovi,"anketa","Studentska anketa",
+      r=>[r.ustanova,r.semestar,r.kolegij,r.oblik,r.studij,Number.isFinite(r.ocjena)?(rezim?M.fmt(r.ocjena):decimal(r.ocjena)):null,
+        r.odgovora,Number.isFinite(r.odaziv)?decimal(r.odaziv)+" %":null],"#opci-anketa","ankete");
+    retci(p.mentorstva,"mentorstvo","Obrana i uloga",
+      r=>[M.hrDatum(r.datum),r.ustanova,r.student,r.naslov,r.vrsta,r.uloga,
+        r.izvan_a1===true?(rezim?"Izdvojeno po odabiru korisnika":"Izvan A1 po odabiru korisnika"):null],"#doprinosi","prilog_10");
+    retci(p.citiranost,"citiranost","Pokazatelji citiranosti",r=>[r.baza,r.citati,r.h_indeks],"#izvjesce-8","citati");
+    retci(p.recenzije,"recenzija","Recenzija rada",(r,i)=>[r.oznaka,r.casopis,
+      put?.recenzije?.redovi?.[i]?.datum_tekst||M.hrDatum(r.datum),put?.recenzije?.redovi?.[i]?.opis||r.vrsta],"#doprinosi","posebni");
+    retci(p.postupak?.prethodni_izbori,"izbor","Prethodni izbor",
+      r=>[M.hrDatum(r.datum),r.opis,r.klasa,r.urbroj],"#pocetak-podaci");
+    if(rezim)retci(p.raniji_radovi,"raniji","Prethodno vrednovanje",
+      r=>[r.oznaka,r.referenca,r.naslov,...(Array.isArray(r.autori)?r.autori:[r.autori]),r.izvor,r.godina,r.skupina,
+        Number.isFinite(r.bodovi)?M.fmt(r.bodovi):null],"#radovi","prilog_4");
+    for(const [k,n] of Object.entries({ime:"Ime i prezime",titula:"Titula",ustanova:"Ustanova",jedinica:"Sastavnica",
+        mjesto:"Mjesto",podrucje:"Znanstveno područje",polje:"Polje"}))
+      unos("pr:"+k,"Podaci o pristupniku",n,[p.pristupnik?.[k]],true,"#pocetak-podaci");
     (p.doprinosi||[]).forEach((d,i)=>{
       if(!d||rezim&&d.rezim!==rezim)return;
       const key="d:"+d.rezim+":"+d.oznaka, label=d.oznaka+" · "+d.naziv, sidro=rezim?"doprinos_"+(i+1):null;
@@ -74,7 +118,11 @@
       unos("h:"+d.oznaka,"Horizontalni kriterij",d.naziv||d.oznaka,[d.obrazlozenje],
         expanded&&(!rezim||!!d.ubrojen&&(!put?.uvjet||!!put.uvjet("horizontalni"))),"#opci");
     for(const [k,n] of Object.entries({zahtjev:"Zahtjev",senat:"Odluka",datumi:"Datumi mišljenja",
-        obrana:"Obrana doktorata",pocetakRada:"Početak rada"}))
+        obrana:"Obrana doktorata",pocetakRada:"Početak rada",datumZahtjeva:"Datum zahtjeva",klasaZahtjeva:"KLASA zahtjeva",
+        urbrojZahtjeva:"URBROJ zahtjeva",datumSenata:"Datum odluke",sjednica:"Sjednica",saziv:"Saziv",
+        klasaSenata:"KLASA odluke",urbrojSenata:"URBROJ odluke",datumMisljenja:"Datum mišljenja",mjesec:"Mjesec i godina",
+        datumUsvajanja:"Datum prihvaćanja",clan1:"Predsjedatelj",clan2:"Drugi član",clan3:"Treći član",
+        ustanova1:"Ustanova predsjedatelja",ustanova2:"Ustanova drugog člana",ustanova3:"Ustanova trećeg člana"}))
       unos("o:"+k,"Podaci o postupku",n,[odbor[k]],true,"#izvjesce-tekst");
     if(expanded){
       const seen=new Set();
@@ -84,6 +132,14 @@
         if(seen.has(key))continue;
         seen.add(key);
         unos(key,"Opis isprave",naziv+" · "+d.naziv,[d.opis],true,"#izvjesce");
+      }
+    }
+    if(committee){
+      for(const row of K.manifest(p,{rezim})){
+        const key="isprava:"+row.kljuc;
+        unos(key,"Kazalo dokaznih isprava",row.naziv,[row.naziv,row.uloga,...row.oznake],true,"#izvjesce-izvoz","dokazne_isprave");
+        unos(key+":navod","Navod iz isprave",row.naziv,[row.mjesto,row.izvadak,row.pregledano?"Izvor pregledao autor.":""],
+          true,"#izvjesce-izvoz","dokazne_isprave");
       }
     }
     for(const [k,n] of Object.entries(S.opisi)){
@@ -254,7 +310,7 @@
           const upisi=t=>{if(d.open&&pogled==="word"&&broj===izbor)el("sadrzaj").textContent=t};
           word.then(t=>{
             const dio=x.sidro?t.odjeljci.get(x.sidro)||"":t.sve;
-            upisi(x.polja.filter(Boolean).map(s=>dio.includes(tekst(s))?s:"Ovaj tekst nije pronađen u cijelosti. Provjerite prikaz za ispis.").join("\n\n"));
+            upisi(x.polja.filter(s=>s&&s!=="—").map(s=>dio.includes(tekst(s))?s:"Ovaj tekst nije pronađen u cijelosti. Provjerite prikaz za ispis.").join("\n\n"));
           }).catch(err=>upisi(err.message));
         }
         opis=x.sidro?"Tekst se provjerava u odgovarajućem odjeljku dokumenta.":"Tražimo jednak tekst u cijelom Word nacrtu. Ako se ponavlja, provjerite mjesto u dokumentu.";

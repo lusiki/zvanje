@@ -97,4 +97,3 @@ if __name__ == "__main__":
             run(browser, (Path(__file__).resolve().parents[2] / "index.html").as_uri())
         finally:
             browser.close()
-

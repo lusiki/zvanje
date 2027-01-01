@@ -86,6 +86,8 @@ def run(browser, width):
     expect(q('[data-otvoreno="4"]')).to_contain_text("prije zaposlenja")
     enter(p, '[data-odbor="pocetakRada"]', "2. 2. 2023.")
     expect(q('[data-otvoreno="4"]')).to_have_count(0)
+    # Privatni popis otvorenih stavki pripada radnom listu.
+    q("#opseg-izvjesca").select_option("opsirno")
     for action in ("izradi-izvjesce", "kratki-nacrt"):
         text = word_text(download(p, action))
         for fact in ("2. 2. 2023.", "15. 8. 2034.", "Odjel Uzorak", "20 %", "Članak 7", "Dodatak.txt",

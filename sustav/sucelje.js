@@ -50,7 +50,7 @@
   var cekaOsvjezenje = false;
   /* Predmet je čitljiv tek kad prođe provjeru zapisa i kad ga motor može ocijeniti. */
   function provjeri(p) {
-    const greske=M.provjeriPredmet(p,pravilaZa(p),danas).concat(Z.list.validate(p),Z.evidencija.validate(p),
+    const greske=M.provjeriPredmet(p,pravilaZa(p),danas).concat(Z.list.validate(p),Z.evidencija.validate(p),Z.knjiga.validate(p),
       Z.zaposlenje.provjeri(p),Z.nastava.provjeri(p),Z.dorade.provjeri(p),Z.stol.provjeriPortfelj(p));
     if(Array.isArray(p?.radovi)&&!p.radovi.every(Z.obrazacRada.valjaneUloge))greske.push("Provjerite odabrane uloge CRediT uz rad.");
     if(p?.tudji_radovi!==undefined && !Z.crosbi.valjaniTudji(p.tudji_radovi))greske.push("Provjerite popis pogrešno pripisanih radova.");
@@ -652,7 +652,7 @@
     const usporedba = ostali.length ? '<details id="pregled-usporedba"><summary>Usporedi ostale postupke i kriterije</summary>' +
       '<a href="#pocetak-postupak">Promijeni postupak i kriterije na Početku</a>' + ostali.map(prikazPuta).join("") + '</details>' : "";
     var nijeUneseno = popisNeunesenog(o.nadjeno.nije_uneseno, "Propis poznaje i mogućnosti koje aplikacija ne računa. Provjerite odnosi li se koja na vaš predmet.");
-    return uvod + ploca + alati + popisZaPregled(o.odabrani) +
+    return uvod + ploca + Z.izdavanje.stanjeIzvora(predmet,o,pravila) + alati + popisZaPregled(o.odabrani) +
       rokovi + nedostajeHtml(o.odabrani) +
       '<section class="stupac g8"><div class="red-izmedju" style="padding-bottom:16px;align-items:baseline"><h2>Odabrani postupak</h2>' + LEGENDA + "</div>" + prikazPuta(o.odabrani) +
       '<div class="putovi-izvori">' + usporedba + (nijeUneseno ? '<details><summary>Što aplikacija ne računa za ove postupke</summary>' + nijeUneseno + '</details>' : "") + '</div></section>';
@@ -3356,7 +3356,7 @@
   window.addEventListener("hashchange", function () { var d = primijeniAdresu(); crtaj(false, true); nakonAdrese(d); Z.sljedeci.nakonAdrese(); });
   // Bez spremljenog predmeta ni izravna poveznica ne otvara tuđe podatke.
   var dobrodoslica = !pohrana.redni;
-  Z.knjigaUI.povezi({get:()=>predmet,save:()=>{const ok=spremi("Raspored dokaznih isprava");crtaj(true);return ok;}});
+  Z.knjigaUI.povezi({get:()=>predmet,save:(redraw=true)=>{const ok=spremi("Raspored dokaznih isprava");if(redraw)crtaj(true);return ok;}});
   Z.izdavanje.povezi({get:()=>predmet,primijeni:next=>{
     const issues=provjeri(next);
     if(issues.length)throw Error(issues[0]);

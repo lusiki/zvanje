@@ -220,6 +220,17 @@
     return table([1050,2500,3730,1736],[["Oznaka","Veza s predmetom","Isprava i vrsta","Svezak, str."],
       ...rows.map(r=>[r.code,(list(r.oznake).length?r.oznake:list(r.veze)).join(", "),join([proofName(r),r.uloga,r.range?"":r.stanje]),r.range || "—"])],true,[3]);
   }
+  // Ručni navod i mjesto prolaze provjeru pri izradi kazala. Odobrene formulacije
+  // ostaju dostupne i kada autor još nije pregledao ispravu u cijelosti.
+  function reviewedProofs(rows) {
+    const excerpts=rows.filter(r=>r.pregledano===true || clean(r.mjesto) || clean(r.izvadak));
+    if (!excerpts.length) return [];
+    return [subhead("Mjesta i navodi iz dokaznih isprava"),
+      reportNote("Mjesto u izvorniku odnosi se na izvornu ispravu. Stranice u knjizi dokaza odnose se na priloženi svezak. Pregled izvora koji je označio autor nije ocjena povjerenstva."),
+      table([1350,1840,4346,1480],[["Isprava","Mjesto u izvorniku","Navod i pregled izvora","Stranice u knjizi dokaza"],
+        ...excerpts.map(r=>[r.code,r.mjesto,join([clean(r.izvadak)?"„"+clean(r.izvadak)+"”":"",
+          r.pregledano===true?"Izvor pregledao autor.":"Pregled cijelog izvora nije označen."]),r.range])],true,[3])];
+  }
   const participation = row => Number.isFinite(row.odaziv) && row.odaziv>=0 && row.odaziv<=100 ? M.broj(row.odaziv)+" %" : "";
   // Polja bibliografskog opisa zastarijevaju pojedinačno, prema ovisnostima u motoru.
   function reference(value, name) {
@@ -293,16 +304,16 @@
     ];
   }
 
-  function identity(pr, c) {
+  function identity(pr, c, committee=false) {
     const entered = clean(pr.ime), valid = entered && entered !== "Ime i prezime";
-    const name = valid ? join([pr.titula,entered]," ") : missing("Ime i prezime");
+    const name = valid ? join([pr.titula,entered]," ") : committee ? "Ime i prezime nisu evidentirani" : missing("Ime i prezime");
     const who = ["ž","z","f","female","ženski"].includes(clean(pr.spol).toLowerCase()) ? "pristupnice" : "pristupnika";
     const form = (prefix,key) => clean(c[key]) ? prefix + " " + clean(c[key]) : "";
     const request = c.zahtjev || join([c.datumZahtjeva,form("KLASA","klasaZahtjeva"),form("URBROJ","urbrojZahtjeva")]);
     const senate = c.senat || join([c.datumSenata, form("Sjednica","sjednica"),form("Saziv","saziv"),
       form("KLASA","klasaSenata"),form("URBROJ","urbrojSenata")]);
     const dates = c.datumi || join([form("Mišljenje","datumMisljenja"),form("Prihvaćanje mišljenja","datumUsvajanja")]);
-    const members = [1,2,3].map(i => join([c["clan"+i] || missing("Ime, zvanje i radno mjesto"), c["ustanova"+i]],", "));
+    const members = [1,2,3].map(i => join([c["clan"+i] || (committee?"Podaci o članu nisu evidentirani":missing("Ime, zvanje i radno mjesto")), c["ustanova"+i]],", "));
     const roles = ["Predsjednik ili predsjednica","Drugi član ili članica","Treći član ili članica"];
     return {name,who,request,senate,dates,members,roles};
   }
@@ -316,6 +327,7 @@
     }
     const po = subject.postupak, pr = subject.pristupnik;
     const proofs=committee ? proofIndex(subject,p.rezim,meta) : null;
+    const absent=(instruction,description)=>committee ? description : missing(instruction);
     const note=committee ? reportNote : internalNote;
     const regime = rules.rezimi[p.rezim], position = rules.razine[p.vrsta === "reizbor" ? po.sadasnje : po.ciljno];
     const c = subject.odbor || {}, items = list(c.stavke).filter(Boolean);
@@ -343,12 +355,13 @@
     const recognized = new Map(list(z.po_radu).map(r=>[r.oznaka,r.priznato_tocno ?? r.priznato]));
     const subtotal = rows=>number(rows.reduce((sum,r)=>sum+recognized.get(r.oznaka),0));
     const conditions = group => p.uvjeti.filter(u => u.podrucje === group);
-    const {name,who,request,senate,dates,members,roles} = identity(pr,c);
+    const {name,who,request,senate,dates,members,roles} = identity(pr,c,committee);
     const out = [], toc = [];
     let seq = 0;
     const write = (...parts) => out.push(...parts);
     const uputnice=U.kazalo(subject), proza=pisaniTekst(uputnice,body,write);
     function heading(level, title, page = false, id, shortTitle) {
+      if (level<=2) sameSection.clear();
       const anchor = id || "odjeljak_" + (out.length + 1);
       if (level <= 2 || (committee && level===3 && /^\d+\.\d+\.\d+\./.test(title))) toc.push({anchor, title:shortTitle || title,level});
       write(paragraph([label(anchor,title,committee ? [0,28,26,24,23][level] : 24)],{heading:D.HeadingLevel["HEADING_" + level],
@@ -359,7 +372,7 @@
       write(rad?oznaceniRedak(uputnice,rad,naslov,opt,stil):line(naslov,opt,stil));
     }
     function body(s, fallback, rad) {
-      if (!clean(s)) { if (fallback) write(note(missing(fallback),true)); return; }
+      if (!clean(s)) { if (fallback) write(note(committee?fallback:missing(fallback),true)); return; }
       for (const t of clean(s).split(/\r?\n/).filter(Boolean)){
         const opt={alignment:D.AlignmentType.JUSTIFIED};
         write(rad?oznaceniRedak(uputnice,rad,t,opt):line(t,opt));
@@ -368,16 +381,23 @@
     }
     // Poveznica vodi na stvarni prilog izvješća. Iza oznake isprave stoji isključivo
     // potvrđena stranica zasebnog sveska, a broj stranice ovog Worda prikazuje se u kazalu.
-    function sourceLinks(r,tag) {
+    const sameSection=new Set();
+    const slotAnnex={1:15,2:15,3:15,4:15,5:16,6:15,7:15,8:7,9:17,10:17,11:8,12:9,13:17,14:15,15:13,16:15};
+    function sourceLinks(r,tag,annex,omitRepeated=false) {
       if (!proofs) return;
-      const rows=proofs.find(r,tag);
+      const rows=proofs.find(r,tag).filter(row=>(!annex||row.anchors.includes(annex))&&
+        (!omitRepeated||!sameSection.has(row.code)));
       if (!rows.length) return;
       const gap=()=>new D.TextRun({text:"  ",size:21});
       const runs=[txt("Dokazi",{size:21,bold:true}),gap()];
       rows.forEach((row,i)=>{
+        sameSection.add(row.code);
         if (i) runs.push(gap(),txt("·",{size:21}),gap());
-        runs.push(txt(row.code+(row.range?", svezak str. "+row.range:""),{size:21}));
-        row.anchors.forEach(n=>runs.push(gap(),link("prilog_"+n,"Prilog "+n+".")));
+        const refs=annex?[annex]:row.anchors;
+        const next=rows[i+1];
+        const sameNext=next && (annex || refs.join(",")===next.anchors.join(","));
+        runs.push(txt(row.code+(row.range?(i&&rows[i-1].range?", str. ":", svezak str. ")+row.range:""),{size:21}));
+        if(!sameNext)refs.forEach(n=>runs.push(gap(),link("prilog_"+n,"Prilog "+n+".")));
       });
       write(paragraph(runs,{spacing:{before:65,after:110,line:260}}));
     }
@@ -394,7 +414,9 @@
         }
         if (s.stanje === "nije_primjenjivo" && !files.length) return;
         if (committee) {
-          if (files.length) sourceLinks(s);
+          // Pojedine stavke služe i za skupni unos. Primjerice, 16 može sadržavati
+          // životopis, radove i projektne isprave. Puni popis ostaje u kazalu.
+          if (files.length) sourceLinks(s,null,slotAnnex[s.id],true);
           const warning=provjeraDatuma(s,subject);
           if (warning) write(note(warning,true));
           return;
@@ -442,8 +464,8 @@
         body(u.napomena);
         if (clean(record.napomena) !== clean(u.napomena)) body(record.napomena);
         body(record.obrazlozenje);
+        if (committee) { sourceLinks(record,null,null,true); continue; }
         if (evidence.length) write(note("Povezane isprave – "+evidence.join(", ")));
-        if (committee) { sourceLinks(record); continue; }
         const pending = supplements.filter(d=>d.oznaka && d.oznaka === u.dopuna);
         for (const d of pending) write(note(join([d.oznaka,d.naziv,state(d.stanje)]," · "),d.stanje==="otvoreno"));
       }
@@ -483,26 +505,26 @@
     const priorSummary = join([...previous.map(a=>join([M.hrDatum(a.datum), a.klasa ? "KLASA " + clean(a.klasa) : "",
       a.urbroj ? "URBROJ " + clean(a.urbroj) : "",a.klasa || a.urbroj ? "" : a.opis]," ")),last]);
     const procedure = p.vrsta === "reizbor" ? "REIZBOR NA" : "IZBOR NA";
-    center(clean(pr.ustanova).toUpperCase() || missing("Ustanova"), 700, 28);
+    center(clean(pr.ustanova).toUpperCase() || absent("Ustanova","Ustanova nije evidentirana"), 700, 28);
     center("IZVJEŠĆE", 2350, 28);
     center("STRUČNOG POVJERENSTVA ZA " + procedure + " " + clean(po.vrsta_mjesta).toUpperCase()
       + " RADNO MJESTO " + clean(position.naziv_genitiv).toUpperCase(), 0, 28);
     center(name, 1250, 26, true);
     center(committee ? "Nacrt za razmatranje stručnog povjerenstva" : "Radna inačica za provjeru prije potpisivanja", 820, 24);
-    center(join([pr.mjesto,c.mjesec || c.datumMisljenja || missing("Datum mišljenja")],", "), 1800,24);
+    center(join([pr.mjesto,c.mjesec || c.datumMisljenja || absent("Datum mišljenja","datum mišljenja nije utvrđen")],", "), 1800,24);
     write(line("Naslovna stranica predmeta",{pageBreakBefore:true,keepNext:true,alignment:D.AlignmentType.CENTER},{bold:true}));
     write(table(COLS,[
       ["Ime i prezime",name],["Ustanova",join([pr.ustanova,pr.jedinica],", ")],
       ["Znanstveno područje i polje",join([pr.podrucje,pr.polje],", ")],
       ["Postupak",join([p.naziv,p.izvor])],["Radno mjesto",position.naziv],
-      ["Kriteriji",join([regime.naziv,regime.izvor])],["Zahtjev",request || missing("Dopuniti prema zahtjevu.")],
-      ["Odluka Senata",senate || missing("Dopuniti prema odluci.")],
-      ["Datum pokretanja za obračun",M.hrDatum(po.datum_pokretanja) || missing("Unijeti u podatke o postupku.")],
+      ["Kriteriji",join([regime.naziv,regime.izvor])],["Zahtjev",request || absent("Dopuniti prema zahtjevu.","Zahtjev nije evidentiran.")],
+      ["Odluka Senata",senate || absent("Dopuniti prema odluci.","Odluka nije evidentirana.")],
+      ["Datum pokretanja za obračun",M.hrDatum(po.datum_pokretanja) || absent("Unijeti u podatke o postupku.","Datum pokretanja nije evidentiran.")],
       ["Stručno povjerenstvo",members.map((m,i)=>(i+1)+". "+m).join("\n")],
-      ["Mišljenje i prihvaćanje",dates || missing("Upisati datume.")],
+      ["Mišljenje i prihvaćanje",dates || absent("Upisati datume.","Datumi nisu utvrđeni.")],
       ["Prethodni izbori",priorSummary || (po.sadasnje==="nema" ? "Nema evidentiranih prethodnih izbora." :
-        missing("Provjeriti datum posljednjeg izbora na radno mjesto."))],
-      ["Početak rada",c.pocetakRada || missing("Potvrditi prema ispravi o zaposlenju.")],
+        absent("Provjeriti datum posljednjeg izbora na radno mjesto.","Datum posljednjeg izbora nije potvrđen."))],
+      ["Početak rada",c.pocetakRada || absent("Potvrditi prema ispravi o zaposlenju.","Početak rada nije potvrđen.")],
       ...zaposlenje.opis(subject),
       ...(committee ? (M.jeDatum(subject.stanje_na_dan)?[["Stanje podataka",M.hrDatum(subject.stanje_na_dan)]]:[]) :
         [["Podaci o predmetu",join([M.hrDatum(subject.stanje_na_dan),subject.revizija != null ? "Revizija "+subject.revizija : "",
@@ -517,22 +539,22 @@
     const contentsIndex = out.length;
     heading(1,"DOKUMENTACIJA VEZANA UZ POKRETANJE POSTUPKA",true,"dokumenti");
     heading(2,p.vrsta === "natjecaj" ? "Javni natječaj i prijava" : "Zahtjev");
-    body(request,"Priložiti evidentirani zahtjev s datumom i oznakama.");
+    body(request,committee?"U predmetu nisu evidentirani datum i službene oznake zahtjeva.":"Priložiti evidentirani zahtjev s datumom i oznakama.");
     inline("1");
     heading(2,"Odluka o pokretanju postupka i imenovanju stručnog povjerenstva");
-    body(senate,"Priložiti odluku s datumom, oznakama i sastavom povjerenstva.");
+    body(senate,committee?"U predmetu nema podataka o datumu i službenim oznakama odluke.":"Priložiti odluku s datumom, oznakama i sastavom povjerenstva.");
     inline("2");
     if (!committee) list(evaluation.rokovi.upozorenja).forEach(s=>write(note(s,true)));
     heading(1,"MIŠLJENJE STRUČNOG POVJERENSTVA",true,"misljenje");
     body(join([pr.ustanova,pr.jedinica,name]));
     body(join([p.naziv,p.izvor,regime.naziv],"\n"));
     write(table(COLS,members.map((m,i)=>[roles[i],m])));
-    body(dates,"Upisati datum mišljenja i datum njegova prihvaćanja.");
+    body(dates,committee?"Datumi donošenja i prihvaćanja mišljenja nisu evidentirani.":"Upisati datum mišljenja i datum njegova prihvaćanja.");
     inline("3");
     if (!p.provjereno) write(note("Za ovaj postupak treba provjeriti primjenjivost pravila i sve izračune.",true));
     if (p.tumacenje) body(p.tumacenje);
     heading(1,(committee ? "1. " : "I. ")+"ŽIVOTOPIS " + who.toUpperCase(),true,"zivotopis");
-    proza(c.zivotopis,"Unijeti životopis prema priloženim podacima.",join(factsOf("doktorat","izbor","mjesto").map(d=>d.opis)));
+    proza(c.zivotopis,committee?"Životopis nije evidentiran.":"Unijeti životopis prema priloženim podacima.",join(factsOf("doktorat","izbor","mjesto").map(d=>d.opis)));
     if(!c.zivotopis && facts.length)write(note("Životopis se temelji na radnom izvatku iz isprava. Podaci o zaposlenju, obrazovanju i stručnom djelovanju traže potvrdu.",true));
     inline("4","16");
     heading(1,"2. ANALIZA I OCJENA ZNANSTVENE DJELATNOSTI",true,"znanost");
@@ -540,7 +562,7 @@
     if (!previous.length && factsOf("izbor","mjesto").length)
       body("U ispravama su pronađene odluke. Datume treba potvrditi za obračun razdoblja na Početku i u Radovima.");
     else if (!previous.length && !last)
-      body(po.sadasnje==="nema" ? "Nema evidentiranih prethodnih izbora." : "", "Provjeriti datum posljednjeg izbora na radno mjesto.");
+      body(po.sadasnje==="nema" ? "Nema evidentiranih prethodnih izbora." : "", committee?"Datum posljednjeg izbora nije potvrđen.":"Provjeriti datum posljednjeg izbora na radno mjesto.");
     if (committee && previous.length) {
       caption("Prethodni izbori prema evidentiranim odlukama");
       write(table([1740,4076,3200],[["Datum","Izbor i ustanova","Oznake odluke"],...previous.map(a=>[M.hrDatum(a.datum),a.opis,
@@ -550,7 +572,7 @@
     if (last) body(last);
     ref(15);
     heading(2,"2.2. Doktorski rad",false,"doktorat");
-    proza(c.doktorat,"Unijeti podatke o doktorskom radu.",ou.doktorat?.vrijednost || factsOf("doktorat")[0]?.opis);
+    proza(c.doktorat,committee?"Podaci o doktorskom radu nisu evidentirani.":"Unijeti podatke o doktorskom radu.",ou.doktorat?.vrijednost || factsOf("doktorat")[0]?.opis);
     body(c.obrana);
     if (ou.doktorat && !p.uvjet("doktorat")) sourceLinks(ou.doktorat);
     inline("5");
@@ -621,7 +643,7 @@
     });
     heading(3,"2.4.4. Ostali uvjeti i radovi izvan zbroja");
     const excluded = papers.filter(r=>!counted(r));
-    if (!papers.length) write(note(missing("Unijeti znanstvene radove i pripadajuće dokaze."),true));
+    if (!papers.length) write(note(absent("Unijeti znanstvene radove i pripadajuće dokaze.","U predmetu nema evidentiranih znanstvenih radova za ovo razdoblje."),true));
     else if (!excluded.length) body("Svi upisani radovi iz ovog razdoblja ušli su u obračun.");
     excluded.forEach(r => {
       const u = info(r);
@@ -744,9 +766,9 @@
       caption("Citiranost prema bazama");
       write(table([3816,3500,1700],[["Izvor","Citati","h-indeks"],
         ...citations.map(row=>[row.baza,row.citati,row.h_indeks])],true,[2]));
-      for (const row of citations) sourceLinks(row);
+      for (const row of citations) sourceLinks(row,null,7,true);
     }
-    proza(c.citati,citations.length ? "" : "Dodati bibliometrijske pokazatelje i datum potvrde.");
+    proza(c.citati,citations.length ? "" : committee?"Nisu evidentirani bibliometrijski pokazatelji i datum potvrde.":"Dodati bibliometrijske pokazatelje i datum potvrde.");
     inline("8");
     ref(7);
     function summary(arr) {
@@ -805,7 +827,7 @@
       body("Upisane godišnje norme · kumulativno " + number(teaching.normi_kumulativno) +
         " · nakon izbora " + number(teaching.normi_nakon_izbora) + ".");
     for (const line of N.izvjesce(subject,p.rezim==="redovni")) write(note(line));
-    proza(c.nastava, !p.uvjet("nastava") || hours.length || totals.length || teaching.napomena ? "" : "Dodati podatke o izvedenoj nastavi.");
+    proza(c.nastava, !p.uvjet("nastava") || hours.length || totals.length || teaching.napomena ? "" : committee?"Podaci o izvedenoj nastavi nisu evidentirani.":"Dodati podatke o izvedenoj nastavi.");
     if (clean(analysis.nastava)) {
       write(subhead("Dodatni podaci o nastavi"));
       proza(analysis.nastava);
@@ -851,7 +873,7 @@
         write(note("Raspon obuhvaća samo izvedbe s iskazanom ocjenom. Izvedba bez odgovora ne računa se kao nula."));
       }
     }
-    proza(c.ankete, !p.uvjet("anketa") || grades.length || survey.napomena || survey.vrijednost ? "" : "Dodati rezultate vrednovanja nastave.");
+    proza(c.ankete, !p.uvjet("anketa") || grades.length || survey.napomena || survey.vrijednost ? "" : committee?"Rezultati vrednovanja nastave nisu evidentirani.":"Dodati rezultate vrednovanja nastave.");
     inline("12");
     ref(9);
     heading(3,"3.1.3. Ocjena ispunjavanja općih kriterija");
@@ -971,7 +993,7 @@
             record.nejasno ? "Nepotpuni podaci o radu ili ulozi · "+record.nejasno : "",
             record.nakon_presjeka ? "Nakon presjeka · "+record.nakon_presjeka : "",
             record.bez_datuma ? "Zapisa bez datuma " + record.bez_datuma : "",record.izvor])]);
-          detail.push(["Ocjena u obračunu",join([why,d.razdoblje_provjera ? missing("Provjeriti razdoblje tvrdnje.") : "",d.napomena])]);
+          detail.push(["Ocjena u obračunu",join([why,d.razdoblje_provjera ? absent("Provjeriti razdoblje tvrdnje.","Razdoblje ostvarenja još nije potvrđeno.") : "",d.napomena])]);
           const attached = filesOf(d).map(proofName).filter(Boolean);
           if (attached.length) detail.push(["Dokazne isprave",join(attached)]);
           write(table(COLS,detail,false,[],true));
@@ -1001,8 +1023,10 @@
           const reviewFiles=(r,i)=>{
             if (!committee) return r.izvori.join("\n");
             const hashes=list(subject.recenzije?.[i]?.izvori);
-            return proofs.rows.filter(row=>row.sha256 && hashes.includes(row.sha256))
-              .map(row=>join([row.code,proofName(row),row.range?"str. "+row.range:""]," · ")).join("\n");
+            const names=proofs.rows.filter(row=>row.sha256 && hashes.includes(row.sha256))
+              .map(row=>join([row.code,proofName(row),row.range?"str. "+row.range:""]," · "));
+            if (names.length<Math.max(new Set(hashes).size,r.izvori.length)) names.push("Izvor nije priložen ovom primjerku.");
+            return names.join("\n");
           };
           if(rec.ukupno)write(table([1110,2220,1560,2180,1946],[["Rad","Časopis ili zbornik","Dovršeno","Provjera","Izvor"],
             ...rec.redovi.map((r,i)=>[r.oznaka,r.casopis||"—",r.datum_tekst||M.hrDatum(r.datum)||"—",r.opis,reviewFiles(r,i)||"—"])],true));
@@ -1056,7 +1080,7 @@
     if (committee) sensitivity();
     write(line("PRIJEDLOG STRUČNOG POVJERENSTVA",{alignment:D.AlignmentType.CENTER, keepNext:true},{bold:true}));
     proza(c.zakljucak,"Povjerenstvo unosi svoj prijedlog nakon pregleda isprava i provjere svih kriterija.",draft.zakljucak);
-    write(line(join([pr.mjesto,c.datumMisljenja || missing("Datum mišljenja")],", "),{keepNext:true,keepLines:true}));
+    write(line(join([pr.mjesto,c.datumMisljenja || absent("Datum mišljenja","datum mišljenja nije utvrđen")],", "),{keepNext:true,keepLines:true}));
     for (let i=0;i<members.length;i++) {
       write(line(roles[i],{keepNext:true,spacing:{before:130,after:620,line:255}},{size:22}),
         line("________________________________",{keepNext:true,spacing:{before:0,after:0,line:250}}),
@@ -1217,7 +1241,7 @@
       heading(2,"Kazalo dokaznih isprava",true,"dokazne_isprave");
       write(note("Oznake isprava povezuju obrazloženja i priloge 5–17. Stupac „Svezak, str.” upućuje na stranice zasebnog sveska dokaza. Crta znači da stranice nisu potvrđene. Uvrštenje isprave ne znači da je kriterij ispunjen."));
       caption("Isprave i povezana ostvarenja");
-      write(proofTable(proofs.rows));
+      write(proofTable(proofs.rows),...reviewedProofs(proofs.rows));
     } else write(note("Prilozi 5–17 navode isprave i njihove oznake. Izvornici se čuvaju odvojeno u spisu."));
     if (expanded && sources.size) {
       caption("Kazalo dokaznih isprava prema prilogu");
@@ -1341,7 +1365,7 @@
     const note=committee ? reportNote : internalNote;
     const pr = subject.pristupnik || {}, c = subject.odbor || {}, po = subject.postupak || {};
     const expanded = meta?.opsirno===true, analysis = expanded ? c.analize || {} : {};
-    const {name,who,request,senate,dates,members,roles} = identity(pr,c);
+    const {name,who,request,senate,dates,members,roles} = identity(pr,c,committee);
     const papers = M.radoviZaVrednovanje(subject).filter(Boolean).map(r=>tekstRada.zaIzvjesce(r,subject)), contributions = list(subject.doprinosi).filter(Boolean);
     const general = subject.opci_uvjeti || {};
     const earlier = M.aktivniIzbori(po), last = lastElection(po,earlier);
@@ -1477,7 +1501,7 @@
       const index=proofIndex(subject,null,meta);
       if (index.rows.length) {
         title(1,"KAZALO DOKAZNIH ISPRAVA",true);
-        out.push(proofTable(index.rows));
+        out.push(proofTable(index.rows),...reviewedProofs(index.rows));
         writeDescriptions(index.rows);
       }
       return render(out,"Ručni nacrt za povjerenstvo.");

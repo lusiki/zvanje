@@ -241,7 +241,13 @@
         i=kraj;
         continue;
       }
-      const dijelovi=prva.split(razdjelnik);
+      let dijelovi=prva.split(razdjelnik);
+      // U skenovima se grafička oznaka između stupaca katkada izgubi.
+      // Za zamjenu tražimo i datum na kraju retka i zaseban redak s ulogom.
+      if(dijelovi.length===1){
+        const m=prva.match(/^(.+?)\s+(?:[–—-]\s+)?(\d{1,2}\.\s*\d{1,2}\.\s*\d{4}\.?|\d{4}-\d{2}-\d{2})$/u);
+        if(m)dijelovi=[m[1],m[2]];
+      }
       if (dijelovi.length!==2 || !datumi(malo(dijelovi[1])).length) continue;
       const imeIStudij=dijelovi[0].replace(/^\s*\d+[.)]\s*/,"").split(/,\s*/);
       const student=cisto(imeIStudij.shift()), ustanova=imeIStudij.join(", ");
@@ -249,12 +255,21 @@
       // Naslov se može prelomiti prije vrste rada. Redak s ulogom mora
       // pripadati istom bloku. Uvažavamo oba zapisa datuma, ako se slažu.
       for (let j=i+1;j<Math.min(i+7,redovi.length-1);j++) {
-        const naslovIVrsta=dio(i+1,j).split(razdjelnik);
+        let naslovIVrsta=dio(i+1,j).split(razdjelnik);
+        if(naslovIVrsta.length===1){
+          const m=naslovIVrsta[0].match(/^([\s\S]+?)\s+(?:[–—-]\s+)?((?:završni|diplomski|zavrsni) rad\.?)$/iu);
+          if(m)naslovIVrsta=[m[1],m[2]];
+        }
         if (naslovIVrsta.length===1) continue;
         if (naslovIVrsta.length!==2) break;
         const naslov=cisto(naslovIVrsta[0]);
         const vrsta=jedini(tipovi.filter(([re])=>re.test(malo(naslovIVrsta[1]))).map(([,v])=>v));
-        const podaci=red(j+1).split(razdjelnik), oznaka=malo(podaci[1]||"").replace(/\.$/,"");
+        let podaci=red(j+1).split(razdjelnik);
+        if(podaci.length===1){
+          const m=podaci[0].match(/^(.+?)\s+(?:[–—-]\s+)?((?:ko|su)?mentor(?:ica)?(?:\s*\/\s*(?:ko|su)?mentor(?:ica)?)?)\s+(?:[–—-]\s+)?datum obrane\b/iu);
+          if(m)podaci=[m[1],m[2]];
+        }
+        const oznaka=malo(podaci[1]||"").replace(/\.$/,"");
         if (!naslov || !vrsta || !funkcija.test(oznaka) || !/\b(?:datum obrane|date of defen[cs]e)\b/.test(redovi[j+1].t)) break;
         const kraj=/^(?:izvorni zapis|repozitorij|izvor|source)\b/.test(redovi[j+2]?.t||"")?j+2:j+1;
         const isjecak=dio(i,kraj), opis=malo(prva+" "+red(j+1));
@@ -288,7 +303,8 @@
         isjecak=tekst.match(new RegExp(uzorak,"u"))?.[0]||"";
       }
       const ocjenaHr=ocjena.toLocaleString("hr-HR",{minimumFractionDigits:2,maximumFractionDigits:4});
-      const redak=[ocjenaHr,kolegij,oblik,semestar].filter(Boolean).join(" · ");
+      const odaziv=Number.isFinite(row.odaziv)?"odaziv "+row.odaziv.toLocaleString("hr-HR")+" %":"";
+      const redak=[ocjenaHr,kolegij,oblik,semestar,odaziv].filter(Boolean).join(" · ");
       if ((duljina+=redak.length+3)>6000) break;
       prijedlozi.push(redak);
     }

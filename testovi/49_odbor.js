@@ -1,0 +1,121 @@
+/* DOCX i knjiga dokaza iz izmišljenog predmeta, bez pristupa mreži ili pregledniku. */
+"use strict";
+const path=require("node:path"),assert=require("node:assert/strict"),T=require("./pomocno.js");
+const load=name=>require(path.join(T.KORIJEN,"sustav",name+".js"));
+const O=load("odbor"),K=load("knjiga"),V=load("prije-izvoza"),Zip=load("jszip.min");
+const committee={opsirno:true,povjerenstvo:true};
+async function read(data){
+  const zip=await Zip.loadAsync(data,{checkCRC32:true});
+  const xml=await zip.file("word/document.xml").async("string");
+  const text=xml.replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim();
+  const names=[...xml.matchAll(/w:bookmarkStart w:name="([^"]+)"/g)].map(m=>m[1]);
+  assert.equal(new Set(names).size,names.length);
+  for(const [,anchor] of xml.matchAll(/w:anchor="([^"]+)"|PAGEREF ([^ ]+) /g))if(anchor)assert.ok(names.includes(anchor),anchor);
+  assert.doesNotMatch(text,/\[object Object\]|\b(NaN|Infinity|undefined)\b/);
+  const scope=V.podjela([...xml.matchAll(/<w:p(?: [^>]*)?>([\s\S]*?)<\/w:p>/g)].map(([,p])=>({
+    s:[...p.matchAll(/<w:t(?: [^>]*)?>([\s\S]*?)<\/w:t>/g)].map(m=>m[1]).join("").trim(),
+    razina:Number(/w:pStyle w:val="Heading(\d+)"/.exec(p)?.[1]||0),
+    sidra:[...p.matchAll(/w:bookmarkStart w:name="([^"]+)"/g)].map(m=>m[1])
+  })));
+  return {xml,text,block:key=>scope.odjeljci.get(key)||""};
+}
+const report=async(p,m=committee)=>{
+  const before=JSON.stringify(p),result=await read(await O.izradiMedjuspremnik(p,T.ocijeni(p),T.pravila,m));
+  assert.equal(JSON.stringify(p),before,"Izrada nacrta promijenila je predmet.");
+  return result;
+};
+const doc=(prilog,uloga="",props={})=>({id:prilog,prilog,uloga,naziv:prilog+".pdf",vrsta:"application/pdf",...props});
+function example(){
+  const r=T.rad({oznaka:"N1",dokazi:[doc("CroRIS-ispis","croris"),doc("PrivatniDokaz","rad",{privatno:true,opis:"Povjerljiv sadržaj."})]});
+  r.prikaz.opsirno="Istraživanje uspoređuje tri tržišta.";
+  const p=T.predmet({radovi:[r,T.rad({oznaka:"N2",ubrojen:false})],doprinosi:[
+    {oznaka:"B4",naziv:"Uređivanje časopisa",rezim:"redovni",skupina:"B",ubrojen:true,stanje:"dokumentirano",
+      ostvareno:"Uredništvo oglednog časopisa.",obrazlozenje:"U impresumu je navedeno uredništvo.",dokazi:[doc("Impresum","urednistvo")]},
+    {oznaka:"C10",naziv:"Rad u udruzi",rezim:"redovni",skupina:"C",ubrojen:false,stanje:"otvoreno"},
+    {oznaka:"A15",naziv:"Nastava",rezim:"redovni",skupina:"A",ubrojen:true,stanje:"dokumentirano"}
+  ]});
+  p.odbor={povjerenstvo:true,zivotopis:"Opis stručnog usavršavanja.",zakljucak:"Odluka je na povjerenstvu.",
+    stavke:[{id:"5",naziv:"Doktorski rad",tekst:"Interni podsjetnik.",obrazlozenje:"Naslov iz isprave.",stanje:"za_potvrdu"}]};
+  p.raniji_radovi=[{oznaka:"R0",autori:["A. Primjer","B. Primjer"],naslov:"O cijenama",izvor:"Glasnik",godina:2018,skupina:"a2",
+    bodovi:0.75,ubrojen:true,obrazlozenje:"Ocjena ranije publikacije."}];
+  p.opci_uvjeti.nastava.redovi=[["2024./25.","A"],["2024./2025.","A"],["2025./26.","B"],["2025./26.","C"]]
+    .map(([godina,kolegij])=>({ustanova:"Ogledno učilište",studij:"Fiktivni studij",godina,kolegij,norma_sati:12,radni_sati:20}));
+  p.opci_uvjeti.anketa.redovi=[{kolegij:"B",ocjena:4.7,odgovora:13,odaziv:32.5},{kolegij:"C",ocjena:null,odgovora:0,odaziv:0}];
+  p.evidencija={projekti:{dokazi:[doc("PotvrdaProjekta","projekt")],biljeska:"Privatna evidencija."}};
+  return p;
+}
+async function run(){
+  const p=example(),o=T.ocijeni(p),pdf=await load("pdf-lib.min").PDFDocument.create();
+  pdf.addPage();pdf.addPage();
+  const data=await pdf.save(),book=await K.izradi(p,{rezim:o.odabrani.rezim,dohvati:async k=>k==="CroRIS-ispis"?data:null});
+  const full=await report(p,{...committee,knjiga:book.manifest,evidencija:[{naziv:"Interna evidencija"}]}),
+    draft=await report(p,{opsirno:true}),basic=await report(p,{opsirno:false});
+  T.provjera("Nacrt za povjerenstvo ne prenosi podsjetnike, privatne isprave ni radni list",()=>{
+    assert.doesNotMatch(full.text,/RADNI LIST ZA DOPUNE|Dopuna \d+|Interni podsjetnik|Interna evidencija|Privatna evidencija|PrivatniDokaz|Povjerljiv sadržaj/);
+    assert.match(full.text,/Naslov iz isprave\./);
+    assert.match(full.text,/Opis stručnog usavršavanja/);
+    assert.match(full.text,/Odluka je na povjerenstvu/);
+    assert.match(draft.text,/RADNI LIST ZA DOPUNE.*Interni podsjetnik/);
+    assert.match(full.xml,/PAGEREF prilog_17 /);
+    assert.match(basic.text,/A\. Primjer, B\. Primjer\. O cijenama/);
+    assert.doesNotMatch(basic.text,/Istraživanje uspoređuje tri tržišta/);
+  });
+  T.provjera("Matrica razlikuje primjenjivost, neocijenjene i evidentirane kriterije",()=>{
+    const s=full.block("posebni");
+    for(const g of Object.values(T.pravila.rezimi.redovni.doprinosi.popis).flat())assert.ok(s.includes(g.oznaka+" "+g.naziv),g.oznaka);
+    assert.match(s,/A15 .*?nije primjenjivo A15 vrijedi samo za docenta/);
+    assert.match(s,/A2 .*?nije ocijenjeno/);
+    assert.match(s,/C10 .*?nije prijavljeno/);
+    assert.match(full.block("doprinos_1"),/U impresumu je navedeno uredništvo\..*Prilog 13\./);
+  });
+  T.provjera("Poveznice rade po vrsti, s potvrđenim rasponom i ispravama iz evidencije",()=>{
+    const range=K.raspon(book.manifest.find(e=>e.prilog==="CroRIS-ispis"));
+    assert.match(range,/^\d+–\d+$/);
+    const rad=full.block("rad_1");
+    assert.ok(rad.includes("svezak str. "+range));
+    assert.match(rad,/Prilog 17\./);
+    assert.doesNotMatch(rad,/Prilog 6\./);
+    assert.match(full.block("prilog_17"),/CroRIS-ispis\.pdf/);
+    assert.match(full.block("prilog_11"),/PotvrdaProjekta\.pdf/);
+    assert.doesNotMatch(full.block("prilog_6"),/CroRIS-ispis/);
+    assert.doesNotMatch(full.block("rad_2"),/Istraživanje uspoređuje tri tržišta/);
+    assert.doesNotMatch(full.block("doprinos_1"),/svezak str\./);
+  });
+  T.provjera("Preklapanje zadržava prijenos, a druga godina ima vlastiti međuzbroj",()=>{
+    assert.match(full.text,/Moguće preklapanje 2 — — —/);
+    assert.match(full.text,/2025\.\/26\. 2 24,00 40,00/);
+    assert.match(full.text,/Fiktivni studij/);
+    assert.match(full.text,/4,70 13 32,5 %/);
+    assert.match(full.text,/Odaziv je iskazan za 2 od 2 izvedbi/);
+  });
+  T.provjera("Usporedba prati proširenu analizu, kriterij i raniji rad, uključujući opseg i promjenu osnove",()=>{
+    const q=T.kopija(p);
+    q.radovi[0].prikaz.opsirno="Izmijenjena analiza.";
+    q.doprinosi[0].obrazlozenje="Izmijenjena ocjena.";
+    q.raniji_radovi[0].obrazlozenje="Izmijenjeno vrednovanje.";
+    const changes=V.usporedba(p,q,T.ocijeni);
+    assert.equal(changes.length,3);
+    for(const {x} of changes)assert.ok(x.ukljucen);
+    q.radovi[0].prikaz.vrijedi_za="a2|";
+    const list=V.odlomci(q,o.odabrani.rezim,o.odabrani);
+    assert.equal(list.find(x=>x.tip.includes("Dodatna analiza")).ukljucen,false);
+    q.odbor={opsirno:false};
+    assert.equal(V.odlomci(q,o.odabrani.rezim).find(x=>x.tip==="Obrazloženje kriterija").ukljucen,false);
+  });
+  const unpaired=await report(p);
+  T.provjera("Neupareni Word ne izmišlja stranice sveska",()=>assert.doesNotMatch(unpaired.text,/svezak str\./));
+  const other=T.kopija(p);other.postupak.odabrani_put="visi_prijelazni";
+  const alternate=await report(other);
+  T.provjera("Za prijelazni postupak prikazuje se njegov vlastiti katalog",()=>{
+    assert.doesNotMatch(alternate.block("posebni"),/A15 |U impresumu je navedeno/);
+    assert.doesNotMatch(alternate.text,/Impresum\.pdf/);
+    for(const k of Object.values(T.pravila.rezimi.prijelazni.doprinosi.popis).flat())assert.ok(alternate.block("posebni").includes(k.oznaka+" "+k.naziv),k.oznaka);
+  });
+  const manual=await read(await O.rucnoMedjuspremnik(p,committee));
+  T.provjera("Ručna inačica bez pravila ne preuzima radni list i ne tvrdi da su pragovi dosegnuti",()=>{
+    assert.doesNotMatch(manual.text,/RADNI LIST ZA DOPUNE|Interni podsjetnik|PrivatniDokaz|Raspodjela bodova i pragovi/);
+    assert.match(manual.text,/Ručni nacrt za provjeru/);
+  });
+  if(!T.sazetak("Izvješće za povjerenstvo i odvojeni svezak"))process.exitCode=1;
+}
+run().catch(e=>{console.error(e);process.exitCode=1;});

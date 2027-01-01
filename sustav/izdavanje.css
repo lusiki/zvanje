@@ -1,0 +1,9 @@
+.izd-paket{border-block:1px solid var(--crta,#c3cdd1);padding:16px 0}
+.izd-paket h3{margin:0}
+.izd-gumbi .gumb,.izd-paket,.izd-rad,#izd-provjera,#izd-podudaranja{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.izd-rad{border-bottom:1px solid var(--crta,#c3cdd1);padding-bottom:10px}
+.izd-polje{display:flex;align-items:flex-start;gap:12px;padding:12px 0}
+.izd-polje input{flex:0 0 auto;margin-top:6px}
+.izd-polje span{white-space:pre-line}
+#izd-podudaranja details summary{cursor:pointer;font-weight:600}
+@media (max-width:630px){.izd-gumbi .gumb{width:100%;white-space:normal;height:auto;min-height:44px}#opseg-izvjesca{max-width:100%;min-width:0}}

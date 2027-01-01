@@ -52,7 +52,11 @@ def run(browser, width):
             box.locator("[data-rec-uredi]").click()
         d.locator("[name=vrsta]").select_option("potvrda")
         d.locator("[name=casopis]").fill("Glasnik Primjer" if i < 3 else "Novi časopis")
-        if i:
+        if i == 3:
+            d.locator("[name=datum]").fill("2024.")
+        elif i == 4:
+            d.locator("[name=datum]").fill("1. 4. 2025. – 30. 4. 2025.")
+        elif i:
             d.locator("[name=datum]").fill(f"0{i+1}/01/2024")
         else:
             d.locator("[name=kalendar]").fill("2024-01-01")
@@ -66,6 +70,8 @@ def run(browser, width):
         expect(d).to_have_count(0)
         expect(box).to_contain_text(f"potvrđeni radovi {i+1}")
     expect(box).to_contain_text("časopisi 2 · potvrde uredništava 2")
+    expect(box).to_contain_text("2024. · Potvrđeno u razdoblju")
+    expect(box).to_contain_text("1. 4. 2025. – 30. 4. 2025. · Potvrđeno u razdoblju")
     box.locator("[data-rec-dodaj]").click()
     d.locator("[name=oznaka]").fill("R-1")
     d.locator("[type=submit]").click()
@@ -109,6 +115,7 @@ def run(browser, width):
         assert item["dokazi"][0]["prilog"] == src["prilog"]
         assert item["dokazi"][0]["naziv"] == aliased["name"] and src["naziv"] == first["name"]
         assert len(rows) == 5 and len(rows[0]["izvori"]) == 2
+        assert rows[3]["godina"] == 2024 and rows[3]["datum"] is None
         assert len([n for n in z.namelist() if n.startswith("prilozi/")]) == 2
     p.close()
     p = open_case()

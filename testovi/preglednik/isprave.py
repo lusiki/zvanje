@@ -176,6 +176,8 @@ def run(browser, url):
         expect(page.locator("[data-tijek=natrag]")).to_be_visible()
     expected = ["Baza test", "Kolegij test", "Anketa test", "Kratki probni životopis", "Testni Predmet", "zahtjev.pdf", "opis.docx",
                 "30-42/11-55", "Dostava potpisa u tijeku", "15-33-01", "5. 6. 2024."]
+    # Bilješke iz radnog lista provjeravamo u internoj inačici.
+    page.locator("#opseg-izvjesca").select_option("opsirno")
     report = word_text(download(page, "izradi-izvjesce"))
     assert all(t in report for t in expected), [t for t in expected if t not in report]
     assert "Ana Primjer" not in report

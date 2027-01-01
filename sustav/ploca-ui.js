@@ -31,11 +31,15 @@
     const raspodjela=r.brojcano && r.stanje==="otvoreno" && r.rezerva>=0 && skupine[0] && skupine[1]?
       '<span class="sitno pl-raspodjela">Po skupinama '+e(skupine[0])+' od '+e(skupine[1])+'</span>':"";
     const opis=bezTocke(r.ostvareno)||"Bez podatka";
+    const razine=r.dokumentirano_broj!=null && r.dokumentirano_broj<r.ostvareno_broj?
+      '<span class="sitno pl-raspodjela">Označeno kao dokumentirano '+e(pisi(r.dokumentirano_broj))+
+      ' · za potvrdu '+e(pisi(r.ostvareno_broj-r.dokumentirano_broj))+'</span>':"";
     const vrijednost=r.brojcano?
-      '<div class="pl-mjera"><span class="pl-iznos"><b>'+e(broj)+'</b> od '+e(potrebno)+'</span>'+traka(r)+'</div>'+raspodjela:
+      '<div class="pl-mjera"><span class="pl-iznos"><b>'+e(broj)+'</b> od '+e(potrebno)+'</span>'+traka(r)+'</div>'+razine+raspodjela:
       '<span class="pl-opis" title="'+e(opis)+'">'+e(opis)+'</span>';
     const rezerva=r.rezerva==null?'<span class="vh">Bez brojčane rezerve</span>—':
       r.rezerva<0?'<span class="pl-manjak">Nedostaje '+e(M.broj(-r.rezerva))+'</span>':
+      r.stanje==="otvoreno"?'<span class="pl-manjak">Provjerite uvjet</span>':
       '<span'+(r.rezerva===0?' class="pl-na-pragu"':"")+'>'+e(r.rezerva===0?"Na pragu":"+"+pisi(r.rezerva))+'</span>';
     const izvor=[ZASLON[r.zaslon],r.izvor].filter(Boolean).join(" · ");
     // Uloge ostaju upisane jer se na uskom zaslonu redak slaže kao mreža.
@@ -44,9 +48,9 @@
   }
   function tablica(pl,pomoc){
     return '<div class="klizi" tabindex="0" role="group" aria-label="Uvjeti odabranog postupka"><table class="tablica pl-tablica" role="table">'+
-      '<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Uvjet</th><th scope="col" role="columnheader">Ostvareno prema potrebnom</th><th scope="col" role="columnheader">Rezerva</th><th scope="col" role="columnheader">Stanje</th></tr></thead>'+
+      '<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Uvjet</th><th scope="col" role="columnheader">Radni zbroj i prag</th><th scope="col" role="columnheader">Rezerva</th><th scope="col" role="columnheader">Stanje</th></tr></thead>'+
       '<tbody role="rowgroup">'+pl.retci.map(r=>redak(r,pomoc)).join("")+'</tbody></table></div>'+
-      '<p class="sitno">Crta na traci označava prag, a tamniji dio potvrđen je ispravama. Rezerva je razlika ostvarenog i potrebnog.</p>';
+      '<p class="sitno">Crta označava prag, a tamniji dio zbroja prati oznaku „Dokumentirano”. Rezerva se računa iz radnog zbroja, uključujući stavke za potvrdu.</p>';
   }
 
   // Koliko bodovni pragovi ovise o jednom radu. Pojedinosti i pokus s drugim odabirom radova otvara izračun bodova.
@@ -56,7 +60,7 @@
     const iznosi=x=>[x.nakon!=null?"nakon izbora "+M.fmt(x.nakon):"",x.kumulativno!=null?"kumulativno "+M.fmt(x.kumulativno):""].filter(Boolean).join(", ");
     const kartice=[];
     // Najtanje rezerve. Prikazuju se uvjeti kojima je rezerva manja od četvrtine praga.
-    const tanke=pl.retci.filter(r=>r.rezerva!=null && r.rezerva>=0 && r.rezerva<(r.potrebno_broj||1)/4)
+    const tanke=pl.retci.filter(r=>r.stanje!=="otvoreno" && r.rezerva!=null && r.rezerva>=0 && r.rezerva<(r.potrebno_broj||1)/4)
       .sort((a,b)=>a.rezerva/(a.potrebno_broj||1)-b.rezerva/(b.potrebno_broj||1)).slice(0,2);
     if(tanke.length) kartice.push([tanke.length>1?"Najtanje rezerve":"Najtanja rezerva",tanke.map(r=>r.naziv+" · "+
       (r.rezerva===0?"na pragu":"rezerva "+(/^bodovi/.test(r.kljuc)?M.fmt:M.broj)(r.rezerva))).join(". ")+"."]);
@@ -64,10 +68,11 @@
     const prihvaceni=pl.radovi.prihvaceni.filter(x=>po[x.oznaka]);
     for(const r of prihvaceni.slice(0,2))
       kartice.push(['Rad '+r.oznaka+' je prihvaćen i još nije objavljen',(r.dana!=null?"Prihvaćen prije "+dan(r.dana,pomoc)+". ":"")+
-        (po[r.oznaka].drzi?"Bodovni pragovi ne ovise o njemu.":"Bez njega bi bodovi bili "+iznosi(po[r.oznaka])+", ispod praga.")]);
+        (po[r.oznaka].drzi?"Bodovni pragovi ne ovise o njemu.":"Bez njega bi bodovi bili "+iznosi(po[r.oznaka])+"." )]);
     if(pl.presudni.length) kartice.push([pl.presudni.length===1?"Jedan rad je presudan":"Presudni radovi · "+pl.presudni.length,
       "Bez "+(pl.presudni.length===1?"rada ":"bilo kojeg od radova ")+pl.presudni.join(", ")+" bodovni prag nije ispunjen."]);
-    else kartice.push(['Nijedan rad nije presudan',"Bez bilo kojeg pojedinog rada oba bodovna praga ostaju ispunjena."]);
+    else if(pl.bez_rada.every(x=>x.drzi===true)) kartice.push(['Nijedan rad nije presudan',"Bez bilo kojeg pojedinog rada primjenjivi bodovni pragovi ostaju dosegnuti u radnom zbroju."]);
+    else kartice.push(["Provjerite bodovne pragove","Za jedan ili više pragova nedostaju podaci ili bodovi. Pokus prikazuje učinak izostavljanja jednog rada."]);
     return '<section class="pl-rizik stupac g8" aria-label="Rezerva i rizik"><h3>Rezerva i rizik</h3><ul class="pl-kartice">'+
       kartice.map(k=>'<li><strong>'+e(k[0])+'</strong><span class="tekst">'+e(k[1])+'</span></li>').join("")+'</ul>'+
       '<p><button type="button" class="gumb mali" data-stol-uz="racun" data-odabran="pokus">Isprobaj zbroj bez pojedinog rada</button></p></section>';
@@ -77,9 +82,10 @@
     if(!pl.ima_postupak || !pl.retci.length) return "";
     const s=pl.stanja;
     const naslov=s.otvoreno?"Što je ostvareno, a što još nedostaje":"Što je ostvareno";
-    const opis="Od "+pomoc.hrBroj(s.ukupno,"uvjeta","uvjeta","uvjeta")+" ispravama je potvrđeno "+s.dokumentirano+", potvrdu čeka "+s.za_potvrdu+", a otvoreno je "+s.otvoreno+".";
+    const opis="Od "+pomoc.hrBroj(s.ukupno,"uvjeta","uvjeta","uvjeta")+" u radnom obračunu kao dokumentirano označeno je "+s.dokumentirano+", potvrdu čeka "+s.za_potvrdu+", a otvoreno je "+s.otvoreno+".";
+    const izvori="Povezani prilozi u cijelom predmetu · "+pl.povezani_prilozi+". Oznake stanja unosi korisnik. Prije predaje provjerite dostupnost priloga i što svaki od njih dokazuje.";
     return '<section class="pl-ploca stupac g16" id="pregled-ploca" tabindex="-1" aria-label="Nadzorna ploča"><div class="pl-glava"><div class="stupac g8"><h2>'+naslov+'</h2>'+
-      '<p class="tekst16">'+e(opis)+'</p></div>'+(pomoc.gumb||"")+'</div>'+
+      '<p class="tekst16">'+e(opis)+'</p><p class="sitno">'+e(izvori)+'</p></div>'+(pomoc.gumb||"")+'</div>'+
       '<div class="pl-zbir">'+segmenti(pl)+'<div class="pl-legenda">'+["dokumentirano","za_potvrdu","otvoreno"].map(k=>pomoc.stanje(k,NAZIV[k]+" "+s[k])).join("")+'</div></div>'+
       tablica(pl,pomoc)+rizik(pl,pomoc)+'</section>';
   }

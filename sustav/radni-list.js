@@ -56,8 +56,8 @@
   // Tablice se lijepe iz uredskih programa. Ne mijenjaju tvrdnje ni norme za bodovanje.
   const formats={
     8:{title:"Citiranost",cols:["Baza","Citati","h-indeks"],keys:["baza","citati","h_indeks"],numeric:[2]},
-    11:{title:"Nastavno opterećenje",cols:["Ustanova","Godina","Kolegij","Norma-sati","Radni sati"],keys:["ustanova","godina","kolegij","norma_sati","radni_sati"],numeric:[3,4]},
-    12:{title:"Rezultati anketa",cols:["Ustanova","Semestar","Kolegij","Oblik","Studij","Ocjena","Odgovori"],keys:["ustanova","semestar","kolegij","oblik","studij","ocjena","odgovora"],numeric:[5,6]}
+    11:{title:"Nastavno opterećenje",cols:["Ustanova","Godina","Kolegij","Norma-sati","Radni sati","Studij"],keys:["ustanova","godina","kolegij","norma_sati","radni_sati","studij"],numeric:[3,4]},
+    12:{title:"Rezultati anketa",cols:["Ustanova","Semestar","Kolegij","Oblik","Studij","Ocjena","Odgovori","Odaziv (%)"],keys:["ustanova","semestar","kolegij","oblik","studij","ocjena","odgovora","odaziv"],numeric:[5,6,7]}
   };
   // Iste retke uređujemo uz unos i u nacrtu. Izmjena jednog polja čuva privitke i ostale podatke retka.
   const manualGroups={
@@ -143,7 +143,7 @@
       const integer=key==="h_indeks"||key==="odgovora";
       const number=Number(value.replace(",","."));
       const invalid=value&&(!/^\d+([.,]\d+)?$/.test(value)||!Number.isFinite(number)||(integer&&!Number.isSafeInteger(number)));
-      if(invalid){
+      if(invalid || key==="odaziv" && number>100){
         el.value=row[key]??"";
         msg.textContent=fmt.cols[col]+" · unesite "+(integer?"nenegativan cijeli broj.":"nenegativan broj.")+" Zadržana je prijašnja vrijednost.";
         return;
@@ -175,12 +175,19 @@
     try{
       const data=input.split(/\r?\n/).filter(l=>l.trim()).map((line,i)=>{
         const parts=line.split(line.includes("\t")?"\t":";").map(s=>s.trim());
+        // Tablice iz starijih inačica nemaju završni stupac. Zadržavamo ga samo za isti kolegij.
+        if(id!=="8" && parts.length===fmt.cols.length-1){
+          const isti=old.filter(row=>fmt.keys.slice(0,id==="11"?3:5).every((k,j)=>String(row[k]??"")===parts[j]));
+          parts.push(isti.length===1?String(isti[0][fmt.keys.at(-1)]??""):"");
+        }
         if(parts.length!==fmt.cols.length||!parts[id==="8"?0:2]) throw Error("Redak "+(i+1)+" mora imati "+fmt.cols.length+" stupaca i naziv.");
         return Object.fromEntries(fmt.keys.map((key,j)=>{
           let value=parts[j];
           if(fmt.numeric.includes(j)){
             if(value&&!/^\d+(?:[,.]\d+)?$/.test(value))throw Error("Provjerite broj u stupcu „"+fmt.cols[j]+"“, redak "+(i+1)+".");
             value=value?Number(value.replace(",",".")):null;
+            if(value!=null && (!Number.isFinite(value)||key==="odaziv"&&value>100||["odgovora","h_indeks"].includes(key)&&!Number.isSafeInteger(value)))
+              throw Error("Provjerite vrijednost u stupcu „"+fmt.cols[j]+"“, redak "+(i+1)+".");
           }
           return [key,value];
         }));
@@ -206,7 +213,7 @@
         (r?.dokazi||[]).map(d=>[k,d]));
   }
   function extended(p,s){
-    if(!p.odbor?.opsirno)return "";
+    if(p.odbor?.opsirno===false || (!p.odbor?.opsirno && !p.postupak?.odabrani_put))return "";
     const rows=entries(p),files=proofs(p),prior=p.raniji_radovi||[];
     return '<details class="rl-detalji"><summary>Obrazloženja za opširno izvješće</summary><div class="stupac g16">'+
       '<p class="tekst">Unesite provjerene odlomke koje želite uvrstiti u izvješće. Bilješke za pripremu držite na radnom listu.</p>'+
@@ -224,7 +231,7 @@
     const all=rows(p),s=all.find(r=>r.id===id),c=p.odbor||{},count=all.reduce((a,r)=>a+r.dokazi.length,0);
     return '<section class="stupac g16" id="radni-list"><div class="stupac g8"><h2>Isprave i dopune</h2>'+
       '<p class="tekst16">Odaberite stavku i učitajte isprave. Popis radova iz CroRIS-a priložite pod 13, a pojedinačne radove pod 16. Zatim odaberite <b>Pregledaj sve isprave</b> i provjerite prijedloge.</p>'+
-      '<p class="tekst">Za prijenos teksta upotrijebite PDF, DOCX ili TXT. Za slike i skenirane stranice odaberite OCR pa provjerite prijepis. Najviše 25 MB po datoteci.</p>'+
+      '<p class="tekst">Za prijenos teksta upotrijebite PDF, DOCX ili TXT. Za slike i skenirane stranice odaberite OCR pa provjerite prijepis. Najviše 64 MiB po datoteci.</p>'+
       '<p class="sitno">Isprave se obrađuju u pregledniku. Ovdje priloženo datoteka '+count+' · '+all.filter(r=>r.stanje==="dokumentirano").length+' dokumentiranih stavki</p></div>'+
       '<div class="dva"><label class="polje">Stavka izvješća<select id="rl-odabir">'+options(Object.fromEntries(all.map(r=>[r.id,r.id+". "+r.naziv+" · "+statuses[r.stanje]+(r.dokazi.length?" ("+r.dokazi.length+")":"")])),id)+'</select></label>'+
       '<label class="polje">Stanje isprave<select id="rl-stanje">'+options(statuses,s.stanje)+'</select></label></div>'+
@@ -309,7 +316,7 @@
     try{
       const text=await transcript(d,btn.dataset.ocr?{maxPages:24,progress:s=>{box.textContent=s;}}:null);
       if(!box.isConnected || api.get()!==p || k!==id) return;
-      const dest={...(p.odbor?.opsirno?{razrada:"Obrazloženje stavke"}:{}),biljeska:"Bilješka za radni list",...prose,...(api.free()?manual:{})};
+      const dest={...(p.odbor?.opsirno!==false?{razrada:"Obrazloženje stavke"}:{}),biljeska:"Bilješka za radni list",...prose,...(api.free()?manual:{})};
       const def=({5:"doktorat",8:"citati",11:"nastava",12:"ankete",16:"zivotopis"})[k]||"biljeska";
       const marks={};
       for(const field of ["klasa","urbroj"]){

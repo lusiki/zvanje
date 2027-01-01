@@ -43,14 +43,19 @@
     if(!pravilo || !(nakon?.prijenos || kumulativno?.prijenos)) return [];
     const info=put.radovi||{};
     const ubrojen=r=>info[r.oznaka]?.priznat || info[r.oznaka]?.ulazi_kumulativno && !info[r.oznaka].iskljuceno;
-    const drzi=u=>!u?.prijenos || !!u.prijenos.ispunjeno;
+    // Odsutan prag ne primjenjuje se. Postojeći prag bez unosa još se ne može ocijeniti.
+    const drzi=u=>!u?true:!u.prijenos || u.neocijenjeno?null:!!u.prijenos.ispunjeno;
+    const prijeNakon=drzi(nakon), prijeKum=drzi(kumulativno);
     return M.radoviZaVrednovanje(predmet).filter(ubrojen).map(r=>{
       const proba={...predmet,radovi:predmet.radovi.map(x=>x===r?{...x,ubrojen:false}:x)};
       const p=M.ocijeniPut(pravilo,proba,pravila,danas);
       const a=p.uvjet("bodovi_nakon"), k=p.uvjet("bodovi_kumulativno");
+      const noviNakon=drzi(a), noviKum=drzi(k);
       return {oznaka:r.oznaka,status_objave:r.status_objave||null,
         nakon:jeBroj(a?.ostvareno_broj)?a.ostvareno_broj:null,kumulativno:jeBroj(k?.ostvareno_broj)?k.ostvareno_broj:null,
-        drzi_nakon:drzi(a),drzi_kumulativno:drzi(k),drzi:drzi(a) && drzi(k)};
+        drzi_nakon:noviNakon,drzi_kumulativno:noviKum,
+        drzi:noviNakon===false || noviKum===false?false:noviNakon && noviKum,
+        presudan:prijeNakon===true && noviNakon===false || prijeKum===true && noviKum===false};
     });
   }
 
@@ -93,17 +98,24 @@
     return {ukupno:svi.length,u_zbroju:svi.filter(r=>info[r.oznaka]?.priznat).length,
       prihvaceni:svi.filter(r=>r.status_objave==="prihvacen").map(r=>({oznaka:r.oznaka,u_zbroju:!!info[r.oznaka]?.priznat,
         datum:M.jeDatum(r.datum_prihvata)?r.datum_prihvata:null,
-        dana:M.jeDatum(r.datum_prihvata) && M.jeDatum(danas)?dana(r.datum_prihvata,danas):null}))};
+        dana:M.jeDatum(r.datum_prihvata) && M.jeDatum(danas) && r.datum_prihvata<=danas?dana(r.datum_prihvata,danas):null}))};
   }
 
   function ploca(predmet,ocjena,pravila,danas){
     const put=ocjena?.odabrani||null, redovi=retci(put);
     const odluke=put?bezRada(predmet,put,pravila,danas):[];
-    const sRezervom=redovi.filter(r=>r.rezerva!=null && r.rezerva>=0);
+    const sRezervom=redovi.filter(r=>r.stanje!=="otvoreno" && r.rezerva!=null && r.rezerva>=0);
+    const D=node?require("./datoteke.js"):root.ZVANJE.datoteke;
+    const izvori=D?.izvoriPredmeta?.(predmet||{})||[];
+    // Brojimo samo veze na priloge u predmetu. Ovo ne čita datoteke,
+    // ne potvrđuje njihov sadržaj i ne mijenja korisnikove oznake stanja.
+    const prilozi=new Set(izvori.filter(x=>x.d.prilog && !x.d.potvrda).map(x=>x.d.prilog));
+    const aktivan=!!put && redovi.length>0 && !put.bez_natjecaja;
     return {ima_postupak:!!put,retci:redovi,stanja:stanja(redovi),
-      ispunjeno:!!put && redovi.length>0 && redovi.every(r=>r.stanje!=="otvoreno"),
+      radno_ispunjeno:aktivan && redovi.every(r=>r.stanje==="dokumentirano" || r.stanje==="za_potvrdu"),
+      ispunjeno:aktivan && redovi.every(r=>r.stanje==="dokumentirano"), povezani_prilozi:prilozi.size,
       najtanja:sRezervom.length?sRezervom.reduce((a,b)=>b.rezerva/(b.potrebno_broj||1)<a.rezerva/(a.potrebno_broj||1)?b:a):null,
-      bez_rada:odluke,presudni:odluke.filter(x=>!x.drzi).map(x=>x.oznaka),
+      bez_rada:odluke,presudni:odluke.filter(x=>x.presudan).map(x=>x.oznaka),
       vrijeme:vrijeme(ocjena?.rokovi,pravila,danas),radovi:radovi(predmet,put,danas)};
   }
 

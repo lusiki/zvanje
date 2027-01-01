@@ -252,7 +252,7 @@
       korak.innerHTML=(odabrani?uvjet(odabrani):'<p>Odaberite dokument za nastavu ili opće uvjete. Prije spremanja provjerite kojem uvjetu pripada.</p>')+
         '<fieldset><div class="dk-upload"><label class="gumb puni ucitaj">Odaberi datoteke'+
         '<input class="vh" type="file" name="file" multiple aria-describedby="dk-format" accept="'+e(D.PRIHVACA)+'"></label>'+
-        '<span class="sitno" id="dk-format">Možete odabrati više dokumenata odjednom. PDF, Word (.docx), tekst ili slika do 25 MB po datoteci.</span></div>'+
+        '<span class="sitno" id="dk-format">Možete odabrati više dokumenata odjednom. PDF, Word (.docx), tekst ili slika do 64 MiB po datoteci.</span></div>'+
         (profil && adresa===profil?'<p class="tekst">Profil je preuzet s Početka. Provjerite adresu prije dohvata. Sama poveznica ne potvrđuje ažurnost profila.</p>':"")+
         '<form class="dk-url"><label class="polje">'+(projekt?"CroRIS ID projekta ili javna poveznica":"Javna poveznica na stranicu ili PDF")+
         '<input type="text" inputmode="url" autocapitalize="off" spellcheck="false" required name="url" placeholder="'+(projekt?"123 ili https://…":"https://…")+'" autocomplete="off"></label>'+

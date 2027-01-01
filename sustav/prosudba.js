@@ -1,7 +1,9 @@
 /* Lokalni nacrt obrazloženja. Ne unosi odluku, potpis ni izjavu o osobnom doprinosu. */
 (function(Z){
   "use strict";
-  const M=Z.motor,B=Z.bibliografija;
+  const node=typeof module!=="undefined"&&module.exports;
+  const M=Z.motor||(node&&require("./motor.js")),B=Z.bibliografija||(node&&require("./bibliografija.js"));
+  const count=(n,a,b,c)=>n+" "+(n%100>=11&&n%100<=14?c:n%10===1?a:n%10>=2&&n%10<=4?b:c);
   const clean=s=>String(s||"").replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g," ").replace(/[\u00ad\u200b]/g,"")
     .replace(/ˇ\s*([cCsSzZ])/g,(_,x)=>x+"\u030c").normalize("NFC").replace(/\s+/g," ").trim();
   const key=s=>B.key(clean(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[đĐ]/g,"d"));
@@ -73,7 +75,7 @@
   const approaches=[
     [/panel (?:data|model|var|analys|regress)|panel[- ](?:pod|ana|mod|reg)|panelnih pod|dinamičk\w* panel/i,"panel analiza","Za ocjenu razlika među jedinicama važno je kako model odvaja njihove trajne značajke od promjena kroz vrijeme."],
     [/fractional integration|frakcijsk\w* integracij/i,"frakcijska integracija","Osjetljivost procjene postojanosti na duljinu vremenskog niza i strukturne lomove važna je za tumačenje dugoročnih učinaka."],
-    [/marko[wv][ -]?switch|regime.switch/i,"model promjene režima","Tumačenje promjena između režima ovisi o stabilnosti procijenjenih prijelaza i obuhvatu različitih razdoblja u uzorku."],
+    [/marko[wv](?:ian)?[ -]?(?:regime[ -]?)?switch|regime.switch/i,"model promjene režima","Tumačenje promjena između režima ovisi o stabilnosti procijenjenih prijelaza i obuhvatu različitih razdoblja u uzorku."],
     [/machine learning|strojn\w+ učenj|random forest|neural network/i,"strojno učenje","Prediktivnu vrijednost treba provjeriti na podacima koji nisu korišteni za učenje modela i usporediti s jednostavnijim referentnim modelom."],
     [/input.output (?:table|analy)|međusektorsk\w+ tablic/i,"međusektorska analiza","Pri prijenosu rezultata na druga razdoblja valja uzeti u obzir promjene proizvodne strukture i međusektorskih veza."],
     [/content analysis|analiz\w* sadržaj|kodiran(?:je|ja|i) (?:tekst|objav)/i,"analiza sadržaja","Pouzdanost nalaza ovisi o izboru sadržaja, pravilima kodiranja i dosljednosti njihove primjene."],
@@ -85,6 +87,8 @@
     [/empirical|empirijsk/i,"empirijsko istraživanje","Valjanost usporedbe ovisi o izboru podataka, konstrukciji pokazatelja i obuhvatu analiziranog uzorka."]
   ];
   const topics=[
+    [/clickbait|native ads|native advertising/i,"ekonomika oglašavanja","odnos dosega oglašavanja i informiranja potrošača"],
+    [/euro adoption|currency transition|uvođenj.{0,4} eura/i,"promjena valute","očekivanja potrošača i prikaz učinaka promjene valute"],
     [/tertiarization|tercijarizacij|strukturnih promjen/i,"strukturne promjene u gospodarstvu","pomake u sektorskom sastavu gospodarstva i promjene relativne važnosti djelatnosti"],
     [/agricultur|poljoprivred/i,"ekonomika poljoprivrede","uvjete proizvodnje i tržišni položaj poljoprivrednih gospodarstava"],
     [/financial conditions|financijskih uvjet/i,"financijski pokazatelji","način mjerenja financijskih uvjeta i njihovu ulogu u tumačenju gospodarskih kretanja"],
@@ -146,7 +150,8 @@
       primary:primary?.d.file,hasAbstract:!!a,topic:topic?.[1],method:approach?.[1]};
   }
   function aggregate(p,selected){
-    const rows=M.radoviZaVrednovanje(p),scored=rows.filter(r=>r.ubrojen&&r.procjena),categories=["a1","a2","a3"];
+    const rows=M.radoviZaVrednovanje(p),categories=["a1","a2","a3"];
+    const scored=rows.filter(r=>{const x=selected?.radovi?.[r.oznaka];return x?.ulazi&&!x.iskljuceno;});
     const linked=rows.filter(r=>r.procjena?.sazetak).length;
     const missing=rows.filter(r=>r.procjena&&!r.procjena.sazetak);
     const topics=new Map();
@@ -160,7 +165,8 @@
     const marks=selected?.bodovi?.radno,z=marks?.ukupno;
     const provisional=scored.filter(r=>r.kvartil_procjena&&!r.kvartil).map(r=>r.oznaka);
     const overview=join([
-      rows.length?"U evidenciji je "+rows.length+" radova. S čitljivim sažetkom povezano je "+linked+" radova.":"",
+      rows.length?"Evidencija obuhvaća "+count(rows.length,"rad","rada","radova")+". U obračun za promatrano razdoblje ulazi "+count(scored.length,"rad","rada","radova")+".":"",
+      linked?"Broj radova povezanih sa sažetkom iz isprave iznosi "+linked+".":"",
       missing.length?"Za sadržajnu provjeru radova "+missing.map(r=>r.oznaka).join(", ")+" potrebno je pribaviti ili povezati tekst.":"",
       topics.size?"Prema pojmovima iz naslova i sažetaka izdvajaju se sljedeće teme – "+[...topics].map(([t,n])=>t+" ("+n.join(", ")+")").join(", ")+".":"",
       scored.length?"Za provjeru se predlaže sljedeća raspodjela – "+categories.map(g=>g+" ("+scored.filter(r=>r.skupina===g).length+")").join(", ")+".":"",
@@ -171,8 +177,8 @@
     const ment=p.mentorstva||[];
     const teaching=Z.nastava?.izracun(p);
     const instruction=join([
-      hours.length?"Za "+new Set(hours.map(h=>h.kolegij)).size+" kolegija evidentirano je "+hours.length+" zapisa kroz "+new Set(hours.map(h=>h.godina)).size+" akademskih godina.":"",
-      teaching?.work!=null?"U izračun je uključeno "+num(teaching.work)+" radnih sati.":"",
+      hours.length?"Nastava obuhvaća "+count(new Set(hours.map(h=>h.kolegij).filter(Boolean)).size,"kolegij","kolegija","kolegija")+" kroz "+count(new Set(hours.map(h=>h.godina).filter(Boolean)).size,"akademsku godinu","akademske godine","akademskih godina")+".":"",
+      teaching?.work!=null?"Izračun obuhvaća "+(Number.isInteger(teaching.work)?count(teaching.work,"radni sat","radna sata","radnih sati"):num(teaching.work)+" radnih sati")+".":"",
       teaching?.normHours!=null?"Norma-sati se vode zasebno. Njihov zbroj iznosi "+num(teaching.normHours)+".":"",
       teaching?.work!=null&&!teaching.factor?"Za izračun godišnjih normi potrebno je provjeriti koliko radnih sati odgovara jednoj normi.":"",
       marksOnly.length?"U "+marksOnly.length+" ocijenjenih izvedbi zabilježen je raspon ocjena od "+num(Math.min(...marksOnly))+" do "+num(Math.max(...marksOnly))+". Prilikom usporedbe valja uzeti u obzir odaziv i veličinu skupina.":"",
@@ -180,7 +186,9 @@
       ment.length?"U evidenciji obranjenih radova razlikuju se mentorstva ("+ment.filter(m=>m.uloga==="mentor").length+") i komentorstva ("+ment.filter(m=>m.uloga==="komentor").length+"). Provjerite datume obrana u odnosu na izbor.":""
     ]);
     const pending=selected?.uvjeti?.filter(x=>x.stanje!=="dokumentirano"||x.neocijenjeno)||[];
-    const conclusion=join([Number.isFinite(z)?"Radni obračun za odabrani postupak iznosi "+num(z)+" bodova.":"",
+    const cumulative=selected?.uvjeti?.find(u=>u.kljuc==="bodovi_kumulativno");
+    const conclusion=join([Number.isFinite(z)?"Radni obračun za odabrani postupak iznosi "+(Number.isInteger(z)?count(z,"bod","boda","bodova"):num(z)+" boda")+".":"",
+      Number.isFinite(cumulative?.ostvareno_broj)?"Kumulativni zbroj iznosi "+num(cumulative.ostvareno_broj)+" uz propisani prag od "+num(cumulative.potrebno_broj)+".":"",
       selected?"Od ukupno "+selected.uvjeti.length+" uvjeta, dodatnu provjeru traži "+pending.length+".":"",
       !p.postupak.datum_pokretanja?"Vrijeme pokretanja postupka ostaje otvoreno. Potrebno je potvrditi koje su objave i prihvati postojali na taj dan.":"",
       rows.some(r=>r.ubrojen&&r.ranije_bodovan==null)?"Prije donošenja zaključka usporedite odabrane publikacije s ranijim obračunima kako se isti rezultat ne bi dvaput vrednovao.":"",
@@ -188,4 +196,5 @@
     return {misljenje2:overview,misljenje3:instruction,zakljucak:conclusion};
   }
   Z.prosudba={index,assess,aggregate,abstract};
-})(window.ZVANJE);
+  if(node)module.exports=Z.prosudba;
+})(typeof window==="undefined"?{nastava:require("./nastava.js")}:window.ZVANJE);

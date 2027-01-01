@@ -1,5 +1,9 @@
 # Checks through 1 January 2027
 
+## Build 2.37.0 · Committee draft, evidence and progress
+
+The [Word checks](testovi/49_odbor.js) generate scored and manual drafts. They compare the published fields with the selected scope, source ranges, survey rows and the criteria matrix. For a manual trial, attach one PDF to two records and mark a third attachment as private. Compare the paired Word and PDF with the original source, then restore the private archive. Both links should lead to one numbered source and the private file must be recoverable only from the archive. Repeat after changing a publication date or excluding a counted paper. The progress board, the required totals and the draft must follow the same assessment.
+
 ## Build 2.36.0 · Requirements board, counters, teaching import and repairs to the review tools
 
 The [board checks](testovi/45_ploca.js) cover one row per requirement, the reserve, a recount without each counted paper and the states of the start window and the evidence deadline on fixed dates. The [browser walk](testovi/preglednik/ploca.py) runs at 390 and 1280 CSS pixels with a fixed clock. It compares the rows with the segments and the legend, opens the trial from the board, reads the summary of a trial, follows a search result to a requirement line, presses Escape in a filled search field and reads the menu links by their spoken names. It then checks the counters in five states and the offered start date. Neither width scrolled sideways.

@@ -37,7 +37,7 @@ assert.ok(v.opci[0].klik);
 assert.equal(v.dopune[0].dopuna,"1");
 assert.equal(v.izvjesce[0].cilj,"#rl-odabir");
 
-p.doprinosi.push({rezim:"redovni",oznaka:"B1",skupina:"B",ubrojen:true,stanje:"otvoreno",dokazi:[]});
+p.doprinosi.push({rezim:"redovni",oznaka:"B1",skupina:"B",ubrojen:true,nakon_izbora:true,stanje:"otvoreno",dokazi:[]});
 v=vodi(p);
 assert.ok(v.doprinosi[0].klik);
 assert.match(v.doprinosi[0].cilj,/B1/);

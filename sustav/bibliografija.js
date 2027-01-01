@@ -114,4 +114,5 @@
       dodan_u_aplikaciji:true,...r};
   }
   Z.bibliografija={parse,library,link,record,key,doi};
-})(window.ZVANJE);
+  if(typeof module!=="undefined"&&module.exports)module.exports=Z.bibliografija;
+})(typeof window==="undefined"?{}:window.ZVANJE);

@@ -23,6 +23,9 @@
     [/analiz\w* (?:\w+ ){0,2}podat|data analys|statističk\w* (?:metod|analiz)|empirijsk|empirical/i,"analiza podataka","Usporedivost rezultata ovisi o načinu mjerenja, obuhvatu podataka i obradi nepotpunih opažanja."]
   ];
   const teme=[
+    [/najamnin|rental market|housing rents/i,"odnos dohotka i dostupnosti stanovanja"],
+    [/uvođenj.{0,4} eura|euro adoption|currency transition/i,"prilagodbu cijena i očekivanja pri promjeni valute"],
+    [/clickbait|native ads|native advertising/i,"učinke oglašavanja na informiranje i odluke potrošača"],
     [/statističk\w* (?:analiz|softver)|programsk\w* jezik|statistical (?:analysis|computing)|računaln\w* metod/i,"izbor alata za procjenu ekonomskih modela i ponovljivost rezultata"],
     [/prikupljanj\w* podataka|web scraping|data collection/i,"pokrivenost tržišta izvorima podataka i usporedivost ekonomskih pokazatelja"],
     [/verzioniranj|kontrol\w* verzij|\bgit(hub)?\b|reproducibil|ponovljivost/i,"mogućnost ponavljanja izračuna na istim podacima i provjere promjena u ekonomskim modelima"],
@@ -49,7 +52,10 @@
     // Cijela rečenica čuva ograničenja i negativne nalaze. Ne dovršavamo nedovršen tekst.
     const recenice=sadrzaj.split(/(?<=[.!?])\s+(?=\p{Lu})/u).filter(s=>s.length>=25 && kratak(s,310) &&
       /^\p{Lu}.+\.$/u.test(s) && !/…|\.\.\.|copyright|sva prava|prethodn\w+ istraživanj|prior studies|previous studies/i.test(s));
-    const nalaz=recenice.find(s=>/^(?:(?:glavni |naši |the |our )?(?:rezultati|nalazi|results|findings) (?:pokaz|upuć|suger|potvr|ne |show|indicat|suggest|reveal|do not)|utvrdili smo|utvrđeno je|pokazalo se|we (?:find|found|observed|show|did not find)\b)/i.test(s));
+    const nalaz=recenice.find(s=>/^(?:(?:glavni |naši |the |our )?(?:rezultati|nalazi|results|findings) (?:pokaz|upuć|suger|potvr|ne |show|indicat|suggest|reveal|do not)|utvrdili smo|utvrđeno je|pokazalo se|we (?:find|found|observed|show|did not find)\b)/i.test(s)) ||
+      recenice.find(s=>/^(?:analiza|istraživanje|procjena|uzorak|model|podaci|usporedba|the (?:analysis|sample|data|model|study)|our (?:analysis|model|data))\s/iu.test(s) &&
+        /\s(?:ne |nisu |nije |do not |does not )?(?:pokazuj[eu]|pokazal[aoie] (?:je|su)|utvrđuje|upućuj[eu]|potvrđuj[eu]|shows?|reveals?|indicates?|finds?|yields?)\b/iu.test(s) &&
+        !/\b(?:mogl\w*|može|could|would|may|might|should|expected|prethodn\w*)\b/iu.test(s));
     const doprinos=recenice.find(s=>/^(?:(?:glavni |znanstveni |metodološki )?doprinos (?:ovoga? )?(?:rada|istraživanja|članka)|(?:ovaj )?rad (?:pridonosi|doprinosi|donosi)|u (?:ovom )?radu (?:predlažemo|razvijamo|uvodimo)|(?:our|the) (?:main )?contribution|this (?:study|paper|article) (?:contributes|introduces|proposes|develops)|we (?:contribute|introduce|propose|develop))\b/i.test(s));
     const cilj=recenice.find(s=>s!==nalaz && s!==doprinos && /^(?:cilj |(?:u )?(?:ovom )?radu? (?:se |istraž|analiz|ispit)|istražujemo |(?:this (?:study|paper|article) |we )(?:explore|analyse|analyze|examine|investigate|aim))/i.test(s));
     const bezNegacije=s=>!/(?:^|[^\p{L}])(?:ne|nije|nisu|nismo|bez|not|no|never|without)(?!\p{L})|n['’]t\b/iu.test(s);

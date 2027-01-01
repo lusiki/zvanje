@@ -58,15 +58,17 @@
       const godina = year(head[1],head[2]);
       if (!godina) return [];
       const block = body.slice(head.index,years[i+1]?.index);
-      const courses = block.split("•").slice(1);
-      let subtotal = 0;
+      const [uvod,...courses] = block.split(/[•▪●]/u);
+      const nazivStudija=s=>s.match(/(?:^|\s)o\s+((?:sveučilišni|stručni)\s+[^•;]{3,170})$/iu)?.[1]?.trim();
+      let subtotal = 0, studij=nazivStudija(uvod);
       for (const item of courses) {
         const m = item.match(/^ *([^•]{1,180}?), *ukupno: *(\d+(?:[.,]\d+)?) radn(?:ih|a|i) sat(?:i|a)?(?= |$)/iu);
         if (!m || !m[1].trim()) return [];
         const radni_sati = number(m[2]);
         subtotal += radni_sati;
-        out.push({type:"nastava",row:{ustanova,godina,kolegij:m[1].trim(),norma_sati:null,radni_sati},
+        out.push({type:"nastava",row:{ustanova,godina,kolegij:m[1].trim(),norma_sati:null,radni_sati,...(studij?{studij}:{})},
           note:"Potvrda iskazuje radne sate. Norma-sati ostaju prazni."});
+        studij=nazivStudija(item.slice(m[0].length))||studij;
       }
       // Nepotpun prijepis ne smije izgledati kao cjelovita satnica.
       if (!Number.isFinite(subtotal) || Math.abs(subtotal-number(head[3])) > 1e-6) return [];
@@ -86,7 +88,7 @@
       if (!godina || number(m[6]) > 100 || ocjena < 1 || ocjena > 5) continue;
       const semestar = lower(m[3]) + " " + godina;
       out.push({type:"anketa",navod:m[0].trim(),
-        row:{ustanova,semestar,kolegij:m[1].trim(),oblik:"",studij:m[2].trim(),ocjena,odgovora:null},
+        row:{ustanova,semestar,kolegij:m[1].trim(),oblik:"",studij:m[2].trim(),ocjena,odgovora:null,odaziv:number(m[6])},
         note:"Odaziv " + m[6] + " %. Broj odgovora nije naveden."});
     }
     return out;

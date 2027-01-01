@@ -6,7 +6,7 @@
   U predmetu se uz dokaz čuva samo njezin identifikator, naziv, vrsta i veličina.
 
   Arhiva predmeta je jedna zip datoteka: predmet.json i mapa prilozi sa svim učitanim datotekama.
-  Njome se predmet seli na drugo računalo ili predaje povjerenstvu. Zip se slaže bez sažimanja,
+  Njome se predmet seli na drugo računalo. Sadrži i privatne isprave. ZIP se slaže bez sažimanja,
   jer su PDF i fotografije već sažeti, a tako ne treba nikakva dodatna biblioteka.
 
   Ovdje nema crtanja ni pravila. Zip i imena datoteka čiste su funkcije i provjeravaju se u Nodeu.
@@ -15,7 +15,7 @@
   "use strict";
   var D = {};
 
-  D.NAJVECA_DATOTEKA = 25 * 1024 * 1024;
+  D.NAJVECA_DATOTEKA = 64 * 1024 * 1024;
   D.NAJVECA_ARHIVA = 400 * 1024 * 1024;
   D.BAZA = "zvanje-prilozi";
   D.SPREMISTE = "datoteke";
@@ -223,20 +223,34 @@
     return new Promise(function (ok, ne) { var c = new FileReader(); c.onload = function () { ok(c.result); }; c.onerror = function () { ne(c.error || new Error("Datoteka se nije mogla pročitati.")); }; c.readAsArrayBuffer(datoteka); });
   };
 
-  /* Svi dokazi u predmetu koji pokazuju na učitanu datoteku, s opisom tvrdnje kojoj pripadaju. */
-  D.priloziPredmeta = function (predmet) {
-    var out = [];
-    function dodaj(lista, opis) { (lista || []).forEach(function (d) { if (d && d.prilog) out.push({ id: d.prilog, naziv: d.naziv, vrsta: d.vrsta, velicina: d.velicina, sha256: d.sha256, dodano: d.dodano, uz: opis }); }); }
-    (predmet.radovi || []).forEach(function (r) { dodaj(r.dokazi, "rad " + r.oznaka); });
-    (predmet.doprinosi || []).forEach(function (x) { dodaj(x.dokazi, "kriterij " + x.oznaka + (x.rezim === "prijelazni" ? ", prijelazni" : "")); });
-    Object.keys(predmet.opci_uvjeti || {}).forEach(function (k) { dodaj((predmet.opci_uvjeti[k] || {}).dokazi, "opći uvjet " + k); });
-    (predmet.horizontalni || []).forEach(function (h) { dodaj(h.dokazi, "horizontalni kriterij " + h.oznaka); });
-    (predmet.mentorstva || []).forEach(function (m) { dodaj(m.dokazi, "mentorstvo " + (m.student || "")); });
-    ((predmet.odbor || {}).stavke || []).forEach(function (x) { dodaj(x.dokazi, "izvješće · " + x.naziv); });
-    Object.entries(predmet.evidencija || {}).forEach(function (par) { dodaj(par[1].dokazi, "isprave · " + par[0]); });
-    dodaj((predmet.raniji_bodovi || {}).dokazi, "raniji bodovi");
+  // Arhiva, čitanje teksta, Word i knjiga dijele popis veza. Ograničenja za
+  // predaju primjenjuju se tek pri izradi dijeljene kopije, nikad pri obnovi.
+  D.izvoriPredmeta = function (p) {
+    const out=[], list=a=>Array.isArray(a)?a:[];
+    function veza(obj,vrsta,k,uz) {
+      if(!obj || typeof obj!=="object")return;
+      const add=d=>{if(d && typeof d==="object")out.push({obj,d,vrsta,k,uz});};
+      for(const d of [...list(obj.dokazi),...list(obj.datoteke)])add(d);
+      if(obj.datoteka)add({datoteka:obj.datoteka,naziv:String(obj.datoteka).split(/[\\/]/).pop()});
+    }
+    for(const r of list(p.radovi))veza(r,"rad",r.oznaka,"rad "+r.oznaka);
+    for(const x of list(p.doprinosi))veza(x,"doprinos",x.oznaka,"kriterij "+x.oznaka+(x.rezim==="prijelazni"?", prijelazni":""));
+    for(const [k,x] of Object.entries(p.opci_uvjeti||{}))veza(x,"opci",k,"opći uvjet "+k);
+    for(const h of list(p.horizontalni))veza(h,"horizontalni",h.oznaka,"horizontalni kriterij "+h.oznaka);
+    for(const m of list(p.mentorstva))veza(m,"mentorstvo","A1","mentorstvo "+(m.student||""));
+    for(const x of list(p.odbor?.stavke))veza(x,"odbor",x.id,"izvješće · "+x.naziv);
+    for(const [k,x] of Object.entries(p.evidencija||{}))veza(x,"evidencija",k,"isprave · "+k);
+    veza(p.raniji_bodovi,"raniji","6","raniji bodovi");
+    for(const r of list(p.raniji_radovi))veza(r,"raniji_rad",r.oznaka,"raniji rad "+r.oznaka);
+    for(const c of list(p.citiranost))veza(c,"citiranost",c.baza,"citiranost · "+c.baza);
+    for(const x of list(p.postupak?.prethodni_izbori))veza(x,"izbor",x.datum,"prethodni izbor · "+(x.datum||""));
+    for(const x of list(p.dopune))veza(x,"dopuna",x.broj||x.id||x.oznaka,"dopuna "+(x.oznaka||x.broj||""));
+    for(const x of list(p.recenzije))veza(x,"recenzija",x.oznaka,"recenzija "+(x.oznaka||""));
     return out;
   };
+  D.priloziPredmeta = p=>D.izvoriPredmeta(p).filter(({d})=>d.prilog).map(({d,uz})=>({
+    id:d.prilog,naziv:d.naziv,vrsta:d.vrsta,velicina:d.velicina,sha256:d.sha256,dodano:d.dodano,uz
+  }));
   // Provjeravamo stvarne bajtove u ovom predmetu. Poveznica iz JSON kopije
   // može postojati i kad odgovarajućeg izvornika više nema u pregledniku.
   D.zajednickiIzvor = async function (prilozi, sha256, sha, id) {

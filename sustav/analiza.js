@@ -10,22 +10,25 @@
     return '<div id="analiza" class="stupac g8"><h3>Iz isprava u nacrt</h3>'+
       '<p class="tekst"><span id="analiza-ime"'+(name&&name!=="Ime i prezime"?" hidden":"")+'><a href="'+(free?'#izvjesce-podaci':'#pocetak-podaci')+'">Upišite ime i prezime</a> prije pregleda. </span>Za uvoz radova priložite ispis radova iz CroRIS-a (13). '+
       (free?'Radove i doprinose opisujete ručno. ':'Prije prvog uvoza dodajte bibliometrijske potvrde (8) i cjelovite radove (16) kako biste dobili prijedloge bodovanja i opisa. ')+
-      'Pregled čita priloge svih stavki ovog izvješća u pregledniku. Ponovni uvoz ne mijenja postojeće zapise.</p>'+
+      'Pregled obuhvaća isprave iz izvješća, evidencije, radova i kriterija. Privatne izvore i potvrde koje je izradila aplikacija preskače. Ponovni uvoz ne mijenja postojeće zapise.</p>'+
       '<p class="sitno">Možete dodati i potvrde o citiranosti (8), nastavi (11) ili anketama (12) te zapise MODS (.xml) o obranama.</p>'+
       '<div class="analiza-izbori"><label><input id="analiza-ocr" type="checkbox" checked> Prepoznaj tekst na skenovima (OCR)</label>'+
       (free?'':'<label><input id="analiza-bodovi" type="checkbox" checked> Predloži bodove za ekonomiju</label>')+
       '<label><input id="analiza-tekst" type="checkbox" checked> '+(free?'Predloži činjenice iz isprava':'Napiši nacrte ocjena iz izvora')+'</label></div>'+
-      '<p class="sitno">Do 80 000 znakova po tekstu. Pregled obuhvaća prvih 12 stranica PDF-a, uz OCR do 24 za nastavu i ankete. Radovima provjeravamo početne 3 stranice skena. Za dulji prijepis odaberite OCR uz pojedinu ispravu. Provjerite imena, iznose i ocjene prije uvoza.</p>'+
+      '<p class="sitno">Pregled obuhvaća do 24 stranice i 80 000 znakova, a za popise obrana i dulje potvrde do 80 stranica i 600 000 znakova. Skenovima radova provjeravamo početne tri stranice. U knjigu dokaza ulaze cijele dostupne preslike. Provjerite imena, iznose i ocjene prije uvoza.</p>'+
       '<div class="gumbi"><button type="button" class="gumb" id="analiza-start">Pregledaj sve isprave ('+count+')</button><button type="button" class="gumb mali" id="analiza-stop" hidden>Prekini pregled</button></div>'+
       '<div id="analiza-rezultat" role="status"></div><div class="stupac g12" id="analiza-izbor"></div></div>';
   }
   function inputs(p){
-    const report=(p.odbor?.stavke||[]).flatMap(s=>s.dokazi.map(file=>({slot:s.id,file})));
-    for (const [key,slot] of [["nastava","11"],["anketa","12"]]) {
-      for (const file of p.opci_uvjeti[key]?.dokazi||[]) {
-        if(file.prilog&&!file.potvrda&&!report.some(x=>x.slot===slot&&x.file.sha256===file.sha256))
-          report.push({slot,file});
-      }
+    const report=[], seen=new Set(), sources=Z.datoteke.izvoriPredmeta(p);
+    const off=new Set(sources.filter(x=>Z.knjiga.privatno(p,x.d)).map(x=>x.d.sha256||x.d.prilog));
+    for (const row of sources) {
+      const {d:file,obj}=row;
+      if(!file.prilog||file.potvrda||obj.izvan_vrednovanja||off.has(file.sha256||file.prilog))continue;
+      const {slot}=Z.knjiga.route(p,row), key=slot+"/"+(file.sha256||file.prilog);
+      if(seen.has(key))continue;
+      seen.add(key);
+      report.push({slot,file});
     }
     return report;
   }
@@ -52,8 +55,8 @@
       case "opis":return [r.vrsta,r.opis,...(r.odjeljci||[]).map(x=>x.naziv+" (str. "+x.stranica+") · "+x.tekst)];
       case "mentor":return [r.uloga,r.student,r.naslov,r.datum,r.ustanova];
       case "citiranost":return [r.baza,r.citati+" citata","h-indeks "+r.h_indeks];
-      case "nastava":return [r.ustanova,r.godina,r.kolegij,br(r.radni_sati)+" radnih sati",r.norma_sati!=null?br(r.norma_sati)+" norma-sati":""];
-      case "anketa":return [r.ustanova,r.semestar,r.kolegij,r.studij,r.oblik,r.ocjena==null?"bez ocjene":"ocjena "+br(r.ocjena),r.odgovora!=null?"N = "+r.odgovora:""];
+      case "nastava":return [r.ustanova,r.godina,r.kolegij,r.studij,br(r.radni_sati)+" radnih sati",r.norma_sati!=null?br(r.norma_sati)+" norma-sati":""];
+      case "anketa":return [r.ustanova,r.semestar,r.kolegij,r.studij,r.oblik,r.ocjena==null?"bez ocjene":"ocjena "+br(r.ocjena),r.odgovora!=null?"N = "+r.odgovora:"",r.odaziv!=null?"Odaziv "+br(r.odaziv)+" %":""];
       default:return [r.naslov,r.godina,r.autori.join(", "),r.casopis,r.doi,r.prikaz.vrsta_rada,
         {prihvacen:"Prihvaćen",u_postupku:"Status za provjeru",objavljen:"Objavljen prema ispisu"}[r.status_objave]];
     }
@@ -66,21 +69,25 @@
     let text="",ocr=false;
     const progress=s=>{
       if(s.startsWith("OCR"))ocr=true;
+      if(/^(Pročitano |OCR nije uspio)/.test(s))note(s);
       change(s);
     };
     const pdf=/\.pdf$/i.test(file.naziv);
+    const report=["mentorstvo","11","12","15","13","8"].includes(slot);
+    const maxPages=report?80:24;
+    const fallback=()=>pdf?Z.citanje.readPdf(blob,{maxPages,report,progress}):Z.citanje.extract(blob,data.naziv,{report});
     if(mode.ocr && (pdf||/\.(png|jpe?g|bmp|webp)$/i.test(file.naziv))){
-      const maxPages=slot==="16"?3:["11","12"].includes(slot)?24:12;
       try{
-        text=await Z.ocr.read(blob,data.naziv,{maxPages,progress});
-        if(pdf&&maxPages===3&&!ocr)text=await Z.citanje.extract(blob,data.naziv);
+        text=await Z.ocr.read(blob,data.naziv,{maxPages:slot==="16"?3:maxPages,report,progress});
+        if(pdf&&slot==="16"&&!ocr)text=await fallback();
       }catch(err){
         if(mode.stop)return;
         note("OCR nije dostupan. Provjerite izvor ručno.");
-        text=await Z.citanje.extract(blob,data.naziv);
+        text=await fallback();
       }
       if(ocr)note("OCR · provjerite prijepis prema izvorniku.");
-    }else text=await Z.citanje.extract(blob,data.naziv);
+    }else text=await fallback();
+    if(text.length>=(report?600000:80000))note("Dosegnuto je ograničenje prijepisa. Pregledajte ostatak izvornika.");
     return {text,ocr,xml:/\.xml$/i.test(data.naziv)};
   }
   async function analyse(p,status,mode){
@@ -127,10 +134,18 @@
             note("Profil Google Scholar · usporedba s potvrdom");continue;
           }
         }
+        if(slot==="mentorstvo"){
+          const obrane=Z.opciAnaliza.obrane({tekst:text,ime:p.pristupnik.ime});
+          const complete=obrane.filter(x=>x.student&&x.naslov&&x.uloga&&x.datum&&x.vrsta&&x.datum<=new Date().toISOString().slice(0,10));
+          for(const row of complete)entries.push({type:"mentor",file,check:false,
+            row:{student:row.student,ustanova:row.ustanova||"",datum:row.datum,uloga:row.uloga,vrsta:row.vrsta,naslov:row.naslov,dodan_u_aplikaciji:true},
+            note:"Provjerite ime, ulogu i datum obrane prije odabira."});
+          if(obrane.length){note("Potpune obrane za provjeru "+complete.length+" od "+obrane.length+". Dopunite preostale u mentorstvima.");continue;}
+        }
         const tables=Z.tablice.procitaj(text,p.pristupnik.ime,slot);
         entries.push(...tables.map(t=>({...t,file,note:[ocr?"OCR · provjeriti prema izvorniku.":"",t.note].filter(Boolean).join(" ")})));
         note(tables.length?"Redaka za pregled "+tables.length:found.length?"Knjižnični zapisi za usporedbu "+found.length:"Pregledajte sadržaj ručno.");
-        if(tables.length||found.length)seen.add(file.sha256);
+        // Isti izvor može imati drugu ulogu, npr. potvrda o bazi i o citiranosti.
       }catch(err){note("Provjerite oblik ili zaštitu datoteke. Upišite sadržaj ručno.");}
     }
     for(const item of entries){
@@ -271,7 +286,7 @@
           d.opis=row.opis;d.nacrt_vrsta=row.vrsta;
           if(row.odjeljci?.length)d.odjeljci=row.odjeljci;
         }
-      }else if(type==="mentor")p.mentorstva.push({...row,uid:P.noviId(),dokazi:[novaVeza(file)]});
+      }else if(type==="mentor")p.mentorstva.push({...row,uid:P.noviId(),dokazi:[novaVeza(file,"mentorstvo")]});
       else if(type==="rad"||type==="ostalo"){
         const r=B.record({...row,prikaz:{...row.prikaz}},"N"+n++,P.noviId());
         r.recenziran=null;
@@ -284,7 +299,7 @@
             naslov:r.naslov,godina:r.godina,autori:r.autori.join("; "),doi:r.doi||""};
           if(!score?.patch&&score)r.razlog_iskljucenja=score.reason;
           for(const d of [essay?.primary,proof].filter(Boolean)){
-            if(!r.dokazi.some(f=>f.prilog===d.prilog))r.dokazi.push(novaVeza(d));
+            if(!r.dokazi.some(f=>f.prilog===d.prilog))r.dokazi.push(novaVeza(d,d===proof?"baza":"rad"));
           }
         }
         if(essay){
@@ -297,7 +312,7 @@
           if(essay.topic)x.predmetna_kategorija="Tematska veza za provjeru – "+essay.topic+". Uskladiti sa službenom kategorijom izvora.";
         }
         p.radovi.push(r);
-      }else if(type==="citiranost")(p.citiranost??=[]).push(row);
+      }else if(type==="citiranost")(p.citiranost??=[]).push({...row,dokazi:[novaVeza(file,"citati")]});
       else {
         const part=p.opci_uvjeti[type]??={stanje:"otvoreno",dokazi:[]};
         if(type==="nastava")Z.nastava.dodaj(part,row,usporedba);
@@ -359,6 +374,6 @@
       finally{button.disabled=false;stop.hidden=true;controls.forEach(c=>c.disabled=false);}
     });
   }
-  function novaVeza({nacrt_izvora,...d}){return {...d,id:P.noviId()};}
+  function novaVeza({nacrt_izvora,...d},uloga){return {...d,id:P.noviId(),uloga};}
   Z.analiza={render,bind,broj:p=>inputs(p).length,procitajPrilog};
 })(window.ZVANJE);

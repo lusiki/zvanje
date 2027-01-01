@@ -6,7 +6,7 @@
 
 Zvanje helps university staff in Croatia track publications, teaching, contributions and promotion dates. It checks supported procedures against the Act on Higher Education and Scientific Activity (NN 119/22 and 110/26) and the National University, Scientific and Artistic Criteria (NN 42/26).
 
-**Build 2.36.0 · 1 January 2027.** On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose your field and position if known. Enter the date of your last appointment to see the timeline. When both options apply, choose **Redovni kriteriji** or **Prijelazni kriteriji** next to **Postupak**. The choice carries through the case. Change it under **Početak → Postupak i kriteriji**. **Nastavi na unos** also works with the initial fields blank.
+**Build 2.37.0 · 1 January 2027.** On [Početak](https://lusiki.github.io/zvanje/#pocetak), choose your field and position if known. Enter the date of your last appointment to see the timeline. When both options apply, choose **Redovni kriteriji** or **Prijelazni kriteriji** next to **Postupak**. The choice carries through the case. Change it under **Početak → Postupak i kriteriji**. **Nastavi na unos** also works with the initial fields blank.
 
 [Propisi](https://lusiki.github.io/zvanje/kriteriji/index.html#propisi) opens the national sources, amendments and annexes. The same links appear at the end of the requirements. Check any additional criteria with your institution.
 
@@ -168,6 +168,12 @@ Edit **Formulacija za izvješće** and **Tumačenje i što treba provjeriti** se
 5. Choose **Word i prilozi u ZIP-u** for the draft, case record and evidence. Restore via **Učitaj predmet iz arhive**. The archive is unencrypted and may contain personal data. Store it privately. Use a private browser profile on shared computers.
 
 The app keeps files in IndexedDB and records in browser storage. Clearing site data can remove both. The optional DOI lookup sends the DOI to Crossref when requested. Never attach a real case or evidence to a public issue.
+
+## Prepare a committee draft
+
+For a scored case, open **Izvješće** and select **Izvješće za povjerenstvo**. This is the default for new cases. Earlier explicit choices stay in place. Check **Provjera obrazaca radova** for missing sources and text. To reuse a reviewed draft, use **Usporedi obrasce iz Worda**, check the publication and the candidate, then select the fields to transfer. This does not change points or evidence status. Check page numbers quoted in imported text.
+
+Review the annex and visibility of each source before sharing. **Word i knjiga dokaza** downloads the committee draft and the indexed PDF together, with page ranges from that exact PDF. Word preview and print use the chosen Word content. Standalone Word can be used without compiling a book. **Word i prilozi u ZIP-u** is the private backup with original files, editable data and notes. Excluding a source from the book cannot redact text you already typed or copied. Check names, personal data and review confidentiality before sharing any draft.
 
 ## What to try
 

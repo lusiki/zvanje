@@ -1,6 +1,6 @@
 # From data entry to guided review
 
-Reviewed through build 2.36.0 · 1 January 2027
+Reviewed through build 2.37.0 · 1 January 2027
 
 **A professor should supply each piece of evidence once.** Zvanje should carry it through the case, show what it supports and ask for the next decision that needs human judgment. A committee member should be able to trace a statement in the draft back to its source.
 
@@ -35,6 +35,12 @@ Carry known publication details into a reviewable suggestion. A prompt can help 
 Give papers, points and deadlines a consistent order, shape and label. Align the figures so people can compare them. Use one scale for type, one field style and one way of writing a date or a decimal on every screen. Every status needs a text description that still makes sense without colour. At narrow widths, keep each value next to its explanation and action.
 
 ## What to try next
+
+### Can a reader trace a decision to its source?
+
+**Observation.** A complete points table can hide a missing proof or a private working note. A citation in a prior draft may refer to a different edition of the evidence book.
+
+**Next trial.** Give a reviewer a fictional manuscript, its acceptance letter and two journal records. Ask them to find the letter from the Word report, check the page in the paired PDF, exclude the paper and explain the change in progress. Repeat after restoring the private archive.
 
 ### Can someone read the overview as a list of what is met and what is at risk?
 
@@ -191,6 +197,12 @@ Give papers, points and deadlines a consistent order, shape and label. Align the
 Can someone pick up a saved case and immediately see what is blocking progress? Can a reviewer follow a score or paragraph back to the exact passage and any correction? Test these questions before adding more fields or another screen.
 
 ## Decisions behind the releases
+
+### 2.37.0 · Issue the draft and its evidence together
+
+Readers could mistake an internal outline for the full opinion. New scored cases open in committee scope, with all selected analyses, the full criteria matrix and a check of missing publication fields. Preview and print use the Word document. The paired export numbers the actual evidence pages, so one attachment can support multiple entries. The private backup still carries the working material needed to resume editing.
+
+**Keep** explicit choices from earlier cases. A reused passage requires a unique publication match and user selection. It cannot grant points or confirm evidence. Preserve uncertainty when only a year or an interval is known. [Check the document](testovi/49_odbor.js).
 
 ### 2.36.0 · See what is met, by how much and until when
 

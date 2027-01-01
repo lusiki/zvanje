@@ -15,7 +15,7 @@
   const textPoints=n=>String(n).replace(".",",");
   const isMissing=v=>v==null||v==="";
   const entryTitle=r=>r.naslov||r.referenca||r.kratki_naslov;
-  const excluded=s=>/\b(?:izostavljen|iskljucen|ne (?:boduje|racuna|priznaje)|ni(?:je|su) (?:priznat|bodovan|vrednovan|ubrojen|se))/.test(norm(s));
+  const excluded=s=>/\b(?:izostavljen|iskljucen|ne (?:boduje|racuna|priznaje|vrednuje|ubraja)|ni(?:je|su) (?:priznat|bodovan|vrednovan|ubrojen|se))/.test(norm(s));
   function matches(rad,radovi) {
     const title=key(entryTitle(rad)), id=doi(rad.doi||rad.referenca||rad.naslov);
     const same=[], byTitle=[];
@@ -87,6 +87,14 @@
       .replace(/(?:,\s*|\s*\()(?:19|20)\d{2}\)?\.?\s*$/,"")
       .replace(/(?:[·,.;:|–—-]\s*)+$/,""));
   }
+  // Broj stranice u sadržaju i broj bodova iz obrazloženja nisu bodovi rada.
+  function nijeRad(line) {
+    const t=norm(line).replace(/^(?:[a-z][.)]|\d+(?:\.\d+)*[.)]?)\s+/,"");
+    return /(?:\.\s*){3,}\d+\s*$/.test(t) ||
+      /^(?:(?:objavljeni |priznati |ostali )?(?:znanstveni )?radovi|obrazlozenje (?:kategorizacije|vrednovanja|bodovanja)|predlozena (?:kategorija|kategorizacija|skupina|ocjena)|ostali uvjeti|stavak \d+|najvise|najmanje|ukupno|sadrzaj|zbroj)\b/.test(t) ||
+      /\b(?:kriterija vrednuje se|vrednuje se kao rad (?:prve|druge|trece) skupine|najvise \d+[,.]\d+ \d+[,.]\d+ bodovi)\b/.test(t) ||
+      /^(?:prema |temeljem |sukladno |u skladu s |cl\.|nacionaln|na temelju |iz casopisa ).*(?:kriterij|pravilni|vrednuje se|u zbroj|priznaje se|boduje se)/.test(t);
+  }
   function suitable(title) {
     return title.length>=3 && title.length<=500 && /\p{L}/u.test(title) &&
       !/^(?:ukupno|zbroj|broj radova|bodovi|radovi|raspodjela|skupina|kategorija|prag|uvjet|autor|tablica|prilog|datum|potrebno|izvor|oznaka|prijenos|priznato|znanstveni radovi|referenca|bodovanje|karijerni zbroj|najmanje)(?:\s|[.:,]|$)/.test(norm(title));
@@ -96,14 +104,14 @@
     const g=group(cells[pos.skupina]);
     const digits=clean(cells[pos.bodovi]).replace(/\s*bod(?:a|ova|ovi)?\.?$/i,"");
     const pts=digits?number(digits):undefined;
-    if(!g||pts===null||!suitable(title)) return null;
+    if(!g||pts===null||!suitable(title)||nijeRad(raw)) return null;
     return {naslov:title,skupina:"a"+g,bodovi:pts,autori:clean(cells[pos.autori]),godina:year(cells[pos.godina]||raw),
       izvor:clean(cells[pos.izvor]),doi:doi(cells[pos.doi]||raw)};
   }
   // U proznom tekstu tražimo i oznaku skupine i iznos uz isti naslov.
   function proposal(input) {
     let line=clean(input).normalize("NFKC");
-    if(!line||line.length>900||excluded(line)||/\b(?:minimum|najmanje|po radu|uvjet za|potrebno je)\w*/.test(norm(line))) return null;
+    if(!line||line.length>900||excluded(line)||nijeRad(line)||/\b(?:minimum|najmanje|po radu|uvjet za|potrebno je)\w*/.test(norm(line))) return null;
     const category=[...line.matchAll(/\b[aA][\s_-]?([123])\b/g)];
     if(category.length!==1) return null;
     const g=category[0], left=line.slice(0,g.index), right=line.slice(g.index+g[0].length);
@@ -318,7 +326,7 @@
       const next=cells.length>=2?header(cells):null;
       if(next){pos=next;pending=[];section=null;continue;}
       if(date||sum||/^ukupno\b/i.test(line)){pending=[];section=null;continue;}
-      if(excluded(line)){pending=[];continue;}
+      if(excluded(line)||nijeRad(line)){pending=[];section=null;continue;}
       let found=pos && cells.length>=2 && explicit(cells,pos), source=line;
       if(section) {
         const entry=listEntry(lines,i,section);

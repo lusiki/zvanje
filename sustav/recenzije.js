@@ -9,6 +9,32 @@
   const hash=s=>typeof s==="string" && /^[a-f0-9]{64}$/.test(s);
   const niz=a=>Array.isArray(a)?a:[];
   const vrste={poziv:"Poziv na recenziju",dovrsena:"Dovršena, čeka potvrdu",potvrda:"Potvrđena recenzija"};
+  // Granice služe samo za usporedbu. U zapisu i u izvješću ostaje izvorna
+  // preciznost datuma, bez pripisivanja dana koji ne piše u potvrdi.
+  function razdoblje(r,M) {
+    const god=x=>Number.isInteger(x) && x>=1000 && x<=9999;
+    const valjan=x=>god(x)||typeof x==="string" && M.jeDatum(x);
+    const prikaz=x=>god(x)?x+".":M.hrDatum(x);
+    const raspon=r.od!=null || r.do!=null;
+    const broj=Number(r.datum!=null)+Number(r.godina!=null)+Number(raspon);
+    if(!broj)return {tekst:"",od:null,do:null};
+    if(broj!==1 || r.datum!=null && (typeof r.datum!=="string"||!M.jeDatum(r.datum)) ||
+      r.godina!=null && !god(r.godina) || raspon && (!valjan(r.od)||!valjan(r.do)))return null;
+    const a=raspon?r.od:r.godina??r.datum, b=raspon?r.do:a;
+    const od=god(a)?a+"-01-01":a, doDana=god(b)?b+"-12-31":b;
+    return od>doDana?null:{od,do:doDana,tekst:prikaz(a)+(raspon?" – "+prikaz(b):"")};
+  }
+  function procitajRazdoblje(unos,procitaj,M) {
+    const t=unos.trim(), godina=/^[1-9]\d{3}\.?$/;
+    if(!t)return {datum:null};
+    const dio=x=>godina.test(x.trim())?parseInt(x,10):procitaj(x.trim());
+    const jedan=dio(t);
+    if(jedan)return typeof jedan==="number"?{datum:null,godina:jedan}:{datum:jedan};
+    const djelovi=t.replace(/^(\d{4}\.?)\s*-\s*(\d{4}\.?)$/,"$1–$2").split(/\s*(?:[–—]|\bdo\b|\s-\s)\s*/i);
+    if(djelovi.length!==2)return null;
+    const r={datum:null,od:dio(djelovi[0]),do:dio(djelovi[1])};
+    return r.od && r.do && razdoblje(r,M)?r:null;
+  }
   function provjeri(p,M) {
     if (p.recenzije_primijeni!=null && typeof p.recenzije_primijeni!=="boolean") return "Nije poznat način provjere recenzija.";
     if (p.recenzije==null) return "";
@@ -17,7 +43,7 @@
     for (const [i,r] of p.recenzije.entries()) {
       if (!r || typeof r.uid!=="string" || !/^[\w-]{1,100}$/.test(r.uid) || uids.has(r.uid) ||
         !kod(r.oznaka) || typeof r.casopis!=="string" || r.casopis.length>180 ||
-        r.datum!=null && !M.jeDatum(r.datum) || typeof r.vrsta!=="string" || !Object.hasOwn(vrste,r.vrsta) ||
+        !razdoblje(r,M) || typeof r.vrsta!=="string" || !Object.hasOwn(vrste,r.vrsta) ||
         !Array.isArray(r.izvori) || !r.izvori.every(hash) ||
         r.nedostupni!=null && (!Array.isArray(r.nedostupni)||!r.nedostupni.every(hash)))
         return "Provjerite zapis recenzije na mjestu "+(i+1)+".";
@@ -54,18 +80,20 @@
   }
   function pregled(p,def,razina,M,danas) {
     const redovi=[], radovi=new Set(), casopisi=new Set(), potvrde=new Set();
-    const od=M.djelatniIzbor(p.postupak), doDana=M.jeDatum(p.postupak.datum_pokretanja)?p.postupak.datum_pokretanja:null;
+    const od=M.djelatniIzbor(p.postupak), doDana=M.datumPresjeka(p.postupak,danas);
     const aktivno=Array.isArray(p.recenzije) && p.recenzije_primijeni!==false;
     const najmanje=def.najmanje[razina], izv=p.recenzije?.length?izvori(p):null;
     let za_provjeru=0;
     for(const r of niz(p.recenzije)) {
       const id=kljuc(r.oznaka), prilozi=[...new Set(r.izvori)].filter(k=>izv.has(k) && !r.nedostupni?.includes(k));
+      const kada=razdoblje(r,M);
       let razlog="", provjera=false;
       if(r.vrsta==="poziv") razlog="Poziv, bez potvrde dovršetka";
-      else if(!M.jeDatum(r.datum)) {razlog="Nedostaje datum dovršetka"; provjera=true;}
-      else if(danas && r.datum>danas) {razlog="Budući datum"; provjera=true;}
-      else if(od && r.datum<=od) razlog="Do posljednjeg izbora";
-      else if(doDana && r.datum>doDana) razlog="Nakon pokretanja postupka";
+      else if(!kada?.od) {razlog="Nedostaje valjan datum, godina ili razdoblje dovršetka"; provjera=true;}
+      else if(danas && kada.od>danas) {razlog="Budući datum"; provjera=true;}
+      else if(od && kada.do<=od) razlog="Do posljednjeg izbora";
+      else if(doDana && kada.od>doDana) razlog="Nakon pokretanja postupka";
+      else if((od && kada.od<=od) || (doDana && kada.do>doDana)) {razlog="Razdoblje prelazi granicu obračuna. Provjerite uži raspon ili datum dovršetka.";provjera=true;}
       else if(!od && p.postupak.sadasnje!=="nema") {razlog="Nedostaje datum izbora"; provjera=true;}
       else if(!slova(r.casopis)) {razlog="Nedostaje časopis"; provjera=true;}
       else if(r.vrsta!=="potvrda") {razlog="Čeka potvrdu uredništva"; provjera=true;}
@@ -81,7 +109,7 @@
       if(provjera) za_provjeru++;
       const naziv=prilozi.map(k=>izv.get(k).naziv).filter(Boolean);
       if(manjka) naziv.push("Nedostupno priloga · "+manjka);
-      redovi.push({oznaka:r.oznaka,casopis:r.casopis,datum:r.datum,izvori:naziv,ubrojeno:!razlog,
+      redovi.push({oznaka:r.oznaka,casopis:r.casopis,datum:r.datum??null,datum_tekst:kada?.tekst||"",izvori:naziv,ubrojeno:!razlog,
         opis:razlog || "Potvrđeno u razdoblju"});
     }
     const sazetak="Recenzije · "+def.oznaka+" · potvrđeni radovi "+radovi.size+" od potrebnih "+najmanje+
@@ -98,7 +126,7 @@
       const row=p.recenzije[i];
       const veze=[...new Set(row.izvori)].map(k=>dat.has(k)&&!row.nedostupni?.includes(k)?veza(dat.get(k)):"Izvor nije dostupan");
       return '<div class="rec-red"><div class="stupac g4"><strong>'+e(x.oznaka+" · "+(x.casopis||"Bez časopisa"))+'</strong><span>'+
-        e([M.hrDatum(x.datum),x.opis].filter(Boolean).join(" · "))+'</span>'+
+        e([x.datum_tekst,x.opis].filter(Boolean).join(" · "))+'</span>'+
         (veze.length?'<div class="rec-veze">'+veze.join(" ")+'</div>':"")+'</div>'+
         '<button type="button" class="gumb mali" data-rec-uredi="'+i+'" aria-label="Uredi '+e(x.oznaka)+'">Uredi</button></div>';
     }).join("");
@@ -158,8 +186,9 @@
         '<p class="tekst">Koristite vlastitu kratku oznaku. Izostavite naslov, šifru rukopisa iz časopisa i imena autora. Za novi krug recenzije istog rada uredite postojeći zapis.</p>'+
         '<div class="rec-polja"><label class="polje">Oznaka rada<input name="oznaka" required maxlength="20" value="'+e(r.oznaka)+'"></label>'+
         '<div class="polje"><label for="rec-datum">Datum dovršetka</label><div class="rec-datum">'+
-        '<input id="rec-datum" name="datum" type="text" inputmode="numeric" placeholder="d. m. gggg." autocomplete="off" maxlength="24" value="'+e(prikazDatuma(r.datum))+'">'+
+        '<input id="rec-datum" name="datum" type="text" placeholder="Datum, godina ili raspon" aria-describedby="rec-raspon" autocomplete="off" maxlength="48" value="'+e(razdoblje(r,Z.motor)?.tekst)+'">'+
         '<input type="date" name="kalendar" class="izbor-kalendar" max="'+e(dan)+'" aria-label="Odaberi datum dovršetka u kalendaru" value="'+e(r.datum)+'"></div></div></div>'+
+        '<p class="sitno" id="rec-raspon">Prepišite datum, godinu (2024.) ili raspon (1. 3. 2024. – 30. 6. 2024.) s potvrde. Broji se samo ako cijelo razdoblje pripada obračunu.</p>'+
         '<label class="polje">Časopis ili zbornik<input name="casopis" list="rec-casopisi" maxlength="180" value="'+e(r.casopis)+'"></label>'+
         '<datalist id="rec-casopisi">'+[...new Set(lista.map(x=>x.casopis).filter(Boolean))].map(c=>'<option value="'+e(c)+'"></option>').join("")+'</datalist>'+
         '<label class="polje">Stanje recenzije<select name="vrsta">'+Object.entries(vrste).map(([v,naziv])=>
@@ -181,12 +210,16 @@
         f.datum.disabled=f.kalendar.disabled=poziv;
         f.potvrdi.parentElement.hidden=!potvrda;
         f.potvrdi.required=potvrda;
-        const datum=Z.datum.procitaj(f.datum.value);
-        const a=lista.filter(x=>x!==stari && x.vrsta!=="poziv" && datum && datum===x.datum &&
-          slova(f.casopis.value) && slova(f.casopis.value)===slova(x.casopis));
+        const unos=procitajRazdoblje(f.datum.value,Z.datum.procitaj,Z.motor);
+        const kada=unos && razdoblje(unos,Z.motor);
+        const a=lista.filter(x=>{
+          const z=razdoblje(x,Z.motor);
+          return x!==stari && x.vrsta!=="poziv" && kada?.od && z?.od && kada.od<=z.do && kada.do>=z.od &&
+            slova(f.casopis.value) && slova(f.casopis.value)===slova(x.casopis);
+        });
         f.razlicit.parentElement.hidden=poziv||!a.length;
         f.razlicit.required=!f.razlicit.parentElement.hidden;
-        f.razlicit.parentElement.querySelector("span").textContent="U istom časopisu istog je dana već upisano "+a.map(x=>x.oznaka).join(", ")+". Potvrđujem da je ovo drugi rad.";
+        f.razlicit.parentElement.querySelector("span").textContent="U istom časopisu u tom je razdoblju već upisano "+a.map(x=>x.oznaka).join(", ")+". Potvrđujem da je ovo drugi rad.";
       };
       form.oninput=ev=>{
         if(ev.target===f.kalendar) f.datum.value=prikazDatuma(f.kalendar.value);
@@ -209,19 +242,20 @@
       };
       form.onsubmit=async ev=>{
         ev.preventDefault();
-        const oznaka=f.oznaka.value.trim(), datum=f.datum.disabled?null:Z.datum.procitaj(f.datum.value)||null;
+        const oznaka=f.oznaka.value.trim(), unos=procitajRazdoblje(f.datum.disabled?"":f.datum.value,Z.datum.procitaj,Z.motor);
+        const kada=unos && razdoblje(unos,Z.motor);
         const casopis=f.casopis.value.replace(/\s+/g," ").trim(),vrsta=f.vrsta.value;
         const veze=new FormData(form).getAll("izvor");
         if(!kod(oznaka)) {greska.textContent="Koristite kratku oznaku koja počinje slovom, primjerice R1.";return;}
-        if(!f.datum.disabled && f.datum.value.trim() && !datum) {greska.textContent="Upišite valjan datum dovršetka, na primjer 15. 3. 2022.";return;}
-        if(datum && datum>dan) {greska.textContent="Datum dovršetka ne može biti u budućnosti.";return;}
+        if(!kada) {greska.textContent="Upišite valjan datum dovršetka, godinu ili raspon od ranijeg prema kasnijem datumu.";return;}
+        if(kada.od && kada.od>dan) {greska.textContent="Datum dovršetka ne može biti u budućnosti.";return;}
         if(lista.some(x=>x!==stari && kljuc(x.oznaka)===kljuc(oznaka))) {
           greska.textContent="Oznaka već postoji. Za dodatnu potvrdu uredite postojeći zapis.";return;
         }
-        if(vrsta==="potvrda" && (!datum||!casopis||!veze.length)) {
-          greska.textContent="Za potvrdu upišite časopis i datum te odaberite potvrdu uredništva. Možete spremiti zapis koji čeka potvrdu.";return;
+        if(vrsta==="potvrda" && (!kada.od||!casopis||!veze.length)) {
+          greska.textContent="Za potvrdu upišite časopis i razdoblje dovršetka te odaberite potvrdu uredništva. Možete spremiti zapis koji čeka potvrdu.";return;
         }
-        const novi={uid:r.uid,oznaka,datum,casopis,vrsta,izvori:veze};
+        const novi={uid:r.uid,oznaka,...unos,casopis,vrsta,izvori:veze};
         const submit=form.querySelector("[type=submit]");
         submit.disabled=true;
         try {
@@ -238,7 +272,7 @@
       dijalog.showModal();
     }
   }
-  const api={zaRad,provjeri,izvori,provjeriUvoz,pregled,prikaz,prikazi,povezi};
+  const api={zaRad,provjeri,izvori,provjeriUvoz,pregled,prikaz,prikazi,povezi,razdoblje,procitajRazdoblje};
   if(typeof module!=="undefined" && module.exports) module.exports=api;
   else {root.ZVANJE=root.ZVANJE||{}; root.ZVANJE.recenzije=api;}
 })(typeof window!=="undefined"?window:globalThis);

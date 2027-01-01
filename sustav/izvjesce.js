@@ -373,11 +373,11 @@
     out.push(H2("3.2. Posebni kriteriji"));
     var ud = p.uvjet("doprinosi");
     var neispunjeniD = ud.prebrojano_neispunjeno || [];
-    out.push(P("Potrebno: " + ud.potrebno + " (" + bezTocke(p.vrsta === "reizbor" ? rezim.doprinosi.reizbor_izvor : rezim.doprinosi.izvor) + "). Ubrojeno: " + ud.ostvareno + ", od toga dokumentirano " + ud.dokumentirano_broj + "." +
+    out.push(P("Potrebno: " + ud.potrebno + " (" + bezTocke(p.vrsta === "reizbor" ? rezim.doprinosi.reizbor_izvor : rezim.doprinosi.izvor) + "). Ubrojeno: " + ud.ostvareno + ", od toga označeno kao dokumentirano " + ud.dokumentirano_broj + "." +
       (ud.otvoreno_broj ? " Tvrdnje bez dokaza ne ulaze u zbroj: " + ud.otvoreni.join(", ") + "." : "") +
-      (neispunjeniD.length ? " Ne broji se " + neispunjeniD.join(", ") + ", jer popis s datumima u predmetu za sadašnje razdoblje ne daje traženi broj." : "") + (ud.ponovljeno_broj ? " Isti kriterij naveden više puta broji se jednom." : "")));
+      (neispunjeniD.length ? " Ne broji se " + neispunjeniD.join(", ") + ". Razlozi su navedeni uz kriterije." : "") + (ud.ponovljeno_broj ? " Isti kriterij naveden više puta broji se jednom." : "")));
     var s = [900, 2700, 3970, 1500];
-    var ubrojeni = dop.filter(function (d) { return d.ubrojen && (p.vrsta !== "reizbor" || d.nakon_izbora); });
+    var ubrojeni = dop.filter(function (d) { return d.ubrojen; });
     /* Stanje tvrdnje je ono koje je motor primijenio. Može biti strože od upisanog, kad popis s datumima ne potvrđuje tvrdnju
        za sadašnje razdoblje. Tvrdnja potvrđena za drugo razdoblje nosi oznaku da je treba uskladiti. */
     var sviD = predmet.doprinosi || [], ocjeneD = p.doprinosi || {};
@@ -393,7 +393,7 @@
       if (oc.neispunjeno) ostvareno.push(P([R(oc.razlog, { size: 20, bold: true })], { poslije: 40, prored: 264 }));
       ostvareno.push(P([R(kraj("Dokaz: " + (d.dokazi || []).map(function (x) { return x.naziv; }).join("; ")), { size: 18, color: SIVA })], { poslije: 0, prored: 250 }));
       return red([d.oznaka, [P([R(d.naziv, { size: 20, bold: true })], { poslije: 40, prored: 264 }), P([R(kraj(d.izvor) + " " + d.trazi_se, { size: 18, color: SIVA })], { poslije: 0, prored: 250 })],
-        ostvareno, (STANJE[oc.stanje] || oc.stanje) + (oc.neispunjeno ? ", ne broji se" : (oc.stanje === "otvoreno" ? ", ne ulazi u zbroj" : ""))], s, { sans: [0, 3] });
+        ostvareno, (STANJE[oc.stanje] || oc.stanje) + (oc.neispunjeno || oc.ubrojen===false ? ", ne broji se" : (oc.stanje === "otvoreno" ? ", ne ulazi u zbroj" : ""))], s, { sans: [0, 3] });
     }))));
     var neubrojeni = dop.filter(function (d) { return ubrojeni.indexOf(d) < 0; });
     if (neubrojeni.length) {
@@ -405,7 +405,7 @@
       out.push(P(p.recenzije.sazetak+(p.recenzije.aktivno?".":" · popis za provjeru, vrijedi ručno uneseno stanje.")));
       const sr=[1100,2450,1600,3890];
       if(p.recenzije.ukupno)out.push(tablica(sr,[zaglavljeReda(["Rad","Časopis ili zbornik","Dovršeno","Provjera i izvor"],sr)].concat(
-        p.recenzije.redovi.map(x=>red([x.oznaka,x.casopis||"—",M.hrDatum(x.datum)||"—",[x.opis,...x.izvori].join(" · ")],sr,{sans:[0]})))));
+        p.recenzije.redovi.map(x=>red([x.oznaka,x.casopis||"—",x.datum_tekst||M.hrDatum(x.datum)||"—",[x.opis,...x.izvori].join(" · ")],sr,{sans:[0]})))));
     }
     /* Naslov tablice kaže na koje se razdoblje odnosi, pa u nju ulaze samo obrane iz tog razdoblja.
        Ostale se navode zasebno, da se ne pripišu razdoblju nakon izbora. */
@@ -413,14 +413,14 @@
     if (mentorstva.length) {
       var sm = [1400, 4970, 1400, 1300];
       var redMentorstva = function (m) { return red([M.hrDatum(m.datum) || "bez datuma", m.student + ". " + m.naslov + ", " + m.vrsta + ".", m.ustanova, m.uloga], sm, { sans: [0] }); };
-      var uRazdoblju = mentorstva.filter(function (m) { return M.razdobljeZapisa(m.datum, predmet.postupak) === "nakon"; });
+      var uRazdoblju = mentorstva.filter(function (m) { return M.razdobljeZapisa(m.datum, predmet.postupak, p.presjek) === "nakon"; });
       var izvanRazdoblja = mentorstva.filter(function (m) { return uRazdoblju.indexOf(m) < 0; });
       out.push(H2(p.bez_prethodnog ? "3.3. Obranjeni radovi pod mentorstvom" : "3.3. Obranjeni radovi pod mentorstvom nakon prethodnog izbora"));
       if (uRazdoblju.length) out.push(tablica(sm, [zaglavljeReda(["Obrana", "Student i naslov rada", "Ustanova", "Uloga"], sm)].concat(uRazdoblju.map(redMentorstva))));
       else out.push(P(p.bez_prethodnog ? "U predmetu nema obrana s upisanim datumom." : "Nakon posljednjeg izbora, " + M.hrDatum(M.djelatniIzbor(predmet.postupak)) + " U predmetu nema upisanih obrana iz tog razdoblja."));
       if (izvanRazdoblja.length) {
         out.push(prazno(160));
-        out.push(P([R("Obrane izvan tog razdoblja. ", { bold: true }), R("Do posljednjeg izbora, nakon pokretanja postupka ili bez upisanog datuma. Ne broje se u kriterije koji traže razdoblje nakon prethodnog izbora.")]));
+        out.push(P([R("Obrane izvan tog razdoblja. ", { bold: true }), R("Do posljednjeg izbora, nakon presjeka ili bez upisanog datuma. Ne broje se u kriterije koji traže razdoblje nakon prethodnog izbora.")]));
         out.push(tablica(sm, [zaglavljeReda(["Obrana", "Student i naslov rada", "Ustanova", "Uloga"], sm)].concat(izvanRazdoblja.map(redMentorstva))));
       }
       if (dokazIzvoz) out.push(...dokazIzvoz.mentorstva(mentorstva,D,SERIF));

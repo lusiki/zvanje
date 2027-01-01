@@ -91,7 +91,7 @@
     const godina=String(r.godina||"");
     // Broj i godina ostaju odvojeni od stranica i kada su stranice usred zapisa izdavača.
     const uvoz=zapis.match(/^((?:\d{1,3})?(?:\(\d{1,3}\))?),?\s*(?:\d{1,5}\s*[-–—]\s*\d{1,5},\s*)?((?:19|20)\d{2})$/);
-    const broj=zapis.match(/^(?:\d{1,3}\s*)?(?:\(\d{1,3}\))?,?\s*\(?((?:19|20)\d{2})\)?(?:,\s*\d{1,3})?(?=$|[,;])/);
+    const broj=zapis.match(/^(?:\d{1,3}\s*)?(?:\(\d{1,3}\))?,?\s*\(?((?:19|20)\d{2})\)?(?:,\s*\d{1,3}(?:\s*\(\d{1,3}\))?)?(?=$|[,;])/);
     if((uvoz && uvoz[2]!==godina) || (broj && broj[1]!==godina))return {};
     const raspon=zapis.match(/(?:^|[,;]\s*|\b(?:str|pp)\.\s*)(\d{1,5})\s*[-–—]\s*(\d{1,5})(?=[,;.]|$)/);
     const stranice=raspon && +raspon[1]<=+raspon[2] && !/^(?:19|20)\d{2}$/.test(raspon[1])?raspon[1]+"–"+raspon[2]:"";

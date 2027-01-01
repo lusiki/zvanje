@@ -15,10 +15,18 @@
     if(!dijelovi)return '<del>'+e(a)+'</del> <ins>'+e(b)+'</ins>';
     return dijelovi.map(x=>x.added?"<ins>"+e(x.value)+"</ins>":x.removed?"<del>"+e(x.value)+"</del>":e(x.value)).join("");
   }
-  function odlomci(p,rezim){
+  function odlomci(p,rezim,put){
     const izvori=F.izvori(p),stavke=[],odbor=p.odbor||{};
+    const O=node?require("./odbor.js"):Z.odbor;
+    const scope=(node?require("./obrada.js"):Z.obrada).opseg(p,!!rezim);
+    const expanded=scope!=="osnovno",committee=scope==="povjerenstvo";
+    const K=committee?(node?require("./knjiga.js"):Z.knjiga):null;
+    const mapa=U.kazalo(p);
+    const sections={zivotopis:"zivotopis",doktorat:"doktorat",citati:"citati",nastava:"izvedbe",ankete:"ankete",
+      misljenje2:"misljenje2",misljenje3:"misljenje3",zakljucak:"zakljucak"};
     const vidljivo=new Set(F.pregledani(p,rezim).map(x=>x.d));
     for(const {d,naziv} of izvori){
+      if(K?.privatno(p,d))continue;
       const n=d.nacrt_izvora;
       if(!F.valjan(n))continue;
       stavke.push({kljuc:"i:"+d.id+":"+(d.sha256||d.prilog),tip:naziv,naslov:d.naziv,izvor:d,
@@ -30,25 +38,66 @@
       const kod=U.id(r);
       const spremno=T.zaIzvjesce(r,p,rezim?{oznaka:rezim}:null);
       const veza=r.uid?"rad:uid:"+r.uid:"rad:oznaka:"+r.oznaka+":"+P.otisak(JSON.stringify([r.naslov,r.godina,r.doi]));
-      for(const [k,n] of [["obrazlozenje","Kategorizacija"],["doprinos_polju","Doprinos polju"],["doprinos_pristupnika","Osobni doprinos"]]){
+      for(const [k,n] of [["obrazlozenje","Kategorizacija"],["doprinos_polju","Doprinos polju"],["doprinos_pristupnika","Osobni doprinos"],
+          ["opis","Opis rada"],["opsirno","Dodatna analiza"],["predmetna_kategorija","Relevantnost kategorije"],
+          ["dokaz","Dokaz kategorizacije"],["napomene","Napomena uz rad"]]){
         const v=r.prikaz?.[k]||"",nacrt=r.tekst_rada?.[k]?.nacrt;
         if(!v&&nacrt===undefined)continue;
+        const info=put?.radovi?.[r.oznaka];
+        const outside=info&&(!info.ulazi||info.iskljuceno);
+        const available=k==="opsirno"?expanded&&O.ukljuciAnalizu(spremno):
+          !outside || (!!r.tekst_rada?.[k]?.potvrda || (expanded && (!!r.procjena||k==="dokaz")));
         stavke.push({kljuc:kod?"r:"+kod+":"+k:null,tip:r.oznaka+" · "+n,naslov:r.naslov,
-          polja:[v],nacrt,veza,ukljucen:!!spremno.prikaz?.[k],cilj:"#radovi-"+encodeURIComponent(r.oznaka),izvadak:r.sazetak});
+          polja:[v],nacrt,veza,sidro:mapa.get(kod)?.sidro,ukljucen:!!spremno.prikaz?.[k]&&available,cilj:"#radovi-"+encodeURIComponent(r.oznaka),izvadak:r.sazetak});
+      }
+    }
+    // Ova se obrazloženja nalaze uz svoja ostvarenja, izvan uređivača općih mišljenja.
+    // Oznaka, a ne položaj u popisu, povezuje ih u dvije kopije predmeta.
+    function unos(key,tip,naslov,polja,ukljucen,cilj,sidro){
+      const tekstovi=polja.filter(t=>typeof t==="string"&&t.trim());
+      if(tekstovi.length)stavke.push({kljuc:key,tip,naslov,polja:tekstovi,ukljucen,veza:key,cilj,sidro});
+    }
+    (p.doprinosi||[]).forEach((d,i)=>{
+      if(!d||rezim&&d.rezim!==rezim)return;
+      const key="d:"+d.rezim+":"+d.oznaka, label=d.oznaka+" · "+d.naziv, sidro=rezim?"doprinos_"+(i+1):null;
+      unos(key,"Obrazloženje kriterija",label,[d.obrazlozenje],expanded,"#doprinosi",sidro);
+      unos(key+":ostvareno","Ostvarenje",label,[d.ostvareno],true,"#doprinosi",sidro);
+      if(rezim)unos(key+":napomena","Napomena uz kriterij",label,[d.napomena],true,"#doprinosi",sidro);
+    });
+    for(const r of p.raniji_radovi||[])if(r)
+      unos("p:"+r.oznaka,"Ranije vrednovanje",r.naslov||r.referenca,[r.obrazlozenje],expanded,"#radovi",rezim?"prilog_4":null);
+    for(const [k,r] of Object.entries(p.opci_uvjeti||{}))if(r){
+      const exists=!put?.uvjet||put.uvjet(({dodatni_uvjeti:"dodatni",nastupno_predavanje:"nastupno"})[k]||k);
+      unos("u:"+k,"Obrazloženje općeg kriterija",r.naziv||k,[r.obrazlozenje],expanded&&!!exists,"#opci");
+    }
+    for(const d of p.horizontalni||[])if(d)
+      unos("h:"+d.oznaka,"Horizontalni kriterij",d.naziv||d.oznaka,[d.obrazlozenje],
+        expanded&&(!rezim||!!d.ubrojen&&(!put?.uvjet||!!put.uvjet("horizontalni"))),"#opci");
+    for(const [k,n] of Object.entries({zahtjev:"Zahtjev",senat:"Odluka",datumi:"Datumi mišljenja",
+        obrana:"Obrana doktorata",pocetakRada:"Početak rada"}))
+      unos("o:"+k,"Podaci o postupku",n,[odbor[k]],true,"#izvjesce-tekst");
+    if(expanded){
+      const seen=new Set();
+      for(const {d,naziv,rezim:vrsta} of izvori){
+        if(!d.opis || d.nepotpuno || K?.privatno(p,d) || (rezim&&vrsta&&vrsta!==rezim))continue;
+        const key="opis:"+(d.sha256||d.prilog||d.id);
+        if(seen.has(key))continue;
+        seen.add(key);
+        unos(key,"Opis isprave",naziv+" · "+d.naziv,[d.opis],true,"#izvjesce");
       }
     }
     for(const [k,n] of Object.entries(S.opisi)){
       if(!odbor[k] || rezim&&["radovi","doprinosi"].includes(k))continue;
-      stavke.push({kljuc:"o:"+k,tip:"Tekst izvješća",naslov:n,polja:[U.tekst(p,odbor[k])],veze:veze(odbor[k]),veza:"nacrt",polje:k,cilj:"#izvjesce-tekst"});
+      stavke.push({kljuc:"o:"+k,tip:"Tekst izvješća",naslov:n,polja:[U.tekst(p,odbor[k])],veze:veze(odbor[k]),veza:"nacrt",polje:k,cilj:"#izvjesce-tekst",sidro:rezim?sections[k]:null});
     }
     for(const [k,n] of Object.entries(S.analize)){
       const t=odbor.analize?.[k];
       if(t)stavke.push({kljuc:"a:"+k,tip:"Opširno izvješće",naslov:n,polja:[U.tekst(p,t)],veze:veze(t),
-        ukljucen:odbor.opsirno===true,veza:"nacrt",analiza:k,cilj:"#izvjesce-tekst"});
+        ukljucen:expanded,veza:"nacrt",analiza:k,cilj:"#izvjesce-tekst",sidro:rezim?({znanost:"misljenje2",nastava:"izvedbe",doprinosi:"misljenje3",zakljucak:"zakljucak"})[k]:null});
     }
     for(const s of odbor.stavke||[])if(s.obrazlozenje){
       stavke.push({kljuc:"s:"+s.id,tip:"Obrazloženje stavke",naslov:s.naziv,polja:[U.tekst(p,s.obrazlozenje)],veze:veze(s.obrazlozenje),
-        ukljucen:odbor.opsirno===true,veza:"stavka:"+s.id,cilj:"#izvjesce-"+encodeURIComponent(s.id)});
+        ukljucen:expanded,veza:"stavka:"+s.id,cilj:"#izvjesce-"+encodeURIComponent(s.id)});
     }
     return stavke;
   }
@@ -65,7 +114,7 @@
   }
   const tijelo=x=>x?.polja.filter(Boolean).join("\n\n")||"";
   function usporedba(a,b,ocijeni){
-    const izvuci=p=>odlomci(p,ocijeni?.(p)?.odabrani?.rezim);
+    const izvuci=p=>{const put=ocijeni?.(p)?.odabrani;return odlomci(p,put?.rezim,put);};
     const razlike=parovi(izvuci(a),izvuci(b)).filter(({x,staro})=>x.uklonjen||!staro||drugeVeze(staro,x)||tijelo(staro)!==tijelo(x)||staro?.nacrt!==x.nacrt||
       staro?.ukljucen!==x.ukljucen);
     return razlike;
@@ -88,12 +137,39 @@
       g.hidden=true;
     };
   }
+  // Naslovi i knjižne oznake već su u Wordu. Iz njih izdvajamo granice poglavlja,
+  // rada i kriterija, tako da jednak navod u drugom radu ne može zamijeniti traženi.
+  function podjela(retci){
+    const svi=[],odjeljci=new Map(),razine=[];
+    let redak="";
+    for(const {s,razina,sidra} of retci){
+      if(razina){
+        razine.length=razina;
+        razine[razina-1]=sidra[0]||"";
+        redak="";
+      }
+      const cilj=sidra.find(t=>/^(rad|doprinos)_\d+$/.test(t));
+      if(cilj)redak=cilj;
+      if(!s)continue;
+      svi.push(s);
+      for(const id of [...razine,redak])if(id){
+        if(!odjeljci.has(id))odjeljci.set(id,[]);
+        odjeljci.get(id).push(s);
+      }
+    }
+    return {sve:svi.join(" "),odjeljci:new Map([...odjeljci].map(([k,a])=>[k,a.join(" ")]))};
+  }
   async function tekstWorda(blob){
     const zip=await JSZip.loadAsync(blob);
     const xml=new DOMParser().parseFromString(await zip.file("word/document.xml").async("string"),"application/xml");
     const svi=(el,t)=>[...el.getElementsByTagNameNS("http://schemas.openxmlformats.org/wordprocessingml/2006/main",t)];
     if(xml.querySelector("parsererror"))throw Error("Ne mogu pročitati nacrt.");
-    return svi(xml,"p").map(p=>tekst(svi(p,"t").map(t=>t.textContent).join(""))).filter(Boolean).join(" ");
+    const attr=(el,n)=>el?.getAttributeNS("http://schemas.openxmlformats.org/wordprocessingml/2006/main",n)||"";
+    return podjela(svi(xml,"p").map(p=>({
+      s:tekst(svi(p,"t").map(t=>t.textContent).join("")),
+      razina:Number(/^Heading(\d+)$/.exec(attr(svi(p,"pStyle")[0],"val"))?.[1]||0),
+      sidra:svi(p,"bookmarkStart").map(el=>attr(el,"name"))
+    })));
   }
   // Žuto označena mjesta su ono što u nacrtu još čeka dopunu ili provjeru. Isti tekst broji se jednom, s brojem ponavljanja.
   function prebroji(tekstovi){
@@ -115,7 +191,7 @@
     const dohvati=()=>nacrt||(nacrt=app.word());
     const el=s=>okvir.querySelector("#pi-"+s);
     function postavi(){
-      const aktivni=odlomci(p,rezim);
+      const aktivni=odlomci(p,rezim,o.odabrani);
       const prije=snimke.get(p);
       popis=parovi(prije?.stavke||[],aktivni);
       const otvorene=Z.dorade.broj(p);
@@ -176,9 +252,12 @@
           const broj=izbor;
           prikaz="Provjeravam sadržaj dokumenta…";
           const upisi=t=>{if(d.open&&pogled==="word"&&broj===izbor)el("sadrzaj").textContent=t};
-          word.then(t=>upisi(x.polja.filter(Boolean).map(s=>t.includes(tekst(s))?s:"Ovaj tekst nije pronađen u cijelosti. Provjerite prikaz za ispis.").join("\n\n"))).catch(err=>upisi(err.message));
+          word.then(t=>{
+            const dio=x.sidro?t.odjeljci.get(x.sidro)||"":t.sve;
+            upisi(x.polja.filter(Boolean).map(s=>dio.includes(tekst(s))?s:"Ovaj tekst nije pronađen u cijelosti. Provjerite prikaz za ispis.").join("\n\n"));
+          }).catch(err=>upisi(err.message));
         }
-        opis="Tražimo jednak tekst u cijelom Word nacrtu. Ako se ponavlja, provjerite mjesto u dokumentu.";
+        opis=x.sidro?"Tekst se provjerava u odgovarajućem odjeljku dokumenta.":"Tražimo jednak tekst u cijelom Word nacrtu. Ako se ponavlja, provjerite mjesto u dokumentu.";
       }else{
         const nacrt=x.nacrt!==undefined&&!snimke.has(p);
         prikaz=nacrt?razlika(novi,x.nacrt):staro?razlika(stari,novi):e(novi);
@@ -210,5 +289,5 @@
     }
     postavi();
   }
-  if(node)module.exports={razlika,odlomci,parovi,usporedba,prebroji};else Object.assign(S,{izvoz,promjene});
+  if(node)module.exports={razlika,odlomci,parovi,usporedba,prebroji,podjela};else Object.assign(S,{izvoz,promjene});
 })(typeof window==="undefined"?null:window.ZVANJE);

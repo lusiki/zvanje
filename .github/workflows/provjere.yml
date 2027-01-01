@@ -45,6 +45,20 @@ jobs:
       - run: python3 testovi/neovisno/bodovanje.py slucajevi.json
   preglednik:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - grupa: 1
+            provjere: "povjerenstvo unos posluzitelj prvi_predmet sljedeci izvornik uputnice mentorstva izgled nastava"
+          - grupa: 2
+            provjere: "novi_pristupnik ocr kartice putovi profil projekt stol vise_dokaza dokaz_pdf predmet"
+          - grupa: 3
+            provjere: "ulaz procjena rucni veze crosbi autor ploca popis dokaz_kriterija povijest"
+          - grupa: 4
+            provjere: "isprave pisanje rucni_unos rad_uvoz obrazac_rada uvozi dorade_pregleda izdvajanje opci_dokaz iznova"
+          - grupa: 5
+            provjere: "predaja ispis napredovanje ranije dorade stranice scholar koraci_uvjeta recenzije reset_racun"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -54,52 +68,14 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install playwright && python -m playwright install --with-deps chromium
-      - run: python3 testovi/preglednik/novi_pristupnik.py
-      - run: python3 testovi/preglednik/ulaz.py
-      - run: python3 testovi/preglednik/isprave.py
-      - run: python3 testovi/preglednik/predaja.py
-      - run: python3 testovi/preglednik/unos.py
-      - run: python3 testovi/preglednik/ocr.py
-      - run: python3 testovi/preglednik/procjena.py
-      - run: python3 testovi/preglednik/pisanje.py
-      - run: python3 testovi/preglednik/ispis.py
-      - run: python3 testovi/preglednik/posluzitelj.py
-      - run: python3 testovi/preglednik/kartice.py
-      - run: python3 testovi/preglednik/rucni.py
-      - run: python3 testovi/preglednik/rucni_unos.py
-      - run: python3 testovi/preglednik/napredovanje.py
-      - run: python3 testovi/preglednik/prvi_predmet.py
-      - run: python3 testovi/preglednik/putovi.py
-      - run: python3 testovi/preglednik/veze.py
-      - run: python3 testovi/preglednik/rad_uvoz.py
-      - run: python3 testovi/preglednik/ranije.py
-      - run: python3 testovi/preglednik/sljedeci.py
-      - run: python3 testovi/preglednik/profil.py
-      - run: python3 testovi/preglednik/crosbi.py
-      - run: python3 testovi/preglednik/obrazac_rada.py
-      - run: python3 testovi/preglednik/dorade.py
-      - run: python3 testovi/preglednik/izvornik.py
-      - run: python3 testovi/preglednik/projekt.py
-      - run: python3 testovi/preglednik/autor.py
-      - run: python3 testovi/preglednik/uvozi.py
-      - run: python3 testovi/preglednik/stranice.py
-      - run: python3 testovi/preglednik/uputnice.py
-      - run: python3 testovi/preglednik/stol.py
-      - run: python3 testovi/preglednik/ploca.py
-      - run: python3 testovi/preglednik/dorade_pregleda.py
-      - run: python3 testovi/preglednik/scholar.py
-      - run: python3 testovi/preglednik/mentorstva.py
-      - run: python3 testovi/preglednik/vise_dokaza.py
-      - run: python3 testovi/preglednik/popis.py
-      - run: python3 testovi/preglednik/izdvajanje.py
-      - run: python3 testovi/preglednik/koraci_uvjeta.py
-      - run: python3 testovi/preglednik/izgled.py
-      - run: python3 testovi/preglednik/dokaz_pdf.py
-      - run: python3 testovi/preglednik/dokaz_kriterija.py
-      - run: python3 testovi/preglednik/opci_dokaz.py
-      - run: python3 testovi/preglednik/recenzije.py
-      - run: python3 testovi/preglednik/nastava.py
-      - run: python3 testovi/preglednik/predmet.py
-      - run: python3 testovi/preglednik/povijest.py
-      - run: python3 testovi/preglednik/iznova.py
-      - run: python3 testovi/preglednik/reset_racun.py
+      - name: Preglednik ${{ matrix.grupa }}
+        env:
+          PROVJERE: ${{ matrix.provjere }}
+        run: |
+          status=0
+          for ime in $PROVJERE; do
+            echo "::group::$ime"
+            python3 "testovi/preglednik/$ime.py" || { echo "::error::$ime.py"; status=1; }
+            echo "::endgroup::"
+          done
+          exit "$status"

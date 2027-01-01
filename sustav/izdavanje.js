@@ -30,7 +30,7 @@
       const r=matches[0], fields=[];
       for(const [re,k,name] of urednik){
         const value=rows.find(a=>re.test(a[0]))?.[1]?.trim();
-        if(!value||value.length>16000||/^\[|^—$|^Prijedlog za provjeru|^Podaci su promijenjeni|^Nije dostavljen/i.test(value))continue;
+        if(!value||value.length>16000||/^\[|^—$|^Prijedlog za provjeru|^Podaci su promijenjeni|^Nije dostavljen|^Nije navedeno\.|^Poveznica nije evidentirana/i.test(value))continue;
         if(r.prikaz?.[k]?.trim()||r.tekst_rada?.[k])continue;
         fields.push({k,name,value});
       }

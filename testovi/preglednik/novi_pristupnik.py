@@ -19,7 +19,7 @@ import tempfile
 import threading
 import zipfile
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 from pocetak import arhiva_predmeta, otvori_arhivu, vrati_kopiju, zapocni
 
 APP = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -171,7 +171,8 @@ with sync_playwright() as p:
         ocekuj(page.locator(".stavka").count() == 5 and page.locator('input[data-a="dodaj-doprinos"]').count() == 35, "pet odabranih kriterija je u predmetu, a u popisu stoje kao dodani")
         ocekuj("Ubrojeno 4" in page.locator(".dk-sazetak").inner_text(), "ručni B13 čeka potvrdu razdoblja")
         page.locator('[data-kriterij="B13"] [data-a="doprinos-kvacica"]').check()
-        ocekuj("Ubrojeno 5" in page.inner_text("header") or "5 ubrojeno" in page.inner_text("main") or "Ubrojeno 5" in page.inner_text("main"), "kriteriji su ubrojeni: " + page.inner_text("header")[:140].replace("\n", " "))
+        # Promjena razdoblja zakazuje ponovno crtanje. Provjeri novi sažetak nakon te izmjene.
+        expect(page.locator(".dk-sazetak")).to_contain_text("Ubrojeno 5 od 5")
         indeks = page.locator('input[data-a="doprinos-polje"]').nth(3).get_attribute("data-i")
         upisi(page, f'input[data-a="doprinos-polje"][data-i="{indeks}"]', "Pet recenzija za dva časopisa, 2023. do 2025.")
         slika = os.path.join(mapa, "Potvrda uredništva.png")

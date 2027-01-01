@@ -412,10 +412,15 @@
     var mentorstva = predmet.mentorstva || [];
     if (mentorstva.length) {
       var sm = [1400, 4970, 1400, 1300];
-      var redMentorstva = function (m) { return red([M.hrDatum(m.datum) || "bez datuma", m.student + ". " + m.naslov + ", " + m.vrsta + ".", m.ustanova, m.uloga], sm, { sans: [0] }); };
+      var redMentorstva = function (m) {
+        var a1=p.obrane_a1?.redovi[mentorstva.indexOf(m)];
+        var status=a1 && !a1.ubrojen?" Izvan A1 · "+a1.razlog+".":"";
+        return red([M.hrDatum(m.datum) || "bez datuma", m.student + ". " + m.naslov + ", " + m.vrsta + "." + status, m.ustanova, m.uloga], sm, { sans: [0] });
+      };
       var uRazdoblju = mentorstva.filter(function (m) { return M.razdobljeZapisa(m.datum, predmet.postupak, p.presjek) === "nakon"; });
       var izvanRazdoblja = mentorstva.filter(function (m) { return uRazdoblju.indexOf(m) < 0; });
       out.push(H2(p.bez_prethodnog ? "3.3. Obranjeni radovi pod mentorstvom" : "3.3. Obranjeni radovi pod mentorstvom nakon prethodnog izbora"));
+      if (p.obrane_a1) out.push(P("Za A1 se prema popisu broji " + p.obrane_a1.broj + " od " + p.obrane_a1.ukupno + " obrana."));
       if (uRazdoblju.length) out.push(tablica(sm, [zaglavljeReda(["Obrana", "Student i naslov rada", "Ustanova", "Uloga"], sm)].concat(uRazdoblju.map(redMentorstva))));
       else out.push(P(p.bez_prethodnog ? "U predmetu nema obrana s upisanim datumom." : "Nakon posljednjeg izbora, " + M.hrDatum(M.djelatniIzbor(predmet.postupak)) + " U predmetu nema upisanih obrana iz tog razdoblja."));
       if (izvanRazdoblja.length) {

@@ -70,7 +70,7 @@
     const pos={
       naslov:labels.findIndex(v=>/^(?:naslov|naziv (?:znanstvenog )?rada|rad i godina|referen[ca]|bibliografski|publikacija i godina)/.test(v)),
       skupina:labels.findIndex(v=>/^(skupin|kategorij|grup|razred)/.test(v)),
-      bodovi:labels.findIndex(v=>/^(?:priznat|dodijeljen|ostvaren|uvazen|bodovi nakon)/.test(v)),
+      bodovi:labels.findIndex(v=>/^(?:(?:priznat|dodijeljen|ostvaren|uvazen)(?:o(?: bodova)?|i bodovi)|bodovi nakon\b.*)[.:]?$/.test(v)),
       autori:labels.findIndex(v=>/^autor/.test(v)),
       godina:labels.findIndex(v=>/^godin/.test(v)),
       izvor:labels.findIndex(v=>/^(?:casopis|izvor|publikacija)$/.test(v)),
@@ -117,7 +117,9 @@
     const g=category[0], left=line.slice(0,g.index), right=line.slice(g.index+g[0].length);
     const marked=[...line.matchAll(/\b(\d{1,3}(?:[.,]\d{1,6})?)\s*bod(?:a|ova|om|ovi)?\b/gi)];
     if(marked.length>1) return null;
-    const m=marked[0]||right.match(/^[,\s:;|.()–—-]*(?:(?:Q[1-4]|knjiga|poglavlje|članak|priznato|bodovi|broj bodova|bodovano|vrijedi|boduje se|priznati bodovi)[,\s:;|.()–—-]*){0,3}(\d{1,3}(?:[.,]\d{1,6})?)\.?$/i);
+    // Sama brojka iza skupine može biti stranica, svezak ili redni broj.
+    // Izvan imenovanog stupca mora imati izričitu oznaku bodova ili priznanja.
+    const m=marked[0]||right.match(/^[,\s:;|.()·–—-]*(?:(?:Q[1-4]|knjiga|poglavlje|članak)[,\s:;|.()·–—-]*){0,2}(?:priznato|dodijeljeno|bodovi|broj bodova|bodovano|boduje se|priznati bodovi)[,\s:;|.()·–—-]+(\d{1,3}(?:[.,]\d{1,6})?)\.?$/i);
     if(!m || /[-−]\d/.test(marked.length?line.slice(Math.max(0,m.index-1),m.index+1):right)) return null;
     const prefix=marked[0] && m.index<g.index ? left.slice(0,m.index) : left;
     const title=titleOf(prefix.replace(/\s+(?:(?:je |se )?(?:vrednovan|bodovan|razvrstan|ocijenjen|priznat|svrstan)\w*|(?:priznato|nosi|donosi|boduje se|ostvaruje)|(?:u |iz )?(?:skupin[aui]|kategorij[aui]|grup[aui]|razred|vrsta rada)|pripada|ostvario|iznosi|broj bodova)\b[^|]{0,65}$/i,""));

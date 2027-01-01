@@ -242,6 +242,30 @@
     if (M.jeDatum(pokretanje) && (!M.jeDatum(danas) || pokretanje <= danas)) return pokretanje;
     return M.jeDatum(danas) ? danas : null;
   };
+  /* Popis obrana ostaje cjelovit. Izdvajanje za drugi kriterij ne briše
+     ni obranu ni priloge i ne znači da je taj drugi kriterij ispunjen. */
+  M.pregledObranaA1 = function (popis, postupak, razina, danas) {
+    var vidjeni = new Set(), pregled = { broj:0, ukupno:popis.length, izvan_a1:0, druga_vrsta:0, ponovljeno:0,
+      nejasno:0, bez_datuma:0, nakon_presjeka:0, prije:0 };
+    pregled.redovi = popis.map(function (m) {
+      var kada = M.razdobljeZapisa(m?.datum, postupak, danas);
+      function izvan(kljuc, razlog) { pregled[kljuc]++; return { ubrojen:false, razlog:razlog, razdoblje:kada }; }
+      if (m?.izvan_a1 === true) return izvan("izvan_a1","Izdvojeno po odabiru korisnika");
+      if (kada === "bez_datuma") return izvan("bez_datuma","Bez datuma obrane");
+      if (kada === "poslije_presjeka") return izvan("nakon_presjeka","Nakon presjeka");
+      if (kada === "prije") return izvan("prije","Do posljednjeg izbora");
+      if (!M.vrstaObraneA1(m.vrsta,razina)) return izvan("druga_vrsta","Vrsta rada izvan A1");
+      var student = M.normNaziv(m.student), naslov = M.normNaziv(m.naslov);
+      if (!/^(ko|su)?mentor(ica)?$/.test(M.normNaziv(m.uloga)) || (!student && !naslov))
+        return izvan("nejasno","Provjerite rad i ulogu mentora ili komentora");
+      var kljuc = student + "|" + naslov + (student && naslov ? "" : "|" + m.datum);
+      if (vidjeni.has(kljuc)) return izvan("ponovljeno","Ponovljena obrana");
+      vidjeni.add(kljuc);
+      pregled.broj++;
+      return { ubrojen:true, razlog:"", razdoblje:kada };
+    });
+    return pregled;
+  };
   /* Svezak iz kojeg se priznaje jedan rad: knjiga za poglavlje, zbornik za rad u zborniku.
      Vrijedi upisana oznaka (ISBN ili svezak_kljuc), a bez nje publikacija zajedno s izdanjem. */
   M.svezakRada = function (rad) {
@@ -1350,6 +1374,7 @@
     var izPopisa = (rezim.doprinosi && rezim.doprinosi.iz_popisa) || {};
     var izborD = bezPrethodnog ? null : M.djelatniIzbor(p), presjekD = M.datumPresjeka(p, danas);
     osnovno.presjek = presjekD;
+    if (izPopisa.A1?.popis === "mentorstva") osnovno.obrane_a1 = M.pregledObranaA1(predmet.mentorstva || [],p,razina,danas);
     var sviDoprinosi = predmet.doprinosi || [], ocjenaDoprinosa = {};
     if (rezim.doprinosi.recenzije) osnovno.recenzije=recenzije.pregled(predmet,rezim.doprinosi.recenzije,razina,M,danas);
     sviDoprinosi.forEach(function (d, i) {
@@ -1366,29 +1391,17 @@
       }
       if (def && Array.isArray(popis)) {
         var najmanje = def.najmanje && def.najmanje[razina] != null ? def.najmanje[razina] : null;
-        var datirani = popis.filter(function (m) { return m && M.jeDatum(m.datum); });
-        var uRoku = datirani.filter(function (m) { return (!izborD || m.datum > izborD) && (!presjekD || m.datum <= presjekD); });
-        var a1 = def.popis==="mentorstva" && d.oznaka==="A1";
-        var vrste = a1 ?
-          uRoku.filter(function(m){return M.vrstaObraneA1(m.vrsta,razina);}) : uRoku;
-        var vidjeni = new Set(), ponovljeno = 0, nejasno = 0;
-        var uRaz = a1 ? vrste.filter(function (m) {
-          var student = M.normNaziv(m.student), naslov = M.normNaziv(m.naslov);
-          if (!/^(ko|su)?mentor(ica)?$/.test(M.normNaziv(m.uloga)) || (!student && !naslov)) { nejasno++; return false; }
-          var kljuc = student + "|" + naslov + (student && naslov ? "" : "|" + m.datum);
-          if (vidjeni.has(kljuc)) { ponovljeno++; return false; }
-          vidjeni.add(kljuc);
-          return true;
-        }) : vrste;
-        oc.prebrojano = { popis: def.popis, druga_vrsta:uRoku.length-vrste.length, ponovljeno: ponovljeno, nejasno: nejasno, nakon_presjeka: datirani.filter(m=>presjekD && m.datum>presjekD).length,
-          broj: uRaz.length, najmanje: najmanje, od: izborD, do: presjekD, bez_datuma: popis.length - datirani.length, ukupno: popis.length, izvor: def.izvor || "" };
-        if (najmanje != null && uRaz.length < najmanje) {
+        var pregled = d.oznaka === "A1" && osnovno.obrane_a1 || { ukupno: popis.length,
+          broj: popis.filter(m=>M.razdobljeZapisa(m?.datum,p,danas)==="nakon").length };
+        oc.prebrojano = Object.assign({popis:def.popis, najmanje:najmanje, od:izborD, do:presjekD, izvor:def.izvor || ""}, pregled);
+        if (najmanje != null && pregled.broj < najmanje) {
           oc.stanje = "otvoreno"; oc.neispunjeno = true;
           oc.razlog = "U popisu " + (def.naziv_popisa || def.popis) + (izborD ? " nakon posljednjeg izbora, " + M.hrDatum(izborD) : ".") +
             (presjekD ? " Do " + M.hrDatum(presjekD) : "") + (oc.prebrojano.druga_vrsta ? " Izvan A1 zbog vrste rada · "+oc.prebrojano.druga_vrsta+". Provjerite vrstu u popisu obrana." : "") +
-            (ponovljeno ? " Ponovljene obrane · "+ponovljeno+"." : "") + (nejasno ? " Provjerite podatke o radu i ulozi mentora ili komentora · "+nejasno+"." : "") +
+            (pregled.izvan_a1 ? " Izdvojeno iz A1 po odabiru korisnika · "+pregled.izvan_a1+"." : "") +
+            (pregled.ponovljeno ? " Ponovljene obrane · "+pregled.ponovljeno+"." : "") + (pregled.nejasno ? " Provjerite podatke o radu i ulozi mentora ili komentora · "+pregled.nejasno+"." : "") +
             (oc.prebrojano.nakon_presjeka ? " Nakon presjeka · "+oc.prebrojano.nakon_presjeka+"." : "") +
-            " Ubrojeno " + uRaz.length + ", traži se najmanje " + najmanje + (def.izvor ? " (" + String(def.izvor).replace(/\.$/, "") + ")" : "") + ". Tvrdnja se zato ne broji, bez obzira na upisano stanje.";
+            " Ubrojeno " + pregled.broj + ", traži se najmanje " + najmanje + (def.izvor ? " (" + String(def.izvor).replace(/\.$/, "") + ")" : "") + ". Tvrdnja se zato ne broji, bez obzira na upisano stanje.";
         }
       }
       /* Za popise mjerodavni su zapisi, a za ručne tvrdnje izričita oznaka razdoblja. */
@@ -1833,6 +1846,7 @@
       stanjeIli(d, tko, true);
     });
     popisZapisa(predmet.mentorstva, "Mentorstvo", function (m, i, tko) {
+      if (m.izvan_a1 != null && typeof m.izvan_a1 !== "boolean") n.push(tko + " nema ispravnu oznaku izdvajanja iz A1.");
       if (!prazno(m.datum) && !M.jeDatum(m.datum)) n.push("Mentorstvo na mjestu " + (i + 1) + " nema ispravan datum obrane.");
       popisDokaza(m.dokazi, tko, "mentorstvo", "mentorstvo");
     });

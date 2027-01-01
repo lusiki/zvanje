@@ -1385,6 +1385,7 @@
       const prebrojano=pb?.popis==="mentorstva" && !oc.neispunjeno ? "Obrane u razdoblju · "+pb.broj+" od "+pb.ukupno+
         (pb.najmanje!=null?" · potrebno "+pb.najmanje:"")+(pb.bez_datuma?" · bez datuma "+pb.bez_datuma:"")+
         (pb.druga_vrsta?" · izvan A1 zbog vrste rada "+pb.druga_vrsta:"")+
+        (pb.izvan_a1?" · izdvojeno iz A1 po vašem odabiru "+pb.izvan_a1:"")+
         (pb.ponovljeno?" · ponovljene obrane "+pb.ponovljeno:"")+(pb.nejasno?" · provjerite podatke "+pb.nejasno:"")+
         (pb.nakon_presjeka?" · nakon presjeka "+pb.nakon_presjeka:"") : "";
       return '<div class="dk-doprinos stupac g8">'+
@@ -1533,14 +1534,21 @@
     /* Uz svaku obranu piše pripada li razdoblju nakon posljednjeg izbora, jer se samo te broje u kriterije koji to razdoblje traže. */
     var NAZIV_RAZDOBLJA_ZAPISA = { nakon: o.rokovi.izbor ? "nakon posljednjeg izbora" : "u razdoblju", prije: "do posljednjeg izbora", poslije_presjeka: "nakon presjeka", bez_datuma: "bez datuma" };
     var brojNakon = (predmet.mentorstva || []).filter(function (m) { return M.razdobljeZapisa(m.datum, po, danas) === "nakon"; }).length;
-    var ment = (predmet.mentorstva || []).length ? '<section class="stupac g16"><h2>Obranjeni radovi pod mentorstvom</h2>' + (o.rokovi.izbor ? '<p class="tekst16">Nakon posljednjeg izbora, ' + M.hrDatum(o.rokovi.izbor) + " Obrana u tom razdoblju: " + brojNakon + " od " + predmet.mentorstva.length + ". Kriterij mentorstva broji se iz ovog popisa, pa se mijenja čim se promijeni datum izbora.</p>" : "") + '<div class="klizi" tabindex="0" role="region" aria-label="Mentorstva"><table class="tablica" style="min-width:720px"><thead><tr><th scope="col">Obrana</th><th scope="col">Student i rad</th><th scope="col">Ustanova</th><th scope="col">Uloga</th><th scope="col">Razdoblje</th></tr></thead><tbody>' +
+    const pregledA1=p.obrane_a1;
+    var ment = (predmet.mentorstva || []).length ? '<section class="stupac g16"><h2>Obranjeni radovi pod mentorstvom</h2>' + (o.rokovi.izbor ? '<p class="tekst16">Nakon posljednjeg izbora, ' + M.hrDatum(o.rokovi.izbor) + " Obrana u tom razdoblju: " + brojNakon + " od " + predmet.mentorstva.length + ".</p>" : "") +
+      (pregledA1?'<p class="tekst16">Za A1 se broji '+pregledA1.broj+' od '+pregledA1.ukupno+' obrana. Ako ostvarenje koristite za drugi kriterij, izdvojite ga iz A1. Obrana i prilozi ostaju u popisu.</p>':"")+
+      '<div class="klizi" tabindex="0" role="region" aria-label="Mentorstva"><table class="tablica" style="min-width:720px"><thead><tr><th scope="col">Obrana</th><th scope="col">Student i rad</th><th scope="col">Ustanova</th><th scope="col">Uloga</th><th scope="col">Razdoblje i A1</th></tr></thead><tbody>' +
       predmet.mentorstva.map(function (m, i) {
         const rz = M.razdobljeZapisa(m.datum, po, danas);
+        const status=pregledA1?.redovi[i];
+        const a1=status?'<span class="tekst" style="display:block">'+e(status.ubrojen?"U zbroju A1":status.razlog)+'</span>'+
+          '<label class="kvacica"><input type="checkbox" data-a="mentorstvo-izvan-a1" data-i="'+i+'"'+(m.izvan_a1?' checked':'')+
+          ' aria-label="Izdvoji iz A1 · '+e(m.student||m.naslov||String(i+1))+'">Izdvoji iz A1</label>':"";
         const uredi = m.dodan_u_aplikaciji ? '<br><button type="button" class="gumb mali" data-a="uredi-mentorstvo" data-i="' + i +
           '" aria-label="Uredi obranu · ' + e(m.student || m.naslov || String(i + 1)) + '">Uredi</button>' : "";
         return '<tr' + (rz === "nakon" ? "" : ' class="izvan"') + '><td class="broj" style="white-space:nowrap">' + (M.hrDatum(m.datum) || "bez datuma") + uredi +
           '</td><td><span style="font-weight:var(--t550)">' + e(m.student) + '</span><span class="tekst" style="display:block">' + e([m.naslov, m.vrsta].filter(Boolean).join(", ")) +
-          "</span></td><td>" + e(m.ustanova) + "</td><td>" + e(m.uloga) + "</td><td>" + e(NAZIV_RAZDOBLJA_ZAPISA[rz]) + "</td></tr>";
+          "</span></td><td>" + e(m.ustanova) + "</td><td>" + e(m.uloga) + "</td><td>" + e(NAZIV_RAZDOBLJA_ZAPISA[rz]) + a1 + "</td></tr>";
       }).join("") + "</tbody></table></div></section>" : "";
     grupa("Mentorstva i odluke", [
       ["mentorstva", "Obrane pod mentorstvom", ment + urediMentorstva()],
@@ -1769,7 +1777,7 @@
           if (!z) return;
           var t = p === predmet && iznova.aktivno() ? ciljDokaza(cilj, kljuc) : null;
           if (!t) { if (!z.zajednicki) ocistiPrilog(z.id); return; }
-          t.dokazi.push({ id: P.noviId(), naziv: z.naziv, prilog: z.id, sha256: z.sha256, vrsta: z.vrsta, velicina: z.velicina, dodano: danas });
+          t.dokazi.push(Z.knjiga.novaVeza(predmet,cilj,kljuc,t,{ id: P.noviId(), naziv: z.naziv, prilog: z.id, sha256: z.sha256, vrsta: z.vrsta, velicina: z.velicina, dodano: danas }));
           noviIzvori.push(t.dokazi.at(-1));
           if (z.zajednicki) poruke.push("Datoteka " + z.naziv + " povezana je s postojećim izvornikom.");
           if (cilj === "odbor" && t.stanje !== "za_potvrdu") t.stanje = "za_potvrdu";
@@ -2912,6 +2920,12 @@
       if (!/^[a-z_]+$/.test(String(d.k)) || ["vrijednost", "napomena"].indexOf(d.p) < 0) return;
       predmet.opci_uvjeti[d.k] = predmet.opci_uvjeti[d.k] || { stanje: "otvoreno", vrijednost: "", napomena: "", dokazi: [] };
       predmet.opci_uvjeti[d.k][d.p] = d.k==="anketa" ? el.value.trim() : el.value.replace(/\s+/g, " ").trim();
+    }
+    else if (a === "mentorstvo-izvan-a1") {
+      const obrana=predmet.mentorstva?.[+d.i];
+      if(!obrana)return;
+      if(el.checked)obrana.izvan_a1=true;
+      else delete obrana.izvan_a1;
     }
     else if (a === "mentorstvo-polje") {
       var mm = (predmet.mentorstva || [])[+d.i]; if (!mm || !mm.dodan_u_aplikaciji || ["student", "naslov", "vrsta", "datum", "ustanova", "uloga"].indexOf(d.k) < 0) return;

@@ -27,6 +27,7 @@
     };
     return '<details id="knjiga-pregled" class="rl-detalji"><summary>Dokazi za povjerenstvo · uključeno '+publicRows.length+' od '+records.length+'</summary>'+
       '<div class="stupac g16"><p class="tekst">Jedna preslika može biti povezana s više radova ili kriterija. Promjena priloga vrijedi za sve veze s istim izvornikom. Izostavljena isprava ostaje u privatnoj arhivi. Usporedite tekst izvješća i prenesene vrijednosti s onim što želite podijeliti.</p>'+
+      (records.some(r=>r.privatno)?'<p class="tekst" role="status">U kopiji za povjerenstvo izostavljamo nazive privatnih datoteka iz dokaza kategorizacije. Ako je naziv dio rečenice, izostavljamo cijelo polje dokaza. Provjerite obrazac rada i ostale prepisane podatke. Izvorni tekst ostaje u predmetu.</p>':"")+
       '<p class="sitno">PDF i slike JPG ili PNG uvrštavaju se kao preslike. Tekst i XML prikazuju se kao prijepis. Za druge formate i nedostupne izvore kazalo navodi što treba dopuniti. Poveznice se ne preuzimaju.</p>'+
       records.map(select).join("")+'</div></details>';
   }

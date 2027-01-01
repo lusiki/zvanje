@@ -10,7 +10,7 @@ async function read(data){
   const text=xml.replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim();
   const names=[...xml.matchAll(/w:bookmarkStart w:name="([^"]+)"/g)].map(m=>m[1]);
   assert.equal(new Set(names).size,names.length);
-  for(const [,anchor] of xml.matchAll(/w:anchor="([^"]+)"|PAGEREF ([^ ]+) /g))if(anchor)assert.ok(names.includes(anchor),anchor);
+  for(const [,anchor,field] of xml.matchAll(/w:anchor="([^"]+)"|PAGEREF ([^ ]+) /g))assert.ok(names.includes(anchor||field),anchor||field);
   assert.doesNotMatch(text,/\[object Object\]|\b(NaN|Infinity|undefined)\b/);
   const scope=V.podjela([...xml.matchAll(/<w:p(?: [^>]*)?>([\s\S]*?)<\/w:p>/g)].map(([,p])=>({
     s:[...p.matchAll(/<w:t(?: [^>]*)?>([\s\S]*?)<\/w:t>/g)].map(m=>m[1]).join("").trim(),
@@ -104,6 +104,21 @@ async function run(){
   });
   const unpaired=await report(p);
   T.provjera("Neupareni Word ne izmišlja stranice sveska",()=>assert.doesNotMatch(unpaired.text,/svezak str\./));
+  const selected=T.predmet({radovi:[T.rad({oznaka:"R1",kvartil:"Q1"}),T.rad({oznaka:"R2",kvartil:"Q2"})],
+    mentorstva:Array.from({length:8},(_,i)=>({student:"Student "+(i+1),naslov:"Tema "+(i+1),vrsta:"diplomski rad",
+      datum:"2024-06-03",uloga:"mentor",izvan_a1:i===7}))});
+  const conditional=await report(selected);
+  T.provjera("Razlikuje izdvojenu obranu od sedam uvrštenih obrana bez dvostrukog priznavanja A1",()=>{
+    const annex=conditional.block("prilog_10");
+    assert.ok(annex.includes("7 od 8 evidentiranih obrana"));
+    assert.ok(annex.includes("Student 8 Tema 8 diplomski rad mentor Izdvojeno po odabiru korisnika"));
+    assert.ok(conditional.block("doprinos_1").includes("Uključeno u provjeru kriterija 7 od 8"));
+  });
+  T.provjera("Ovisnost o pojedinačnim radovima sačuvana je u zaključku i bez radnog lista",()=>{
+    assert.ok(conditional.block("zakljucak").includes("4.3. Provjera osjetljivosti bodova"));
+    for (const id of ["R1","R2"])assert.ok(conditional.block("zakljucak").includes("Bez rada "+id));
+    assert.doesNotMatch(conditional.text,/RADNI LIST ZA DOPUNE/);
+  });
   const other=T.kopija(p);other.postupak.odabrani_put="visi_prijelazni";
   const alternate=await report(other);
   T.provjera("Za prijelazni postupak prikazuje se njegov vlastiti katalog",()=>{

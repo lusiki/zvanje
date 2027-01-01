@@ -43,7 +43,7 @@
     let primary=manual || number(roles[d.uloga]), slot="";
     const tag=clean(d.oznaka_rada);
     const kind=clean(d.uloga),name=base(d.naziv||d.datoteka).normalize("NFD").replace(/\p{Diacritic}/gu,"").toLowerCase();
-    let code="",guess=false;
+    let code="",guess=d.predlozen_prilog===true&&!number(pref.prilog_broj);
     switch(vrsta){
       case "doprinos": primary||=kriterij(obj);code=k;break;
       case "rad": case "raniji_rad":
@@ -75,6 +75,13 @@
     else if(kind||manual)slot=slotFor[primary];
     return {primary,slot:slot||slotFor[primary],code:clean(code),tag,guess,role:kind||Object.keys(roles).find(x=>roles[x]===primary)};
   }
+  // Naslov dokaza u obrascu rada može se kasnije promijeniti. Uloga se pamti
+  // pri prvom povezivanju, a korisnik je može promijeniti u kazalu.
+  function novaVeza(p,vrsta,k,obj,d){
+    if(!["rad","raniji_rad"].includes(vrsta)&&!(["odbor","evidencija"].includes(vrsta)&&String(k)==="16"))return d;
+    const {primary,guess}=route(p,{vrsta,k,obj,d});
+    return {...d,prilog_broj:primary,predlozen_prilog:guess,ime_izvornika:base(d.naziv)};
+  }
   // Ne izlaži potvrdu čiji je jedini izvor korisnik izostavio iz kopije.
   function hidden(p,all){
     const off=new Set(all.filter(({d})=>privatno(p,d)).map(({d})=>key(d)));
@@ -83,6 +90,16 @@
   }
   function zaDijeljenje(src){
     const p=structuredClone(src),all=D.izvoriPredmeta(p),off=hidden(p,all);
+    const names=new Set();
+    const fold=t=>clean(t).toLocaleLowerCase("hr");
+    for(const {d} of all)if(off.has(key(d))){
+      for(const value of [base(d.naziv),base(d.ime_izvornika),base(d.datoteka),clean(d.url)])
+        if(value)names.add(fold(value));
+    }
+    const containsPrivate=t=>{
+      const value=fold(t);
+      return !!value&&[...names].some(name=>value.includes(name));
+    };
     delete p.dorade;delete p.portfelj;
     p.radovi=list(p.radovi).filter(r=>r.izvan_vrednovanja!==true);
     for(const x of Object.values(p.evidencija||{})){
@@ -103,6 +120,20 @@
     for(const kind of ["nastava","anketa"]){
       const o=p.opci_uvjeti?.[kind];
       for(const row of [...list(o?.redovi),...list(o?.zbrojevi)])if(off.has(row.izvor_sati?.sha256))delete row.izvor_sati.naziv;
+    }
+    for(const r of [...p.radovi,...list(p.raniji_radovi)]){
+      const x=r.prikaz;
+      if(x&&containsPrivate(x.dokaz)){
+        // Uvoz dodaje ime potvrde u zasebnom retku. Ako je dio rečenice,
+        // izostavi polje umjesto izmjene smisla teksta u kopiji za predaju.
+        const kept=x.dokaz.split(/\r?\n/).filter(line=>!names.has(fold(line))).join("\n").trim();
+        x.dokaz=containsPrivate(kept)?"":kept;
+      }
+      if(r.procjena){
+        for(const k of ["potvrda","izvor"])if(containsPrivate(r.procjena[k]))r.procjena[k]="";
+      }
+      if(r.iz_izvjesca&&containsPrivate(r.iz_izvjesca.naziv))delete r.iz_izvjesca.naziv;
+      if(containsPrivate(r.datoteka))delete r.datoteka;
     }
     return p;
   }
@@ -409,7 +440,7 @@
     const bytes=await pdf.save({addDefaultPage:false,objectsPerTick:150});
     return {bytes,manifest:entries,stranice:count,upozorenja:warnings};
   }
-  const api={manifest,izradi,nadji,raspon,privatno,zaDijeljenje,route,naslovi:title};
+  const api={manifest,izradi,nadji,raspon,privatno,zaDijeljenje,route,novaVeza,naslovi:title};
   if(node)module.exports=api;
   else Z.knjiga=api;
 })(globalThis);

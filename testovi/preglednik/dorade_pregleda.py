@@ -69,6 +69,9 @@ def run(browser, width, fix):
     assert upozorenje.locator("a").get_attribute("href") == "#radovi-" + oznaka
     assert p.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "vodoravno pomicanje"
 
+    # Interni nacrt s radnim listom ima žuto označena mjesta za dopunu.
+    q("#opseg-izvjesca").select_option("opsirno")
+    expect(q("#opseg-izvjesca")).to_have_value("opsirno")
     # Provjera prije izvoza ponavlja upozorenje i nabraja označena mjesta iz svježeg Worda.
     q('button[data-stol="izvoz"]').click()
     expect(q("#stol [role=alert]")).to_contain_text(oznaka + " · Kategorizacija rada čeka ponovnu potvrdu")

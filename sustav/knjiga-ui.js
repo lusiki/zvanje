@@ -27,7 +27,7 @@
         '" value="'+esc(state?.mjesto)+'" placeholder="npr. str. 4–5 ili tablica 3, redak 2"></label>'+
         '<label class="polje">Izvadak iz izvora (neobvezno)<textarea rows="3" data-knjiga-polje="izvadak" maxlength="'+K.granice.izvadak+
         '">'+esc(state?.izvadak)+'</textarea></label>'+
-        '<p class="sitno">Promjene se spremaju pri izlasku iz polja. Nakon izmjene ponovno potvrdite pregled izvora.</p></div></details>'+
+        '<p class="sitno">Promjene se spremaju pri izlasku iz polja. Samo ovdje upisani i potvrđeni izvadak objavljuje se u kazalu. Nakon izmjene ponovno potvrdite pregled izvora.</p></div></details>'+
         '<label class="kvacica"><input type="checkbox" data-knjiga-polje="pregledano"'+(state?.pregledano?' checked':'')+'>Pregledao/la sam izvor i provjerio/la upisane podatke</label>'+
         '<span class="sitno" role="status" data-knjiga-status>'+esc(stanje(state))+'</span>'+
         '<label class="kvacica"><input type="checkbox" data-knjiga-polje="privatno"'+(e.privatno?' checked':'')+(e.zakljucano?' disabled':'')+'>Izostavi iz kopije za povjerenstvo</label>'+

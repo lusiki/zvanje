@@ -155,9 +155,9 @@ async function test(){
     {prilog_broj:18},{izvadak:123},{izvadak:"a".repeat(1001)}])assert.ok(K.validate({knjiga:{t:entry}}).length);
   const approved={...red,nacrt_izvora:{verzija:1,uvrsti:true,formulacija:"Ranije obrazloženje.",tumacenje:"Razlog.",izvadak:"Izvadak iz prvog pregleda."}};
   const separate={radovi:[{oznaka:"N7",dokazi:[approved]}],knjiga:{[red.sha256]:{pregledano:true,izvadak:"Novi izvadak."}}};
-  assert.equal(K.manifest(separate)[0].izvadak,"Novi izvadak. · Izvadak iz prvog pregleda.");
+  assert.equal(K.manifest(separate)[0].izvadak,"Novi izvadak.","Privatni radni izvadak ne ulazi u kazalo.");
   separate.knjiga[red.sha256].pregledano=false;
-  assert.equal(K.manifest(separate)[0].izvadak,"Izvadak iz prvog pregleda.");
+  assert.equal(K.manifest(separate)[0].izvadak,"","Prihvat formulacije ne prenosi izvornu bilješku u kazalo.");
   approved.nacrt_izvora.mjesto={sha256:"f".repeat(64),stranica:2};
   assert.equal(K.manifest(separate)[0].izvadak,"","Ne prenositi navod kojem je izvor neusklađen.");
   for(const s of [" • "," – "," "]){

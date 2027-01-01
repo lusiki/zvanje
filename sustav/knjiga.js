@@ -4,7 +4,7 @@
   "use strict";
   const node=typeof module!=="undefined" && module.exports;
   const Z=root.ZVANJE||{},D=node?require("./datoteke.js"):Z.datoteke;
-  const F=node?require("./formulacije.js"):Z.formulacije;
+
   const list=a=>Array.isArray(a)?a:[];
   const clean=t=>typeof t==="string"?t.replace(/[\x00-\x1f\x7f\s]+/gu," ").trim().normalize("NFC"):"";
   const base=t=>clean(t).split(/[\\/]/).pop();
@@ -166,7 +166,7 @@
   }
   function manifest(p,{rezim,prikaziPrivatno=false}={}){
     const all=D.izvoriPredmeta(p), off=hidden(p,all),map=new Map();
-    const approved=new Set(F.izvori(p).filter(x=>F.ukljucen(x,rezim)).map(x=>x.d));
+    // Odobrenje formulacije u nacrtu ne daje privolu za objavu radnog izvatka.
     const publicKeys=new Set(all.filter(({obj})=>!obj.izvan_vrednovanja).map(({d})=>key(d)));
     for(const row of all){
       const {obj,d,vrsta}=row, id=key(d);
@@ -189,10 +189,9 @@
       item.oznake=unique([...item.oznake,r.code,r.tag,...list(d.oznake).map(clean)]);
       item.veze=unique([...item.veze,clean(row.uz)]);
       item.opisi=unique([...item.opisi,clean(d.opis)]);
-      const quote=!d.nepotpuno&&d.potvrda?.potvrdjeno?d.potvrda.isjecak:approved.has(d)?d.nacrt_izvora.izvadak:"";
-      item.navodi=unique([...item.navodi,clean(quote)]);
+      item.navodi=item.rucniIzvadak?[item.rucniIzvadak]:[];
       item.opis=item.opisi.join(" · ");
-      item.izvadak=unique([item.rucniIzvadak,...item.navodi]).join(" · ");
+      item.izvadak=item.rucniIzvadak;
       map.set(id,item);
     }
     // Poveži recenzije s potvrdama i kod više radova na jednoj potvrdi.
@@ -373,8 +372,7 @@
       const lines=wrap(status,10,width-55);
       if(e.mjesto)lines.push(...wrap("Mjesto u izvorniku · "+e.mjesto,10,width-55));
       const note=e.rucniIzvadak?wrap("Izvadak · "+e.rucniIzvadak,10,width-55):[];
-      const rest=e.navodi.filter(x=>x!==e.rucniIzvadak).join(" · ")||e.opis;
-      if(rest&&rest!==e.rucniIzvadak)note.push(shorten(rest,10,width-55));
+      // U kazalo unosimo samo zasebno pregledani izvadak iz postavki knjige.
       const h=heading.length*15+lines.length*13+note.length*14+(e.url?14:0)+19;
       if(y-h-(newGroup?32:0)<63){idx++;y=H-105;previous=0;}
       const group=previous!==g;

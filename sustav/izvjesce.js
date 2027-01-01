@@ -15,6 +15,7 @@
   var tekstRada = uCvoru ? require("./tekst-rada.js") : root.ZVANJE.tekstRada;
   var propisi = uCvoru ? require("./propisi.js") : root.ZVANJE.propisi;
   var dokazIzvoz = uCvoru ? require("./dokaz-izvoz.js") : root.ZVANJE.dokazIzvoz;
+  var U = uCvoru ? require("./uputnice.js") : root.ZVANJE.uputnice;
   var D = docx;
 
   var SANS = "Century Gothic", SERIF = "Cambria";
@@ -39,7 +40,10 @@
   var kazalo = null;
   function H1(tekst, nova) { if (kazalo) kazalo.push({ razina: 1, naslov: tekst }); return P([R(tekst, { font: SANS, size: 36 })], { heading: D.HeadingLevel.HEADING_1, prije: nova ? 0 : 480, poslije: 240, keepNext: true, novaStranica: !!nova, prored: 264 }); }
   function H2(tekst, nova) { if (kazalo) kazalo.push({ razina: 2, naslov: tekst }); return P([R(tekst, { font: SANS, size: 26 })], { heading: D.HeadingLevel.HEADING_2, prije: nova ? 0 : 360, poslije: 160, keepNext: true, novaStranica: !!nova }); }
-  function H3(tekst, nova) { return P([R(tekst, { font: SANS, size: 22, bold: true })], { heading: D.HeadingLevel.HEADING_3, prije: nova ? 0 : 280, poslije: 120, keepNext: true, novaStranica: !!nova }); }
+  function H3(tekst, nova, mapa, rad) {
+    const run=R(tekst, { font: SANS, size: 22, bold: true });
+    return P([rad?U.cilj(D,mapa,rad,run):run], { heading: D.HeadingLevel.HEADING_3, prije: nova ? 0 : 280, poslije: 120, keepNext: true, novaStranica: !!nova });
+  }
   function kraj(t) { return String(t || "").replace(/[.\s]+$/, "") + "."; }
   function prazno(visina) { return new D.Paragraph({ children: [], spacing: { before: 0, after: visina || 0 } }); }
   function rezervirano(tekst) { return P([R("[" + tekst + "]", { italics: true, color: SIVA })]); }
@@ -198,7 +202,7 @@
      zapis rada o naslovu, autorima, publikaciji, godini, izdanju i statusu objave, svezak i stranice o publikaciji,
      godini, izdanju i statusu, vrsta rada o vrsti i publikaciji, jezik o jeziku. Slobodni tekst ostaje kako je napisan,
      ali se uz njega kaže ako je napisan prije izmjene podataka na koje se odnosi, da ga povjerenstvo ne preuzme neprovjeren. */
-  function prikazRada(r, rezim, nova, info) {
+  function prikazRada(r, rezim, nova, info, mapa) {
     var x = r.prikaz || {}, u = M.uskladjenostPrikaza(r);
     function promijenjeno(k) { return u.razlike.indexOf(k) >= 0; }
     function zastarjeloZa(dio) { return M.promijenjeneZa(u.razlike, dio); }
@@ -251,7 +255,7 @@
     var provjere = M.provjereRada(r).filter(function (c) { return c.kljuc !== "prikaz"; });
     parovi.push(["Kategorizacija rada", kat], ["Broj bodova", tekstBodova(r, rezim, info)], ["Obrazloženje kategorizacije", obrazlozenje], ["Dokaz o kategorizaciji", uskladiti(x.dokaz || (r.dokazi || []).map(function (d) { return d.naziv; }).filter(Boolean).join("; "), "dokaz")], ["Opis rada", uskladiti(x.opis || (r.sazetak ? "Sažetak rada. " + String(r.sazetak).trim() : ""), "opis")], ["Znanstveni doprinos polju ekonomije", uskladiti(x.doprinos_polju, "doprinos_polju")], ["Doprinos pristupnika izradi rada", uskladiti(x.doprinos_pristupnika, "doprinos_pristupnika")], ["Zasebno navedeni kriteriji", kriteriji]);
     if (provjere.length) parovi.push(["Podaci koje treba uskladiti", provjere.map(function (c) { return c.tekst; }).join(" ")]);
-    return [H3(r.oznaka + "  " + (r.kratki_naslov || r.naslov || ""), nova), poljaTablica(parovi), prazno(120)];
+    return [H3(r.oznaka + "  " + (r.kratki_naslov || r.naslov || ""), nova, mapa, r), poljaTablica(parovi), prazno(120)];
   }
 
   function uvjetiTablica(uvjeti) {
@@ -283,7 +287,7 @@
     return "Preuzeti bodovi: " + popis + "." + (rb.stanje === "dokumentirano" ? "" : " Brojevi još nisu potvrđeni usvojenim izvješćima." + oznakaDopune);
   }
 
-  function znanstvena(predmet, ocjena, pravila, p) {
+  function znanstvena(predmet, ocjena, pravila, p, mapa) {
     var rezim = pravila.rezimi[p.rezim], po = predmet.postupak;
     var bodovani = predmet.radovi.filter(function (r) { return r.skupina; }), ostali = predmet.radovi.filter(function (r) { return !r.skupina; });
     var n = p.uvjet("bodovi_nakon"), k = p.uvjet("bodovi_kumulativno"), z = p.bodovi.radno, out = [];
@@ -298,11 +302,11 @@
     out.push(P([opis, tekstRanijihBodova(predmet, p)].filter(Boolean).join(" ")));
     out.push(H2(p.bez_prethodnog ? "2.3. Analiza objavljenih radova" : "2.3. Analiza objavljenih radova nakon prethodnog izbora", true));
     out.push(P("Za svaki rad navodi se tablica vrednovanja. Bodovi su izračunati prema: " + kraj(rezim.bodovi_izvor) + " Udio autora: " + kraj(rezim.udio_autora_izvor)));
-    bodovani.forEach(function (r, i) { out.push.apply(out, prikazRada(r, rezim, i > 0, p.radovi[r.oznaka])); });
+    bodovani.forEach(function (r, i) { out.push.apply(out, prikazRada(r, rezim, i > 0, p.radovi[r.oznaka], mapa)); });
     ostali.forEach(function (r) {
       var stanje = r.ranije_bodovan ? "Ranije vrednovan. Ne boduje se ponovno." :
         r.crosbi?.ceka ? "Uvezeni nacrt čeka provjeru i ne ulazi u zbroj." : "Bez skupine, izvan zbroja.";
-      out.push(P([R(r.oznaka + "  " + (r.kratki_naslov || r.naslov || "") + ". ", { bold: true }),
+      out.push(P([U.cilj(D,mapa,r,R(r.oznaka + "  " + (r.kratki_naslov || r.naslov || "") + ". ", { bold: true })),
         R([M.izdanjeRada(r), stanje].filter(Boolean).join(" · ") + " " + (r.pitanja || []).map(function (q) { return q.tekst; }).join(" "))]));
       for (const k of tekstRada.kljucevi) {
         if(r.tekst_rada?.[k]?.potvrda && r.prikaz?.[k])out.push(P([R(tekstRada.polja[k]+"   ",{bold:true}),R(r.prikaz[k])]));
@@ -334,7 +338,7 @@
     return out;
   }
 
-  function doprinosDio(predmet, ocjena, pravila, p) {
+  function doprinosDio(predmet, ocjena, pravila, p, mapa) {
     var out = [], rezim = pravila.rezimi[p.rezim], ou = predmet.opci_uvjeti || {};
     var dop = (predmet.doprinosi || []).filter(function (d) { return d.rezim === p.rezim; });
     out.push(H1("3. Analiza i ocjena nastavnog, znanstveno-stručnog i institucijskog doprinosa", true));
@@ -414,7 +418,7 @@
       }
       if (dokazIzvoz) out.push(...dokazIzvoz.mentorstva(mentorstva,D,SERIF));
     }
-    if (dokazIzvoz) out.push(...dokazIzvoz.formulacije(predmet,p,D,SERIF));
+    if (dokazIzvoz) out.push(...dokazIzvoz.formulacije(predmet,p,D,SERIF,mapa));
     out.push(H3("Mišljenje i zaključak"));
     out.push(rezervirano("Ocjenu nastavnog i znanstveno-stručnog doprinosa donosi stručno povjerenstvo."));
     return out;
@@ -511,6 +515,7 @@
   /* Izvješće se slaže samo za odabrani put (postupak.odabrani_put). Ako taj put nije otvoren,
      izvješće se ne izrađuje, da u Wordu nikad ne piše drugi postupak od onoga na zaslonu. */
   function dokument(predmet, ocjena, pravila, meta) {
+    var mapa=U.kazalo(predmet);
     predmet = Object.assign({}, predmet, { radovi: M.radoviZaVrednovanje(predmet).map(r=>tekstRada.zaIzvjesce(r,predmet,pravila.rezimi[ocjena.odabrani?.rezim])) });
     var p = ocjena.odabrani;
     if (!p) throw new Error("Odabrani put nije otvoren za ovaj predmet. Odaberite put na zaslonu Izvješće.");
@@ -519,8 +524,8 @@
       naslovnica(predmet, pravila, p),
       podaci(predmet, ocjena, pravila, p, meta),
       [H1("1. Životopis pristupnika"), rezervirano("Životopis se unosi iz priloženog životopisa pristupnika.")],
-      znanstvena(predmet, ocjena, pravila, p),
-      doprinosDio(predmet, ocjena, pravila, p),
+      znanstvena(predmet, ocjena, pravila, p, mapa),
+      doprinosDio(predmet, ocjena, pravila, p, mapa),
       zakljucak(),
       prilozi(predmet, ocjena, pravila, p, meta)
     );

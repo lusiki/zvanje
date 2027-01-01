@@ -73,8 +73,8 @@ function createCrosbiReader(adresa,{request=fetch,interval=700}={}) {
   // CROSBI allows 100 requests per minute per IP. Space starts per process or Worker isolate.
   let next=0;
   return async function read(input,signal) {
-    const isProject=id(input?.projekt);
-    if(isProject ? Object.keys(input).length!==1 :
+    const isProject=id(input?.projekt),isHrcak=id(input?.hrcak);
+    if(isProject||isHrcak ? Object.keys(input).length!==1 :
         !id(input?.osoba) || Object.keys(input).some(k=>!["osoba","publikacija"].includes(k))) fail(400);
     const detail=Object.hasOwn(input,"publikacija");
     if(detail && !id(input.publikacija)) fail(400);
@@ -86,29 +86,40 @@ function createCrosbiReader(adresa,{request=fetch,interval=700}={}) {
     try {
       if(wait && !stop.aborted) await pause(wait,stop);
       stop.throwIfAborted();
-      const url=isProject?"https://www.croris.hr/projekti-api/projekt/"+input.projekt:
+      const url=isHrcak?"https://hrcak.srce.hr/oai/?verb=GetRecord&metadataPrefix=oai_dc&identifier=oai:hrcak.srce.hr:"+input.hrcak:
+        isProject?"https://www.croris.hr/projekti-api/projekt/"+input.projekt:
         base+(detail?"publikacija/"+input.publikacija:"osoba/"+input.osoba);
       const response=await request(url,{method:"GET",signal:stop,credentials:"omit",redirect:"error",cache:"no-store",
-        headers:{Accept:"application/hal+json, application/json","User-Agent":"Zvanje/2 (user-requested CroRIS lookup)"}});
+        headers:{Accept:isHrcak?"application/xml, text/xml":"application/hal+json, application/json",
+          "User-Agent":isHrcak?"Zvanje/2 (user-requested Hrcak metadata)":"Zvanje/2 (user-requested CroRIS lookup)"}});
       if(!response.ok) {
         await response.body?.cancel();
         if(response.status===429) next=Math.max(next,Date.now()+60000);
         fail([429,404].includes(response.status)?response.status:502);
       }
-      if(!/^application\/(?:hal\+)?json\s*(?:;|$)/i.test(response.headers.get("content-type")||"")) {
+      const mime=isHrcak?/^(?:text|application)\/xml\s*(?:;|$)/i:/^application\/(?:hal\+)?json\s*(?:;|$)/i;
+      const max=isHrcak?1024*1024:limit;
+      if(!mime.test(response.headers.get("content-type")||"")) {
         await response.body?.cancel(); fail(502);
       }
-      if(Number(response.headers.get("content-length"))>limit) {
+      if(Number(response.headers.get("content-length"))>max) {
         await response.body?.cancel(); fail(413);
       }
       const decoder=new TextDecoder("utf-8",{fatal:true}), parts=[];
       let size=0;
       for await(const part of response.body) {
         size+=part.length;
-        if(size>limit) fail(413);
+        if(size>max) fail(413);
         parts.push(decoder.decode(part,{stream:true}));
       }
       parts.push(decoder.decode());
+      // One public metadata record only. The client verifies the XML namespaces and record ID.
+      if(isHrcak) {
+        const xml=parts.join("");
+        if(/<!DOCTYPE|<!ENTITY/i.test(xml))fail(502);
+        if(/<error\s+code="idDoesNotExist"/.test(xml))fail(404);
+        return {id:input.hrcak,xml};
+      }
       const data=JSON.parse(parts.join(""));
       if(isProject) return project(data,input.projekt);
       return detail?publication(data,input.publikacija,input.osoba,adresa):person(data,input.osoba);

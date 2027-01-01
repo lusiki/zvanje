@@ -92,6 +92,9 @@
 #ru-pregled h3, .ru-spremi { padding-top: 16px; border-top: 1px solid var(--linija); }
 #ru-upozorenje { border-left: 3px solid var(--zuta); padding-left: 12px; }
 .ru-dopuna, .ru-spremi { align-items: center; }
+.ru-integritet { padding: 12px 16px; border-left: 3px solid var(--zuta); overflow-wrap: anywhere; }
+.ru-integritet p { margin-block: 0; }
+#ru-obavijesti:empty, #ru-pregled-obavijesti:empty, #cb-citati-rezultat:empty { display: none; }
 @media (max-width: 720px) {
   #ru-pregled { padding: 16px; }
   #ru-pregled .ru-spremi .gumb { width: 100%; }

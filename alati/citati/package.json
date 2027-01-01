@@ -1,0 +1,8 @@
+{
+  "dependencies": {
+    "@citation-js/core": "0.9.2",
+    "@citation-js/plugin-bibtex": "0.9.2",
+    "@citation-js/plugin-ris": "0.9.2",
+    "esbuild": "0.28.2"
+  }
+}

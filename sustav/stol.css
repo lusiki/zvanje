@@ -1,0 +1,91 @@
+/* Pregled, portfelj i pretraga dijele mjeru zaslona i čitaju se i bez boje. */
+.nav-dno .st-trazi {display:inline-flex;align-items:center;gap:7px;min-height:36px;border:0;background:none;color:var(--plava);padding:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.nav-dno .st-trazi:hover,.st-link:hover {color:var(--tinta)}
+.st-pregled {margin-top:-20px}
+body:has(#stol[open]) {overflow:hidden}
+#stol {width:min(900px,96vw);max-width:96vw;max-height:92dvh;background:var(--list);color:var(--tinta);border:1px solid var(--linija);padding:0;overscroll-behavior:contain}
+#stol::backdrop {background:rgb(10 24 42 / .48)}
+#stol[open] {display:flex;flex-direction:column}
+#stol [hidden],#pv-tekst[hidden] {display:none}
+#stol>header,.st-red {display:flex;align-items:center;justify-content:space-between;gap:10px 20px;flex-wrap:wrap}
+#stol>header {border-bottom:1px solid var(--linija);padding:20px 30px;background:var(--papir);gap:12px}
+#stol>header>div {flex:1}
+#stol .st-list {padding:24px 30px 32px;overflow:auto;scrollbar-gutter:stable;display:flex;flex-direction:column;gap:18px;overflow-wrap:anywhere;overscroll-behavior:contain}
+#stol .st-list>* {flex-shrink:0;min-width:0}
+#stol :is(input,textarea,select,.polje) {min-width:0;max-width:100%}
+#stol .polje :is(input,select,textarea) {width:100%}
+#stol button {white-space:normal;max-width:100%;height:auto}
+#stol .gumb {min-height:40px}
+#stol .gumb:disabled {opacity:.55}
+#stol button,#stol summary {cursor:pointer}
+#stol button:disabled {cursor:default}
+#stol .tekst,#stol .tekst16 {max-width:100%}
+#stol .sitno {color:var(--tekst2)}
+#stol .st-grupa {display:flex;flex-wrap:wrap;gap:4px}
+#stol .st-grupa .gumb[aria-pressed=true] {background:var(--plava);color:var(--list);border-color:var(--plava)}
+#stol .st-grupa .gumb[aria-pressed=false] {border-color:transparent}
+#stol :is([role=alert],[role=status]):empty {display:none}
+#stol [role=alert] {color:var(--crvena)}
+#st-nalazi {list-style:none;padding:0;margin:0}
+#st-nalazi li {border-top:1px solid var(--linija);padding:15px 0;display:grid;gap:4px}
+#st-nalazi mark {background:var(--hladna);color:var(--tinta);font-weight:var(--t550)}
+#st-nalazi li>button {justify-self:start;min-width:0;overflow-wrap:anywhere;font-weight:var(--t550);font-size:var(--v19);line-height:1.3}
+.st-link,.ob-stol button {color:var(--plava);text-decoration:underline;text-underline-offset:3px;border:none;padding:0;background:none;text-align:left}
+#st-upit {font-size:var(--v19)}
+#st-vise {align-self:flex-start}
+#stol :is(h2,h3) {letter-spacing:-.015em}
+#stol h2 {text-wrap:pretty}
+#stol .pi-par {display:grid;grid-template-columns:1.18fr 1fr;gap:24px;align-items:start;padding:22px 0;border-top:1px solid var(--linija)}
+#stol .pi-par>* {min-width:0}
+#stol .pi-par h3 {font:var(--t550) var(--v27)/1.2 var(--serif)}
+.st-razlika,#stol blockquote {margin:0;white-space:pre-wrap;font:var(--v19)/1.52 var(--serif);overflow-wrap:anywhere}
+.st-razlika p+p {margin-top:12px}
+.st-razlika ins,.st-razlika del {padding:0 2px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.st-razlika ins {background:#DDF4EC;color:#185B44;text-decoration:underline;text-underline-offset:3px}
+.st-razlika del {background:#FCEBE6;color:#892913;text-decoration:line-through}
+#stol .pi-par aside,.st-prazno {background:var(--hladna);border-left:3px solid var(--plava);padding:18px}
+#stol .pi-par aside .oznaka,#st-nalazi .oznaka {color:var(--plava)}
+#stol .pi-par aside button {align-self:flex-start}
+.pf-red {border-top:1px solid var(--linija);padding:15px 0;display:grid;gap:14px}
+.pf-podaci {display:grid;grid-template-columns:1fr .9fr 1.25fr;gap:20px}
+.pf-podaci p {white-space:pre-line}
+.pf-izbor {display:grid;grid-template-columns:1fr 140px;gap:18px}
+#ob-stanje {padding:10px 14px;background:var(--hladna);color:var(--plava)}
+.ob-uvjet {border-top:1px solid var(--linija);padding:18px 0}
+.st-stanje {color:var(--plava);font-weight:var(--t550)}
+.ob-razlika {font-weight:var(--t550);font-variant-numeric:tabular-nums}
+.ob-mjere {display:grid;gap:4px;margin:6px 0}
+.ob-red {display:grid;grid-template-columns:125px minmax(0,1fr) minmax(60px,auto);align-items:center;gap:12px;font-variant-numeric:tabular-nums}
+.ob-red strong {text-align:right;font-weight:var(--t550)}
+.ob-traka {position:relative;background:var(--papir);height:12px}
+.ob-traka i {display:block;height:100%}
+.ob-traka b {position:absolute;width:2px;top:-3px;bottom:-3px;background:var(--tinta)}
+.ob-r {background:repeating-linear-gradient(120deg,#A96B00 0 2px,#FAEBC7 2px 6px)}
+.ob-d {background:var(--plava)}
+.ob-stol {width:100%;border-collapse:collapse;table-layout:fixed;margin:14px 0;font-variant-numeric:tabular-nums}
+.ob-stol caption {text-align:left;color:var(--tekst2);font-size:var(--v14)}
+.ob-stol :is(th,td) {text-align:right;vertical-align:top;padding:12px 6px;border-bottom:1px solid var(--linija);font-weight:var(--t400)}
+.ob-stol th:first-child {text-align:left;width:47%}
+.ob-stol thead th:nth-child(2) {width:13%}
+.ob-stol thead th:nth-child(3) {width:23%}
+.ob-stol button {text-align:inherit}
+.ob-stol label {font-weight:var(--t550)}
+.ob-stol th a {font-size:var(--v14)}
+@media(max-width:720px){
+  #stol {width:97vw;max-width:97vw;max-height:96dvh}
+  #stol>header {padding:14px}
+  #stol>header h2 {font-size:var(--v19);line-height:1.25}
+  #stol .st-list {padding:16px 14px;scrollbar-gutter:auto}
+  #stol .pi-par,.pf-podaci,.pf-izbor {grid-template-columns:minmax(0,1fr);gap:14px}
+  #stol .gumb {padding:6px 9px;min-height:44px}
+  .st-red {gap:8px}
+  .st-pregled {margin-top:-8px}
+  .ob-red {grid-template-columns:104px minmax(0,1fr) auto;gap:6px;font-size:var(--v14)}
+  .ob-stol,.ob-stol :is(caption,thead,tbody,tr,th,td) {display:block}
+  .ob-stol tr {border-bottom:1px solid var(--linija);padding:10px 0}
+  .ob-stol thead tr {display:flex;gap:4px 12px;flex-wrap:wrap}
+  .ob-stol th,.ob-stol td,.ob-stol th:first-child,.ob-stol thead th:nth-child(n) {width:auto;border:none;padding:2px 0}
+  .ob-stol thead button {min-height:40px}
+  .ob-stol td {display:flex;justify-content:space-between}
+  .ob-stol td::before {content:attr(data-label);color:var(--tekst2)}
+}

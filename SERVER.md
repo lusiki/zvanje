@@ -93,6 +93,12 @@ Both lookups use fixed routes on `www.croris.hr`, reject redirects and limit res
 
 Each import takes one request for the list and one per publication. Starts are spaced by at least 700 ms within a server process. If you run multiple processes behind a shared outbound address, coordinate the [CROSBI request limit](https://wiki.srce.hr/spaces/CRORIS/pages/149572593/CROSBI+API) across them. Users can retry failed records and inspect the results before saving drafts.
 
+### Hrčak and DOI notices in the local build
+
+The updated Node reader accepts a separate JSON body containing only a positive integer in `hrcak` at `POST /api/crosbi`. The Worker uses `POST /crosbi`. Both build a fixed [Hrčak OAI-PMH](https://hrcak.srce.hr/interoperabilnost) GetRecord request for the article’s `oai_dc` metadata. They reject redirects, unexpected content types and XML over 1 MiB. The browser checks the returned article identifier before proposing a record. A saved XML record can be opened locally without the reader.
+
+The DOI notice check calls Crossref directly from the browser using the selected DOI. Publication data returned with a DOI lookup can also contain notices. The reader needs no new key. Local bibliography parsing, search, comparisons, score trials, portfolio export and pagination run in the browser. Serve the new script, stylesheet and licence files under `sustav/` together.
+
 ## Optional AI writing
 
 Enable this only after the institution has approved the provider, data handling and budget. Supply all three runtime settings to the server process. A hosting secret manager can inject them. Leave `ZVANJE_AI` unset for local writing only.
@@ -149,3 +155,5 @@ The GitHub Pages profile form uses the [Zvanje profile reader](https://zvanje-pr
 The worker accepts a single public HTTPS URL in a JSON POST to `/profil`. The browser origin is restricted to the project’s GitHub Pages origin. CORS is a browser control and does not authenticate callers. Use host-level rate limits when available. The worker checks redirects, limits input to 4 KiB and HTML to 6 MiB, and uses a 12-second request timeout. It returns the source URL and selected profile fields. A recognized legacy CROSBI link may be checked through the official resolver.
 
 For publications and projects, `POST /crosbi` accepts the same numeric identifiers as the Node reader. It uses the shared CroRIS lookup, response limits and field selection described above. Requests are paced within each Worker isolate and each browser tab. Separate isolates can still encounter an upstream rate limit. GitHub Pages uses the hosted reader automatically. Rebuild and deploy the Worker with project support before enabling online project lookup on Pages. The desktop and account installations use their own endpoints when enabled.
+
+For the next release, rebuild and publish the reader with Hrčak support alongside the Pages update. Updating the static files alone leaves the previous reader unable to handle online Hrčak requests. Test one public article and verify an existing CroRIS lookup after rollout.

@@ -6,7 +6,7 @@
   const odjeljci = {
     pristupnik:"Podaci o pristupniku", postupak:"Postupak", zaposlenje:"Radni odnos",
     radovi:"Radovi", raniji_radovi:"Ranije vrednovani radovi", raniji_bodovi:"Raniji bodovi",
-    dorade:"Dorade povjerenstva", tudji_radovi:"Pogrešno pripisani radovi",
+    dorade:"Dorade povjerenstva", tudji_radovi:"Pogrešno pripisani radovi", portfelj:"Akademski portfelj",
     doprinosi:"Doprinosi", horizontalni:"Horizontalni kriteriji", mentorstva:"Mentorstva",
     recenzije:"Recenzije", recenzije_primijeni:"Primjena popisa recenzija",
     citiranost:"Citiranost", dopune:"Dopune", evidencija:"Isprave i predaja", odbor:"Izvješće"
@@ -43,6 +43,7 @@
       "Radovi":p.radovi.length, "Prilozi u zapisu":prilozi(p).size, "Mentorstva":p.mentorstva.length,
       "Recenzije u popisu":p.recenzije?.length || 0,
       "Otvorene dorade povjerenstva":Z.dorade.broj(p),
+      "Stavke portfelja":p.portfelj?.length||0,
       "Pogrešno pripisani radovi":p.tudji_radovi?.length||0,
       "Potvrđene recenzije u razdoblju":rec?.aktivno ? rec.broj : "bez primjene popisa",
       "Radni sati po kolegijima":broj(t.work), "Radni sati nakon izbora":broj(t.after),
@@ -200,12 +201,14 @@
         ')</summary><ul>' + nedostaje.map(x => '<li>' + e(x.naziv + " · " + x.uz) + '</li>').join("") + '</ul></details>' : "") +
       popis("Potvrde i odabiri koji se mijenjaju",utjecaj(sada,novo,nedostatni)) +
       popis("Učinak zamjene",usporedba(sada,novo,ocijeni)) +
+      '<button class="gumb mali" id="pv-tekst" type="button">Usporedi tekst odlomaka</button><div class="stupac g8"></div>'+
       (izmjene.length ? '<div><h3>Izmijenjeni odjeljci</h3><p>' + e(izmjene.join(", ")) + '</p></div>' :
         '<p>Nema razlika u glavnim odjeljcima.</p>') +
       '<p class="tekst16">Ako nastavite, sadašnje stanje ostat će među sačuvanim kopijama u ovom pregledniku.</p></div>' +
       '<footer class="gumbi"><button type="button" class="gumb" id="pv-odustani">Odustani</button>' +
       '<button type="button" class="gumb puni" id="pv-primijeni">Vrati kopiju</button></footer>';
     return new Promise(resolve => {
+      Z.stol.promjene(dialog,sada,novo,ocijeni);
       dialog.querySelector("#pv-odustani").onclick = () => dialog.close();
       dialog.querySelector("#pv-primijeni").onclick = () => dialog.close("vrati");
       dialog.onclose = () => { dialog.remove(); resolve(dialog.returnValue === "vrati"); };

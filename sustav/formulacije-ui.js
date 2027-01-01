@@ -23,7 +23,7 @@
       '<div class="gumbi"><button type="button" class="gumb" data-fi-novi="'+e(slot.id)+'">Spremi izvadak i prikaži prijedlog</button></div>'+
       '<p class="tekst" role="status"></p></div></details>'+
       (izvori.length?'<ul class="fi-popis">'+izvori.map(({d,naziv})=>'<li><div><span class="sitno">'+e(naziv)+'</span><b>'+e(d.naziv)+'</b>'+
-        '<p class="tekst" data-fi-kratko="'+e(d.id)+'">'+e(spremljen(d)?.formulacija)+'</p></div>'+gumb(d)+'</li>').join("")+'</ul>':
+        '<p class="tekst" data-fi-kratko="'+e(d.id)+'">'+e(Z.uputnice.tekst(p,spremljen(d)?.formulacija))+'</p></div>'+gumb(d)+'</li>').join("")+'</ul>':
         '<p class="tekst">Ovdje ćete pronaći izvore iz svih dijelova predmeta.</p>')+'</div></details>';
   }
   function prijedlog(t,r,p) {
@@ -92,7 +92,7 @@
   }
   function osvjezi(d,tekst){
     document.querySelectorAll("[data-fi-kratko]").forEach(el=>{
-      if(el.dataset.fiKratko===d.id) el.textContent=tekst;
+      if(el.dataset.fiKratko===d.id) el.textContent=Z.uputnice.tekst(app.get(),tekst);
     });
     document.querySelectorAll("[data-formulacija]").forEach(el=>{
       if(el.dataset.formulacija===d.id) el.textContent=oznaka(d);
@@ -273,8 +273,8 @@
       (/\.(pdf|png|jpe?g|bmp|webp)$/i.test(d.naziv)?'<button type="button" id="fi-ocr" class="gumb mali">Pročitaj sken (OCR)</button>':'')+
       '</div><p class="sitno">Ispravci izvatka ostaju u nacrtu. Izvornik i potvrde ostaju sačuvani.</p></div>'+
       (Z.racun?.nacrt?skica():"")+
-      '<label class="polje">Formulacija za izvješće<textarea id="fi-formulacija" rows="4" maxlength="4000"></textarea></label>'+
-      '<label class="polje">Tumačenje i što treba provjeriti<textarea id="fi-tumacenje" rows="5" maxlength="4000"></textarea></label>'+
+      Z.uputnice.polje(p,"Formulacija",'<label class="polje">Formulacija za izvješće<textarea id="fi-formulacija" rows="4" maxlength="4000"></textarea></label>',stari?.formulacija)+
+      Z.uputnice.polje(p,"Tumačenje",'<label class="polje">Tumačenje i što treba provjeriti<textarea id="fi-tumacenje" rows="5" maxlength="4000"></textarea></label>',stari?.tumacenje)+
       '<a class="sitno" id="fi-propis" href="https://narodne-novine.nn.hr/clanci/sluzbeni/2026_04_42_506.html" target="_blank" rel="noopener noreferrer" hidden>Nacionalni kriteriji · NN 42/26, čl. 2. i 44.</a>'+
       '<p class="sitno" id="fi-napomena">Usporedite navode s izvorom. Prijedlog može pogriješiti. Bodove i ispunjenje uvjeta provjeravate zasebno.</p>'+
       '<label class="kvacica"><input type="checkbox" id="fi-uvrsti">Provjerio/la sam tekst. Uvrsti formulaciju i tumačenje uz naziv izvora u 3. poglavlje izvješća.</label>'+
@@ -334,6 +334,8 @@
       izvadak.value=n.izvadak;
       tekst.value=n.formulacija;
       smisao.value=n.tumacenje;
+      Z.uputnice.osvjezi(p,tekst);
+      Z.uputnice.osvjezi(p,smisao);
       uvrsti.checked=!!n.uvrsti;
       stanje();
     }
@@ -364,8 +366,12 @@
       izvadak.focus();
     };
     el("kopiraj").onclick=async()=>{
-      try{await navigator.clipboard.writeText(tekst.value);status.textContent="Formulacija je kopirana.";}
-      catch{tekst.select();status.textContent="Kopirajte označenu formulaciju.";}
+      const s=Z.uputnice.tekst(p,tekst.value);
+      try{await navigator.clipboard.writeText(s);status.textContent="Formulacija je kopirana.";}
+      catch{
+        if(s!==tekst.value){status.textContent="Kopirajte tekst iz pregleda ispod formulacije.";return;}
+        tekst.select();status.textContent="Kopirajte označenu formulaciju.";
+      }
     };
     el("spremi").onclick=()=>{
       if(app.get()!==p || snapshot!==JSON.stringify(p)){status.textContent="Predmet se promijenio. Kopirajte tekst pa ponovno otvorite izvor.";return;}
@@ -458,5 +464,6 @@
       }finally{novi.disabled=false;}
     });
   }
-  Z.formulacijeUI={povezi,pregled,gumb,uzDokaz,pripremi,otvoriId:otvori,prikaziIzvornik};
+  Z.formulacijeUI={povezi,pregled,gumb,uzDokaz,pripremi,otvoriId:otvori,prikaziIzvornik,
+    pogledajMjesto:(d,veza)=>pogledaj(d,{veza})};
 })(window.ZVANJE);

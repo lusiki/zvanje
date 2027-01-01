@@ -1,4 +1,4 @@
-/* Zajednički pregled javnog popisa CroRIS i lokalnog izvoza Google Scholar.
+/* Zajednički pregled javnog popisa CroRIS i lokalnih bibliografskih izvoza.
    Katalog nije potvrda recenzije ili bodova. */
 (function(Z){
   "use strict";
@@ -150,6 +150,7 @@
   api.izvori=r=>{
     const v=r.crosbi;
     if(v?.izvor==="Google Scholar")return '<p class="tekst">Bibliografski podaci iz CSV datoteke Google Scholara. Indeksiranost provjerite prema potvrdi knjižnice.</p>';
+    if(Z.uvozIzvora.formati.includes(v?.izvor))return '<p class="tekst">Izvor je lokalna datoteka '+e(v.izvor)+'. Autorstvo i indeksiranost provjerite zasebno.</p>';
     if(!Number.isSafeInteger(v?.id) || v.id<=0)return "";
     const izvor="https://www.croris.hr/crosbi/publikacija/resolve/croris/"+v.id;
     const links=[izvor,...poveznice(v.poveznice)];
@@ -189,12 +190,13 @@
       (r.doi?'<p>DOI '+e(r.doi)+'</p>':"")+(r.sazetak?'<p class="tekst">'+e(r.sazetak)+'</p>':"")+
       api.izvori(r)+'</details>'+
       '<small>'+e(redak.dupli||(redak.tudji?"Nije moj rad":redak.prije?"Ranije bodovan":
-        izvor.izvor==="Google Scholar"?(r.casopis||r.prikaz.izdavac||""):
+        izvor.izvor?(r.casopis||r.prikaz.izdavac||""):
         !izvor.autor?"Provjerite ulogu · "+(izvor.uloga||"autorstvo nije potvrđeno"):
         join([r.prikaz.vrsta_rada,izvor.status]," · ")))+'</small>'+gumb+'</div>';
   }
   function razlogPodudaranja(r,drugi) {
-    const izvor=drugi.oznaka?"U predmetu · "+drugi.oznaka:drugi.crosbi.id?"U ovom uvozu · CROSBI "+drugi.crosbi.id:"U istoj CSV datoteci";
+    const izvor=drugi.oznaka?"U predmetu · "+drugi.oznaka:drugi.crosbi.id?"U ovom uvozu · CROSBI "+drugi.crosbi.id:
+      drugi.crosbi.izvor==="Google Scholar"?"U istoj CSV datoteci":"U istoj datoteci";
     const razlog=r.crosbi.id && (r.crosbi.id===drugi.crosbi?.id || drugi.url==="https://www.croris.hr/crosbi/publikacija/resolve/croris/"+r.crosbi.id)?"isti CROSBI ID":
       r.doi && U.doi(drugi.doi).toLowerCase()===r.doi.toLowerCase()?"isti DOI":
       r.godina && drugi.godina?"isti naslov i godina":"isti naslov, godina nedostaje";
@@ -216,12 +218,13 @@
   }
   function pokreni(panel,broj,izCsv) {
     if(document.getElementById("cb-uvoz"))return;
+    const izvor=izCsv?.[0]?.crosbi.izvor;
     const p=ctx.predmet(), dialog=document.createElement("dialog");
     const oznake=tudjiZaProfil(p.tudji_radovi,broj);
     const promjene=()=>izmjenaAutorstva(p.tudji_radovi,broj,oznake);
     dialog.id="cb-uvoz";
     dialog.setAttribute("aria-labelledby","cb-naslov");
-    dialog.innerHTML='<header class="stupac g8"><div class="cb-red"><h2 id="cb-naslov">'+(izCsv?'Google Scholar · CSV':'Uvoz iz CroRIS-a')+'</h2>'+
+    dialog.innerHTML='<header class="stupac g8"><div class="cb-red"><h2 id="cb-naslov">'+(izCsv?izvor==="Google Scholar"?'Google Scholar · CSV':e(izvor):'Uvoz iz CroRIS-a')+'</h2>'+
       '<button class="gumb mali" id="cb-odustani" type="button">Odustani</button></div>'+
       '<div id="cb-osoba"></div><progress aria-label="Dohvat radova"></progress><p role="status"></p></header>'+
       '<div id="cb-popis"></div><footer class="cb-red" hidden><label class="kvacica"><input type="checkbox" id="cb-sve">'+(izCsv?'Svi novi radovi iz datoteke':'Svi novi radovi s autorskom ulogom')+'</label>'+
@@ -269,7 +272,7 @@
       const ishod=(tudji!==undefined?"Spremljen odabir autorstva za CroRIS "+broj+". ":"")+
         (novi.length?"Dodano u Radove · "+novi.length+(novi.some(cekaProvjeru)?"":" · svi su već vrednovani u prethodnom izboru."):
           "Popis radova i bodovi ostali su isti.");
-      ctx.osvjezi((izCsv?"Google Scholar · ":"")+ishod);
+      ctx.osvjezi((izCsv?izvor+" · ":"")+ishod);
     }
     el("#cb-dodaj").onclick=()=>spremi(false);
     el("#cb-samo-oznake").onclick=()=>spremi(true);
@@ -418,16 +421,15 @@
   }
   document.addEventListener("change",async ev=>{
     const unos=ev.target;
-    if(!ctx || unos.id!=="cb-scholar" || !unos.files?.length)return;
-    const p=ctx.predmet(), datoteka=unos.files[0], mjesto=document.getElementById("cb-scholar-rezultat");
+    if(!ctx || !["cb-scholar","cb-citati"].includes(unos.id) || !unos.files?.length)return;
+    const csv=unos.id==="cb-scholar",p=ctx.predmet(), datoteka=unos.files[0], mjesto=document.getElementById(unos.id+"-rezultat");
     unos.value="";
-    mjesto.textContent="Čitam CSV datoteku u pregledniku…";
+    mjesto.textContent=csv?"Čitam CSV datoteku u pregledniku…":"Čitam bibliografske zapise u pregledniku…";
     unos.disabled=true;
     try {
-      if(datoteka.size>2*1024*1024)throw Error("Odaberite CSV datoteku do 2 MB.");
-      const tekst=await datoteka.text();
+      if(csv&&datoteka.size>2*1024*1024)throw Error("Odaberite CSV datoteku do 2 MB.");
+      const zapisi=csv?scholar(await datoteka.text()):await Z.uvozIzvora.datoteka(datoteka);
       if(!unos.isConnected || ctx.predmet()!==p)return;
-      const zapisi=scholar(tekst);
       mjesto.textContent="";
       pokreni(unos,null,zapisi);
     } catch(err) {

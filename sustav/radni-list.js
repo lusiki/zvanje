@@ -46,7 +46,8 @@
   function textFields(obj,values,attr,big){
     return Object.entries(obj).map(([k,l])=>{
       const a=attr+'="'+k+'"',v=e(values?.[k]);
-      return '<label class="polje">'+l+(big?'<textarea rows="4" maxlength="16000" '+a+'>'+v+'</textarea>':'<input maxlength="500" '+a+' value="'+v+'">')+'</label>';
+      const html='<label class="polje">'+l+(big?'<textarea rows="4" maxlength="16000" '+a+'>'+v+'</textarea>':'<input maxlength="500" '+a+' value="'+v+'">')+'</label>';
+      return big && (attr==="data-odbor" || attr==="data-analiza") ? Z.uputnice.polje(api.get(),l,html,values?.[k]):html;
     }).join("");
   }
   function details(r){
@@ -209,7 +210,7 @@
     const rows=entries(p),files=proofs(p),prior=p.raniji_radovi||[];
     return '<details class="rl-detalji"><summary>Obrazloženja za opširno izvješće</summary><div class="stupac g16">'+
       '<p class="tekst">Unesite provjerene odlomke koje želite uvrstiti u izvješće. Bilješke za pripremu držite na radnom listu.</p>'+
-      '<label class="polje">'+e(s.naziv)+' · obrazloženje stavke<textarea id="rl-razrada" rows="5" maxlength="40000">'+e(s.obrazlozenje)+'</textarea></label>'+
+      Z.uputnice.polje(p,s.naziv+' · obrazloženje stavke','<label class="polje">'+e(s.naziv)+' · obrazloženje stavke<textarea id="rl-razrada" rows="5" maxlength="40000">'+e(s.obrazlozenje)+'</textarea></label>',s.obrazlozenje)+
       s.dokazi.map((d,i)=>'<label class="polje">Opis isprave · '+e(d.naziv)+'<textarea data-opis-dokaza="'+i+'" rows="3" maxlength="8000">'+e(d.opis)+'</textarea></label>').join("")+
       '<h3>Analize po poglavljima</h3>'+textFields(analyses,p.odbor?.analize,"data-analiza",true)+
       (files.length?'<details class="rl-detalji"><summary>Opisi dokaza uz radove i kriterije</summary>'+files.map(([k,d],i)=>
@@ -333,6 +334,8 @@
         api.save();
         const el=document.querySelector(key==="biljeska"?"#rl-biljeska":key==="razrada"?"#rl-razrada":'[data-odbor="'+key+'"]');
         el.value=value;
+        Z.uputnice.osvjezi(p,el);
+        Z.uputnice.upozori(p);
         if(el.closest("details")) el.closest("details").open=true;
         box.textContent="Tekst je dodan u polje „"+dest[key]+"“. Provjerite ga prije izvoza.";
       };
@@ -348,6 +351,7 @@
   }
   function bind(a){
     api=a;
+    Z.uputnice.povezi(api);
     Z.obrazacRada.povezi(api,paper);
     document.addEventListener("change",ev=>{
       const el=ev.target, p=api.get(),key=el.dataset.odbor,detail=el.dataset.prikaz;
@@ -386,6 +390,10 @@
         Z.tekstRadaUI.osvjezi(el.closest("#uredjivac,[data-rad]:not(.or-obrazac)")?.querySelector("[data-tr-rad]"),r);
       }else return;
       const saved=api.save();
+      if(key || el.dataset.analiza || el.id==="rl-razrada"){
+        Z.uputnice.osvjezi(p,el);
+        Z.uputnice.upozori(p);
+      }
       if(key==="pocetakRada")api.refresh();
       const message=document.getElementById("rl-unos-poruka");
       if(message)message.textContent=saved?"Spremljeno u pregledniku. Uvjete i bodove provjerite zasebno.":

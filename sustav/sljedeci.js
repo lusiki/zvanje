@@ -34,7 +34,7 @@
     if(raniji)steps.push({...raniji,ekran:"radovi",cilj:raniji.selector,klik:raniji.id==="raniji-bodovi",povijest:true});
     const pending=rows.filter(r=>r.crosbi?.ceka && !r.ranije_bodovan);
     const draft=Z.crosbi.sljedeci(pending);
-    const izvor=pending.some(r=>r.crosbi.izvor==="Google Scholar") ? "" : " iz CroRIS-a";
+    const izvor=pending.some(r=>r.crosbi.izvor) ? "" : " iz CroRIS-a";
     const review=draft && papers("nacrt", (draft.crosbi.nacrt?"Nastavite provjeru rada ":"Pregledajte rad ")+draft.oznaka,
       "Za provjeru"+izvor+" · "+pending.length+". "+(rucno?"Provjerite naslov, autore i godinu.":"Odaberite skupinu i za članak a1 provjerite kvartil. Za bodovanje označite „Ubroji u zbroj” i potvrdite rad.")+" Ako vam podatak nedostaje, spremite nacrt.",
       "Provjeri rad "+draft.oznaka,'#radovi-popis [data-cb-rad="'+CSS.escape(String(draft.oznaka))+'"]',true);

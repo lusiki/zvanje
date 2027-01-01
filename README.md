@@ -17,6 +17,26 @@ Zvanje helps university staff in Croatia track publications, teaching, contribut
 
 **[Deploy with Node.js or Docker](SERVER.md)** to enable optional accounts, private backups and reviewed AI drafting. The downloaded app and GitHub Pages keep working without a backend, account or key. Use **Ispis i PDF** on **Izvješće** for the local print view. Choose Save as PDF in the browser. Pagination can differ from Word.
 
+## In the local build · unreleased
+
+Open [index.html](index.html) for offline work. Use [Pokreni-Zvanje.cmd](Pokreni-Zvanje.cmd) on Windows or `npm run desktop` for the local web reader. Different browser origins have separate storage. Use a private ZIP to transfer a case between them.
+
+| What you want to do | Where to start |
+|---|---|
+| Reuse an existing bibliography | **Radovi → Zotero · BibTeX · RIS**. Export CSL JSON from Zotero, or select a UTF-8 BibTeX or RIS file. Review possible duplicates and select up to 1,000 records in a file up to 2 MB. The new records need review before scoring. |
+| Start from a Croatian journal article | **Radovi → DOI, poveznica ili datoteka**. Paste a [Hrčak](https://hrcak.srce.hr/interoperabilnost) article link or load a saved OAI-PMH XML record in `oai_dc` format. Check the suggested authors, publication type and dates. |
+| Check for publication updates | **Provjeri obavijesti** sends the selected DOI to Crossref. Read the linked notices and check their source. Coverage can be incomplete. A notice leaves the paper and its score unchanged. |
+| Find a record, decision or sentence | Select **Traži u predmetu** or press **Ctrl+K** or **⌘K**. Try a DOI, a criterion code or words with or without Croatian diacritics. **Pretraži i tekst datoteka** adds readable evidence on this device. The index lasts until you close search. |
+| Understand a score | **Pregled → Kako se računaju bodovi?** shows thresholds, available documented totals, deductions and the source of each requirement. Sort the paper list and try a different selection. Closing the window discards the trial. This requires a supported assessment route. |
+| Keep references accurate | **Umetni oznaku rada** links a report or evidence paragraph to a publication. The displayed number follows that paper into Word. Plain numbers you type stay as written. Check warnings after setting a paper aside or importing an older case. |
+| Review wording before sharing | **Izvješće → Provjera prije izvoza → Zapamti za usporedbu** remembers the current wording until you switch cases or reload. Compare a revision against the source, read linked notes and use **U Wordu** to check for matching wording in the generated draft. A separate comparison is available before restoring a copy. |
+| Check the print layout | **Izvješće → Ispis i PDF → Pregled A4** paginates locally. Follow a contents link or choose a section. Browser and Word page numbers can differ. The original print view remains available. |
+| Prepare a separate academic portfolio | **Pregled → Akademski portfelj**. Start from an existing activity or add a result, evidence and its significance. Choose which entries to include in a separate Word file. Only selected public text, years, headings and the applicant’s name appear there. |
+
+Search reads saved passages by default. Optional extraction handles PDF, DOCX, TXT and XML originals available to the evidence editor, up to 24 PDF pages and 80,000 characters per file, with an overall limit of four million extracted characters. For scans, save the relevant OCR passage first. Check the original if a result is missing.
+
+**Keep ZIP and JSON backups private.** They include portfolio entries and internal discussion, including entries omitted from Word. Share only the intended export after checking its contents.
+
 ## Choose how to add papers
 
 In **Radovi**, choose **Dodaj rad ručno** for one paper at a time. The editor saves each field when you leave it. Close the record to return to the list. Once you have a paper, open **Uvezi još radova** for all import sources. **Bodovi i pragovi** expands the group and career totals.
@@ -306,6 +326,7 @@ node testovi/pokreni.js
 | `05_pohrana.js` | Tests the merge of two tabs, damaged records and backups. |
 | `06_izvjesce.js` | Builds the Word report for every route of seven cases and reads it back. |
 | `32_formulacije.js`, `33_tumacenje_projekta.js` | Local suggestions, limitations of project evidence and reviewed wording in three Word formats. |
+| `41_uvozi.js`, `42_stranice.js`, `43_uputnice.js`, `44_stol.js` | Bibliography and publication lookups, A4 contents, stable references, local search, archive comparisons, score explanations and portfolio validation. |
 | `07_datoteke.js` | Tests the case archive and the rules for uploaded files. |
 | `08_ulaz.js` | Tests that the quick check gives the same requirements as the full evaluation, that the list of what is missing is the evaluation and nothing else, the calendar file, the registry of rules, the DOI import and the storage contract. |
 | `09_objasnjenje.js` | Fails when the criteria pages on disk differ from what the rules give now. |
@@ -336,3 +357,7 @@ Build 2.35.0 of 1 January 2027.
 All rights reserved. The code is published for testing and no licence for reuse is granted at this stage.
 
 Third party components are included under their own licences. The docx library and JSZip are available under the MIT licence, PDF.js under Apache 2.0, and the Inter, Jost and Newsreader typefaces are under the SIL Open Font Licence. The licence texts are in `sustav/`.
+
+The local build includes [Citation.js](https://github.com/citation-js/citation-js) 0.9.2 with BibTeX and RIS support, [MiniSearch](https://github.com/lucaong/minisearch) 7.3.0, [jsdiff](https://github.com/kpdecker/jsdiff) 10.0.1 and [Paged.js](https://github.com/pagedjs/pagedjs) 0.5.0. See the [citation bundle notices](sustav/LICENCA-citati.txt), [MiniSearch MIT licence](sustav/LICENCA-minisearch-MIT.txt), [jsdiff BSD licence](sustav/LICENCA-diff-BSD.txt) and [Paged.js MIT licence](sustav/LICENCA-pagedjs-MIT.txt).
+
+To reproduce the offline citation worker, run `npm ci --ignore-scripts` and `node izgradi.mjs` in [alati/citati](alati/citati/). The build disables network fetching. The other browser files come from the versions above. Use `dist/diff.min.js` and `dist/paged.min.js` directly. Minify MiniSearch’s `dist/umd/index.js` with esbuild 0.28.2 and `--minify`. The app needs no CDN.

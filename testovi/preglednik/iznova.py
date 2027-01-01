@@ -73,6 +73,10 @@ def run(browser, url=None):
     peer, stale = tab(), tab(stale=True)
     for page in [peer, stale]:
         expect(page.locator(".nav-predmet b")).to_have_text("Drugi Primjer")
+    peer.click('nav [href="#pregled"]')
+    peer.click('[data-stol="portfelj"]')
+    peer.click("#pf-dodaj")
+    peer.fill("#pf-form [name=rezultat]", "Nespremljena stavka")
 
     assert p.evaluate("""async () => {
         const z=ZVANJE, k=z.pohrana.kljuc(z.predmet.id);
@@ -99,6 +103,7 @@ def run(browser, url=None):
     delete.click()
     for page in [p, peer]:
         expect(page.locator("h1")).to_have_text("Pratite svoje napredovanje")
+        expect(page.locator("#stol")).to_have_count(0)
         assert page.url.endswith("#pocetak")
     # Kartica koja je propustila obavijest pokušava ponovo upisati staru ispravu.
     assert stale.evaluate("""async () => {

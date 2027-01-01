@@ -4,6 +4,7 @@
   const node=typeof module!=="undefined" && module.exports;
   const P=node?require("./pohrana.js"):Z.pohrana;
   const F=node?require("./formulacije.js"):Z.formulacije;
+  const U=node?require("./uputnice.js"):Z.uputnice;
   const e=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const stanja={zahtjev:"Za doradu",odgovor:"Za provjeru povjerenstva",prihvat:"Odgovor prihvaćen",povuceno:"Zahtjev povučen"};
   const koraci={pocetak:["zahtjev"],zahtjev:["odgovor","povuceno"],odgovor:["prihvat","zahtjev"],prihvat:["zahtjev"],povuceno:["zahtjev"]};
@@ -87,7 +88,7 @@
     if(!retci.length)return '<p class="tekst">Za provjeru odlomaka uz izvornike najprije pregledajte <a href="#izvjesce-formulacije">formulacije i tumačenja</a>.</p>';
     return '<details id="dr-navodi"><summary>Odobreni odlomci uz izvore · '+retci.length+'</summary>'+
       retci.map(({d,navod:n})=>'<article class="dr-stavka stupac g8"><h3>'+e(n.izvor)+'</h3>'+
-        '<p>'+e(n.formulacija)+'</p><p class="tekst">Tumačenje · '+e(n.tumacenje)+'</p><div class="gumbi">'+
+        '<p>'+e(U.tekst(p,n.formulacija))+'</p><p class="tekst">Tumačenje · '+e(U.tekst(p,n.tumacenje))+'</p><div class="gumbi">'+
         (d.nacrt_izvora.mjesto?'<button type="button" class="gumb mali" data-dr-citat="'+e(d.id)+'">Prikaži u izvorniku</button>':veza({id:d.id}))+
         '<button type="button" class="gumb mali" data-dr="zahtjev" data-dr-uz="'+e("izvor:"+d.id+":"+(d.sha256||d.prilog))+'">Zatraži doradu odlomka</button>'+
         '</div></article>').join("")+'</details>';

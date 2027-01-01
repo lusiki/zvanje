@@ -36,6 +36,14 @@ Give papers, points and deadlines a consistent order, shape and label. Align the
 
 ## What to try next
 
+### Can a reviewer recognise the right revision on a phone?
+
+**Observation.** A reference can keep the same visible number while pointing to a different paper. A working paragraph can also disappear between copies before a first approval.
+
+**Next trial.** Give the reviewer two fictional archives with a changed reference and one removed draft. Ask them to identify both changes, follow the evidence and check the wording in the generated report. Include a private portfolio entry and ask which file they would send to a colleague.
+
+**How we will know.** Can they explain why the same number now refers to a different paper, keep the newer draft, find the page and share the intended document without sending the private archive?
+
 ### Can two people complete a correction without losing the source?
 
 **Observation.** A reviewer could read the name of a supporting document but still had to find the passage. The professor had no shared record of the question or whether the reply addressed it.
@@ -175,6 +183,30 @@ Give papers, points and deadlines a consistent order, shape and label. Align the
 Can someone pick up a saved case and immediately see what is blocking progress? Can a reviewer follow a score or paragraph back to the exact passage and any correction? Test these questions before adding more fields or another screen.
 
 ## Decisions behind the releases
+
+### Unreleased · Check a passage before export or restore
+
+A professor could lose a draft when opening an older archive. The comparison now marks changes to wording, draft text, inclusion and reference targets before replacement. The report review puts the selected passage beside its source, opens related notes and looks for the wording in a freshly generated Word file. The professor can keep a comparison point for the current tab.
+
+**Keep** backups private. The comparison point disappears on reload. A repeated phrase can occur in more than one place in Word. Check the context before approving it. [Review and restore](testovi/preglednik/stol.py)
+
+### Unreleased · Follow a paper through renumbering and page breaks
+
+Reordering papers could leave a manually typed number pointing to the wrong publication. Inserted references now follow the paper into Word. The optional A4 view shows a linked contents page, running headings and page numbers for the browser printout.
+
+**Keep** ordinary typed numbers unchanged. Ask the author to resolve missing, ambiguous or set-aside references. Return to the original print view if pagination loses content. Word can break pages differently. [Paper references](testovi/43_uputnice.js) · [A4 and PDF](testovi/preglednik/stranice.py)
+
+### Unreleased · Reuse a bibliography and check publication notices
+
+An author with a bibliography still had to retype papers. The import now reads selected Zotero CSL JSON, BibTeX or RIS records locally. A Hrčak article can also start a draft from its public record or a saved XML file. The author can check a DOI for corrections and retractions.
+
+**Keep** authorship, publication status, classification and assessment separate from metadata. A missing notice proves nothing about the paper. [Import and review](testovi/preglednik/uvozi.py)
+
+### Unreleased · Find records, try another selection and prepare a portfolio
+
+Finding a sentence meant opening several records. Explaining a lower total meant following the deductions across screens. Local search now leads to the relevant entry or passage. The calculator shows thresholds, evidence and deductions, with a temporary selection of papers. A professor can reuse results across six areas of a career and choose entries for a separate portfolio.
+
+**Keep** the existing assessment engine and leave the saved selection untouched during a trial. Keep portfolio text and private links out of committee reports. [Search, score explanations and portfolio](testovi/44_stol.js) · [Small screens and Word](testovi/preglednik/stol.py)
 
 ### 2.35.0 · Review a paragraph against the original and request a correction
 

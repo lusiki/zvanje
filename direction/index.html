@@ -38,7 +38,11 @@
   </section>
   <section id="next">
     <h2>What to try next</h2>
-    <div><h3>Can two people complete a correction without losing the source?</h3>
+    <div><h3>Can a reviewer recognise the right revision on a phone?</h3>
+<p><strong>Observation.</strong> A reference can keep the same visible number while pointing to a different paper. A working paragraph can also disappear between copies before a first approval.</p>
+<p><strong>Next trial.</strong> Give the reviewer two fictional archives with a changed reference and one removed draft. Ask them to identify both changes, follow the evidence and check the wording in the generated report. Include a private portfolio entry and ask which file they would send to a colleague.</p>
+<p><strong>How we will know.</strong> Can they explain why the same number now refers to a different paper, keep the newer draft, find the page and share the intended document without sending the private archive?</p>
+<h3>Can two people complete a correction without losing the source?</h3>
 <p><strong>Observation.</strong> A reviewer could read the name of a supporting document but still had to find the passage. The professor had no shared record of the question or whether the reply addressed it.</p>
 <p><strong>Next trial.</strong> Give a reviewer a fictional project appointment with the same sentence on two pages. Ask for clarification of one approved paragraph. Have a second person reopen the ZIP on a phone, locate the right page, amend the paragraph and record a reply. Return the updated ZIP for review.</p>
 <p><strong>How we will know.</strong> Can each person find the right passage, explain the difference between a project and a personal appointment, and identify which text reached Word? Can they spot an older copy that lacks the reply before replacing their work?</p>
@@ -111,6 +115,26 @@
   <section id="history">
     <div class="row"><h2>Decisions behind the releases</h2><button type="button" hidden>Expand all</button></div>
     <details open>
+<summary><span>Unreleased</span>Check a passage before export or restore</summary>
+<div><p>A professor could lose a draft when opening an older archive. The comparison now marks changes to wording, draft text, inclusion and reference targets before replacement. The report review puts the selected passage beside its source, opens related notes and looks for the wording in a freshly generated Word file. The professor can keep a comparison point for the current tab.</p>
+<p><strong>Keep</strong> backups private. The comparison point disappears on reload. A repeated phrase can occur in more than one place in Word. Check the context before approving it. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/stol.py">Review and restore</a></p></div>
+</details>
+<details>
+<summary><span>Unreleased</span>Follow a paper through renumbering and page breaks</summary>
+<div><p>Reordering papers could leave a manually typed number pointing to the wrong publication. Inserted references now follow the paper into Word. The optional A4 view shows a linked contents page, running headings and page numbers for the browser printout.</p>
+<p><strong>Keep</strong> ordinary typed numbers unchanged. Ask the author to resolve missing, ambiguous or set-aside references. Return to the original print view if pagination loses content. Word can break pages differently. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/43_uputnice.js">Paper references</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/stranice.py">A4 and PDF</a></p></div>
+</details>
+<details>
+<summary><span>Unreleased</span>Reuse a bibliography and check publication notices</summary>
+<div><p>An author with a bibliography still had to retype papers. The import now reads selected Zotero CSL JSON, BibTeX or RIS records locally. A Hrčak article can also start a draft from its public record or a saved XML file. The author can check a DOI for corrections and retractions.</p>
+<p><strong>Keep</strong> authorship, publication status, classification and assessment separate from metadata. A missing notice proves nothing about the paper. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/uvozi.py">Import and review</a></p></div>
+</details>
+<details>
+<summary><span>Unreleased</span>Find records, try another selection and prepare a portfolio</summary>
+<div><p>Finding a sentence meant opening several records. Explaining a lower total meant following the deductions across screens. Local search now leads to the relevant entry or passage. The calculator shows thresholds, evidence and deductions, with a temporary selection of papers. A professor can reuse results across six areas of a career and choose entries for a separate portfolio.</p>
+<p><strong>Keep</strong> the existing assessment engine and leave the saved selection untouched during a trial. Keep portfolio text and private links out of committee reports. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/44_stol.js">Search, score explanations and portfolio</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/stol.py">Small screens and Word</a></p></div>
+</details>
+<details>
 <summary><span>2.35.0</span>Review a paragraph against the original and request a correction</summary>
 <div><p>The report identified a file but left the reader to search for the paragraph. An author can now bind a passage to an original. The committee view shows the same approved wording as Word, opens the evidence and keeps a dated exchange about the report, a paper, an item or a source. The archive comparison flags differences in the discussion.</p>
 <p><strong>Keep</strong> the exact passage separate from the working excerpt. Ask which occurrence was intended. For scans, compare the highlighted transcript with the page. A response and its acceptance have no effect on eligibility. Keep comments out of Word. <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/izvornik.py">Find a passage</a> · <a href="https://github.com/lusiki/zvanje/blob/main/testovi/preglednik/dorade.py">Request and reply</a></p></div>

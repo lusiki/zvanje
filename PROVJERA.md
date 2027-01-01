@@ -1,5 +1,15 @@
 # Checks through 1 January 2027
 
+## Unreleased · Publication records, review, print and portfolio
+
+The [bibliography tests](testovi/41_uvozi.js) read the bundled Citation.js worker. The [browser checks](testovi/preglednik/uvozi.py) cover duplicate review, malformed files, local XML, a simulated Hrčak lookup and Crossref notices. Changing the DOI hides an earlier result. Neither an import nor a notice awarded points. The [Worker tests](testovi/28_profil_worker.mjs) also check the generated module. A separate local check parsed public responses from Hrčak and Crossref and recognised a correction and a retraction. No case data was sent. The hosted reader has not been updated in this build.
+
+The [reference checks](testovi/43_uputnice.js) read bookmarks and internal links in five Word drafts before and after a reorder. They also cover missing and ambiguous targets and a paper set aside. The [A4 check](testovi/preglednik/stranice.py) follows links, reads back a Chromium PDF, verifies page numbers and checks that a broken internal link returns the user to the original print view. A separate run against the local Node server loaded a bibliography, searched the case and displayed 26 pages under the server’s content security policy.
+
+The [review checks](testovi/44_stol.js) cover Croatian search, deductions, numeric sorting, stale confirmations, deleted drafts and a changed reference with an unchanged label. The [browser test](testovi/preglednik/stol.py) follows a passage through a correction, the generated Word file and an older archive. It verifies the trial leaves the saved papers untouched, restores a portfolio from ZIP and checks private text and attachment names stay out of the selected portfolio export. The committee draft contains no portfolio text. The layouts were checked at 340, 375 and 1,250 pixels. The [two-tab test](testovi/preglednik/kartice.py) verifies a stale save preserves the text for copying.
+
+Local verification passed 49 application checks and 21 server tests with `npm test`, all 47 browser scripts and the [independent scoring comparison](testovi/neovisno/bodovanje.py) of 1,500 fictional cases with seed 260102, covering 6,411 routes and 39,434 papers. The direction page was regenerated and `node testovi/08_ulaz.js` passed. These checks cover browser printing and Word document contents. They do not measure pagination in Microsoft Word.
+
 ## Build 2.35.0 · Evidence, authorship, committee review and rule monitoring
 
 The [library checks](testovi/15_boduj.js) include month and year, year alone, conflicting years and early access. The [phone check](testovi/preglednik/procjena.py) follows a fictional match through review and Word export. [Authorship](testovi/preglednik/autor.py) checks reversible exclusions for a specific CroRIS profile and publication. The [contribution check](testovi/preglednik/obrazac_rada.py) covers role selection, reopening and exclusion of prompts from Word.

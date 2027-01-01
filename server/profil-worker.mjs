@@ -251,7 +251,7 @@ export default {
     const headers={"Cache-Control":"no-store",Vary:"Origin","X-Content-Type-Options":"nosniff"};
     const error=status=>Response.json({error:(crosbi && CROSBI_MESSAGES[status]) || MESSAGES[status]},{status,headers});
     if (path.pathname==="/" && request.method==="GET") {
-      return new Response("Zvanje · Čitač javnih profila, radova i projekata\nU aplikaciji Zvanje zalijepite poveznicu na javni profil. Dohvat radova ili projekta iz CroRIS-a pokrećete zasebno. Čitač ne sprema dohvaćene zapise.",{headers});
+      return new Response("Zvanje · Čitač javnih profila, radova i projekata\nU aplikaciji Zvanje zalijepite poveznicu na javni profil. Dohvat radova ili projekta iz CroRIS-a pokrećete zasebno. Za članak na Hrčku koristi se broj zapisa OAI-PMH. Čitač ne sprema dohvaćene zapise.",{headers});
     }
     if (!crosbi && (path.pathname!=="/profil" || path.search)) return error(404);
     if (request.headers.get("Origin")!==ORIGIN) return error(403);

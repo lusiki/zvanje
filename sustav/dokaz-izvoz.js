@@ -97,12 +97,14 @@
   function mentorstva(redovi,D,font) {
     return (redovi || []).filter(Boolean).flatMap(d=>odlomci(d,D,font,{podrucje:"mentorstvo",oznaka:"mentorstvo"}));
   }
-  function formulacije(predmet,put,D,font) {
+  function formulacije(predmet,put,D,font,mapa) {
     const retci=(node?require("./formulacije.js"):Z.formulacije).zaIzvoz(predmet,put?.rezim);
     if(!retci.length) return [];
+    const U=node?require("./uputnice.js"):Z.uputnice;
+    mapa=mapa||U.kazalo(predmet);
     const red=(text,bold,keepNext)=>new D.Paragraph({
       keepNext,widowControl:true,spacing:{before:bold?140:40,after:60,line:270},
-      children:[new D.TextRun({text:tekst(text),font,size:22,bold})]
+      children:!bold && U.ima(text)?U.word(D,mapa,tekst(text),{font,size:22}):[new D.TextRun({text:tekst(text),font,size:22,bold})]
     });
     const odlomci=s=>s.split(/\n+/).filter(t=>t.trim()).map(t=>red(t,false,false));
     return [red("Obrazloženja uz isprave i izvatke",true,true),...retci.flatMap(r=>[

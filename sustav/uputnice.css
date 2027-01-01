@@ -1,0 +1,17 @@
+.up-polje { min-width: 0; align-self: start; }
+.up-polje [data-up-dodaj] { align-self: start; }
+.up-pregled:empty { display: none; }
+.up-pregled { padding: 8px 12px; border-left: 2px solid var(--plava); background: var(--hladna); overflow-wrap: anywhere; }
+.up-pregled .tekst { white-space: pre-wrap; }
+.up-pregled .sitno { color: var(--tekst2); }
+.up-pregled strong { color: var(--tinta); text-decoration: underline; text-decoration-color: var(--crvena); }
+.up-pregled b { color: var(--plava); }
+#up-upozorenja:empty { display: none; }
+#up-upozorenja { border-left: 3px solid var(--zuta); padding: 8px 14px; overflow-wrap: anywhere; }
+#up-upozorenja ul { margin: 8px 0; padding-left: 18px; }
+#up-izbor { width: min(560px, calc(100% - 24px)); max-height: 90dvh; border: 1px solid var(--linija); padding: 20px; background: var(--list); color: var(--tinta); }
+#up-izbor::backdrop { background: rgb(0 0 0 / 40%); }
+#up-radovi { max-height: 38dvh; overflow-y: auto; }
+#up-radovi button { display: block; width: 100%; text-align: left; min-height: 44px; padding: 10px 8px; border: 0; border-top: 1px solid var(--linija); background: var(--list); color: var(--plava); overflow-wrap: anywhere; cursor: pointer; }
+#up-radovi button:hover, #up-radovi button:focus-visible { background: var(--hladna); }
+#up-radovi button:focus-visible { outline-offset: -2px; }

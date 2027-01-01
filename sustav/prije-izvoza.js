@@ -1,0 +1,188 @@
+/* Tekst prije i poslije. U povijest se ne zapisuju odlomci. */
+(function(Z){
+  "use strict";
+  const node=typeof module!=="undefined"&&module.exports;
+  const S=node?require("./stol.js"):Z.stol,F=node?require("./formulacije.js"):Z.formulacije;
+  const U=node?require("./uputnice.js"):Z.uputnice;
+  const T=node?require("./tekst-rada.js"):Z.tekstRada,P=node?require("./pohrana.js"):Z.pohrana;
+  const Diff=node?require("./diff.min.js"):window.Diff;
+  const {e,tekst}=S, snimke=new WeakMap();
+  const veze=(...a)=>a.flatMap(t=>t?.match?.(/\[\[rad:[^\]\r\n[]*\]\]/g)||[]).join(" ");
+  const drugeVeze=(a,b)=>a&&b&&!b.uklonjen&&a.veze!==b.veze;
+  function razlika(a,b){
+    if(a===b)return e(b);
+    const dijelovi=a.length+b.length<36000?Diff.diffWordsWithSpace(a,b,{timeout:90,maxEditLength:1400}):null;
+    if(!dijelovi)return '<del>'+e(a)+'</del> <ins>'+e(b)+'</ins>';
+    return dijelovi.map(x=>x.added?"<ins>"+e(x.value)+"</ins>":x.removed?"<del>"+e(x.value)+"</del>":e(x.value)).join("");
+  }
+  function odlomci(p,rezim){
+    const izvori=F.izvori(p),stavke=[],odbor=p.odbor||{};
+    const vidljivo=new Set(F.pregledani(p,rezim).map(x=>x.d));
+    for(const {d,naziv} of izvori){
+      const n=d.nacrt_izvora;
+      if(!F.valjan(n))continue;
+      stavke.push({kljuc:"i:"+d.id+":"+(d.sha256||d.prilog),tip:naziv,naslov:d.naziv,izvor:d,
+        polja:[U.tekst(p,n.formulacija),U.tekst(p,n.tumacenje)],veze:veze(n.formulacija,n.tumacenje),ukljucen:vidljivo.has(d),
+        veza:"izvor:"+d.id+":"+(d.sha256||d.prilog),izvadak:n.mjesto?.citat||n.izvadak});
+    }
+    for(const r of p.radovi||[]){
+      if(r.izvan_vrednovanja)continue;
+      const kod=U.id(r);
+      const spremno=T.zaIzvjesce(r,p,rezim?{oznaka:rezim}:null);
+      const veza=r.uid?"rad:uid:"+r.uid:"rad:oznaka:"+r.oznaka+":"+P.otisak(JSON.stringify([r.naslov,r.godina,r.doi]));
+      for(const [k,n] of [["obrazlozenje","Kategorizacija"],["doprinos_polju","Doprinos polju"],["doprinos_pristupnika","Osobni doprinos"]]){
+        const v=r.prikaz?.[k]||"",nacrt=r.tekst_rada?.[k]?.nacrt;
+        if(!v&&nacrt===undefined)continue;
+        stavke.push({kljuc:kod?"r:"+kod+":"+k:null,tip:r.oznaka+" · "+n,naslov:r.naslov,
+          polja:[v],nacrt,veza,ukljucen:!!spremno.prikaz?.[k],cilj:"#radovi-"+encodeURIComponent(r.oznaka),izvadak:r.sazetak});
+      }
+    }
+    for(const [k,n] of Object.entries(S.opisi)){
+      if(!odbor[k] || rezim&&["radovi","doprinosi"].includes(k))continue;
+      stavke.push({kljuc:"o:"+k,tip:"Tekst izvješća",naslov:n,polja:[U.tekst(p,odbor[k])],veze:veze(odbor[k]),veza:"nacrt",polje:k,cilj:"#izvjesce-tekst"});
+    }
+    for(const [k,n] of Object.entries(S.analize)){
+      const t=odbor.analize?.[k];
+      if(t)stavke.push({kljuc:"a:"+k,tip:"Opširno izvješće",naslov:n,polja:[U.tekst(p,t)],veze:veze(t),
+        ukljucen:odbor.opsirno===true,veza:"nacrt",analiza:k,cilj:"#izvjesce-tekst"});
+    }
+    for(const s of odbor.stavke||[])if(s.obrazlozenje){
+      stavke.push({kljuc:"s:"+s.id,tip:"Obrazloženje stavke",naslov:s.naziv,polja:[U.tekst(p,s.obrazlozenje)],veze:veze(s.obrazlozenje),
+        ukljucen:odbor.opsirno===true,veza:"stavka:"+s.id,cilj:"#izvjesce-"+encodeURIComponent(s.id)});
+    }
+    return stavke;
+  }
+  function jedinstveni(a){
+    const m=new Map();
+    for(const x of a)if(x.kljuc)m.set(x.kljuc,m.has(x.kljuc)?null:x);
+    return m;
+  }
+  function parovi(a,b){
+    const prije=jedinstveni(a),sad=jedinstveni(b);
+    const lista=b.map(x=>({x,staro:sad.get(x.kljuc)?prije.get(x.kljuc):null}));
+    for(const x of a)if(!prije.get(x.kljuc)||!sad.get(x.kljuc))lista.push({x:{tip:x.tip,naslov:x.naslov,polja:[],uklonjen:true},staro:x});
+    return lista;
+  }
+  const tijelo=x=>x?.polja.filter(Boolean).join("\n\n")||"";
+  function usporedba(a,b,ocijeni){
+    const izvuci=p=>odlomci(p,ocijeni?.(p)?.odabrani?.rezim);
+    const razlike=parovi(izvuci(a),izvuci(b)).filter(({x,staro})=>x.uklonjen||!staro||drugeVeze(staro,x)||tijelo(staro)!==tijelo(x)||staro?.nacrt!==x.nacrt||
+      staro?.ukljucen!==x.ukljucen);
+    return razlike;
+  }
+  function promjene(omot,a,b,ocijeni){
+    const g=omot.querySelector("#pv-tekst");
+    g.onclick=()=>{
+      const redovi=usporedba(a,b,ocijeni);
+      const popis=g.nextElementSibling;
+      const pregled=redovi.map(({x,staro},i)=>'<details><summary data-razlika="'+i+'">'+e(x.tip+" · "+x.naslov)+'</summary><div class="st-razlika"></div></details>').join("");
+      popis.innerHTML=redovi.length?'<p class="tekst">Precrtano je u otvorenom predmetu. Podcrtano dolazi iz odabrane kopije.</p>'+pregled:'Nema razlika u uspoređenim odlomcima.';
+      popis.querySelectorAll("details").forEach((el,i)=>el.ontoggle=()=>{
+        if(!el.open||el.lastElementChild.childNodes.length)return;
+        const {x,staro}=redovi[i];
+        el.lastElementChild.innerHTML=razlika(tijelo(staro),tijelo(x))+
+          (drugeVeze(staro,x)?'<p>Promijenjena je poveznica na rad. Provjerite odabrani rad.</p>':"")+
+          (staro?.nacrt!==x.nacrt?'<p>Nacrt · '+razlika(staro?.nacrt||"",x.nacrt||"")+'</p>':"")+
+          (x.uklonjen?'<p>U kopiji nema odgovarajućeg odlomka.</p>':staro?.ukljucen!==x.ukljucen?'<p>'+ (x.ukljucen?"Uvršteno u kopiji":"Izostavljeno u kopiji")+'</p>':"");
+      });
+      g.hidden=true;
+    };
+  }
+  async function tekstWorda(blob){
+    const zip=await JSZip.loadAsync(blob);
+    const xml=new DOMParser().parseFromString(await zip.file("word/document.xml").async("string"),"application/xml");
+    const svi=(el,t)=>[...el.getElementsByTagNameNS("http://schemas.openxmlformats.org/wordprocessingml/2006/main",t)];
+    if(xml.querySelector("parsererror"))throw Error("Ne mogu pročitati nacrt.");
+    return svi(xml,"p").map(p=>tekst(svi(p,"t").map(t=>t.textContent).join(""))).filter(Boolean).join(" ");
+  }
+  function izvoz({p,o,app,d,okvir}){
+    const rezim=o.odabrani?.rezim;
+    let izbor=0,pogled="izmjene",popis=[],word=null;
+    const el=s=>okvir.querySelector("#pi-"+s);
+    function postavi(){
+      const aktivni=odlomci(p,rezim);
+      const prije=snimke.get(p);
+      popis=parovi(prije?.stavke||[],aktivni);
+      const otvorene=Z.dorade.broj(p);
+      const oprez=U.upozorenja(p,rezim);
+      const pending=aktivni.filter(x=>x.ukljucen===false||x.nacrt!==undefined).length;
+      const nedovrseno=Z.evidencija.otvoreno(p,o).length;
+      okvir.innerHTML='<div class="st-red"><span class="tekst16">Odlomci uz izvore · '+F.pregledani(p,rezim).length+' uvršteno</span><a href="#izvjesce-formulacije">Uredi formulacije</a></div>'+
+        '<div class="st-red"><a href="#izvjesce-dorade">Otvorene dorade · '+otvorene+'</a><a href="#dopune">Otvorene stavke · '+nedovrseno+'</a><span>Izvan nacrta ili na čekanju · '+pending+'</span></div>'+
+        (oprez.length?'<div role="alert">'+oprez.map(t=>'<p>'+e(t)+'</p>').join("")+'</div>':"")+
+        (popis.length?'<label class="polje">Odaberi odlomak<select id="pi-izbor">'+popis.map(({x},i)=>'<option value="'+i+'">'+e(x.tip+" · "+x.naslov)+(x.uklonjen?" · uklonjeno":"")+'</option>').join("")+'</select></label>'+
+        '<div class="st-red"><div class="st-grupa">'+[["izmjene","Izmjene"],["word","U Wordu"],["biljeske","Bilješke"]].map(([k,l])=>'<button type="button" class="gumb mali" data-pi="'+k+'">'+l+'</button>').join("")+'</div>'+
+        '<div class="st-red"><button class="gumb mali" type="button" id="pi-prije" aria-label="Prethodni odlomak">←</button><span id="pi-red" class="broj"></span><button class="gumb mali" type="button" id="pi-poslije" aria-label="Sljedeći odlomak">→</button></div></div>'+
+        '<div id="pi-stavka" aria-live="polite"></div>':'<p class="tekst">Za usporedbu spremite formulaciju uz ispravu, napišite mišljenje ili uredite tekst rada.</p>')+
+        '<div class="st-red"><p class="tekst" id="pi-opis">'+(prije?'Usporedba s tekstom od '+e(prije.datum)+'.':'Polazište vrijedi za otvoreni predmet do ponovnog učitavanja stranice.')+'</p>'+
+        '<button type="button" class="gumb mali" id="pi-snima">'+(prije?"Zamijeni polazište":"Zapamti za usporedbu")+'</button></div>'+
+        '<p class="tekst">Privatna rasprava i portfelj ostaju u kopijama ZIP i JSON. Prije dijeljenja pregledajte sadržaj arhive.</p>'+
+        '<div class="gumbi"><a href="#izvjesce-izvoz">Nastavi na izvoz</a><a href="#izvjesce-tekst">Uredi tekst izvješća</a></div>';
+      el("snima").onclick=()=>{
+        if(prije&&!confirm("Zamijeniti dosadašnje polazište u ovoj kartici?"))return;
+        snimke.set(p,{stavke:aktivni.map(({kljuc,tip,naslov,polja,veze,nacrt,ukljucen})=>({kljuc,tip,naslov,polja,veze,nacrt,ukljucen})),
+          datum:new Date().toLocaleString("hr-HR")});izbor=0;pogled="izmjene";postavi();
+      };
+      if(!popis.length)return;
+      izbor=Math.min(izbor,popis.length-1);
+      el("izbor").onchange=ev=>{izbor=+ev.target.value;prikazi()};
+      for(const [s,k] of [["prije",-1],["poslije",1]])el(s).onclick=()=>{izbor=(izbor+popis.length+k)%popis.length;prikazi()};
+      for(const b of okvir.querySelectorAll("[data-pi]"))b.onclick=()=>{pogled=b.dataset.pi;prikazi()};
+      prikazi();
+    }
+    function prikazi(){
+      const {x,staro}=popis[izbor];
+      el("izbor").value=String(izbor);
+      el("red").textContent=izbor+1+" / "+popis.length;
+      el("prije").disabled=el("poslije").disabled=popis.length===1;
+      for(const b of okvir.querySelectorAll("[data-pi]"))b.setAttribute("aria-pressed",String(pogled===b.dataset.pi));
+      const n=x.izvor?.nacrt_izvora,vezan=n?.mjesto&&Z.izvornik.pripada(n.mjesto,x.izvor);
+      const stari=tijelo(staro),novi=tijelo(x);
+      let prikaz="",opis="";
+      if(pogled==="biljeske"){
+        const biljeske=(p.dorade||[]).filter(a=>a.uz===x.veza);
+        prikaz=biljeske.map(z=>'<h3>'+e(z.naziv)+'</h3>'+z.zapisi.map(t=>'<p>'+e(t.tekst)+'</p>').join("")).join("")||"Nema privatne rasprave uz ovu stavku.";
+        opis="Samo u privatnom predmetu.";
+      }else if(pogled==="word"){
+        if(x.uklonjen||x.ukljucen===false||!novi)prikaz="Ovaj odlomak nije uvršten.";
+        else{
+          if(!word)word=app.word().then(tekstWorda);
+          const broj=izbor;
+          prikaz="Provjeravam sadržaj dokumenta…";
+          const upisi=t=>{if(d.open&&pogled==="word"&&broj===izbor)el("sadrzaj").textContent=t};
+          word.then(t=>upisi(x.polja.filter(Boolean).map(s=>t.includes(tekst(s))?s:"Ovaj tekst nije pronađen u cijelosti. Provjerite prikaz za ispis.").join("\n\n"))).catch(err=>upisi(err.message));
+        }
+        opis="Tražimo jednak tekst u cijelom Word nacrtu. Ako se ponavlja, provjerite mjesto u dokumentu.";
+      }else{
+        const nacrt=x.nacrt!==undefined&&!snimke.has(p);
+        prikaz=nacrt?razlika(novi,x.nacrt):staro?razlika(stari,novi):e(novi);
+        opis=nacrt?"Usporedba spremljenog teksta s radnim nacrtom.":!snimke.has(p)?"Za praćenje izmjena najprije zapamtite polazište.":
+          x.uklonjen?"Odlomak je uklonjen.":!staro?"Novi odlomak ili nejednoznačna veza s polazištem.":stari===novi?"Tekst je nepromijenjen.":"Precrtano je uklonjeno, podcrtano je dodano.";
+        if(drugeVeze(staro,x))opis+=" Poveznica na rad se promijenila.";
+        if(staro&&staro.nacrt!==x.nacrt)prikaz+='<p>Radni nacrt · '+razlika(staro.nacrt||"",x.nacrt||"")+'</p>';
+        if(x.ukljucen===false)opis+=" Odlomak nije uvršten. Provjerite potvrdu teksta i opseg izvješća.";
+      }
+      el("stavka").innerHTML='<div class="pi-par"><article class="stupac g8"><span class="oznaka">'+e(x.tip)+'</span><h3>'+e(x.naslov)+'</h3>'+
+        '<div id="pi-sadrzaj" class="st-razlika">'+prikaz+'</div></article>'+
+        '<aside class="stupac g8"><span class="oznaka">'+(vezan?e(Z.izvornik.oznaka(n.mjesto)):n?"Radni izvadak":x.izvadak?"Sažetak":"Provjera")+'</span>'+
+        (x.izvadak?'<blockquote>'+e(x.izvadak.slice(0,600))+(x.izvadak.length>600?"…":"")+'</blockquote>':'')+
+        (vezan?'<button type="button" class="gumb mali" id="pi-izvor">Prikaži u izvorniku</button>':"")+
+        (x.izvor?'<button type="button" class="gumb mali" id="pi-uredi">Uredi formulaciju</button>':x.cilj?'<a id="pi-polje" href="'+e(x.cilj)+'">Uredi zapis</a>':'Uklonjeno iz pregleda.')+
+        '</aside></div><p class="tekst">'+e(opis)+'</p>';
+      if(vezan)el("izvor").onclick=()=>Z.formulacijeUI.prikaziIzvornik(x.izvor.id);
+      if(x.izvor)el("uredi").onclick=()=>{
+        Z.formulacijeUI.otvoriId(x.izvor.id);
+        document.getElementById("fi")?.addEventListener("close",()=>{word=null;postavi()},{once:true});
+      };
+      if(x.polje||x.analiza)el("polje").onclick=ev=>{
+        const f=document.querySelector(x.analiza?'[data-analiza="'+x.analiza+'"]':'[data-odbor="'+x.polje+'"]');
+        if(!f)return;
+        ev.preventDefault();d.close();
+        for(let z=f.parentNode;z;z=z.parentNode)if(z.tagName==="DETAILS")z.open=true;
+        f.focus();f.scrollIntoView({block:"center"});
+      };
+    }
+    postavi();
+  }
+  if(node)module.exports={razlika,odlomci,parovi,usporedba};else Object.assign(S,{izvoz,promjene});
+})(typeof window==="undefined"?null:window.ZVANJE);

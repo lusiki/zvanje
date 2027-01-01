@@ -13,6 +13,7 @@
     function pocetak() {
       if (odlazak) return;
       odlazak=true;
+      document.getElementById("stol")?.close();
       document.getElementById("app")?.replaceChildren();
       history.replaceState(null,"","#pocetak");
       location.reload();

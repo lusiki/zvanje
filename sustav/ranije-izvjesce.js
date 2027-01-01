@@ -456,7 +456,7 @@
     const r=found[0];
     if(!r)return "";
     const same=key(row.naslov)===key(entryTitle(r));
-    const from=r.crosbi?.izvor==="Google Scholar"?"Google Scholar":r.crosbi?"CroRIS":"Vaš popis";
+    const from=r.crosbi?.izvor==="Google Scholar"?"Google Scholar":r.crosbi?.izvor?"Bibliografija":r.crosbi?"CroRIS":"Vaš popis";
     return from+" · "+r.oznaka+(same?"":" · "+entryTitle(r))+(r.godina && +r.godina!==+row.godina?" ("+r.godina+")":"")+
       (M.izvanVrednovanja(r)?" · ostaje izvan sadašnjeg vrednovanja":"");
   }

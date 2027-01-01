@@ -10,6 +10,30 @@
   align-items: center; justify-content: space-between; gap: 12px;
 }
 #ispis header > div:first-child { flex: 1 1 310px; }
+#ispis-poruka:empty { display: none; }
+#ispis-poruka { flex: 1 0 100%; }
+#ispis-kretanje:not([hidden]) { display: flex; flex: 1 1 100%; gap: 12px; align-items: center; min-width: 0; }
+#ispis-skok { flex: 1; min-width: 0; width: 0; border: 0; border-bottom: 1px solid var(--oznaka); background: transparent; padding: 6px 0; }
+@media screen {
+  #ispis.a4 { height: 96dvh; display: flex; flex-direction: column; }
+  #ispis.a4 #ispis-list, #ispis.a4 header > div:first-child p { display: none; }
+  #ispis.a4 header { padding-block: 12px; }
+  #ispis.a4 header > div:first-child { flex: 1 1 200px; }
+  #ispis-okvir { display: block; flex: 1; width: 100%; min-height: 120px; border: none; }
+}
+@media screen and (max-width: 620px) {
+  #ispis header { padding: 12px; gap: 8px; }
+  #ispis header .gumbi { gap: 6px; }
+  #ispis header .gumb { font-size: var(--v14); padding-inline: 8px; }
+  #ispis.a4 header h2 { font-size: var(--v19); line-height: 1.25; }
+  #ispis.a4 header > div:first-child { flex-basis: 100%; }
+}
+@media screen and (max-width: 425px) {
+  #ispis:not(.a4) header .gumbi { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  #ispis:not(.a4) #ispis-pdf { grid-area: 1 / 1 / 2 / -1; }
+  #ispis.a4 header .gumbi { width: 100%; justify-content: space-between; }
+  #ispis.a4 header .gumb { padding-inline: 5px; }
+}
 #ispis-list {
   color: #141414; background: white; margin: 20px auto; max-width: 210mm;
   padding: clamp(16px,7vw,20mm); font: 12pt/1.4 "Times New Roman",serif;
@@ -36,7 +60,7 @@ html:has(body > #ispis[open]) { page: izvjesce; }
   @bottom-center { content: counter(page); font: 10pt "Times New Roman",serif; }
 }
 @media print {
-  body:has(> #ispis[open]) > :not(#ispis), #ispis header { display: none !important; }
+  body:has(> #ispis[open]) > :not(#ispis), #ispis header, #ispis-okvir { display: none !important; }
   #ispis[open], #ispis-list {
     display: block; position: static; inset: auto; width: auto; height: auto; max-width: none; max-height: none;
     padding: 0; margin: 0; overflow: visible; background: white;

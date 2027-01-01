@@ -11,10 +11,15 @@
     const props = first(xml,"pPr");
     const level = /^Heading([1-6])$/i.exec(val(first(props,"pStyle")))?.[1];
     const p = make(level ? "h" + level : "p");
+    // Oznake ostaju podaci dok se u zasebnom prikazu ne utvrdi stvarna stranica.
+    const anchors = Array.from(xml.getElementsByTagNameNS(ns,"bookmarkStart"),b=>val(b,"name")).filter(Z.stranice.oznaka);
+    if (anchors.length) p.dataset.oznake = anchors.join(" ");
     if (on(first(props,"pageBreakBefore"))) p.classList.add("ispis-nova");
     if (on(first(props,"keepNext"))) p.classList.add("ispis-vezi");
     if (first(xml,"fldSimple")) {
       p.classList.add("ispis-sadrzaj");
+      const link = Z.stranice.polje(val(first(xml,"fldSimple"),"instr"));
+      if (link) p.dataset.stranica = link;
       if (+val(first(props,"ind"),"left") > 0) p.style.paddingLeft = "12pt";
     }
     const align = val(first(props,"jc"));
@@ -30,6 +35,7 @@
         link.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships","id") &&
         Z.dokazIzvoz?.adresa(text);
       const span = make(url ? "a" : "span");
+      if (link?.localName === "hyperlink" && Z.stranice.oznaka(val(link,"anchor"))) span.dataset.veza = val(link,"anchor");
       if (url) {
         span.href = url;
         span.target = "_blank";
@@ -92,8 +98,14 @@
         <div><h2 id="ispis-naslov">Pregled za ispis</h2>
           <p class="tekst">Za PDF odaberite „Spremi kao PDF” u prozoru ispisa. Raspored stranica može se razlikovati od Worda.</p></div>
         <div class="gumbi">
+          <button type="button" class="gumb" id="ispis-a4" aria-pressed="false">Pregled A4</button>
           <button type="button" class="gumb puni" id="ispis-pdf" autofocus>Ispiši ili spremi PDF</button>
           <button type="button" class="gumb" id="ispis-zatvori">Zatvori</button>
+        </div>
+        <p id="ispis-poruka" class="tekst" role="status"></p>
+        <div id="ispis-kretanje" hidden>
+          <select id="ispis-skok" aria-label="Idi na odjeljak"></select>
+          <button type="button" class="gumb mali" id="ispis-mjera" aria-pressed="false">Povećaj</button>
         </div>
       </header>
       <article id="ispis-list" lang="hr" aria-label="Nacrt izvješća"></article>`;
@@ -102,7 +114,7 @@
       if (block.localName === "p") list.append(paragraph(block));
       if (block.localName === "tbl") list.append(table(block));
     }
-    dialog.querySelector("#ispis-pdf").onclick = () => window.print();
+    Z.stranice.povezi(dialog, list);
     dialog.querySelector("#ispis-zatvori").onclick = () => dialog.close();
     dialog.onclose = () => dialog.remove();
     document.body.append(dialog);
